@@ -172,7 +172,7 @@ func _v_carte() -> void:
 		main._end_photo()
 	_play()
 	main.open_map()
-	await frames(6)
+	await get_tree().create_timer(0.8).timeout   # les noms arrivent en fondu
 
 func _v_pause() -> void:
 	_play()
@@ -198,12 +198,12 @@ func _v_credits() -> void:
 func _v_carte_piste() -> void:
 	await _v_carte()
 	main.map.focus_run(main.world.activities.runs[0].name)
-	await frames(8)
+	await get_tree().create_timer(0.8).timeout   # les noms arrivent en fondu
 
 func _v_carte_large() -> void:
 	await _v_carte()
 	main.map._fly_to(main.map._plan.home())
-	await frames(8)
+	await get_tree().create_timer(0.8).timeout   # les noms arrivent en fondu
 
 func _v_montee() -> void:
 	_play()

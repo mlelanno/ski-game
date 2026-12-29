@@ -77,6 +77,7 @@ func _map() -> void:
 	main.map.instant = false
 	DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_DISABLED)
 	Engine.max_fps = 0
+	await wait(1.0)            # ce changement coûte une longue image, étrangère au plan
 	for pass_ in 2:
 		var worst := 0.0
 		var t0 := Time.get_ticks_usec()
