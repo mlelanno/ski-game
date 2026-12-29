@@ -119,7 +119,7 @@ def bare_bough(t: Taille, root: np.ndarray, az: float, length: float, p: dict, g
     """Branche nue de mélèze : bois tortueux d'un seul tenant, rameaux fins et pendants accrochés dessus."""
     out = around(az)
     side = unit(np.cross(out, UP))
-    n = 4 if lod == 0 else 2
+    n = 3 if lod == 0 else 2
     path = [root]
     for i in range(1, n + 1):
         s = i / n
@@ -142,13 +142,14 @@ def bare_bough(t: Taille, root: np.ndarray, az: float, length: float, p: dict, g
             m = dict(catch=0.3, normal=unit(face + UP * 0.35), facing=face)
             f0, f1 = 0.6 * i / n, 0.6 * (i + 1) / n
             t.tri(path[i] - e * r0, path[i] + e * r0, path[i + 1] + e * r1, k, flex=(f0, f0, f1), **m)
-            t.tri(path[i] - e * r0, path[i + 1] + e * r1, path[i + 1] - e * r1, k, flex=(f0, f1, f1), **m)
-    twigs = max(round((4 + 3.2 * length) * g.uniform(0.75, 1.2)), 4) if lod == 0 else 4
+            if i < n - 1:  # le dernier tronçon finit en pointe
+                t.tri(path[i] - e * r0, path[i + 1] + e * r1, path[i + 1] - e * r1, k, flex=(f0, f1, f1), **m)
+    twigs = max(round((3 + 2.8 * length) * g.uniform(0.75, 1.2)), 4) if lod == 0 else 4
     for k in range(twigs):
         s = min(0.16 + 0.84 * (k + g.uniform(0.1, 0.9)) / twigs, 0.98)
         reach = min(p["wide"] * length, 1.15) * (1.1 - 0.55 * s) * g.choice([0.45, 0.7, 1.0, 1.25]) + 0.12
         d = unit(out * g.uniform(0.25, 0.9) + side * g.choice([-1, 1]) * g.uniform(0.35, 1.0) + UP * g.uniform(-0.85, 0.25))
-        t.spike(at(s), at(s) + d * reach, 0.014 if lod == 0 else 0.024, mix(p["dark"], p["lit"], g.uniform(0.25, 1.0)), (0.6 * s, 0.6 + 0.4 * s), 0.6)
+        t.spike(at(s), at(s) + d * reach, 0.014 if lod == 0 else 0.024, mix(p["dark"], p["lit"], g.uniform(0.25, 1.0)), (0.6 * s, 0.6 + 0.4 * s), 0.6, k % 2 if lod == 0 else 1)
     if g.random() < p["snowy"] and length > 0.35:  # la neige ne tient que par paquets courts
         s0 = g.uniform(0.05, 0.55)
         steps = (0, 0.15, 0.3) if lod == 0 else (0, 0.32)
