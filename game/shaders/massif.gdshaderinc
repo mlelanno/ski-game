@@ -6,34 +6,51 @@ uniform vec3 rock_b : source_color = vec3(0.62, 0.52, 0.50);
 uniform vec3 snow_col : source_color = vec3(1.0, 0.973, 0.918);
 uniform vec3 forest_col : source_color = vec3(0.12, 0.29, 0.28);
 
+// Les motifs changent de cap ou de taille par paliers : la coordonnée saute, et la carte graphique y lirait
+// une moyenne de toute la texture (lignes pointillées). On lui donne donc l'empreinte réelle du pixel :
+// `gx` et `gz` sont dFdx et dFdy de la position, calculés hors de toute branche.
+
 // Pinceau dont la taille suit la distance : le trait garde la même largeur à l'écran.
-vec4 brush_screen(vec2 p, float dist, float width) {
+vec4 brush_screen(vec2 p, vec2 gx, vec2 gz, float dist, float width) {
 	float lv = log2(max(dist, 3.0) * width);
 	float k = floor(lv);
-	vec4 a = texture(brush_tex, p / exp2(k) + k * 0.37);
-	vec4 b = texture(brush_tex, p.yx / exp2(k + 1.0) + k * 0.37 + 0.37);
+	bool odd = mod(k, 2.0) > 0.5;     // un palier sur deux est tourné, le même des deux côtés de la limite
+	float s0 = exp2(-k);
+	float s1 = s0 * 0.5;
+	vec4 a = textureGrad(brush_tex, (odd ? p.yx : p) * s0 + k * 0.37, (odd ? gx.yx : gx) * s0, (odd ? gz.yx : gz) * s0);
+	vec4 b = textureGrad(brush_tex, (odd ? p : p.yx) * s1 + (k + 1.0) * 0.37, (odd ? gx : gx.yx) * s1, (odd ? gz : gz.yx) * s1);
 	return mix(a, b, smoothstep(0.2, 0.8, lv - k));
 }
 
-// Traits le long de la pente. La direction est arrondie à 16 caps, fondus deux à deux :
-// le motif ne se tord jamais, même loin de l'origine.
-vec4 along_slope(vec2 p, vec2 down, float tile) {
-	float a = atan(down.y, down.x) / 6.28318 * 16.0;
-	float k = floor(a);
-	float f = smoothstep(0.3, 0.7, a - k);
-	float a0 = k * 0.392699;
-	float a1 = a0 + 0.392699;
-	vec2 d0 = vec2(cos(a0), sin(a0));
-	vec2 d1 = vec2(cos(a1), sin(a1));
-	vec4 t0 = texture(brush_tex, vec2(dot(p, vec2(-d0.y, d0.x)), dot(p, d0) * 0.6) / tile + k * 0.173);
-	vec4 t1 = texture(brush_tex, vec2(dot(p, vec2(-d1.y, d1.x)), dot(p, d1) * 0.6) / tile + (k + 1.0) * 0.173);
-	return mix(t0, t1, f);
+vec4 strokes(vec3 p, vec3 gx, vec3 gz, vec2 d, float wall, float tile, float shift) {
+	vec2 side = vec2(-d.y, d.x);
+	vec4 c = vec4(0.0);
+	if (wall < 1.0) {
+		c = textureGrad(brush_tex, vec2(dot(p.xz, side), dot(p.xz, d) * 0.6) / tile + shift,
+				vec2(dot(gx.xz, side), dot(gx.xz, d) * 0.6) / tile, vec2(dot(gz.xz, side), dot(gz.xz, d) * 0.6) / tile);
+	}
+	if (wall > 0.0) {
+		c = mix(c, textureGrad(brush_tex, vec2(dot(p.xz, side), -p.y * 0.6) / tile + shift,
+				vec2(dot(gx.xz, side), -gx.y * 0.6) / tile, vec2(dot(gz.xz, side), -gz.y * 0.6) / tile), wall);
+	}
+	return c;
 }
 
-vec4 hachure(vec2 p, vec2 down, float dist) {
+// Traits le long de la pente. La direction est arrondie à 16 caps, fondus deux à deux :
+// le motif ne se tord jamais, même loin de l'origine. `wall` : 1 = falaise, dessinée de face et non vue de dessus.
+vec4 along_slope(vec3 p, vec3 gx, vec3 gz, vec2 down, float wall, float tile) {
+	float a = atan(down.y, down.x) / 6.28318 * 16.0;
+	float k = floor(a);
+	float a0 = k * 0.392699;
+	float a1 = a0 + 0.392699;
+	return mix(strokes(p, gx, gz, vec2(cos(a0), sin(a0)), wall, tile, mod(k, 16.0) * 0.173),
+			strokes(p, gx, gz, vec2(cos(a1), sin(a1)), wall, tile, mod(k + 1.0, 16.0) * 0.173), smoothstep(0.3, 0.7, a - k));
+}
+
+vec4 hachure(vec3 p, vec3 gx, vec3 gz, vec2 down, float wall, float dist) {
 	float lv = log2(max(dist, 14.0) * 0.42);
 	float k = floor(lv);
-	return mix(along_slope(p, down, exp2(k)), along_slope(p, down, exp2(k + 1.0)), smoothstep(0.25, 0.75, lv - k));
+	return mix(along_slope(p, gx, gz, down, wall, exp2(k)), along_slope(p, gx, gz, down, wall, exp2(k + 1.0)), smoothstep(0.25, 0.75, lv - k));
 }
 
 // Graine de la facette (pavage irrégulier) qui contient p.

@@ -121,6 +121,8 @@ vec3 paint_rock(vec3 n, vec3 fn, vec4 h1, vec4 big, float dist) {
 }
 
 void fragment() {
+	vec3 fx = dFdx(wpos);   // empreinte du pixel, avant toute branche
+	vec3 fz = dFdy(wpos);
 	if (water_hole(wpos.xz)) {
 		discard;
 	}
@@ -138,7 +140,7 @@ void fragment() {
 	float hollow = (form.r * 2.0 - 1.0) * has_maps;
 	float sdf = (surf.r - 0.5) * 64.0;
 	float lake = smoothstep(0.42, 0.55, surf.b);
-	vec4 br = brush_screen(p, cam_dist, 0.45);
+	vec4 br = brush_screen(p, fx.xz, fz.xz, cam_dist, 0.45);
 
 	// Facettes taillées, stables dans le monde : franches sur la roche, à peine sensibles sur la neige.
 	float fsize = cam_dist > 900.0 ? 46.0 : 17.0;
@@ -155,20 +157,21 @@ void fragment() {
 	vec4 big = vec4(0.5);
 	float rock = 0.0;
 	if (steep > 0.11) {
-		big = along_slope(p, down, 210.0);
+		float wall = smoothstep(0.20, 0.36, steep);
+		big = along_slope(wpos, fx, fz, down, wall, 210.0);
 		float slope = mix(steep, 1.0 - facet.y, 0.45);
 		float need = 0.265 + hollow * 0.075 - (big.r - 0.5) * 0.17 - (br.r - 0.5) * 0.05;
 		need += clamp(loose - 0.25, -0.2, 0.6) * 0.10 - base_n.z * -0.03;
 		need -= smoothstep(treeline, treeline + 900.0, wpos.y) * 0.02;
 		rock = smoothstep(need - 0.012, need + 0.012, slope) * (1.0 - max(smoothstep(-3.0, 1.0, sdf), smoothstep(0.35, 0.6, det.a + (br.r - 0.5) * 0.3))) * (1.0 - lake);
 		if (rock > 0.0) {
-			h1 = hachure(p, down, cam_dist);
-			// Vires : la neige reste là où une facette s'aplatit.
-			float ledge = smoothstep(0.62, 0.80, big.b * 0.55 + h1.b * 0.25 + facet.y * 0.45 + loose * 0.18 + hollow * 0.2);
-			rock *= 1.0 - ledge;
-			// De près, la limite est une découpe nette, pas un fondu.
-			float crisp = 1.0 - smoothstep(60.0, 220.0, cam_dist);
-			rock = mix(rock, smoothstep(0.46, 0.54, rock + (h1.r - 0.5) * 0.5), crisp);
+			h1 = hachure(wpos, fx, fz, down, wall, cam_dist);
+			// Vires et langues : la neige reste là où une facette s'aplatit. Le bord est découpé au pinceau,
+			// jamais fondu ; il ne s'adoucit qu'au loin, de quoi ne pas scintiller.
+			float soft = mix(0.012, 0.045, smoothstep(300.0, 2500.0, cam_dist));
+			float hold = big.b * 0.55 + h1.b * 0.25 + facet.y * 0.45 + loose * 0.18 + hollow * 0.2 + (h1.r - 0.5) * 0.14;
+			rock *= 1.0 - smoothstep(0.71 - soft, 0.71 + soft, hold);
+			rock = smoothstep(0.5 - soft * 3.0, 0.5 + soft * 3.0, rock + (h1.r - 0.5) * 0.5);
 		}
 	}
 
@@ -181,12 +184,10 @@ void fragment() {
 	float dig = 0.0;
 	float near = 1.0 - smoothstep(70.0, 190.0, cam_dist);
 	float px = max(cam_dist * 0.0016, 0.03);
-	vec2 gx = dFdx(p);
-	vec2 gz = dFdy(p);
 	if (near > 0.0) {
 		float e = max(px, 0.10);
-		float h0 = snow_height_seen(p, sn, gx, gz);
-		grad = vec2(snow_height_seen(p + vec2(e, 0.0), sn, gx, gz) - h0, snow_height_seen(p + vec2(0.0, e), sn, gx, gz) - h0) / e * near;
+		float h0 = snow_height_seen(p, sn, fx.xz, fz.xz);
+		grad = vec2(snow_height_seen(p + vec2(e, 0.0), sn, fx.xz, fz.xz) - h0, snow_height_seen(p + vec2(0.0, e), sn, fx.xz, fz.xz) - h0) / e * near;
 	}
 	// Longues ondulations de vent, visibles jusqu'à l'autre versant.
 	vec2 w = wind_uv(p);
