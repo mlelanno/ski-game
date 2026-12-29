@@ -31,6 +31,7 @@ var snowmen: Array[Node3D] = []
 var animals: Array[Dictionary] = []      ## {node, kind, home, target, wait, herd, vue}
 var gates: Array = []                     ## par slalom : Array[Node3D]
 var solids: Array = []                    ## engins et abris, au format des bâtiments, pour les collisions
+var panneaux: Array[Dictionary] = []     ## {nom, p} : pied de chaque panneau, pour les tests
 var _ponts: Array[Dictionary] = []
 var _lots := {}                           ## [cellule, portée] -> Modeles.Lot
 var _murs := {}                           ## Vector2i(64 m) -> bâtiments
@@ -307,6 +308,7 @@ func _panneau(p: Dictionary, teinte: int, demi: float, ouest: bool) -> void:
 		_prendre(q.x, q.y, 1.6)
 		var xf := _droit(q.x, q.y, -d - n * 0.35)
 		var nom: String = p.name if p.name != "" else p.ref
+		panneaux.append({"nom": nom, "p": q})
 		var detail := "%s, %s" % [StationData.DIFF_LABELS.get(p.difficulty, "Piste"), UiKit.length_text(p.length_m)]
 		if ouest:
 			_pose("panneau_b", xf, 0, "moyen")
@@ -435,6 +437,7 @@ func _lieu(p: Dictionary) -> void:
 	var vers := pied - ou if p.kind == "sommet" else Vector2(0.2, 1.0)
 	var xf := _droit(pied.x, pied.y, vers, 1.15)
 	_pose("poteau_lieu", xf, signal_, "moyen")
+	panneaux.append({"nom": p.name, "p": pied})
 	xf.basis = xf.basis.orthonormalized()
 	_texte(p.name, xf.translated_local(Vector3(0.66, 2.59, 0.157)), 1.22, 0.30, Palette.PAPER, 80.0)
 
