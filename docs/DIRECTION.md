@@ -70,3 +70,58 @@ l'image ; chargement d'une station sous 8 s. Mesure : `tests/perf.tscn`.
 Tests verts, captures relues sur les six stations, mesure de fluidité faite, pas
 d'erreur ni d'avertissement dans la console. On décrit ce qui a été vérifié, et
 ce qui ne l'a pas été.
+
+## 7. Leçons de Lonely Mountains (Snow Riders et Downhill)
+
+L'utilisateur adore ces deux jeux, surtout leur graphisme, leur neige et leur eau.
+On en reprend des principes, jamais un modèle, une image ou un personnage. Notre
+identité reste le plan peint. Captures : `D:\OpenSkiTour\refs\lms_*.jpg` (Snow
+Riders), `lmd_*.jpg` (Downhill), planches `planche_lms.jpg` et `planche_lmd.jpg`.
+
+Ce que leurs développeurs expliquent (80.lv, unitycontainer.org) :
+
+1. **Low poly détaillé.** Beaucoup d'objets, chacun plus détaillé que la moyenne
+   du genre. Feuilles et branches sont de la vraie géométrie, pas des images plates.
+2. **Matière discrète.** Grain fin type papier sur tous les objets, ombre de contact
+   peinte dans les sommets, normales mélangées entre facette et lissé, légère
+   variation de couleur par objet. C'est ce qui évite le côté plastique.
+3. **Palette forte par lieu.** Sol et roche en tons harmonieux, quelques accents vifs.
+4. **Le fond compte autant que la piste.** Vues profondes, brume, plans successifs.
+5. **Lisible d'un coup d'oeil** à pleine vitesse ; des repères mémorables. Les
+   grandes formes d'abord, les détails ensuite.
+6. **Physique : vraies forces d'abord** (inertie, traînée, gravité, frottement), puis
+   aides et animations par-dessus. Peu de touches. Beaucoup d'essais.
+7. **Caméra** qui vise la position future du joueur, sans à-coups.
+
+Ce que leurs captures montrent :
+
+8. **Contraste neige / objets.** Neige riche, modelée, scintillante, ombres longues et
+   colorées ; objets à facettes franches posés dessus.
+9. **Neige épaisse.** Bord de berge avec une vraie tranche, blocs et poudre projetés
+   au virage, sillons, paquets de neige anguleux sur branches et rochers.
+10. **Glace et eau profondes.** Turquoise à bleu nuit, réseau de fissures claires, fond
+    visible, liseré lumineux au bord, reflet du soleil, écume et embruns en cascade.
+11. **Sol habité.** Troncs brisés, souches, herbes, rochers groupés : des petites
+    scènes composées, pas un semis régulier.
+
+Limite : eux inventent leurs montagnes ; nous gardons la géographie réelle (chapitre 1).
+
+## 8. Contrat de l'eau
+
+Données : `game/data/<station>/water.json` (ou à côté des données de la station si elles
+sont rangées à plat), en mètres de jeu, écrit par `pipeline/` :
+
+- `lakes` : `name`, `kind` (`lake`, `reservoir`, `pond`), `level` (y), `rings` (anneau
+  extérieur puis îles, listes de `[x, z]`) ;
+- `streams` : `name`, `kind` (`river`, `stream`), `width` (m), `line` (liste de
+  `[x, y, z]`, de l'amont vers l'aval), `intermittent` ;
+- `falls` : `name`, `top` et `bottom` (`[x, y, z]`), `width`.
+
+Tout vient d'OpenStreetMap. Fichier absent ou vide : le jeu fonctionne sans eau.
+
+Code : `world/water.gd` (`class_name Water`), créé par `world.gd` sous le nom `water` :
+
+- `Water.surface_at(x, z) -> Water.Surface` : `kind` (`NONE`, `ICE`, `THIN`, `OPEN`),
+  `height` (y), `thickness` (m de glace), `flow` (Vector2, m/s) ;
+- `Water.touch(pos, velocity, weight)` : appelé par le skieur ; fissures, rides, gerbes ;
+- `Water.touched` : signal vers le son (`kind`, `strength`, `pos`).

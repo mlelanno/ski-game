@@ -1,4 +1,4 @@
-GRAND DOMAINE (V1)
+GRAND DOMAINE (V2)
 
 Lancer Jouer.bat, puis choisir une station et cliquer sur « Chausser les skis ».
 Jouer.bat garde les sauvegardes, les photos et le cache dans ce dossier.
@@ -13,8 +13,8 @@ F         peaux de phoque    M         carte et téléportation
 P         mode photo         R         revenir sur la piste
 H         masquer l'aide     Échap     pause
 
-Le relief est exagéré et les tracés simplifiés. Ce jeu n'est ni un plan
-officiel, ni un guide de montagne ou de hors-piste.
+Pistes, remontées et relief viennent de données réelles, à l'échelle 1.
+Ce jeu n'est pas un plan officiel, ni un guide de montagne ou de hors-piste.
 
 DONNÉES
 Pistes, remontées, bâtiments : (c) contributeurs OpenStreetMap, licence ODbL
