@@ -66,4 +66,3 @@ Lectures sur l'architecture (aucune image reprise) :
 - Poiana Brașov : https://cronicabrasovului.blogspot.com/2022/12/poiana-brasov-in-timp-galerie-foto.html
 - Niseko : https://archello.com/project/muwa-niseko et https://abd-architecture.com/abd-architecture-llc-wins-finland-arch-design-golden-award-2022/
 - Markstein : https://fr.wikipedia.org/wiki/Habitat_lorrain et https://berianasso.wordpress.com/tag/vosges/
-
