@@ -9,7 +9,7 @@ var lifts := LiftSystem.new()
 var village := Village.new()
 var props := Props.new()
 var tracks := Tracks.new()
-var crowd := Crowd.new()
+var snow := SnowField.new()
 var sky := SkyCycle.new()
 var activities := Activities.new()
 var _time := 0.0
@@ -27,10 +27,10 @@ static func build(id: String) -> World:
 	w.village.setup(data)
 	w.props.setup(data)
 	w.tracks.setup(data)
-	w.crowd.setup(data)
 	w.sky.setup(data)
+	w.snow.setup(data, w.sky)
 	w.activities.setup(data, w.props)
-	for n: Node in [w.terrain, w.forest, w.lifts, w.village, w.props, w.tracks, w.crowd, w.sky, w.activities]:
+	for n: Node in [w.terrain, w.forest, w.lifts, w.village, w.props, w.tracks, w.sky, w.snow, w.activities]:
 		w.add_child(n)
 	w.set_quality(Save.settings.quality)
 	return w
@@ -56,8 +56,8 @@ func advance(delta: float, focus: Vector3, ridden: Lift = null) -> void:
 	_time += delta
 	lifts.advance(delta, focus, ridden)
 	props.animate(delta, focus, _time)
-	crowd.advance(delta, focus)
 	sky.advance(delta, focus)
+	snow.advance(delta, focus)
 	terrain.material.set_shader_parameter("snowfall", sky.snowfall())
 
 

@@ -49,7 +49,6 @@ func sim(seconds: float, tuck := 0.0, weave := 0.0) -> void:
 		main.controls.steer = _follow() + sin(t * 1.6) * weave
 		main._glide_step(1.0 / 60.0)
 		main.world.activities.update(1.0 / 60.0, main.skier, false)
-		main.world.crowd.advance(1.0 / 60.0, main.skier.pos)
 		main.cam.follow(main.skier.pos, main.skier.yaw, main.skier.speed(), 1.0 / 60.0)
 		t += 1.0 / 60.0
 

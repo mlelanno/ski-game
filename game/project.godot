@@ -48,3 +48,19 @@ night_glow={
 "type": "float",
 "value": 0.0
 }
+brush_tex={
+"type": "sampler2D",
+"value": "res://textures/pinceau.png"
+}
+wind={
+"type": "vec3",
+"value": Vector3(1.5, 0.5, 0.1)
+}
+snow_cover={
+"type": "float",
+"value": 0.6
+}
+snow_air={
+"type": "float",
+"value": 0.0
+}

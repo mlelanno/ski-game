@@ -169,9 +169,6 @@ func _carrier(l: Lift, busy: bool) -> ArrayMesh:
 			k.at(Vector3(0, -3.05, 0.0), Vector3(2.4, 0.16, 0.65), paint)
 			k.at(Vector3(0, -2.62, 0.38), Vector3(2.4, 0.8, 0.14), paint.lightened(0.12))
 			k.at(Vector3(0, -2.3, 0.38), Vector3(2.6, 0.12, 0.2), DARK)
-			if busy:
-				for s in 2:
-					passenger(k, Vector3(-0.6 + s * 1.15, -2.95, 0.0), PAINTS[(l.index + s * 2 + 1) % PAINTS.size()])
 		"telecabine":
 			k.at(Vector3(0, -0.8, 0), Vector3(0.14, 1.6, 0.14), METAL)
 			_cabin(k, Vector3(0, -2.9, 0), Vector3(2.1, 2.3, 2.3), paint)
