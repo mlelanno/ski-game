@@ -64,3 +64,15 @@ snow_air={
 "type": "float",
 "value": 0.0
 }
+water_cut={
+"type": "sampler2D",
+"value": ""
+}
+water_cut_rect={
+"type": "vec4",
+"value": Vector4(0, 0, 1, 0)
+}
+water_cut_focus={
+"type": "vec4",
+"value": Vector4(0, 0, 110, 0)
+}

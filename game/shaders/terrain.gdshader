@@ -2,6 +2,7 @@ shader_type spatial;
 render_mode world_vertex_coords, specular_disabled, cull_back;
 // Terrain CDLOD : chaque instance est une dalle de 16 x 16 carrés, étirée selon son niveau.
 #include "height.gdshaderinc"
+#include "water_cut.gdshaderinc"
 
 uniform sampler2D height_lin : filter_linear, repeat_disable;  // même relief, lu avec interpolation
 uniform sampler2D surface_map : filter_linear_mipmap_anisotropic, repeat_disable;
@@ -39,6 +40,9 @@ void vertex() {
 }
 
 void fragment() {
+	if (water_hole(wpos.xz)) {
+		discard;
+	}
 	if (abs(wpos.x) > half_size.x || abs(wpos.z) > half_size.y) {
 		discard;
 	}
