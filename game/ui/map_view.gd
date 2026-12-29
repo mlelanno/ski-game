@@ -1,242 +1,604 @@
 class_name MapView
 extends Control
-## Plan du domaine dessiné à partir des données ouvertes. Zoom, déplacement, téléportation.
+## Le plan du domaine, plein écran. L'ouvrir fait monter la caméra du jeu jusqu'à ce que la
+## montagne devienne le plan peint ; le fermer redescend au même endroit.
 
 signal travel(pos: Vector3, heading: Vector3)
 signal closed
 
+enum Step { AWAY, RISING, OPEN, LANDING }
+
+const NEAR := 260.0                 ## largeur de terrain au plus près, en mètres
+const FADE := Vector2(320.0, 1050.0) ## la 3D laisse la place à la peinture entre ces deux hauteurs
+const PAD_DEAD := 0.2
+
+var instant := false                ## captures et tests : pas d'attente
 var station: StationData
+var data: PlanData
 var player := Vector3.ZERO
 var player_yaw := 0.0
-var _tex: Texture2D
-var _zoom := 1.0
-var _center := Vector2.ZERO     ## point du monde au centre de l'écran
-var _runs: Array[Dictionary] = []
-var _target := {}
-var _canvas := Control.new()
+
+var _plan: PlanScene
+var _step := Step.AWAY
+var _t := 0.0
+var _from := {}
+var _to := {}
+var _home := Transform3D.IDENTITY   ## caméra du jeu avant de monter
+var _home_fov := 58.0
+var _moved := false                 ## la caméra du jeu suit le vol
+var _picked := {}                   ## élément montré dans la fiche
+var _pinned := false                ## choisi d'un clic : le survol ne le remplace plus
+var _pad := false
+var _mouse_used := false
+var _drag := 0                      ## bouton tenu
+var _drag_len := 0.0
+var _idle := 0.0
+var _fly := {}                      ## déplacement animé dans le plan
+
+var _frame := Control.new()
+var _card := PanelContainer.new()
+var _card_box := UiKit.vbox(UiKit.S3)
+var _strip := PanelContainer.new()
+var _keys := UiKit.hbox(0)
+var _legend := UiKit.hbox(UiKit.S4)
+var _compass := Control.new()
+var _reticle := Control.new()
 var _go: Button
-var _info := UiKit.text("", 26, 800)
-var _info_sub := UiKit.wrapped("", 20)
-var _drag := false
-var _moved := 0.0
 
 
-func setup(data: StationData) -> void:
-	station = data
-	_tex = load("%s/%s/map.jpg" % [StationData.ROOT, data.id])
-	for p: Dictionary in data.doc.pistes:
-		for line: Array in p.lines:
-			var pts := PackedVector2Array()
-			for q: Array in line:
-				pts.append(Vector2(q[0], q[1]))
-			_runs.append({"pts": pts, "difficulty": p.difficulty, "name": p.name if p.tracked else "", "mid": pts[pts.size() / 2]})
+func setup(source: StationData) -> void:
+	station = source
 
 
 func _ready() -> void:
 	theme = UiKit.theme()
 	UiKit.full(self)
-	var bg := ColorRect.new()
-	bg.color = UiKit.SKY
-	add_child(UiKit.full(bg))
-	_canvas.clip_contents = true
-	_canvas.draw.connect(_paint)
-	_canvas.gui_input.connect(_on_canvas_input)
-	add_child(UiKit.full(_canvas))
-	var side := PanelContainer.new()
-	side.set_anchors_and_offsets_preset(Control.PRESET_LEFT_WIDE, Control.PRESET_MODE_MINSIZE, 32)
-	side.custom_minimum_size.x = 410
-	add_child(side)
-	var v := UiKit.vbox(14)
-	side.add_child(v)
-	v.add_child(UiKit.text(station.doc.short_name, 36, 900))
-	v.add_child(UiKit.wrapped("Choisis une remontée ou un lieu, puis pars directement là-bas.", 20))
-	v.add_child(HSeparator.new())
-	v.add_child(_info)
-	_info.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	v.add_child(_info_sub)
-	_go = UiKit.button("Y aller", _travel, true)
-	v.add_child(_go)
-	v.add_child(UiKit.spacer())
-	for d: String in ["verte", "bleue", "rouge", "noire", "itineraire"]:
-		var h := UiKit.hbox(12)
-		h.add_child(UiKit.DiffIcon.new(d, 22))
-		h.add_child(UiKit.text(StationData.DIFF_LABELS[d], 19, 700, UiKit.INK_SOFT))
-		v.add_child(h)
-	v.add_child(UiKit.wrapped("Plan de jeu, relief exagéré. Ne pas utiliser en montagne.", 18))
-	v.add_child(UiKit.button("Fermer", func() -> void: closed.emit()))
 	visible = false
+	mouse_filter = Control.MOUSE_FILTER_STOP
+	_frame.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(UiKit.full(_frame))
 
+	var head := PanelContainer.new()
+	head.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	head.add_theme_stylebox_override("panel", UiKit.Sign.new(UiKit.INK_DEEP, Vector2(UiKit.S5, UiKit.S2), 22.0))
+	head.position = Vector2(UiKit.S5, UiKit.S5)
+	head.add_child(UiKit.title(station.doc.name, UiKit.T_TITLE))
+	_frame.add_child(head)
+
+	_card.add_theme_stylebox_override("panel", UiKit.flat(UiKit.INK_DEEP, UiKit.RADIUS, Vector2(UiKit.S5, UiKit.S4)))
+	_card.position = Vector2(UiKit.S5, 112)
+	_card.custom_minimum_size.x = 420
+	_card.add_child(_card_box)
+	_card.visible = false
+	_card.resized.connect(_block_names)
+	_frame.add_child(_card)
+
+	_strip.add_theme_stylebox_override("panel", UiKit.flat(UiKit.INK_DEEP, 0, Vector2(UiKit.S5, UiKit.S3)))
+	_strip.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE)
+	_strip.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	_frame.add_child(_strip)
+	var row := HFlowContainer.new()
+	row.add_theme_constant_override("h_separation", UiKit.S6)
+	row.add_theme_constant_override("v_separation", UiKit.S2)
+	_strip.add_child(row)
+	row.add_child(_legend)
+	row.add_child(_keys)
+	for d: String in ["verte", "bleue", "rouge", "noire", "itineraire"]:
+		var has := false
+		for r in station.doc.pistes:
+			has = has or r.difficulty == d
+		if has:
+			var h := UiKit.hbox(UiKit.S2)
+			h.add_child(UiKit.DiffIcon.new(d, 24))
+			h.add_child(UiKit.soft(str(UiKit.run_label(d)).trim_prefix("Piste ").to_upper().left(1) + str(UiKit.run_label(d)).trim_prefix("Piste ").substr(1)))
+			_legend.add_child(h)
+
+	_compass.custom_minimum_size = Vector2(64, 64)
+	_compass.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT, Control.PRESET_MODE_MINSIZE, UiKit.S5)
+	_compass.tooltip_text = "Remettre le nord en haut"
+	_compass.draw.connect(_draw_compass)
+	_compass.gui_input.connect(func(e: InputEvent) -> void:
+		if e is InputEventMouseButton and e.is_pressed():
+			_north())
+	_frame.add_child(_compass)
+
+	_reticle.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_reticle.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
+	_reticle.draw.connect(func() -> void:
+		for c: Array in [[UiKit.SNOW, 7.0], [UiKit.INK, 3.0]]:
+			for a in 4:
+				var v := Vector2.from_angle(a * PI * 0.5)
+				_reticle.draw_line(v * 10.0, v * 24.0, c[0], c[1]))
+	_frame.add_child(_reticle)
+	_write_keys()
+
+
+# ---------------------------------------------------------------- ouvrir, fermer
 
 func open(p: Vector3, yaw: float) -> void:
+	_bring(p, yaw)
+	var cam := _cam()
+	_home = cam.global_transform
+	_home_fov = cam.fov
+	_from = PlanScene.pose_of(cam)
+	_to = _overview_near(p)
+	_moved = true
+	_start(Step.RISING)
+
+
+## Descente depuis une vue du plan (départ du menu) jusqu'à la caméra du jeu.
+func descend_from(pose: Dictionary, p: Vector3, yaw: float) -> void:
+	_bring(p, yaw)
+	_plan.show_names = false
+	_plan.put_pose(pose)
+	_moved = false
+	leave()
+
+
+func _bring(p: Vector3, yaw: float) -> void:
 	player = p
 	player_yaw = yaw
-	_center = Vector2(p.x, p.z)
-	_zoom = maxf(size.y / (station.half.y * 2.0), 0.24)
-	_target = {}
-	_pick(size * 0.5)
+	data = PlanData.cached(station.id)
+	if data == null:
+		data = PlanData.from_station(station)
+	_plan = PlanScene.take(self)
+	_plan.show_station(data)
+	_plan.size = size
+	_plan.player = p
+	_plan.player_yaw = yaw
+	_plan.trail = Trail.on_relief(data)
+	_plan.names_max = 90
 	visible = true
-	_go.grab_focus()
-	_canvas.queue_redraw()
+	_picked = {}
+	_pinned = false
+	_mouse_used = false
+	_fly = {}
+	_drag = 0
+	_show_card()
 
 
-func to_screen(w: Vector2) -> Vector2:
-	return (w - _center) * _zoom + _canvas.size * 0.5 + Vector2(200, 0)
+func leave() -> void:
+	if not visible or _step == Step.LANDING:
+		return
+	var cam := _cam()
+	if not _moved:           # posée par le jeu, peut-être ailleurs après un trajet
+		_home = cam.global_transform
+		_home_fov = cam.fov
+	_from = _plan.pose()
+	var fov := cam.fov
+	cam.global_transform = _home
+	cam.fov = _home_fov
+	_to = PlanScene.pose_of(cam)
+	cam.fov = fov
+	_moved = true
+	_start(Step.LANDING)
 
 
-func to_world(s: Vector2) -> Vector2:
-	return (s - _canvas.size * 0.5 - Vector2(200, 0)) / _zoom + _center
+func _start(step: Step) -> void:
+	_step = step
+	_t = 0.0
+	Sfx.play("click")
+	if instant:
+		_t = 1.0
+	_advance(0.0)
 
 
-func _zoom_at(at: Vector2, factor: float) -> void:
-	var before := to_world(at)
-	_zoom = clampf(_zoom * factor, 0.045, 1.6)
-	_center += before - to_world(at)
-	_canvas.queue_redraw()
+func _advance(delta: float) -> void:
+	var long := UiKit.D_PLAN if _step == Step.RISING else UiKit.D_PLAN * 0.85
+	if UiKit.calm():
+		long = 0.3
+	_t = minf(1.0, _t + delta / long)
+	var k := smoothstep(0.0, 1.0, _t)
+	var calm := UiKit.calm()
+	var pose := PlanScene.blend(_from, _to, k if not calm else (1.0 if _step == Step.RISING else 0.0))
+	var paint := smoothstep(log(FADE.x), log(FADE.y), log(pose.span))
+	if calm:
+		paint = k if _step == Step.RISING else 1.0 - k
+	_plan.put_pose(pose)
+	_plan.modulate.a = paint
+	_plan.visible = paint > 0.0
+	_plan.ink_alpha = smoothstep(0.5, 1.0, paint)
+	_frame.modulate.a = clampf((_t - 0.7) / 0.3, 0.0, 1.0) if _step == Step.RISING else clampf(1.0 - _t * 5.0, 0.0, 1.0)
+	var cam := _cam()
+	get_viewport().disable_3d = paint >= 1.0
+	if paint < 1.0 and not calm:
+		cam.global_transform = _plan.camera_transform()
+		cam.fov = pose.fov
+	elif calm or _step == Step.RISING:
+		_give_back()
+	if _t >= 1.0:
+		_give_back()
+		if _step == Step.RISING:
+			_step = Step.OPEN
+			_repick()
+		else:
+			_step = Step.AWAY
+			visible = false
+			get_viewport().disable_3d = false
+			closed.emit()
 
 
-func _on_canvas_input(e: InputEvent) -> void:
-	if e is InputEventMouseButton:
-		var b := e as InputEventMouseButton
-		if b.button_index == MOUSE_BUTTON_WHEEL_UP and b.pressed:
-			_zoom_at(b.position, 1.2)
-		elif b.button_index == MOUSE_BUTTON_WHEEL_DOWN and b.pressed:
-			_zoom_at(b.position, 1.0 / 1.2)
-		elif b.button_index == MOUSE_BUTTON_LEFT:
-			_drag = b.pressed
-			if b.pressed:
-				_moved = 0.0
-				if b.double_click and not _target.is_empty():
-					_travel()
-			elif _moved < 6.0:
-				_pick(b.position)
-	elif e is InputEventMouseMotion and _drag:
-		var rel := (e as InputEventMouseMotion).relative
-		_moved += rel.length()
-		_center -= rel / _zoom
-		_canvas.queue_redraw()
+## Rend la caméra du jeu là où elle était : un trajet peut alors la reposer ailleurs.
+func _give_back() -> void:
+	_cam().global_transform = _home
+	_cam().fov = _home_fov
+	_moved = false
 
+
+func _cam() -> Camera3D:
+	return get_viewport().get_camera_3d()
+
+
+func _exit_tree() -> void:
+	if visible:
+		get_viewport().disable_3d = false
+
+
+## Première vue : le domaine entier s'il tient bien, sinon le secteur du joueur, sans bord vide.
+func _overview_near(p: Vector3) -> Dictionary:
+	var h := _plan.home()
+	h.span = minf(h.span, 6800.0)
+	h.target = p.lerp(h.target, clampf(inverse_lerp(4000.0, 9000.0, h.span), 0.15, 0.6))
+	return _inside(h)
+
+
+func _inside(pose: Dictionary) -> Dictionary:
+	var t: Vector3 = pose.target
+	t.x = clampf(t.x, -data.half.x, data.half.x)
+	t.z = clampf(t.z, -data.half.y, data.half.y)
+	pose.target = Vector3(t.x, data.height(t.x, t.z), t.z)
+	return pose
+
+
+## Montre une piste choisie dans le carnet.
+func focus_run(name_: String) -> void:
+	for i in data.runs.size():
+		if data.runs[i].name == name_:
+			var box: AABB = data.runs[i].box
+			var h := _plan.home()
+			h.target = box.get_center()
+			h.span = clampf(box.size.length() * 1.5, 900.0, 6000.0)
+			_to = _inside(h)
+			_picked = {"kind": "run", "index": i}
+			_pinned = true
+			if _step == Step.OPEN:
+				_fly_to(_to)
+			_show_card()
+			return
+
+
+# ---------------------------------------------------------------- manœuvre
 
 func _process(delta: float) -> void:
 	if not visible:
 		return
-	var move := Input.get_vector("look_left", "look_right", "look_up", "look_down")
-	var keys := Vector2(
-		float(Input.is_physical_key_pressed(KEY_D)) - float(Input.is_physical_key_pressed(KEY_A)),
-		float(Input.is_physical_key_pressed(KEY_S)) - float(Input.is_physical_key_pressed(KEY_W)))
-	move += keys + Input.get_vector("steer_left", "steer_right", "steer_left", "steer_left") * 0.0
-	if move.length() > 0.1:
-		_center += move * delta * 620.0 / _zoom
-		_pick(_canvas.size * 0.5 + Vector2(200, 0))
-	var z := Input.get_axis("brake", "tuck") if Input.get_connected_joypads().size() > 0 and keys == Vector2.ZERO else 0.0
-	if absf(z) > 0.2:
-		_zoom_at(_canvas.size * 0.5 + Vector2(200, 0), 1.0 + z * delta * 1.4)
+	if _card.size.y > _card.get_combined_minimum_size().y + 1.0:
+		_card.reset_size()       # les textes à la ligne se mesurent en deux temps
+	if _step != Step.OPEN:
+		_advance(minf(delta, 0.05))
+		return
+	if not _fly.is_empty():
+		_fly.t = minf(1.0, _fly.t + delta / UiKit.time(_fly.time))
+		_plan.put_pose(PlanScene.blend(_fly.from, _fly.to, smoothstep(0.0, 1.0, _fly.t)))
+		_compass.queue_redraw()
+		if _fly.t >= 1.0:
+			var then: Callable = _fly.then
+			_fly = {}
+			if then.is_valid():
+				then.call()
+		return
+	var move := Vector2(_key(KEY_D, KEY_RIGHT) - _key(KEY_A, KEY_LEFT), _key(KEY_S, KEY_DOWN) - _key(KEY_W, KEY_UP))
+	var zoom := _key(KEY_KP_ADD, KEY_PAGEUP) - _key(KEY_KP_SUBTRACT, KEY_PAGEDOWN)
+	var turn := 0.0
+	for pad in Input.get_connected_joypads():
+		var stick := Vector2(Input.get_joy_axis(pad, JOY_AXIS_LEFT_X), Input.get_joy_axis(pad, JOY_AXIS_LEFT_Y))
+		if stick.length() > PAD_DEAD:
+			move += stick * stick.length()
+		zoom += Input.get_joy_axis(pad, JOY_AXIS_TRIGGER_RIGHT) - Input.get_joy_axis(pad, JOY_AXIS_TRIGGER_LEFT)
+		var r := Input.get_joy_axis(pad, JOY_AXIS_RIGHT_X)
+		turn += r if absf(r) > PAD_DEAD else 0.0
+	if move.length() > 0.1 or absf(zoom) > 0.1 or absf(turn) > 0.1:
+		if _mouse_used or _pinned:
+			_mouse_used = false
+			_pinned = false
+		_pan(-move.limit_length(1.0) * delta * size.y * 0.75)
+		_zoom(size * 0.5, exp(zoom * delta * 1.5))
+		_turn(turn * delta * 1.6)
+		_repick()
 
 
-## Sélectionne la gare ou le lieu le plus proche du point cliqué.
-func _pick(at: Vector2) -> void:
-	var w := to_world(at)
-	var best := 1e12
-	for l: Dictionary in station.doc.lifts:
-		for end in 2:
-			var p: Array = l.points[0 if end == 0 else -1]
-			var q: Array = l.points[1 if end == 0 else -2]
-			var d := Vector2(p[0], p[2]).distance_squared_to(w)
-			if d < best:
-				best = d
-				var out := Vector2(float(p[0]) - float(q[0]), float(p[2]) - float(q[2])).normalized()
-				var kind: String = Lift.LABELS[l.kind]
-				_target = {"pos": Vector2(p[0], p[2]) + out * (7.0 if end == 0 else 12.0), "mark": Vector2(p[0], p[2]),
-					"heading": -out if end == 0 else out, "title": l.name if l.name != "" else kind,
-					"sub": "%s, %s, %d m d'altitude" % [kind, "départ" if end == 0 else "arrivée", int(l.bottom_m if end == 0 else l.top_m)]}
-	for p: Dictionary in station.doc.poi:
-		var d := Vector2(p.x, p.z).distance_squared_to(w)
-		if d < best:
-			best = d
-			_target = {"pos": Vector2(float(p.x) + 6.0, float(p.z) + 6.0), "mark": Vector2(p.x, p.z), "heading": Vector2.ZERO,
-				"title": p.name, "sub": "%s, %d m d'altitude" % [Props.POI_ICON.get(p.kind, "Lieu"), int(p.alt)]}
-	_info.text = _target.get("title", "")
-	_info_sub.text = _target.get("sub", "")
-	_go.disabled = _target.is_empty()
-	_canvas.queue_redraw()
+func _key(a: Key, b: Key) -> float:
+	return float(Input.is_physical_key_pressed(a) or Input.is_physical_key_pressed(b))
+
+
+func _pan(px: Vector2) -> void:
+	var m := _plan.span / size.y
+	var right := Vector3(cos(_plan.yaw), 0, -sin(_plan.yaw))
+	var ahead := Vector3(-sin(_plan.yaw), 0, -cos(_plan.yaw))
+	_plan.target += (-right * px.x + ahead * px.y / sin(_plan.pitch)) * m
+	_settle()
+
+
+func _zoom(at: Vector2, factor: float) -> void:
+	var before := _plan.to_ground(at)
+	_plan.span = clampf(_plan.span / factor, NEAR, _plan.whole() * 0.9)
+	var after := _plan.to_ground(at)
+	_plan.target += Vector3(before.x - after.x, 0, before.z - after.z)
+	_settle()
+
+
+func _turn(a: float) -> void:
+	_plan.yaw = wrapf(_plan.yaw + a, -PI, PI)
+	_plan.refresh()
+	_compass.queue_redraw()
+
+
+func _settle() -> void:
+	_plan.put_pose(_inside(_plan.pose()))
+
+
+func _north() -> void:
+	var p := _plan.pose()
+	p.yaw = 0.0
+	_fly_to(p, 0.5)
+
+
+func _fly_to(pose: Dictionary, seconds := 0.8, then := Callable()) -> void:
+	if instant:
+		_plan.put_pose(pose)
+		if then.is_valid():
+			then.call()
+		return
+	_fly = {"from": _plan.pose(), "to": pose, "t": 0.0, "time": seconds, "then": then}
+
+
+func _gui_input(e: InputEvent) -> void:
+	if _step != Step.OPEN:
+		return
+	if e is InputEventMouseButton:
+		var b := e as InputEventMouseButton
+		_use_mouse()
+		if b.pressed and b.button_index in [MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_DOWN]:
+			_fly = {}
+			_zoom(b.position, 1.18 if b.button_index == MOUSE_BUTTON_WHEEL_UP else 1.0 / 1.18)
+		elif b.pressed:
+			_drag = b.button_index
+			_drag_len = 0.0
+			_fly = {}
+			if b.double_click and b.button_index == MOUSE_BUTTON_LEFT and not _picked.is_empty():
+				_travel()
+		elif b.button_index == _drag:
+			_drag = 0
+			if _drag_len < 6.0 and b.button_index == MOUSE_BUTTON_LEFT:
+				_pinned = false
+				_pick_at(b.position)
+				_pinned = not _picked.is_empty()
+				if _pinned:
+					Sfx.play("click")
+	elif e is InputEventMouseMotion:
+		var m := e as InputEventMouseMotion
+		if _drag:
+			_drag_len += m.relative.length()
+			if _drag == MOUSE_BUTTON_LEFT:
+				_pan(m.relative)
+			else:
+				_turn(m.relative.x * 0.005)
+		elif m.relative.length() > 0.5:
+			_use_mouse()
+			if not _pinned:
+				_pick_at(m.position)
+
+
+func _use_mouse() -> void:
+	_mouse_used = true
+	_set_pad(false)
+
+
+func _set_pad(on: bool) -> void:
+	_reticle.visible = not _mouse_used and not _pinned
+	if _pad != on:
+		_pad = on
+		_write_keys()
+
+
+func _unhandled_input(e: InputEvent) -> void:
+	if _step != Step.OPEN:
+		return
+	if e is InputEventJoypadButton or (e is InputEventJoypadMotion and absf((e as InputEventJoypadMotion).axis_value) > 0.4):
+		_mouse_used = false
+		_set_pad(true)
+	elif e is InputEventKey:
+		_mouse_used = false
+		_set_pad(false)
+	var used := true
+	if e.is_action_pressed("jump") or e.is_action_pressed("ui_accept"):
+		_travel()
+	elif e.is_action_pressed("camera"):
+		_toggle_overview()
+	elif e.is_action_pressed("skins") or (e is InputEventKey and e.is_pressed() and (e as InputEventKey).keycode == KEY_N):
+		_north()
+	else:
+		used = false
+	if used:
+		get_viewport().set_input_as_handled()
+
+
+func _toggle_overview() -> void:
+	var h := _plan.home()
+	if _plan.span > h.span * 0.85:
+		h.span = 1500.0
+		h.target = player
+	_fly_to(_inside(h))
+
+
+# ---------------------------------------------------------------- choix et fiche
+
+func _repick() -> void:
+	if not _mouse_used and not _pinned:
+		_pick_at(size * 0.5, 34.0)
+
+
+func _pick_at(at: Vector2, reach := 16.0) -> void:
+	var got := _plan.pick(at, reach)
+	if got.hash() != _picked.hash():
+		_picked = got
+		_show_card()
+
+
+func _show_card() -> void:
+	_plan.hover = _picked.index if _picked.get("kind", "") == "run" else -1
+	_plan.hover_lift = _picked.index if _picked.get("kind", "") == "lift" else -1
+	_plan.marker = Vector3.INF if _picked.is_empty() else (_goal().mark as Vector3)
+	_plan.refresh()
+	_reticle.visible = not _mouse_used and not _pinned
+	for c in _card_box.get_children():
+		_card_box.remove_child(c)
+		c.queue_free()
+	_card.visible = not _picked.is_empty()
+	if _card.visible:
+		match _picked.kind:
+			"run": _run_card(data.runs[_picked.index])
+			"lift": _lift_card(data.lifts[_picked.index], _picked.end)
+			"place": _place_card(_picked.place)
+		_go = UiKit.button(_go_text(), _travel, true)
+		_go.focus_mode = Control.FOCUS_NONE
+		_card_box.add_child(_go)
+		_card.reset_size()
+	_block_names.call_deferred()
+
+
+func _go_text() -> String:
+	return "Partir du haut" if _picked.kind == "run" else "Y aller"
+
+
+func _card_head(icon: Control, name_: String, sub: String) -> void:
+	var h := UiKit.hbox(UiKit.S3)
+	_card_box.add_child(h)
+	h.add_child(icon)
+	var v := UiKit.vbox(-2)
+	v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	h.add_child(v)
+	var t := UiKit.title(name_, 38)
+	t.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	v.add_child(t)
+	v.add_child(UiKit.wrapped(sub))
+
+
+func _figures(list: Array) -> void:
+	var h := UiKit.hbox(UiKit.S5)
+	_card_box.add_child(h)
+	for f: Array in list:
+		h.add_child(UiKit.figure(f[0], f[1], 36))
+
+
+func _run_card(r: Dictionary) -> void:
+	var label := UiKit.run_label(r.difficulty)
+	var state := ""
+	if r.tracked:
+		state = ", déjà descendue" if Save.done(station.id, "pistes", r.name) else ", à descendre"
+	_card_head(UiKit.DiffIcon.new(r.difficulty, 40), r.name if r.name != "" else "Piste sans nom", label + state)
+	_figures([[UiKit.length_text(r.info.length_m), "longueur"], [UiKit.metres(r.info.vertical_m), "dénivelé"],
+		["%d\u00a0%%" % roundi(r.info.max_slope_pct), "pente max."]])
+	var p := RunProfile.new()
+	p.put(data, r.lines[0], r.difficulty)
+	_card_box.add_child(p)
+	_card_box.add_child(UiKit.soft("Pente moyenne\u00a0: %d\u00a0%%" % roundi(r.mean)))
+
+
+func _lift_card(l: Dictionary, end: int) -> void:
+	var kind: String = Lift.LABELS.get(l.kind, "Remontée")
+	_card_head(UiKit.Icon.new(l.kind, 40), l.name if l.name != "" else kind, "%s, gare %s" % [kind, "de départ" if end == 0 else "d'arrivée"])
+	_figures([[UiKit.length_text(l.info.length_m), "longueur"], [UiKit.metres(l.info.vertical_m), "dénivelé"],
+		[UiKit.metres(l.info.bottom_m if end == 0 else l.info.top_m), "altitude ici"]])
+
+
+func _place_card(p: Dictionary) -> void:
+	var kind: String = {"lac": "Lac"}.get(p.kind, Props.POI_ICON.get(p.kind, "Lieu"))
+	_card_head(UiKit.Icon.new(p.kind, 40), p.name, "%s, %s d'altitude" % [kind, UiKit.metres(p.alt)])
+
+
+## Où l'on arrive : marque sur le plan, position et direction.
+func _goal() -> Dictionary:
+	match _picked.kind:
+		"run":
+			var line: PackedVector3Array = data.runs[_picked.index].lines[0]
+			var a := line[0]
+			var b := line[1]
+			if line[0].y < line[-1].y:
+				a = line[-1]
+				b = line[-2]
+			return {"mark": a, "pos": a, "heading": Vector3(b.x - a.x, 0, b.z - a.z).normalized()}
+		"lift":
+			var p: PackedVector3Array = data.lifts[_picked.index].points
+			var start: bool = _picked.end == 0
+			var a := p[0 if start else -1]
+			var q := p[1 if start else -2]
+			var out := Vector3(a.x - q.x, 0, a.z - q.z).normalized()
+			return {"mark": a, "pos": a + out * (7.0 if start else 12.0), "heading": -out if start else out}
+	var at: Vector3 = _picked.place.pos
+	var beside := Vector3(6, 0, 6)
+	if _picked.place.kind == "lac":
+		beside = _shore(at) - at
+	return {"mark": at, "pos": at + beside, "heading": Vector3.ZERO}
+
+
+## Rive la plus proche du centre d'un lac.
+func _shore(at: Vector3) -> Vector3:
+	for r in range(1, 120):
+		for a in 16:
+			var p := at + Vector3(cos(a * TAU / 16.0), 0, sin(a * TAU / 16.0)) * r * 10.0
+			if station.inside(p.x, p.z, 40.0) and not station.is_water(p.x, p.z) and absf(data.height(p.x, p.z) - at.y) > 1.5:
+				return p
+	return at
 
 
 func _travel() -> void:
-	if _target.is_empty():
+	if _picked.is_empty() or not _fly.is_empty():
 		return
-	var p: Vector2 = _target.pos
-	var h: Vector2 = _target.heading
-	travel.emit(Vector3(p.x, 0, p.y), Vector3(h.x, 0, h.y))
+	var g := _goal()
+	Sfx.play("click")
+	_plan.marker = Vector3.INF
+	var pose := _plan.pose()
+	pose.target = g.pos
+	pose.span = 1100.0
+	_fly_to(_inside(pose), 0.7, func() -> void:
+		_plan.player = Vector3.INF
+		travel.emit(g.pos, g.heading))
 
 
-func _paint() -> void:
-	var c := _canvas
-	var a := to_screen(-station.half)
-	var b := to_screen(station.half)
-	c.draw_texture_rect(_tex, Rect2(a, b - a), false)
-	var view := Rect2(Vector2.ZERO, c.size).grow(80)
-	var font := UiKit.font(800)
-	var thick := clampf(_zoom * 14.0, 2.2, 8.0)
-	for r in _runs:
-		var pts := PackedVector2Array()
-		var box := Rect2(to_screen(r.pts[0]), Vector2.ZERO)
-		for p: Vector2 in r.pts:
-			var q := to_screen(p)
-			pts.append(q)
-			box = box.expand(q)
-		if not view.intersects(box):
-			continue
-		c.draw_polyline(pts, Color(1, 1, 1, 0.75), thick + 2.5, true)
-		if r.difficulty == "itineraire":
-			for i in pts.size() - 1:
-				c.draw_dashed_line(pts[i], pts[i + 1], StationData.DIFF_COLORS[r.difficulty], thick * 0.8, 9.0, true, true)
-		else:
-			c.draw_polyline(pts, StationData.DIFF_COLORS[r.difficulty], thick, true)
-	for l: Dictionary in station.doc.lifts:
-		var p0: Array = l.points[0]
-		var p1: Array = l.points[-1]
-		var s0 := to_screen(Vector2(p0[0], p0[2]))
-		var s1 := to_screen(Vector2(p1[0], p1[2]))
-		if not view.intersects(Rect2(s0, Vector2.ZERO).expand(s1)):
-			continue
-		c.draw_line(s0, s1, UiKit.INK, 2.6, true)
-		c.draw_circle(s0, 5.5, UiKit.CREAM, true, -1.0, true)
-		c.draw_circle(s0, 5.5, UiKit.INK, false, 2.0, true)
-		c.draw_circle(s1, 5.5, UiKit.INK, true, -1.0, true)
-	var me := to_screen(Vector2(player.x, player.z))
-	var used: Array[Rect2] = [Rect2(me, Vector2.ZERO).grow(17.0)]   # évite les noms superposés
-	if not _target.is_empty():
-		var m := to_screen(_target.mark)
-		c.draw_circle(m, 15.0, Color(UiKit.ACCENT, 0.35), true, -1.0, true)
-		c.draw_circle(m, 15.0, UiKit.ACCENT, false, 4.0, true)
-		var free: Array[Rect2] = []   # la destination choisie garde toujours son nom
-		_name(c, font, _target.title, m + Vector2(0, -22), 24, UiKit.INK, free)
-		used.append_array(free)
-	if _zoom > 0.10:
-		for p: Dictionary in station.doc.poi:
-			var q := to_screen(Vector2(p.x, p.z))
-			if view.has_point(q):
-				var col := Color("e8624a") if p.kind == "sommet" else Color("2e9e9b")
-				c.draw_colored_polygon(PackedVector2Array([q + Vector2(0, -7), q + Vector2(7, 5), q + Vector2(-7, 5)]), col)
-				if _zoom > 0.16:
-					_name(c, font, p.name, q + Vector2(0, -11), 18, UiKit.INK, used)
-	if _zoom > 0.13:
-		for r in _runs:
-			var q := to_screen(r.mid)
-			if r.name != "" and view.has_point(q):
-				_name(c, font, r.name, q, 18, (StationData.DIFF_COLORS[r.difficulty] as Color).darkened(0.35), used)
-	var f := Vector2(-sin(player_yaw), -cos(player_yaw))
-	var n := Vector2(-f.y, f.x)
-	c.draw_circle(me, 17.0, UiKit.CREAM, true, -1.0, true)
-	c.draw_colored_polygon(PackedVector2Array([me + f * 13, me - f * 8 + n * 9, me - f * 8 - n * 9]), UiKit.ACCENT_DARK)
+# ---------------------------------------------------------------- habillage
+
+func _write_keys() -> void:
+	for c in _keys.get_children():
+		c.queue_free()
+	var pairs: Array
+	if _pad:
+		pairs = [["Stick G", "Déplacer"], ["LT", ""], ["RT", "Zoom"], ["R3", "Vue d'ensemble"], ["A", "Y aller"], ["B", "Fermer"]]
+	else:
+		pairs = [["Glisser", "Déplacer"], ["Molette", "Zoom"], [UiKit.key_name("camera", false), "Vue d'ensemble"], [UiKit.key_name("map", false), "Fermer"]]
+	_keys.add_child(UiKit.key_row(pairs, _pad))
 
 
-func _name(c: Control, font: Font, content: String, at: Vector2, px: int, color: Color, used: Array[Rect2]) -> void:
-	var w := font.get_string_size(content, HORIZONTAL_ALIGNMENT_LEFT, -1, px).x
-	var box := Rect2(at - Vector2(w * 0.5 + 4, px), Vector2(w + 8, px + 6))
-	for u in used:
-		if u.intersects(box):
-			return
-	used.append(box)
-	var p := at - Vector2(w * 0.5, 0)
-	c.draw_string_outline(font, p, content, HORIZONTAL_ALIGNMENT_LEFT, -1, px, 8, Color(1, 1, 1, 0.92))
-	c.draw_string(font, p, content, HORIZONTAL_ALIGNMENT_LEFT, -1, px, color)
+func _block_names() -> void:
+	if not is_instance_valid(_plan):
+		return
+	var out: Array[Rect2] = []
+	for c: Control in [_card, _strip, _compass, _frame.get_child(0)]:
+		if c.visible:
+			out.append(c.get_rect().grow(6.0))
+	_plan.keep_out = out
+
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_RESIZED and visible:
+		_block_names.call_deferred()
+
+
+func _draw_compass() -> void:
+	var c := _compass
+	var m := c.size * 0.5
+	c.draw_circle(m, 31.0, UiKit.INK_DEEP, true, -1.0, true)
+	var up := Vector2.UP.rotated(_plan.yaw if _plan else 0.0)
+	var side := up.orthogonal()
+	c.draw_colored_polygon(PackedVector2Array([m + up * 25, m + side * 8, m - side * 8]), UiKit.PLAYER)
+	c.draw_colored_polygon(PackedVector2Array([m - up * 25, m + side * 8, m - side * 8]), UiKit.SNOW)
