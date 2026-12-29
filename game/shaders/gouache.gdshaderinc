@@ -18,13 +18,19 @@ vec4 brush_at(vec3 p, vec3 n, float scale) {
 	return mix(texture(brush_tex, uv * scale), texture(brush_tex, uv.yx * scale * 0.37 + 0.31), 0.35);
 }
 
+// Bord d'une ombre portée. Le filtre de Godot tire ses points au hasard : passer son résultat dans un
+// seuil étroit fait ressortir la trame et l'escalier. On le resserre donc à peine, sans pinceau.
+float shadow_edge(float att) {
+	return smoothstep(0.08, 0.92, att);
+}
+
 // Trois valeurs franches (ombre, demi-teinte, lumière) au bord irrégulier, comme posées au pinceau.
 // La teinte de l'ombre vient de la lumière ambiante, réglée par le ciel.
 vec3 gouache_light(float ndl, float att, vec3 light_col, float brush) {
-	float k = ndl * att + (brush - 0.5) * 0.24;
-	float half_tone = smoothstep(0.03, 0.10, k);
-	float full = smoothstep(0.40, 0.50, k);
-	return light_col * (half_tone * 0.58 + full * 0.42) / PI;
+	float k = ndl + (brush - 0.5) * 0.24;
+	float half_tone = smoothstep(0.02, 0.13, k);
+	float full = smoothstep(0.37, 0.53, k);
+	return light_col * (half_tone * 0.58 + full * 0.42) * shadow_edge(att) / PI;
 }
 
 // Neige posée sur une face : `catch_` 0..1 dit si la pièce peut en porter.

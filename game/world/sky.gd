@@ -6,7 +6,7 @@ extends Node3D
 enum Weather { CLAIR, NEIGE, BROUILLARD, VOILE, TEMPETE, MER_DE_NUAGES, VENT }
 const WEATHER_NAMES := ["Grand beau", "Neige", "Brouillard", "Voile", "Tempête", "Mer de nuages", "Vent fort"]
 const DAY_SECONDS := 1500.0   ## durée d'un cycle de 24 h à vitesse 1 (la nuit passe plus vite)
-const LOWEST_LIGHT := 0.10    ## le soleil éclaire au moins de ce biais : ombres longues, jamais infinies
+const LOWEST_LIGHT := 0.18    ## le soleil éclaire au moins de ce biais : ombres longues, jamais infinies
 
 enum { COVER, SNOW, HAZE, WIND, GUST, SEA, WARMTH, VEIL }
 ## couverture 0..1, neige (cm/h), brume (1/m), vent (m/s), rafales 0..1, mer de nuages 0..1, écart de °C, voile bas 0..1
@@ -58,6 +58,10 @@ var station: StationData
 var _station_colors: Dictionary
 var _sky_mat := ShaderMaterial.new()
 var _sun := DirectionalLight3D.new()
+var _sun_shown := Vector3.ZERO
+var sun_step := 0.0
+var sun_period := 0.05
+var shadow_softness := 2.2       ## flou du bord d'ombre, en points de la carte d'ombre
 var _fog := ShaderMaterial.new()
 var _fog_node: MeshInstance3D
 var _flakes: SnowAir
@@ -110,10 +114,11 @@ func setup(data: StationData) -> void:
 	_dof.dof_blur_amount = 0.012
 	_sun.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS
 	_sun.directional_shadow_blend_splits = true
-	_sun.shadow_blur = 0.9
-	_sun.shadow_bias = 0.06
-	_sun.shadow_normal_bias = 1.6
-	_sun.light_angular_distance = 0.35
+	# Au-dessus de 0, Godot prend un filtre à pénombre variable : trame visible, et bord en escalier au contact.
+	_sun.light_angular_distance = 0.0
+	_sun.shadow_bias = 0.05
+	_sun.shadow_normal_bias = 1.8
+	_sun.directional_shadow_fade_start = 0.75
 	add_child(_sun)
 	_fog_node = _fog_quad()
 	add_child(_fog_node)
@@ -145,12 +150,21 @@ func set_quality(q: int) -> void:
 	env.ssao_enabled = q >= 3     # impose une seconde passe complète du terrain
 	env.ssao_radius = 1.4
 	env.ssao_intensity = 1.3
-	_sun.directional_shadow_max_distance = [120.0, 220.0, 340.0, 480.0][q]
 	_sun.shadow_enabled = true
-	# la gouache durcit la pénombre : un filtre trop léger y laisse des pointillés
-	RenderingServer.directional_soft_shadow_filter_set_quality([1, 2, 4, 4][q])
 	update_blur()
 	_flakes.set_quality(q)
+
+
+func apply_graphics(g: Dictionary) -> void:
+	var s := clampi(int(g.shadows), 0, 3)
+	RenderingServer.directional_shadow_atlas_set_size([2048, 4096, 4096, 8192][s], true)
+	RenderingServer.directional_soft_shadow_filter_set_quality([2, 3, 4, 5][s])
+	# Découpage en mètres et non en parts : le premier plan reste aussi fin quand la portée augmente.
+	var reach := maxf(float(g.shadow_distance), 80.0)
+	_sun.directional_shadow_max_distance = reach
+	_sun.directional_shadow_split_1 = minf(24.0 / reach, 0.15)
+	_sun.directional_shadow_split_2 = minf(75.0 / reach, 0.40)
+	_sun.directional_shadow_split_3 = minf(210.0 / reach, 0.70)
 
 
 ## Léger flou du lointain : qualité 3 seulement, et si le joueur ne l'a pas coupé.
@@ -267,7 +281,7 @@ func advance(delta: float, focus: Vector3) -> void:
 	_flakes.advance(delta, wind_at(focus), snowfall(), _now[WIND], gust())
 	_apply_timer -= delta
 	if _apply_timer <= 0.0:  # vingt fois par seconde suffisent
-		_apply_timer = 0.05
+		_apply_timer = sun_period
 		apply()
 
 
@@ -321,13 +335,15 @@ func apply() -> void:
 	if light_dir.y < LOWEST_LIGHT:
 		var flat := Vector2(light_dir.x, light_dir.z).normalized() * sqrt(1.0 - LOWEST_LIGHT * LOWEST_LIGHT)
 		light_dir = Vector3(flat.x, LOWEST_LIGHT, flat.y)
-	_sun.look_at_from_position(Vector3.ZERO, -light_dir, Vector3.UP)
+	if _sun_shown.dot(light_dir) < cos(deg_to_rad(sun_step)) or sun_step <= 0.0:
+		_sun_shown = light_dir
+		_sun.look_at_from_position(Vector3.ZERO, -light_dir, Vector3.UP)
 	_sun.light_color = sun
 	_sun.light_energy = sun_e * lerpf(1.0, 0.24, thick)
 	env.ambient_light_color = shade
 	env.ambient_light_energy = amb_e * lerpf(1.0, 1.24, thick)
 	_sun.shadow_opacity = lerpf(1.0, 0.6, thick)
-	_sun.shadow_blur = lerpf(0.9, 2.6, thick)
+	_sun.shadow_blur = lerpf(shadow_softness, 4.0, thick)
 
 	_sky_mat.set_shader_parameter("zenith", zenith)
 	_sky_mat.set_shader_parameter("horizon", horizon)
