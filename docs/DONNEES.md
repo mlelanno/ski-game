@@ -78,6 +78,8 @@ Portes de slalom, secrets, animaux et position de chaque arbre sont des élémen
 ## Limites connues
 
 - Beaucoup de pistes n'ont ni nom, ni damage, ni surface dans OSM : voir le tableau de VALIDATION.md. Une difficulté absente est affichée bleue et porte `difficulty_unknown`.
-- La carte de Zermatt s'arrête avant Valtournenche : trois remontées et quelques pistes y sont coupées au bord.
+- La carte de Zermatt s'arrête avant Valtournenche : le télésiège Motta et cinq pistes (Motta, Rientro 1, Reine Bianche, Chateau, Crot) y sont coupés au bord sud.
+- Le jeu repousse le skieur dans les 90 derniers mètres de la carte : les zones laissent cette marge autour des pistes entières.
+- Bâtiments : rectangles au plus près de l'emprise d'OSM. Quelques vrais bâtiments touchent l'axe d'une piste dans OSM ; ils sont gardés. Un toit sans murs ou un pont au-dessus d'une piste n'est pas repris.
 - Les glaciers bougent : leur altitude est celle du jour du relevé.
 - Ce jeu n'est pas un outil de navigation en montagne.

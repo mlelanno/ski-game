@@ -27,7 +27,9 @@ COLORS = {
 HALF_WIDTH = {"verte": 15.0, "bleue": 16.0, "rouge": 17.0, "noire": 15.0, "itineraire": 13.0, "liaison": 6.0}
 ROAD_WIDTH = 8.0  # piste tracée sur une route ou un chemin : estimation aussi
 ROADS = ("track", "service", "unclassified", "residential", "tertiary", "secondary", "road")
-GONE = ("disused", "abandoned", "removed", "demolished", "proposed", "construction")
+# Hors service ou pas encore construit : balise OSM, ou mention écrite dans le nom.
+GONE = ("disused", "abandoned", "razed", "removed", "demolished", "dismantled", "proposed", "planned", "construction")
+GONE_NAME = re.compile(r"stillgelegt|disused|abandoned|razed|désaffect|démont|dismess|dezafectat|廃止", re.I)
 TRACKED_LENGTH, TRACKED_VERTICAL = 150, 12
 
 # type OSM -> (famille du jeu, portée max m, hauteur pylône m, garde au sol m, vitesse m/s par défaut)
@@ -67,8 +69,11 @@ def tidy_ref(raw: str | None) -> str:
     return re.sub(r"\.0+$", "", (raw or "").strip())
 
 
-def is_gone(t: dict) -> bool:
-    return any(t.get(k) == "yes" or t.get(f"piste:{k}") == "yes" for k in GONE)
+def gone_reason(t: dict) -> str:
+    """Pourquoi l'élément n'est pas en service ; vide s'il l'est."""
+    tags = [f"{k}={t[k]}" for g in GONE for k in (g, f"piste:{g}") if t.get(k, "no") != "no"]
+    names = [f"nom « {v} »" for k, v in t.items() if k.split(":")[0] == "name" or k == "piste:name" if GONE_NAME.search(v)]
+    return ", ".join(tags or names)
 
 
 def kinds_of(t: dict) -> set[str]:
@@ -163,7 +168,7 @@ def read_osm(st: Station, raw: list[dict]) -> tuple[list[dict], list[dict]]:
     for e in raw:
         t = e.get("tags", {})
         k = kinds_of(t)
-        if not k & {"downhill", "connection", "snow_park"} or is_gone(t):
+        if not k & {"downhill", "connection", "snow_park"} or gone_reason(t):
             continue
         t = {**parent.get(e["id"], {}), **t}
         name, ref = run_names(t)
@@ -398,7 +403,7 @@ def lift_ways(st: Station, raw: list[dict]) -> list[dict]:
     trains = {t["operator"]: t["name"] for t in st.raw.get("trains", [])}
     for e in raw:
         t = e.get("tags", {})
-        if e["type"] != "way" or is_gone(t):
+        if e["type"] != "way" or gone_reason(t):
             continue
         rail = t.get("railway")
         kind = rail or t.get("aerialway")
