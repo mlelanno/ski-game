@@ -21,6 +21,7 @@ const BRAKE := [0.95, 0.98, 0.62]          ## freinage en travers ou en chasse-n
 const BITE := [4.5, 13.0, 7.0]             ## vivacité de la carre (1/s) : bas = ça surfe
 const WET_GLIDE := 0.035         ## la neige mouillée colle : frottement ajouté (g)
 const SINK := 0.75               ## part de la neige meuble enfoncée à l'arrêt
+const PLUMB_SPEED := 7.0          ## en dessous (m/s), en travers de la pente, le corps se redresse à la verticale
 const REST_SINK := 0.01          ## enfoncement montré à l'arrêt (m) : les skis restent visibles
 const PLANE_SPEED := 9.0         ## vitesse (m/s) où les skis commencent à flotter
 const POWDER_DRAG := 2.0         ## frein par mètre d'enfoncement, à l'arrêt

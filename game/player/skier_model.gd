@@ -159,7 +159,10 @@ func pose_from(s: Skier, c: Skier.Controls, delta: float) -> void:
 
 	var down := s.fall_timer > 0.0
 	_fast = lerpf(_fast, clampf(v / 30.0, 0.0, 1.0), _ease(3.0, delta))
-	_lean = lerpf(_lean, s.lean * 0.95, _ease(16.0, delta))
+	# À l'arrêt ou presque, en travers de la pente, on se tient d'aplomb et non d'équerre avec la neige.
+	var plumb := goal.inverse() * Vector3.UP
+	var still := (1.0 - smoothstep(0.0, Tuning.PLUMB_SPEED, s.speed())) * float(not s.airborne)
+	_lean = lerpf(_lean, s.lean * 0.95 + clampf(atan2(plumb.x, plumb.y), -0.6, 0.6) * still, _ease(16.0, delta))
 	_tuck = lerpf(_tuck, s.crouch if s.charge < 0.05 else 0.35 * s.charge, _ease(8.0, delta))
 	_air = lerpf(_air, float(s.airborne), _ease(9.0, delta))
 	_push = lerpf(_push, s.pushing if s.mode == Skier.Mode.GLISSE else _s(0.1, 1.0, v), _ease(8.0, delta))
