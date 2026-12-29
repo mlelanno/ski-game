@@ -193,3 +193,55 @@ func _v_journal() -> void:
 func _v_credits() -> void:
 	_play()
 	main.open_credits()
+
+
+## Vues de contrôle du bâti : rue, survol, crépuscule.
+func _bati(hauteur: float, recul: float, vise := 3.0) -> void:
+	_play()
+	main.start_photo()
+	main._photo_hint.visible = false
+	var best := Vector2.ZERO
+	var score := 0.0
+	var cells := main.world.village._cells
+	for c: Vector2i in cells:
+		var s := 0.0
+		for i in range(-1, 2):
+			for j in range(-1, 2):
+				s += (cells.get(c + Vector2i(i, j), []) as Array).size() * (2.0 if i == 0 and j == 0 else 1.0)
+		if s > score:
+			score = s
+			best = Vector2(c) * 64.0 + Vector2(32, 32)
+	var st := main.world.station
+	var pos := Vector3.ZERO
+	var but := Vector3(best.x, st.height_at(best.x, best.y) + vise, best.y)
+	var libre := -1.0
+	for i in 64:  # l'azimut dont la vue est la mieux dégagée
+		var a := TAU * i / 16.0
+		var r := recul * (1.0 + 0.2 * (i / 16))
+		var p := but + Vector3(cos(a), 0, sin(a)) * r
+		p.y = st.height_at(p.x, p.z) + hauteur
+		var d := 0.0
+		while d < r and not main.world.village.blocks(p.lerp(but, d / r), 1.5):
+			d += 1.0
+		if d > libre + 2.0:
+			libre = d
+			pos = p
+	main.cam.global_position = pos
+	main.cam.look_at(but)
+	for i in 40:
+		await get_tree().process_frame
+
+func _v_bati_rue() -> void:
+	await _bati(2.4, 34.0)
+
+func _v_bati_haut() -> void:
+	await _bati(38.0, 105.0, 0.0)
+
+func _v_bati_loin() -> void:
+	await _bati(170.0, 520.0, 0.0)
+
+func _v_bati_soir() -> void:
+	await _bati(9.0, 50.0)
+	main.world.sky.hour = 18.4
+	main.world.sky.apply()
+	await frames(6)
