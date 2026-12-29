@@ -2,9 +2,10 @@
   "id": "zermatt", "name": "Zermatt – Cervinia", "short_name": "Zermatt",
   "country": "Suisse / Italie", "region": "Valais et Vallée d'Aoste", "order": 2,
   "tagline": "Le Cervin en face, et des descentes qui n'en finissent pas.",
-  "bbox": [45.92, 7.615, 46.045, 7.80], "cell_m": 8, "relief": "swissalti3d", "exaggeration": 1.12,
-  "forest": {"conifer": 0.35, "larch": 0.65}, "season_sun_deg": 34,
+  "bbox": [45.9098, 7.615, 46.045, 7.8112], "cell_m": 6, "relief": ["swissalti3d", "mapterhorn", "copernicus"],
+  "trains": [{"operator": "GGB", "name": "Gornergratbahn"}], "colors": "europe_sans_verte", "forest": {"conifer": 0.35, "larch": 0.65}, "season_sun_deg": 34,
   "spawn_piste": ["Matterhorn", "Theodulgletscher"], "slalom_piste": ["National"],
-  "official": {"bottom_m": 1620, "top_m": 3899, "vertical_m": 2279, "pistes": 147, "lifts": 51, "sources": ["https://zermatt.a.bigcontent.io/v1/static/Infrastruktur_Destination-EN", "https://www.skiresort.com/en/ski-resort/zermatt-breuil-cervinia-valtournenche-matterhorn/"]},
+  "official": {"bottom_m": 1620, "top_m": 3899, "vertical_m": 2279, "pistes": 147, "lifts": 51, "sources": ["https://zermatt.a.bigcontent.io/v1/static/Infrastruktur_Destination-EN", "https://www.skiresort.com/en/ski-resort/zermatt-breuil-cervinia-valtournenche-matterhorn/"],
+    "note": "La zone s'arrête avant Valtournenche : trois remontées et quelques pistes de ce secteur sont coupées au bord sud ou est, et le bas de Valtournenche manque."},
   "treeline_m": 2250, "fauna": ["chamois", "bouquetin"], "secrets": 10
 }
