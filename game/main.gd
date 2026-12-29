@@ -488,7 +488,9 @@ func open_pause() -> void: _push(Screens.pause(self))
 func open_settings() -> void: _push(Screens.settings(self))
 func open_gear() -> void: _push(Screens.gear(self))
 func open_credits() -> void: _push(Screens.credits(self))
-func open_journal() -> void: _push(Screens.journal(self, world.activities))
+func open_journal() -> void:
+	if loaded():  # sinon le carnet lirait la station qui s'en va
+		_push(Screens.journal(self, world.activities))
 
 
 func open_map() -> void:

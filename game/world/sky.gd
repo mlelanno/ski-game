@@ -351,6 +351,8 @@ func apply() -> void:
 	_flakes.tint(sun.lerp(shade, 0.35).lerp(Color.WHITE, 0.45 * (1.0 - night)), shade.lerp(Color.WHITE, 0.3 * (1.0 - night)))
 
 	var w := mean_wind()
+	RenderingServer.global_shader_parameter_set("brume", Vector4(_now[HAZE], _fog.get_shader_parameter("low_y"), _fog.get_shader_parameter("thickness"), _now[SEA]))
+	RenderingServer.global_shader_parameter_set("brume_mer", _fog.get_shader_parameter("sea_y"))
 	RenderingServer.global_shader_parameter_set("wind", Vector3(w.x, w.y, gust()))
 	RenderingServer.global_shader_parameter_set("snow_cover", _cover_snow)
 	RenderingServer.global_shader_parameter_set("snow_air", snowfall())

@@ -35,6 +35,7 @@ var _wish_wait := 0.0
 var _loading := false
 var _part := 0.0
 var _began := 0
+var _journal_later := false
 var _go_later := false           ## « Chausser les skis » demandé avant la fin du chargement
 var _resting := false
 var _reveal := 0.0
@@ -138,8 +139,15 @@ func _read_outlines() -> void:
 		(_signs[id] as StationSign).put_line.call_deferred(line)
 
 
+## Ouvre le carnet dès que la station choisie est prête.
 func _open_journal() -> void:
-	if _main.world:
+	if _journal_later:
+		return
+	_journal_later = true
+	while not _main.loaded():
+		await get_tree().process_frame
+	_journal_later = false
+	if visible and not _main.ui_open():
 		_main.open_journal()
 
 

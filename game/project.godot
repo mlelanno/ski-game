@@ -76,6 +76,14 @@ water_cut_focus={
 "type": "vec4",
 "value": Vector4(0, 0, 110, 0)
 }
+brume={
+"type": "vec4",
+"value": Vector4(0, 0, 300, 0)
+}
+brume_mer={
+"type": "float",
+"value": 0.0
+}
 snow_total={
 "type": "float",
 "value": 0.0
