@@ -80,7 +80,7 @@ static func bank(edge: PackedVector2Array, out_dir: PackedVector2Array, top: Pac
 		var lip := minf((0.10 + 0.42 * a * b) * puff, tall * 0.7)
 		var mid := lerpf(far_, t, 0.5)
 		var rows := [
-			[1.9, far_ - 0.12, Color(0, 0, 0)],
+			[1.9, maxf(top[i].y, w - 4.0) - 0.30, Color(0, 0, 0)],
 			[1.05, mid + 0.13 * p, Color(0, 0, 0)],
 			[0.42, lerpf(mid, t, 0.6) + 0.27 * p, Color(0, 0, 0)],
 			[-lip * 0.55, t + 0.22 * p, Color(0.05, 0, 0)],

@@ -133,6 +133,17 @@ func _spread(dist: PackedFloat32Array) -> void:
 
 ## Niveau du fichier ; un barrage à moitié vide n'a d'eau que là où le relief est sous ce niveau.
 func _levels(wanted: float, st: StationData) -> void:
+	# L'eau ne dépasse jamais la rive basse, quelques points de barrage mis à part.
+	var rim := PackedFloat32Array()
+	for j in h:
+		for i in w:
+			var e := data[(j * w + i) * 3]
+			if e < 0.0 and e > -px * 1.5:
+				var p := _at(i, j)
+				rim.append(st.height_at(p.x, p.y))
+	rim.sort()
+	if not rim.is_empty():
+		wanted = minf(wanted, rim[int(rim.size() * 0.05)] + 0.4)
 	var found := PackedFloat32Array()
 	var step := maxi(1, int(sqrt(w * h / 900.0)))
 	for j in range(0, h, step):

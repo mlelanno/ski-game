@@ -20,6 +20,7 @@ class Surface:
 	var lake: WaterLake         ## lac touché, sinon null
 
 
+const MISFIT := 4.0                  ## écart toléré entre le tracé et le sol (m)
 const LOAD_FAR := 270.0
 const CELL := 64.0
 const SKIM := 9.0               ## vitesse (m/s) où les skis portent sur l'eau
@@ -74,7 +75,9 @@ func setup(data: StationData, cycle: SkyCycle, field: SnowField, terrain: Terrai
 		for d: Dictionary in doc.get("falls", []):
 			var f := WaterFall.new()
 			f.setup(d, falls.size() + 1)
-			falls.append(f)
+			var drop := station.height_at(f.top.x, f.top.z) - station.height_at(f.bottom.x, f.bottom.z)
+			if drop > 1.5 or Vector2(f.top.x - f.bottom.x, f.top.z - f.bottom.z).length() < 2.0:
+				falls.append(f)
 		_make_lakes(lake_docs, streams, pistes)
 		_make_streams(streams, pistes)
 	fx.setup(self)
@@ -113,7 +116,7 @@ func _materials(terrain: Terrain) -> void:
 	set_all("glace_tex", load("res://textures/glace.png"))
 	set_all("height_lin", terrain.height_tex)
 	set_all("shade_map", terrain.maps.shade.get_texture())
-	mat_drape.set_shader_parameter("facets", 0.12)
+	mat_drape.set_shader_parameter("facets", 0.0)
 	set_all("surface_lin", ImageTexture.create_from_image(station.surface_image))
 	set_all("relief_half", station.half)
 	set_all("drift_axis", _drift_axis)
@@ -239,15 +242,22 @@ func _make_streams(docs: Array, pistes: Dictionary) -> void:
 		if s.intermittent or s.line.size() < 2:
 			continue
 		var raw := PackedVector2Array()
-		for p: Array in s.line:
+		var wrong := {}   # tracé loin du sol mesuré : on n'y montre pas d'eau
+		for k in s.line.size():
+			var p: Array = s.line[k]
 			raw.append(Vector2(p[0], p[2]))
+			if absf(float(p[1]) - station.height_at(p[0], p[2])) > MISFIT:
+				for o in [maxi(k - 1, 0), mini(k + 1, s.line.size() - 1)]:
+					var b := Vector2(s.line[o][0], s.line[o][2])
+					for j in ceili(raw[k].distance_to(b) / 4.0) + 1:
+						wrong[Vector2i((raw[k].move_toward(b, j * 4.0) / 8.0).floor())] = true
 		var pts := WaterMesh.resample(WaterMesh.smooth(raw, false, 1), 1.0)
 		var river: bool = s.kind == "river"
-		var width := clampf(float(s.width), 1.6, 16.0)
+		var width := clampf(float(s.width), 1.6, 50.0)
 		var most := 90 if river else 21
 		var from := -1
 		for i in range(0, pts.size() + 5, 5):
-			var open := i < pts.size() - 4 and _can_open(pts[i], pts[mini(i + 5, pts.size() - 1)], width, i, n, river, pistes, homes)
+			var open := i < pts.size() - 4 and not wrong.has(Vector2i((pts[i] / 8.0).floor())) and _can_open(pts[i], pts[mini(i + 5, pts.size() - 1)], width, i, n, river, pistes, homes)
 			if open and from < 0:
 				from = i
 			if from >= 0 and (not open or i - from >= most):

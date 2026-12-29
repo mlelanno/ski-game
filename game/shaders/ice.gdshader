@@ -100,10 +100,12 @@ void fragment() {
 		ice = mix(ice, ice_lit, clamp(bub * 0.55, 0.0, 0.8) * solid);
 	}
 	float top = texture(glace_tex, p / 26.0).r;
-	float fine = texture(glace_tex, q / 13.0).g + texture(glace_tex, p.yx / 34.0 + 0.3).g * 0.6;
+	float fine = texture(glace_tex, p.yx / 34.0 + 0.3).g * 0.7;
+	vec2 bend = (texture(brush_tex, p * 0.021).rb - 0.5) * 9.0 + (texture(brush_tex, p.yx * 0.093).rb - 0.5) * 1.6;
+	float puff = texture(brush_tex, (q + bend) * vec2(0.075, 0.15)).b * 0.6 + texture(brush_tex, (q.yx + bend) * 0.31).r * 0.4;
 	ice = mix(ice, foam_col, clamp(smoothstep(0.42, 0.75, top) * 0.75 + fine * 0.42, 0.0, 0.9) * mix(0.35, 1.0, near) * detail_far);
 	// Givre et poudre traînée par le vent.
-	float dust = smoothstep(line - 0.16, line, dr + (texture(brush_tex, q.yx * vec2(0.42, 0.05)).r - 0.5) * 0.16 * mix(0.25, 1.0, near));
+	float dust = smoothstep(line - 0.16, line, dr + (puff - 0.5) * 0.20 * mix(0.25, 1.0, near));
 	ice = mix(ice, mix(ice_lit, snow_col, 0.5), dust * 0.42 * (1.0 - thin * 0.6));
 	// Liseré lumineux : la lumière entre par la rive et par le bord des congères.
 	float rim = exp(-max(shore, 0.0) * 1.15) + smoothstep(line - 0.045, line, dr) * 0.55;
@@ -127,7 +129,7 @@ void fragment() {
 	vec2 dg = vec2(drift_at(q + vec2(e, 0.0)) - dr, drift_at(q + vec2(0.0, e)) - dr) / e;
 	vec2 wg = vec2(dg.x * drift_axis.x - dg.y * drift_axis.y, dg.x * drift_axis.y + dg.y * drift_axis.x);
 	float bank = snow * (1.0 - smoothstep(line + 0.02, line + 0.16, dr));
-	vec2 sn = wg * (1.1 + bank * 5.5) + (br.rb - 0.5) * 0.10 + (texture(brush_tex, q * vec2(0.35, 0.8)).rb - 0.5) * 0.16 * near;
+	vec2 sn = wg * (1.1 + bank * 2.6) + (br.rb - 0.5) * 0.10 + (texture(brush_tex, (q + bend) * vec2(0.22, 0.42)).rb - 0.5) * 0.14 * near;
 	vec2 ig = (br.gr - 0.5) * 0.034 + (wide.br - 0.5) * 0.050 + (vec2(top, fine) - 0.2) * 0.05;
 	ig /= 1.0 + dist * 0.045;   // au loin le miroir redevient lisse, sans poussière de pixels
 	vec2 g = mix(mix(ig, slope, open), sn, snow);

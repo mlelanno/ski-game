@@ -88,12 +88,28 @@ func _lakes(water: Water, check: Callable, id: String) -> void:
 func _streams(water: Water, check: Callable, id: String) -> void:
 	var bad := 0
 	var deep := 0
+	var wide := 0
+	var adrift := 0
 	for r in water.reaches:
 		r.profile(water.station)
+		for i in r.left.size():
+			wide += int(r.left[i] + r.right[i] > r.width * 1.25)
+			adrift += int(r.y[i] > water.station.height_at(r.axis[i].x, r.axis[i].y))
 		for i in range(1, r.y.size()):
 			bad += int(r.y[i] > r.y[i - 1] + 0.35)
 			deep += int(absf(r.y[i] - water.station.height_at(r.axis[i].x, r.axis[i].y)) > 8.0)
 	check.call(bad == 0 and deep == 0, "%s : l'eau descend et suit le relief (%d, %d)" % [id, bad, deep])
+	check.call(wide == 0, "%s : largeur des torrents fidèle aux données (%d points)" % [id, wide])
+	for l in water.lakes:
+		var rim := 0
+		var low := 0
+		for k in l.w * l.h:
+			if l.data[k * 3] < 0.0 and l.data[k * 3] > -l.px * 1.5:
+				var p := l._at(k % l.w, k / l.w)
+				rim += 1
+				low += int(l.level > water.station.height_at(p.x, p.y) + 0.5)
+		adrift += int(low > rim * 0.08)
+	check.call(adrift == 0, "%s : aucune eau ne flotte au-dessus du sol (%d)" % [id, adrift])
 	if water.reaches.is_empty():
 		return
 	var r := water.reaches[0]

@@ -58,9 +58,9 @@ func profile(st: StationData) -> void:
 		dir[i] = t
 		var ends := minf(i, n - 1 - i) / (width * 0.55 + 1.6)
 		var taper := sqrt(clampf(ends * (2.0 - minf(ends, 1.0)), 0.0, 1.0))
-		var half := width * 0.5 * (0.72 + 0.56 * WaterMesh.noise(i / 9.0, seed_)) * taper
-		left[i] = half * (0.75 + 0.5 * WaterMesh.noise(i / 3.1, seed_ + 1))
-		right[i] = half * (0.75 + 0.5 * WaterMesh.noise(i / 3.1, seed_ + 2))
+		var half := width * 0.5 * (0.90 + 0.20 * WaterMesh.noise(i / 9.0, seed_)) * taper
+		left[i] = half * (0.90 + 0.2 * WaterMesh.noise(i / 3.1, seed_ + 1))
+		right[i] = half * (0.90 + 0.2 * WaterMesh.noise(i / 3.1, seed_ + 2))
 		var side := Vector2(t.y, -t.x)
 		var a := axis[i] + side * maxf(left[i], 0.4)
 		var b := axis[i] - side * maxf(right[i], 0.4)
@@ -140,7 +140,7 @@ func _end(i: int) -> float:
 
 func _water() -> Array:
 	var n := axis.size()
-	var m := clampi(int(width / 0.45) + 1, 5, 17)
+	var m := clampi(int(width / 0.45) + 1, 5, 33)
 	var verts := PackedVector3Array()
 	var cols := PackedColorArray()
 	var uvs := PackedVector2Array()
@@ -205,7 +205,7 @@ func _scatter(rng: RandomNumberGenerator) -> void:
 				continue
 			var p := axis[j] + side * ((left[j] if s > 0.0 else right[j]) - 0.10)
 			var size := minf(tall * 0.62, 0.75) * rng.randf_range(0.4, 1.0)
-			_icicles.append(Transform3D(Basis(Vector3.UP, atan2(side.x, side.y)).scaled(Vector3(size, size, size)), Vector3(p.x, top - 0.10, p.y)))
+			_icicles.append(Transform3D(Basis(Vector3.UP, atan2(side.x, side.y)).scaled(Vector3(size, size, size)), Vector3(p.x, top + 0.04, p.y)))
 
 
 func finish(water: Water) -> void:
