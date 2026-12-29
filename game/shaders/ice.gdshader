@@ -77,7 +77,8 @@ void fragment() {
 	float see = 1.0 - smoothstep(0.3, 2.0, deep);
 	body = mix(body, mix(stone_col * 0.7, ice_turquoise, 0.45), see * smoothstep(0.48, 0.60, bed.b) * 0.6);
 	// Grandes masses laiteuses prises dans l'épaisseur.
-	float milk = smoothstep(0.52, 0.70, texture(glace_tex, (q + slant * 0.5) / 61.0).a * 0.6 + wide.r * 0.4);
+	float cloud = texture(glace_tex, (q + slant * 0.5) / 61.0).a * 0.6 + wide.r * 0.3 + br.b * 0.1;
+	float milk = smoothstep(0.60 - 0.003, 0.60 + 0.003 + fwidth(cloud), cloud);
 	body = mix(body, mix(body, ice_lit, 0.42), milk * (1.0 - thin));
 	body = mix(body, water_night * 1.15, thin * 0.75);
 
@@ -105,7 +106,9 @@ void fragment() {
 	float puff = texture(brush_tex, (q + bend) * vec2(0.075, 0.15)).b * 0.6 + texture(brush_tex, (q.yx + bend) * 0.31).r * 0.4;
 	ice = mix(ice, foam_col, clamp(smoothstep(0.42, 0.75, top) * 0.75 + fine * 0.42, 0.0, 0.9) * mix(0.35, 1.0, near) * detail_far);
 	// Givre et poudre traînée par le vent.
-	float dust = smoothstep(line - 0.16, line, dr + (puff - 0.5) * 0.20 * mix(0.25, 1.0, near));
+	float film = dr + (puff - 0.5) * 0.24 * mix(0.35, 1.0, near) + (br.r - 0.5) * 0.035;
+	float soft = 0.0015 + fwidth(film);   // bord franc, en pixels et non en mètres
+	float dust = smoothstep(line - 0.105 - soft, line - 0.105 + soft, film) * 0.55 + smoothstep(line - 0.045 - soft, line - 0.045 + soft, film) * 0.45;
 	ice = mix(ice, mix(ice_lit, snow_col, 0.5), dust * 0.42 * (1.0 - thin * 0.6));
 	// Liseré lumineux : la lumière entre par la rive et par le bord des congères.
 	float rim = exp(-max(shore, 0.0) * 1.15) + smoothstep(line - 0.045, line, dr) * 0.55;

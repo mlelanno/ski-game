@@ -37,7 +37,7 @@ func prepare(water: Water) -> void:
 		_dirs[i] = d
 		_tops[i] = Vector3(water.snow_top(pts[i]), water.snow_top(pts[i] + d * 1.9), water.snow_top(pts[i] + d * 1.05))
 		var s := lake.sample(pts[i].x, pts[i].y)
-		_keep[i] = int(s.z < 0.4 and absf(s.x) < lake.px * 1.5)   # ni sous une piste, ni sur un fond à sec
+		_keep[i] = int(s.z < 0.9 and absf(s.x) < lake.px * 1.5 or not lake._edges.is_empty())
 
 
 func build() -> void:

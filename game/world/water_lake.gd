@@ -24,6 +24,8 @@ var node: MeshInstance3D
 var stencil: Polygon2D               ## empreinte dans la découpe du terrain
 var stencil_mat := ShaderMaterial.new()
 var _arrays: Array = []
+var _dried := false
+var _edges: Array[PackedVector2Array] = []   ## rive réelle quand elle quitte le tracé (fond à sec, piste)
 
 
 ## Calculs seuls, sans toucher au rendu : plusieurs lacs avancent en même temps.
@@ -50,7 +52,8 @@ func setup(d: Dictionary, st: StationData, mouths: Array[Vector4], pistes: Dicti
 	_distances()
 	_levels(float(d.level), st)
 	_mouths(mouths)
-	_pistes(st, pistes)
+	if _pistes(st, pistes) or _dried:
+		_trace()
 	_arrays = _mesh()
 
 
@@ -161,6 +164,7 @@ func _levels(wanted: float, st: StationData) -> void:
 	level = wanted - 0.22
 	lift = clampf(found[int(wet * 0.92)] - level, 0.2, 3.0)
 	if wet < found.size():
+		_dried = true
 		_dry_out(wanted + DRY, st)
 
 
@@ -168,21 +172,26 @@ func _levels(wanted: float, st: StationData) -> void:
 func _dry_out(limit: float, st: StationData) -> void:
 	var wet := PackedByteArray()
 	wet.resize(w * h)
+	var over := PackedFloat32Array()   # hauteur au-dessus de la limite
+	over.resize(w * h)
 	for j in h:
 		for i in w:
 			var k := j * w + i
 			if data[k * 3] > 0.0:
 				var p := _at(i, j)
-				wet[k] = int(st.height_at(p.x, p.y) < limit)
+				over[k] = st.height_at(p.x, p.y) - limit
+				wet[k] = int(over[k] < 0.0)
 	var dist := PackedFloat32Array()
 	dist.resize(w * h)
 	for j in h:
 		for i in w:
 			var k := j * w + i
-			var edge := false
+			var edge := 1e9
 			for n: int in [k - 1 if i > 0 else k, k + 1 if i < w - 1 else k, k - w if j > 0 else k, k + w if j < h - 1 else k]:
-				edge = edge or wet[n] != wet[k]
-			dist[k] = minf(absf(data[k * 3]) if wet[k] == int(data[k * 3] > 0.0) else 1e9, px * 0.5 if edge else 1e9)
+				if wet[n] != wet[k]:   # la rive passe entre les deux points, au prorata du relief
+					var gap := absf(over[k]) + absf(over[n])
+					edge = minf(edge, px * (clampf(absf(over[k]) / gap, 0.08, 0.92) if over[k] * over[n] < 0.0 else 0.5))
+			dist[k] = minf(absf(data[k * 3]) if wet[k] == int(data[k * 3] > 0.0) else 1e9, edge)
 	_spread(dist)
 	for k in w * h:
 		data[k * 3] = clampf(dist[k], 0.0, 400.0) * (1.0 if wet[k] else -1.0)
@@ -201,7 +210,8 @@ func _mouths(mouths: Array[Vector4]) -> void:
 				data[k] = maxf(data[k], clampf(1.15 * (1.0 - d), 0.0, 1.0) * m.w)
 
 
-func _pistes(st: StationData, pistes: Dictionary) -> void:
+func _pistes(st: StationData, pistes: Dictionary) -> bool:
+	var found := false
 	for j in h:
 		for i in w:
 			var k := (j * w + i) * 3
@@ -210,6 +220,39 @@ func _pistes(st: StationData, pistes: Dictionary) -> void:
 			var p := _at(i, j)
 			if st.piste_distance(p.x, p.y) > -4.0 or pistes.has(Vector2i(floori(p.x / 8.0), floori(p.y / 8.0))):
 				data[k + 2] = 1.0
+				found = true
+	return found
+
+
+## Contour de la glace visible : là où l'eau est assez basse et hors piste.
+func _trace() -> void:
+	var next := {}   # arête coupée -> (point, arête suivante) ; la glace reste du même côté
+	for j in h - 1:
+		for i in w - 1:
+			var v := PackedFloat32Array()
+			for o: Vector2i in [Vector2i(0, 0), Vector2i(1, 0), Vector2i(1, 1), Vector2i(0, 1)]:
+				var k := ((j + o.y) * w + i + o.x) * 3
+				v.append(minf(data[k], (0.5 - data[k + 2]) * px))
+			if (v[0] > 0.0) == (v[1] > 0.0) and (v[1] > 0.0) == (v[2] > 0.0) and (v[2] > 0.0) == (v[3] > 0.0):
+				continue
+			var c := [_at(i, j), _at(i + 1, j), _at(i + 1, j + 1), _at(i, j + 1)]
+			var ids := [Vector3i(i, j, 0), Vector3i(i + 1, j, 1), Vector3i(i, j + 1, 0), Vector3i(i, j, 1)]
+			for e in 4:
+				if v[e] > 0.0 and v[(e + 1) % 4] <= 0.0:     # sortie de la glace
+					var g := (e + 1) % 4
+					while not (v[g] <= 0.0 and v[(g + 1) % 4] > 0.0):
+						g = (g + 1) % 4
+					next[ids[e]] = [c[e].lerp(c[(e + 1) % 4], v[e] / (v[e] - v[(e + 1) % 4])), ids[g]]
+	while not next.is_empty():
+		var line := PackedVector2Array()
+		var key: Vector3i = next.keys()[0]
+		while next.has(key):
+			line.append(next[key][0])
+			var to: Vector3i = next[key][1]
+			next.erase(key)
+			key = to
+		if line.size() >= 6:
+			_edges.append(WaterMesh.smooth(line, true, 1))
 
 
 func _mesh() -> Array:
@@ -285,8 +328,9 @@ func advance(delta: float) -> bool:
 ## Tronçons de rive d'environ 80 m, chargés près du joueur.
 func shores() -> Array[WaterShore]:
 	var out: Array[WaterShore] = []
-	for r in rings.size():
-		var ring := rings[r].duplicate()
+	var lines := rings if _edges.is_empty() else _edges
+	for r in lines.size():
+		var ring := lines[r].duplicate()
 		ring.append(ring[0])
 		var pts := WaterMesh.resample(ring, 1.0)
 		var i := 0

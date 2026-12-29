@@ -43,7 +43,7 @@ func prepare(water: Water) -> void:
 	_axis = (b - a).normalized()
 	var length := a.distance_to(b)
 	_half = width * 0.5 + 0.9
-	_span = _half + 1.5
+	_span = _half + 2.6
 	_bands.clear()
 	var side := Vector2(_axis.y, -_axis.x)
 	for c in BANDS:
@@ -109,23 +109,29 @@ func build() -> void:
 				_icicles.append(Transform3D(Basis(Vector3.UP, atan2(_axis.x, _axis.y) + rng.randf_range(-0.3, 0.3)).scaled(Vector3(size * 0.6, size, size * 0.6)), p))
 
 
-## Hauteur de la vire k : jamais de niveau d'un bord à l'autre.
+## Hauteur de la vire k : jamais de niveau d'un bord à l'autre, ni plus haute que le relief au bord.
 func _ledge(k: int, x: float) -> float:
 	var free := 0.0 if k == 0 or k == _ledges.size() - 1 else 1.0
-	return _ledges[k] + (WaterMesh.noise(x / 1.9 + k * 7.3, seed_ + 31) - 0.5) * 2.3 * free
+	var u := clampf((x / _span + 1.0) * 0.5, 0.0, 1.0) * (BANDS - 1)
+	var b := mini(int(u), BANDS - 2)
+	var head := lerpf(_bands[b][0].y, _bands[b + 1][0].y, u - b)
+	return minf(_ledges[k] + (WaterMesh.noise(x / 1.9 + k * 7.3, seed_ + 31) - 0.5) * 2.3 * free, head - k * 0.05)
 
 
 ## Distance du rocher au point (x, t) du ressaut k ; t va de la vire du haut (0) à celle du bas (1).
 func _rock(x: float, k: int, t: float) -> float:
 	var h := lerpf(_ledge(k, x), _ledge(k + 1, x), t)
 	var g := _ground(h, x)
-	var step := minf(_ground(_ledge(k + 1, x), x) - g, 1.7) * (1.0 - smoothstep(0.55, 1.0, absf(x) / _span))
+	var step := minf(_ground(_ledge(k + 1, x), x) - g, 1.7) * (1.0 - smoothstep(0.42, 0.85, absf(x) / _span))
 	var chip := (WaterMesh.noise(x / 0.8 + k * 3.1, seed_ + 41) - 0.5) * 0.5 + (WaterMesh.noise(h / 0.9 + floorf(x / 0.9) * 5.0, seed_ + 42) - 0.5) * 0.35
 	# Les côtés rentrent dans la pente, en bord déchiré.
 	var u := absf(x) / _span
-	var torn := (WaterMesh.noise(k * 3.0 + t * 3.0 + (90.0 if x > 0.0 else 0.0), seed_ + 61) - 0.5) * 0.55
-	var sunk := smoothstep(0.55, 0.92, u + torn) * 1.5 + smoothstep(0.72, 0.98, u) * 1.5
-	return g + smoothstep(0.0, 0.10, t) * (step * 0.85 + chip) + 0.05 - sunk
+	var way := k + t + (90.0 if x > 0.0 else 0.0)
+	var torn := (WaterMesh.noise(way * 2.3, seed_ + 61) - 0.5) * 0.34 + (WaterMesh.noise(way * 7.1, seed_ + 65) - 0.5) * 0.12
+	var bare := lerpf(0.30, 0.70, smoothstep(0.50, 0.90, WaterMesh.noise(way * 0.83, seed_ + 62)))   # ici un pan de roche, là rien que la neige
+	var sunk := smoothstep(bare - 0.10, bare + 0.14, u + torn) * 1.6 + smoothstep(0.66, 0.92, u) * 3.0
+	var foot := smoothstep(0.25, 1.0, t + chip * 0.3) if k == _ledges.size() - 2 else 0.0   # la pente peut continuer sous la chute
+	return g + smoothstep(0.0, 0.10, t) * (step * 0.85 + chip) * (1.0 - foot) + 0.05 - sunk - foot * 0.5
 
 
 ## Épaisseur de la glace : la plus saillante des colonnes ; négative là où le rocher reste nu.
@@ -173,9 +179,12 @@ func _sheet(step: float, half: float, rock: bool) -> Array:
 				var x := lerpf(half, -half, i / float(m - 1))
 				var lift := 0.0
 				if rock:
-					cols.append(Color(0.42, 0.37, 0.43, 1.0))
+					var y_ := _ledge(k, x) - t * 3.0
+					var powder := WaterMesh.noise(x / 0.9 + floorf(y_ / 1.1) * 3.7, seed_ + 63) * 0.6 + WaterMesh.noise(k * 1.9 + t * 1.3 + signf(x) * 20.0, seed_ + 64) * 0.4
+					cols.append(Color(0.42, 0.37, 0.43, 1.0).lerp(Color(0.92, 0.94, 0.97, 1.0), smoothstep(0.50, 0.62, powder)))
 				else:
-					lift = _thick(x, k, t)
+					var toe := smoothstep(0.72, 1.0, t) if k == last else 0.0
+					lift = _thick(x, k, t) * (1.0 - toe) - toe * 0.4   # le pied se perd dans la neige
 					var tone := Color("e2f6f8").lerp(Color("58b4cb"), clampf(0.85 - lift * 1.7 + t * 0.15, 0.0, 0.9))
 					cols.append(Color(tone.lerp(Color("2b7aa5"), clampf(0.5 - lift * 4.0, 0.0, 0.6)), 1.0))
 				var p := _place(x, k, t, lift - end * 1.1)
