@@ -8,23 +8,23 @@ extends RefCounted
 const STEP := 1.0 / 120.0        ## pas fixe : la même descente à 30 ou 144 images/s
 
 # ------------------------------------------------------------ air (traînée / masse)
-const AIR_STAND := 0.0058        ## debout : plafonne vers 60 km/h sur une bleue de 12°
-const AIR_TUCK := 0.0030         ## en recherche de vitesse
+const AIR_STAND := 0.0050        ## debout : plafonne vers 65 km/h sur une bleue de 12°
+const AIR_TUCK := 0.0034         ## en recherche de vitesse : vers 80 km/h sur la même pente
 const WIND_FEEL := 0.65          ## 0 = vent sans effet, 1 = physique
 
 # ------------------------------------------------------------ neige : [plume, damée, glace]
-const GLIDE := [0.045, 0.042, 0.022]       ## frottement de glisse (g)
-const GRIP := [0.84, 1.14, 0.44]           ## accroche sur la carre avant de décrocher (g)
-const SKID := [0.72, 0.74, 0.34]           ## accroche une fois en dérapage (g)
+const GLIDE := [0.034, 0.024, 0.015]       ## frottement de glisse (g) : un ski farté glisse longtemps
+const GRIP := [1.65, 2.00, 0.85]           ## accroche sur la carre avant de décrocher (g)
+const SKID := [1.30, 1.35, 0.60]           ## accroche une fois en dérapage (g)
 const BENCH := [0.62, 0.72, 0.36]          ## part du poids portée par la marche taillée en travers
 const BRAKE := [0.95, 0.98, 0.62]          ## freinage en travers ou en chasse-neige (g)
-const BITE := [4.5, 13.0, 7.0]             ## vivacité de la carre (1/s) : bas = ça surfe
+const BITE := [8.0, 15.0, 9.0]             ## vivacité de la carre (1/s) : bas = ça surfe
 const WET_GLIDE := 0.035         ## la neige mouillée colle : frottement ajouté (g)
 const SINK := 0.75               ## part de la neige meuble enfoncée à l'arrêt
 const PLUMB_SPEED := 7.0          ## en dessous (m/s), en travers de la pente, le corps se redresse à la verticale
 const REST_SINK := 0.01          ## enfoncement montré à l'arrêt (m) : les skis restent visibles
 const PLANE_SPEED := 9.0         ## vitesse (m/s) où les skis commencent à flotter
-const POWDER_DRAG := 2.0         ## frein par mètre d'enfoncement, à l'arrêt
+const POWDER_DRAG := 1.3         ## frein par mètre d'enfoncement, à l'arrêt
 const POWDER_DRAG_V2 := 0.013    ## le même, selon le carré de la vitesse
 const FLOAT_HZ := 1.0            ## rebond en poudreuse (battements par seconde)
 
@@ -33,21 +33,31 @@ const SLICK := 0.42              ## accroche sur un lac gelé, par rapport à la
 const SLICK_GLIDE := 0.012       ## frottement sur un lac gelé (g)
 const THIN_TIME := 0.9           ## secondes avant que la glace mince cède sous un skieur arrêté
 const THIN_SPEED := 9.0          ## au-dessus (m/s), on passe avant qu'elle cède
-const SKIM_SPEED := 7.0          ## au-dessus, les skis effleurent l'eau sans couler
-const SKIM_DRAG := 0.011         ## frein de l'eau effleurée (x vitesse²)
-const WADE_DRAG := 5.0           ## frein par mètre de fond quand on patauge
-const DEEP := 0.85               ## au-delà de cette profondeur, retour sur la berge
-const RESCUE_TIME := 1.1
+const SKIM_SPEED := 7.0          ## au-dessus, l'élan franchit un filet d'eau
+const SKIM_TIME := 0.25          ## secondes avant de tomber à l'eau, même lancé : 3,5 m à 50 km/h
+const SKIM_DRAG := 0.02          ## frein de l'eau effleurée (x vitesse²)
+const DUNK_DRAG := 9.0           ## frein du corps tombé à l'eau (m/s²)
+const RESCUE_TIME := 1.4         ## secondes dans l'eau avant le retour sur la berge
+
+# ------------------------------------------------------------ roche nue
+const ROCK_GLIDE := 0.50         ## frottement des skis sur la roche (g)
+const ROCK_GRIP := 0.40          ## accroche restante sur la roche
+const ROCK_UPSET := 0.09         ## équilibre perdu par seconde et par m/s
+const WALL_UPSET := 3.0          ## équilibre perdu par seconde sur une paroi (au-delà de 50° environ)
+const ROCK_DEATH := 60.0         ## mètres de chute dans les rochers avant la mort
 
 # ------------------------------------------------------------ virage
 const RADIUS := 9.5             ## rayon de coupe minimal (m), carre à fond
-const OVERTURN := 1.10           ## au-delà de 1, la carre à fond décroche un peu : doser paie
-const ICE_TURN := 0.66           ## sur la glace, les skis tournent plus vite qu'ils n'accrochent (g)
+const OVERTURN := 1.0            ## 1 = le ski demande juste ce que la neige sait tenir
+const INSIST := Vector2(0.45, 1.3) ## touche à fond gardée : le dérapage naît, puis est entier (s)
+const SKID_TURN := 0.85          ## pivotement ajouté aux skis en dérapage : ils passent en travers et freinent
+const TURN_DRAG := 0.04          ## vitesse perdue en virage coupé, par m/s² d'appui latéral
+const ICE_TURN := 1.0           ## sur la glace, les skis tournent plus vite qu'ils n'accrochent (g)
 const EDGE_RATE := 4.6           ## passage de carre (1/s)
-const STEER_CURVE := 1.35        ## progressivité du stick
+const STEER_CURVE := 1.25        ## progressivité du stick
 const PIVOT := 2.3               ## pivotement à basse vitesse (rad/s)
 const PIVOT_FADE := 6.5          ## vitesse (m/s) où le pivotement laisse place à la coupe
-const TUCK_STEER := 0.40         ## braquage perdu en recherche de vitesse
+const TUCK_STEER := 0.10         ## braquage perdu en recherche de vitesse : on se redresse pour tourner
 const REALIGN := 2.4             ## les skis reviennent dans l'axe de la course (1/s)
 
 # ------------------------------------------------------------ jambes (suspension)
@@ -66,6 +76,10 @@ const HARD_LANDING := 7.0        ## choc (m/s) à partir duquel on vacille
 const FALL_LANDING := 11.5       ## choc qui fait tomber
 const FALL_ANGLE := 1.25         ## travers (rad) qui fait tomber à la réception
 const HIT_FALL := 5.5            ## choc contre un arbre ou un mur
+const HIT_DEATH := 16.0          ## choc mortel (m/s, 58 km/h de face)
+const DEATH_LANDING := 21.0      ## réception mortelle : une vingtaine de mètres de vide à plat
+const DEATH_TIME := 2.5          ## secondes avant le retour au dernier endroit sûr
+const SAFE_BACK := 3.0           ## on revient à un endroit quitté au moins ce temps avant l'accident (s)
 const FALL_TIME := 1.7           ## chute et relevé
 const RISE_TIME := 0.75          ## dont le relevé
 const FALL_SLIDE := 0.80         ## frottement du corps dans la neige (g)
@@ -73,8 +87,9 @@ const FALL_SLIDE := 0.80         ## frottement du corps dans la neige (g)
 # ------------------------------------------------------------ poussée, peaux
 const PUSH_SPEED := 5.0          ## vitesse atteinte aux bâtons sur le plat
 const PUSH_STEEP := 1.7          ## la même face à une vraie montée, en escalier
-const PUSH := 1.9
+const PUSH := 0.6
 const SKIN_SPEED := 5.2
+const SKIN_HOLD := Vector2(0.72, 0.82) ## normal.y où les peaux lâchent (44°) puis tiennent tout à fait (35°)
 
 # ------------------------------------------------------------ caméra
 const CAM_VIEWS := [[4.3, 1.7], [5.6, 2.3], [15.0, 7.5]]   ## [recul, hauteur] des trois vues
@@ -83,7 +98,9 @@ const CAM_FAST := Vector2(11, 34) ## m/s : la caméra reste proche avant, recule
 const CAM_FOV := 56.0
 const CAM_FOV_FAST := 80.0       ## champ à 35 m/s
 const CAM_KEEP := 18.0           ## écart maximal, en degrés, entre le skieur et le centre de l'image
-const CAM_LEAD := 0.38           ## secondes de virage anticipées
+const CAM_LEAD := 0.24           ## secondes de virage anticipées : au-delà, on ne voit plus les skis tourner
+const CAM_REAR := Vector2(1.2, 2.5) ## m/s : sous x on regarde devant les skis, au-dessus de y on suit la marche arrière
+const CAM_SWING := 2.8           ## vitesse maximale du tour de la caméra (rad/s)
 const CAM_SLOPE := 0.55          ## part de la pente suivie par le regard
 const CAM_ROLL := 0.10           ## inclinaison avec le skieur
 const CAM_SHAKE := 1.0           ## force générale des secousses (le réglage du joueur s'y ajoute)
