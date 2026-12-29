@@ -14,6 +14,7 @@ var controls := Skier.Controls.new()
 var model := SkierModel.new()
 var spray := Spray.new()
 var cam := ChaseCamera.new()
+var lens := Lens.new()
 var hud := Hud.new()
 var menu: Menu
 var map: MapView
@@ -37,6 +38,8 @@ func _ready() -> void:
 	add_child(model)
 	add_child(spray)
 	add_child(cam)
+	add_child(lens)
+	cam.skier = skier
 	cam.current = true
 	add_child(_ui)
 	_ui.add_child(hud)
@@ -55,6 +58,7 @@ func _ready() -> void:
 	skier.landed.connect(_on_landed)
 	skier.crashed.connect(_on_crashed)
 	skier.jumped.connect(func() -> void: Sfx.play("jump", 0.7))
+	skier.rescued.connect(func() -> void: _flash(0.5))
 	menu.chosen.connect(request_station)
 	menu.play.connect(start)
 	apply_settings()
@@ -97,8 +101,9 @@ func _poll_load() -> void:
 	add_child(world)
 	world.sky.speed = Save.settings.day_speed
 	world.activities.toast.connect(hud.toast)
-	skier.setup(world.station)
+	skier.setup(world.station, world.snow, world.sky)
 	skier.village = world.village
+	skier.water = world.get("water")
 	skier.props = world.props
 	cam.setup(world.station)
 	cam.village = world.village
@@ -155,7 +160,7 @@ func to_menu() -> void:
 	state = State.MENU
 	hud.visible = false
 	model.visible = false
-	spray.emitting = false
+	spray.stop()
 	menu.visible = true
 	menu.set_state(not loaded(), world.activities.percent())
 	Sfx.quiet()
@@ -212,7 +217,11 @@ func _process(delta: float) -> void:
 			_glide_step(delta)
 		world.advance(delta, skier.pos, riding)
 		if state != State.MENU:
-			cam.follow(skier.pos, skier.yaw, skier.speed() if riding == null else 0.0, delta)
+			if riding:
+				cam.follow(skier.pos, skier.yaw, 0.0, delta)
+			else:
+				cam.follow(skier.view_pos, skier.view_yaw, skier.speed(), delta)
+			lens.drive(cam, world.sky.snowfall(), skier.wind - skier.vel, delta)
 			world.activities.update(delta, skier, riding != null)
 			hud.refresh(skier, world.activities, world.sky, world.station, riding)
 			_update_prompt()
@@ -234,15 +243,14 @@ func _glide_step(delta: float) -> void:
 	skier.step(delta, controls)
 	model.pose_from(skier, controls, delta)
 	spray.drive(skier, true)
-	if skier.airborne:
+	if skier.airborne or skier.water_kind != Skier.Wet.NONE:   # la trace elle-même est creusée par skier.gd
 		world.tracks.cut()
-	elif skier.speed() > 0.4 and world.props.ramp_height(skier.pos.x, skier.pos.z) == 0.0:
-		var s := world.snow.sample(skier.pos.x, skier.pos.z)
-		world.snow.carve(skier.pos, skier.forward().cross(Vector3.UP), skier.lean, s.sink() + 0.008, skier.board)
-	Sfx.glide(skier.speed(), skier.slip, not skier.airborne, false, world.sky.snowfall())
+	Sfx.follow(skier, world, delta)
+	GameInput.rumble(skier, delta)
 
 
 func _on_landed(impact: float, air: float, spin: float) -> void:
+	spray.burst(skier, clampf((impact - 1.2) / 9.0, 0.0, 1.0))
 	if impact > 2.0:
 		Sfx.play("land", clampf(impact / 10.0, 0.2, 1.0))
 		cam.shake(clampf(impact / 18.0, 0.0, 0.6))
@@ -251,7 +259,8 @@ func _on_landed(impact: float, air: float, spin: float) -> void:
 
 
 func _on_crashed(reason: String) -> void:
-	Sfx.play("crash")
+	Sfx.play("tree" if reason == "Un arbre" else "crash")
+	spray.burst(skier, 0.9)
 	cam.shake(0.8)
 	hud.toast("Petite chute", reason, UiKit.ACCENT)
 
@@ -269,7 +278,7 @@ func board_lift(l: Lift, end: int) -> void:
 	ride_d = 0.0 if end == 0 else l.length
 	skier.vel = Vector3.ZERO
 	skier.mode = Skier.Mode.GLISSE
-	spray.emitting = false
+	spray.stop()
 	state = State.REMONTEE
 	Sfx.play("click")
 
@@ -297,7 +306,7 @@ func _ride_step(delta: float) -> void:
 	model.pose_seated(xf, standing)
 	skier.pos = xf.origin
 	skier.yaw = atan2(xf.basis.z.x, xf.basis.z.z)
-	Sfx.glide(l.speed, 0.0, standing, true, world.sky.snowfall())
+	Sfx.ride(l.speed, xf.origin, standing, not model.visible, world, delta)
 
 
 func _arrive(l: Lift, side: float) -> void:

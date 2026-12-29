@@ -19,6 +19,8 @@ const AXES := {
 	"look_up": [JOY_AXIS_RIGHT_Y, -1.0], "look_down": [JOY_AXIS_RIGHT_Y, 1.0],
 }
 
+static var _shock := 0.0
+
 
 static func install() -> void:
 	if InputMap.has_action("tuck"):
@@ -48,6 +50,22 @@ static func install() -> void:
 		a.axis = AXES[action][0]
 		a.axis_value = AXES[action][1]
 		InputMap.action_add_event(action, a)
+
+
+## Vibrations de la manette : neige dure, dérapage, réception, chute. Réglages dans tuning.gd.
+static func rumble(s: Skier, delta: float) -> void:
+	if Tuning.RUMBLE <= 0.0 or not float(Save.settings.camera_shake) or Input.get_connected_joypads().is_empty():
+		return
+	_shock = maxf(_shock - delta * 3.0, 0.0)
+	if s.fall_timer > 0.0 and s.fall_age < 0.1:
+		_shock = 1.0
+	elif not s.airborne:
+		_shock = maxf(_shock, clampf((s.load_ - 1.7) * 0.7, 0.0, 1.0))
+	var v := s.speed()
+	var fine := 0.0 if s.airborne else s.chatter * 0.35 + clampf(s.slip / 8.0, 0.0, 1.0) * smoothstep(1.0, 6.0, v) * 0.45
+	var deep := _shock * 0.9 + (0.0 if s.airborne else s.softness() * smoothstep(4.0, 16.0, v) * absf(s.edge) * 0.25)
+	for pad in Input.get_connected_joypads():
+		Input.start_joy_vibration(pad, clampf(fine, 0.0, 1.0) * Tuning.RUMBLE, clampf(deep, 0.0, 1.0) * Tuning.RUMBLE, 0.12)
 
 
 static func _ensure(action: String) -> void:
