@@ -6,3 +6,4 @@ pyproj
 requests
 pillow
 pytest
+soundfile
