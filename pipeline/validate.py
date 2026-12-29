@@ -15,7 +15,7 @@ from shapely.ops import unary_union
 
 from . import osm, relief
 from .config import OUTPUT, ROOT, Station, all_ids, load_station, sample
-from .network import GONE, LIFT
+from .network import LIFT, clean_name, gone_reason
 
 REFERENCE = ROOT / "tests" / "reference"
 PUBLISHED = json.loads((ROOT / "pipeline" / "references.json").read_text(encoding="utf-8"))
@@ -61,14 +61,14 @@ def heights(doc: dict) -> np.ndarray:
 
 # --- OSM brut, relu sans passer par network.py --------------------------------
 
-def raw_lines(st: Station, raw: list[dict]) -> tuple[dict[int, LineString], dict[int, LineString]]:
-    """Pistes de descente et remontées d'OSM encore en service, découpées à la zone."""
+def raw_lines(st: Station, raw: list[dict], gone: bool = False) -> tuple[dict[int, LineString], dict[int, LineString]]:
+    """Pistes de descente et remontées d'OSM en service (ou, avec `gone`, écartées), découpées à la zone."""
     hx, hz = st.size_x / 2 - 2, st.size_z / 2 - 2  # le jeu garde 2 m de marge au bord
     zone = box(-hx, -hz, hx, hz)
     runs, lifts = {}, {}
     for e in raw:
         t = e.get("tags", {})
-        if e["type"] != "way" or any(t.get(k) == "yes" or t.get(f"piste:{k}") == "yes" for k in GONE):
+        if e["type"] != "way" or bool(gone_reason(t)) != gone:
             continue
         run = "downhill" in t.get("piste:type", "") and t.get("area") != "yes"
         lift = t.get("aerialway") in LIFT or t.get("railway") == "funicular"
@@ -79,6 +79,13 @@ def raw_lines(st: Station, raw: list[dict]) -> tuple[dict[int, LineString], dict
         if line.length > 1:
             (runs if run else lifts)[e["id"]] = line
     return runs, lifts
+
+
+def removed(st: Station, raw: list[dict]) -> list[str]:
+    """Ce qui est dans OSM mais fermé pour de bon ou pas encore construit, donc absent du jeu."""
+    tags = {e["id"]: e["tags"] for e in raw if e["type"] == "way"}
+    return [f"- {what} {clean_name(tags[i].get('name')) or 'sans nom'}, {line.length:.0f} m ([OSM {i}](https://www.openstreetmap.org/way/{i})) : {gone_reason(tags[i])}"
+            for what, lines in zip(("Piste", "Remontée"), raw_lines(st, raw, gone=True)) for i, line in lines.items()]
 
 
 def vertices(line) -> np.ndarray:
@@ -182,7 +189,7 @@ def audit(station_id: str) -> dict:
     runs, lifts = raw_lines(st, raw)
     down = [p for p in doc["pistes"] if p["difficulty"] != "liaison"]
     named = [p for p in down if p["name"]]
-    return {"doc": doc, "st": st, "runs": match(runs, doc["pistes"], "osm", piste_shape), "lifts": match(lifts, doc["lifts"], "osm_ids", lift_shape),
+    return {"doc": doc, "st": st, "removed": removed(st, raw), "runs": match(runs, doc["pistes"], "osm", piste_shape), "lifts": match(lifts, doc["lifts"], "osm_ids", lift_shape),
             "relief": relief_gaps(st, doc, relief.fetch_relief(st), osm.fetch(st, "lieux")), "rows": check(doc), "published": compare(doc),
             "unnamed": len(down) - len(named), "local_only": sum(1 for p in down if not p["name"] and p.get("name_local")),
             "no_level": sum(bool(p.get("difficulty_unknown")) for p in down), "no_groom": sum(p.get("groomed") is None for p in down),
@@ -217,6 +224,11 @@ def write_report() -> str:
         w, p = a["width"], a["pylons"]
         out.append(f"| {a['doc']['short_name']} | {a['total']} | {a['unnamed']} | {a['local_only']} | {a['no_level']} | {a['no_groom']} "
                    f"| {w['osm_surface']} / {w['osm_balise']} / {w['estimee']} | {p['osm']} / {p['partiels']} / {p['estimes']} | {a['cut']} |")
+    out += ["", "## Pistes et remontées écartées", "",
+            "Fermées définitivement, démontées ou pas encore construites selon les balises ou le nom dans OSM. Longueur à plat dans la zone.",
+            "Une fermeture qu'OSM n'indique pas ne peut pas être vue ici."]
+    for a in audits:
+        out += ["", f"### {a['doc']['short_name']}", "", *(a["removed"] or ["Aucune."])]
     for a in audits:
         doc = a["doc"]
         used = ", ".join(f"[{relief.SOURCES[k][1]}]({relief.SOURCES[k][3]}) {v:.2%}" for k, v in doc["relief_sources"].items())
