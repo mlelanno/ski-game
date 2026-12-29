@@ -480,7 +480,7 @@ func _jump(dt: float, c: Controls) -> bool:
 ## Laisse la trace dans la neige, à intervalles réguliers.
 func _mark(dt: float, v: float) -> void:
 	_trace += v * dt
-	if snow == null or _trace < 0.3 or water_kind != Wet.NONE:
+	if snow == null or _trace < 0.3 or water_kind != Wet.NONE or _on_ramp > 0.0:
 		return
 	_trace = 0.0
 	if fall_timer > Tuning.RISE_TIME:   # le corps creuse une large marque

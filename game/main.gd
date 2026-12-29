@@ -243,10 +243,8 @@ func _glide_step(delta: float) -> void:
 	skier.step(delta, controls)
 	model.pose_from(skier, controls, delta)
 	spray.drive(skier, true)
-	if skier.airborne:
+	if skier.airborne or skier.water_kind != Skier.Wet.NONE:   # la trace elle-même est creusée par skier.gd
 		world.tracks.cut()
-	elif skier.speed() > 0.4 and world.props.ramp_height(skier.pos.x, skier.pos.z) == 0.0:
-		world.tracks.add_point(skier.pos, skier.forward().cross(Vector3.UP), skier.board)
 	Sfx.follow(skier, world, delta)
 	GameInput.rumble(skier, delta)
 
