@@ -100,6 +100,7 @@ func _test_station(id: String) -> void:
 
 
 ## Aucun panneau sur la zone damée, ni dans la largeur d'une piste, quelle qu'elle soit.
+## Largeur moyenne d'une surface dessinée par OSM : elle ne dit rien du bord, la zone damée suffit alors.
 func _test_panneaux(w: World) -> void:
 	var d := w.station
 	var fautifs := PackedStringArray()
@@ -109,6 +110,8 @@ func _test_panneaux(w: World) -> void:
 			fautifs.append("%s (zone damée)" % s.nom)
 		for p: Dictionary in d.doc.pistes:
 			var demi := float(p.get("width_m", 24.0)) * 0.5
+			if p.get("width_source", "") == "osm_surface":
+				demi = minf(demi, 6.0)
 			for l: Array in p.lines:
 				for i in l.size() - 1:
 					var a := Vector2(l[i][0], l[i][1])

@@ -34,6 +34,7 @@ var solids: Array = []                    ## engins et abris, au format des bât
 var panneaux: Array[Dictionary] = []     ## {nom, p} : pied de chaque panneau, pour les tests
 var _ponts: Array[Dictionary] = []
 var _lots := {}                           ## [cellule, portée] -> Modeles.Lot
+var _axes := {}                           ## Vector2i(32 m) -> tronçons de piste [a, b, demi-largeur]
 var _murs := {}                           ## Vector2i(64 m) -> bâtiments
 var _pris := {}                           ## Vector2i(8 m) -> Array[Vector3(x, z, rayon)]
 var _mat: ShaderMaterial
@@ -49,6 +50,8 @@ func setup(data: StationData) -> void:
 	_poil = Modeles.matiere([Palette.WOOD_NEW], [Palette.WOOD_NEW], Vector2(-1.0, 1e9), "faune")
 	for b: Array in data.doc.buildings:
 		_mur(b)
+	for p: Dictionary in data.doc.pistes:
+		_axe(p)
 	for l: Dictionary in data.doc.lifts:  # les gares gardent leur place
 		for p: Array in [l.points[0], l.points[-1]]:
 			_prendre(p[0], p[2], 9.0 if l.kind in ["teleski", "tapis"] else 14.0)
@@ -161,7 +164,7 @@ func _prendre(x: float, z: float, rayon: float) -> void:
 
 ## Vrai si un objet de ce rayon tient ici sans mordre sur une piste, un mur, l'eau ou un autre objet.
 func _libre(x: float, z: float, rayon: float, bord := 0.0) -> bool:
-	if not station.inside(x, z, 40.0) or station.is_water(x, z) or _bord(x, z) > bord - rayon:
+	if not station.inside(x, z, 40.0) or station.is_water(x, z) or _bord(x, z) > bord - rayon or (rayon >= 1.0 and station.piste_distance(x, z) > 0.0):
 		return false
 	return _seul(x, z, rayon) and _batiment(x, z, rayon + 0.6).is_empty() and (rayon < 1.2 or _degage(x, z, rayon))
 
@@ -181,7 +184,26 @@ func _seul(x: float, z: float, rayon: float) -> bool:
 	return true
 
 
-## Distance signée au bord de piste, lissée entre les points de la grille.
+## La carte des surfaces ignore les pistes non damées : on garde l'axe et la largeur de chacune.
+## Là où OSM dessine la surface, c'est elle qui fait foi ; la largeur moyenne n'y dirait rien du bord.
+func _axe(p: Dictionary) -> void:
+	var demi := float(p.get("width_m", 24.0)) * 0.5
+	if p.get("width_source", "") == "osm_surface":
+		demi = minf(demi, 6.0)
+	for l: Array in p.lines:
+		for i in l.size() - 1:
+			var a := Vector2(l[i][0], l[i][1])
+			var b := Vector2(l[i + 1][0], l[i + 1][1])
+			var r := Rect2(a, Vector2.ZERO).expand(b).grow(demi + 4.0)
+			for x in range(floori(r.position.x / 32.0), floori(r.end.x / 32.0) + 1):
+				for z in range(floori(r.position.y / 32.0), floori(r.end.y / 32.0) + 1):
+					var c := Vector2i(x, z)
+					if not _axes.has(c):
+						_axes[c] = []
+					_axes[c].append([a, b, demi])
+
+
+## Distance signée au bord de piste (positive dessus) : carte lissée entre ses points, puis axes.
 func _bord(x: float, z: float) -> float:
 	var c := station.cell
 	var u := (x + station.half.x) / c
@@ -190,7 +212,11 @@ func _bord(x: float, z: float) -> float:
 	var z0 := floorf(v) * c - station.half.y
 	var haut := lerpf(station.piste_distance(x0, z0), station.piste_distance(x0 + c, z0), fposmod(u, 1.0))
 	var bas := lerpf(station.piste_distance(x0, z0 + c), station.piste_distance(x0 + c, z0 + c), fposmod(u, 1.0))
-	return lerpf(haut, bas, fposmod(v, 1.0))
+	var bord := lerpf(haut, bas, fposmod(v, 1.0))
+	var q := Vector2(x, z)
+	for t: Array in _axes.get(Vector2i(floori(x / 32.0), floori(z / 32.0)), []):
+		bord = maxf(bord, float(t[2]) - Geometry2D.get_closest_point_to_segment(q, t[0], t[1]).distance_to(q))
+	return bord
 
 
 ## Cherche une place en spirale autour d'un point. Renvoie INF si rien ne convient.
@@ -296,7 +322,7 @@ func _panneau(p: Dictionary, teinte: int, demi: float, ouest: bool) -> void:
 		ligne.reverse()
 	var a := Vector2(ligne[0][0], ligne[0][1])
 	var d := (Vector2(ligne[1][0], ligne[1][1]) - a).normalized()
-	for k in 14:
+	for k in 20:
 		var c := a + d * (8.0 + k * 4.0)
 		var n := Vector2(-d.y, d.x) * (1.0 if k % 2 == 0 else -1.0)
 		var q := _rive(c, n, demi)
