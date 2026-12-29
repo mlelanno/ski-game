@@ -2,9 +2,10 @@
   "id": "markstein", "name": "Le Markstein", "short_name": "Le Markstein",
   "country": "France", "region": "Vosges", "order": 6,
   "tagline": "La station pilote : petite, douce, et pleine de recoins.",
-  "bbox": [47.905, 6.99, 47.95, 7.06], "cell_m": 4, "relief": "rge_alti", "exaggeration": 1.2,
-  "forest": {"conifer": 0.7, "birch": 0.3}, "season_sun_deg": 28,
+  "bbox": [47.905, 6.99, 47.95, 7.06], "cell_m": 4, "relief": ["lidar_hd", "rge_alti"],
+  "colors": "europe", "forest": {"conifer": 0.7, "birch": 0.3}, "season_sun_deg": 28,
   "spawn_piste": ["La Fédérale", "Steinlebach"], "slalom_piste": ["Stade de slalom"],
-  "official": {"bottom_m": 1032, "top_m": 1201, "vertical_m": 169, "pistes": 13, "lifts": 8, "sources": ["https://skiradar.fr/stations/le-markstein/domaine", "https://www.ville-soultz.fr/wp-content/uploads/2023/12/20231213-CM-Annexes.pdf"]},
+  "official": {"bottom_m": 1020, "top_m": 1265, "vertical_m": 245, "pistes": 13, "lifts": 8, "sources": ["https://www.skiinfo.fr/vosges/le-markstein/station-de-ski", "https://fr.wikipedia.org/wiki/Le_Markstein"],
+    "note": "La V1 comparait à 1201 m, chiffre qui prenait le téléski Bambi Kid pour le plus haut : le stade de slalom part à 1260 m, le sommet voisin est à 1268 m. Le dénivelé du jeu va de gare à gare ; les 245 m publiés comptent les pistes sous les téléskis."},
   "treeline_m": 1230, "fauna": ["chamois", "lievre"], "secrets": 8
 }

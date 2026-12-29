@@ -1,0 +1,17 @@
+# Crédits V2
+
+## Données des stations
+
+Mentions à afficher dans le jeu. Les données ont été transformées (grille, découpage, damage léger).
+
+| Source | Stations | Licence | Mention |
+| --- | --- | --- | --- |
+| [OpenStreetMap](https://www.openstreetmap.org/copyright) | toutes | ODbL 1.0 | © les contributeurs d'OpenStreetMap |
+| [IGN LiDAR HD](https://www.data.gouv.fr/datasets/mnt-lidar-hd) | Tignes – Val d'Isère, Le Markstein | Licence Ouverte 2.0 | IGN, MNT LiDAR HD |
+| [swissALTI3D](https://www.swisstopo.admin.ch/fr/conditions-utilisation-geodonnees-et-geoservices-gratuit) | Zermatt | usage libre, source obligatoire | © swisstopo |
+| [Mapterhorn](https://download.mapterhorn.com/attribution.json), relief de la Vallée d'Aoste | Tignes et Zermatt, côté italien | CC BY 4.0 | Regione Autonoma Valle d'Aosta, via Mapterhorn |
+| [USGS 3DEP](https://www.usgs.gov/3d-elevation-program/about-3dep-products-services) | Jackson Hole | domaine public | U.S. Geological Survey, 3DEP |
+| [Tuiles d'altitude GSI](https://maps.gsi.go.jp/development/ichiran.html) | Niseko | [conditions GSI, PDL 1.0](https://www.gsi.go.jp/ENGLISH/page_e30286.html) | 地理院タイル（標高タイル）を加工して作成 / Created by editing GSI Tiles (elevation tiles) |
+| [FABDEM V1-2](https://doi.org/10.5523/bris.s5hqmjcdj8yo2ibzi9b4ew3sn) | Poiana Brașov | **CC BY-NC-SA 4.0, non commercial** | Neal et Hawker (2023), FABDEM V1-2 |
+| [Copernicus DEM GLO-30](https://dataspace.copernicus.eu/explore-data/data-collections/copernicus-contributing-missions/collections-description/COP-DEM) | horizon de toutes | licence Copernicus WorldDEM-30 | mention complète dans le README |
+| [ESA WorldCover 2021](https://esa-worldcover.org/en/data-access) | toutes | CC BY 4.0 | © ESA WorldCover project 2021 / Contains modified Copernicus Sentinel data (2021) processed by ESA WorldCover consortium |
