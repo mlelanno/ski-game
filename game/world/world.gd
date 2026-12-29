@@ -27,6 +27,7 @@ static func build(id: String) -> World:
 	w.lifts.setup(data)
 	w.village.setup(data)
 	w.props.setup(data)
+	w.village.add_solids(w.props.solids)
 	w.tracks.setup(data)
 	w.sky.setup(data)
 	w.snow.setup(data, w.sky)
