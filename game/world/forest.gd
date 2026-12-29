@@ -4,7 +4,7 @@ extends Node3D
 ## Les positions viennent de pipeline/nature.py et restent dans une texture lue par le shader.
 
 const BATCH := 64            ## images par exemplaire, comme dans tree_far.gdshader
-const NEAR := [30.0, 38.0, 48.0, 70.0]
+const NEAR := [24.0, 32.0, 40.0, 64.0]
 const MID := [85.0, 120.0, 165.0, 240.0]
 const FAR := [900.0, 1200.0, 1500.0, 2400.0]
 const HORIZON := [2600.0, 3600.0, 5200.0, 8000.0]

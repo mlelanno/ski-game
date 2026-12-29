@@ -11,12 +11,14 @@ uniform bool lively = false;   // secousses : seulement pour ce qui est tout prÃ
 uniform vec4 shakes[8];        // x, z, instant, force
 
 varying float v_flex;
+varying flat float v_lens;
 
 void vertex() {
 	vec3 origin = MODEL_MATRIX[3].xyz;
 	float seed = INSTANCE_CUSTOM.x;
 	v_fade = fade_at(distance(origin, MAIN_CAM_INV_VIEW_MATRIX[3].xyz));
 	v_tone = tone_of(seed);
+	v_lens = in_shadow_pass(PROJECTION_MATRIX) ? 0.0 : 1.0;
 	bool rock = UV.y > 1.5;
 	v_flex = rock ? 0.0 : UV.y;
 	if (v_fade.x <= 0.0 || v_fade.y <= 0.0) {
@@ -50,7 +52,7 @@ void vertex() {
 }
 
 void fragment() {
-	if (faded(FRAGCOORD.xy)) {
+	if (faded(FRAGCOORD.xy) || (v_lens > 0.5 && blocks_lens(FRAGCOORD.xy, VERTEX))) {
 		discard;
 	}
 	vec3 wn = normalize((INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).xyz);
@@ -72,8 +74,8 @@ void fragment() {
 		float rime = v_flex * COLOR.a * fresh() * 0.5;
 		col = mix(col, snow_col * 0.93, clamp(laid + rime, 0.0, 1.0));
 	} else {
-		col *= vec3(0.42, 0.50, 0.66);  // dessous des branches : sombre et froid
-		g_shade = 0.35;
+		col *= vec3(0.60, 0.68, 0.82);  // dessous des branches : sombre et froid
+		g_shade = 0.5;
 	}
 	ALBEDO = col;
 	ROUGHNESS = 1.0;

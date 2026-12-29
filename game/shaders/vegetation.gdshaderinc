@@ -20,6 +20,14 @@ bool faded(vec2 pixel) {
 	return n < 1.0 - v_fade.x || n >= v_fade.y;
 }
 
+// L'objectif n'est jamais dans un arbre : trame très près de lui, et sur l'axe qui le relie au skieur.
+bool blocks_lens(vec2 pixel, vec3 view_pos) {
+	float d = length(view_pos);
+	float aside = smoothstep(0.12, 0.42, length(view_pos.xy) / d);
+	float keep = smoothstep(0.7, 3.4, d) * mix(smoothstep(3.6, 6.2, d), 1.0, aside);
+	return fract(52.9829189 * fract(dot(pixel + 17.0, vec2(0.06711056, 0.00583715)))) > keep - 0.001 && keep < 1.0;
+}
+
 // Chaque sujet a sa propre nuance.
 vec3 tone_of(float seed) {
 	vec3 t = mix(vec3(0.86, 0.95, 1.00), vec3(1.14, 1.05, 0.92), fract(seed * 5.13));

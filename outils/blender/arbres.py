@@ -84,7 +84,9 @@ def frond(t: Taille, root: np.ndarray, az: float, length: float, p: dict, g, lod
     side = unit(np.cross(out, UP))
     rise, droop, curl = p["rise"] * g.uniform(0.7, 1.3), p["droop"] * g.uniform(0.75, 1.3), p["curl"]
     n = p["teeth"] if lod == 0 else 2
-    at = lambda s: root + out * length * s + UP * length * (rise * s - droop * s * s + curl * s ** 4)
+    bare = bool(p.get("bare"))
+    kink, ph = (g.uniform(-0.16, 0.16), g.uniform(0, 6.3)) if bare else (0.0, 0.0)  # bois nu : branche tortue
+    at = lambda s: root + out * length * s + UP * length * (rise * s - droop * s * s + curl * s ** 4 + 0.35 * kink * math.sin(5 * s + ph) * s) + side * length * kink * math.sin(2.6 * s) * 1.3
     wide = p["wide"] * length * g.uniform(0.85, 1.15)
     dark, lit = p["dark"], p["lit"]
     tone = g.uniform(-0.12, 0.12) + 0.18 * level
@@ -101,7 +103,11 @@ def frond(t: Taille, root: np.ndarray, az: float, length: float, p: dict, g, lod
         w = wide * math.sin(math.pi * min(0.20 + 0.68 * (k + 0.6) / n, 1)) * 1.05
         for sg in (-1, 1):
             reach = w * g.uniform(0.78, 1.25)
-            tip = mid + side * sg * reach + out * length * (0.62 / n + 0.05) - UP * reach * p["fold"] * g.uniform(0.7, 1.5)
+            if bare:  # rameaux inégaux, parfois absents : surtout pas une arête de poisson
+                if g.random() < 0.34:
+                    continue
+                reach *= g.choice([0.35, 0.6, 1.0, 1.55]) * g.uniform(0.8, 1.2)
+            tip = mid + side * sg * reach + out * length * (0.62 / n + 0.05) * (g.uniform(-0.6, 2.6) if bare else 1) - UP * reach * p["fold"] * g.uniform(0.7, 1.5)
             c0 = mix(DEEP if not p.get("bare") else dark, dark, 0.35 + 0.6 * s)
             c1 = mix(dark, lit, min(max(0.35 + 0.65 * s + tone + g.uniform(-0.1, 0.1), 0), 1))
             f = side * sg
@@ -109,7 +115,7 @@ def frond(t: Taille, root: np.ndarray, az: float, length: float, p: dict, g, lod
             t.tri(back2, end, tip, [c0, mix(c0, c1, 0.4), c1], 0.8, normal=[vol(0, f * 0.2), vol(0, f * 0.2), vol(0, f)],
                   flex=(0.2 + 0.5 * s, 0.3 + 0.6 * s, 0.6 + 0.4 * s), facing=UP)
     tip0, tip1 = at(0.74), at(1.06)
-    w = wide * (0.30 if not p.get("bare") else 0.07)
+    w = wide * (0.07 if bare else 0.20)
     c1 = mix(dark, lit, min(max(0.85 + tone, 0), 1))
     for sg in (-1, 1):
         t.tri(tip0, tip0 + side * sg * w + out * length * 0.04 - UP * w * p["fold"], tip1, [mix(dark, lit, 0.4), c1, c1], 0.8,
@@ -125,7 +131,7 @@ def frond(t: Taille, root: np.ndarray, az: float, length: float, p: dict, g, lod
 def conifer(seed: int, lod: int, **o) -> Taille:
     """Résineux à étages. Les réglages par défaut donnent un épicéa adulte."""
     p = dict(h=15.0, r=2.6, trunk=0.26, base=0.10, levels=15, per=8, top=4, power=0.80, belly=0.0, rise=0.10, droop=0.42, curl=0.16,
-             fold=0.55, wide=0.52, teeth=4, snow=1.0, snowy=0.72, lean=0.0, bend=0.012, gaps=0.05, dark=SPRUCE, lit=SPRUCE_LIT,
+             fold=0.55, wide=0.52, teeth=6, snow=1.0, snowy=0.72, lean=0.0, bend=0.012, gaps=0.05, dark=SPRUCE, lit=SPRUCE_LIT,
              bark=BARK, cut=1.0, flag=0.0, wood=BARK, dead=0.05, irregular=0.14, well=True, tilt=0.0)
     p.update(o)
     t = Taille()
@@ -174,7 +180,7 @@ def conifer(seed: int, lod: int, **o) -> Taille:
             length = p["r"] * prof * (1 + b.uniform(-p["irregular"], p["irregular"]))
             if p["flag"]:  # port en drapeau : le côté au vent est rasé
                 length *= 1 - p["flag"] * (0.5 - 0.5 * math.cos(a - flag_dir)) ** 1.2
-            y2 = y + b.uniform(-0.5, 0.5) * 0.7 / levels
+            y2 = y + b.uniform(-0.5, 0.5) * (1.9 if p.get("bare") else 0.7) / levels
             q = dict(p)
             q["droop"] = p["droop"] * (0.35 + 0.9 * span)
             q["rise"] = p["rise"] + 0.55 * (1 - span) ** 2
@@ -416,7 +422,7 @@ add("epicea", conifer, {}, {
     "jeune": dict(h=5.2, r=1.45, trunk=0.10, base=0.03, levels=10, per=7, droop=0.22, rise=0.2, snow=0.9),
     "adulte": dict(h=15.5, r=2.6),
     "elance": dict(h=19.0, r=2.45, levels=18, per=7, trunk=0.28, power=0.95, base=0.14, irregular=0.2),
-    "vieux": dict(h=21.0, r=3.4, levels=17, trunk=0.42, base=0.17, droop=0.6, fold=0.95, gaps=0.13, irregular=0.28, teeth=5, power=0.7, belly=0.15),
+    "vieux": dict(h=21.0, r=3.4, levels=17, trunk=0.42, base=0.17, droop=0.6, fold=0.95, gaps=0.13, irregular=0.28, teeth=7, power=0.7, belly=0.15),
     "penche": dict(h=14.0, r=2.3, lean=0.13, bend=0.05, gaps=0.12, irregular=0.25),
     "casse": dict(h=17.0, r=2.8, cut=0.62, gaps=0.16, irregular=0.3, base=0.12),
     "charge": dict(h=14.5, r=2.0, droop=0.85, rise=0.02, snow=2.3, snowy=1.0, fold=0.8, per=8),
@@ -430,7 +436,7 @@ add("sapin", conifer, dict(droop=0.16, rise=0.05, curl=0.06, fold=0.22, wide=0.6
     "penche": dict(h=13.5, r=2.5, lean=0.10, bend=0.06, gaps=0.14, irregular=0.3),
 })
 # Sapin subalpin des Tetons : flèche étroite, branches courtes.
-add("subalpin", conifer, dict(r=1.35, h=15.0, droop=0.55, rise=0.06, fold=0.7, wide=0.68, teeth=3, dark=SUBALP, lit=SUBALP_LIT, levels=19, per=7, power=0.75, trunk=0.20, bark=hexa("6e666b")), {
+add("subalpin", conifer, dict(r=1.35, h=15.0, droop=0.55, rise=0.06, fold=0.7, wide=0.68, teeth=5, dark=SUBALP, lit=SUBALP_LIT, levels=19, per=7, power=0.75, trunk=0.20, bark=hexa("6e666b")), {
     "jeune": dict(h=5.0, r=0.95, levels=10, trunk=0.09, base=0.03, per=6),
     "fleche": dict(),
     "large": dict(h=16.5, r=1.8, levels=18, base=0.05),
@@ -439,8 +445,8 @@ add("subalpin", conifer, dict(r=1.35, h=15.0, droop=0.55, rise=0.06, fold=0.7, w
     "penche": dict(h=12.5, r=1.25, lean=0.12, gaps=0.12, levels=16),
 })
 # Épicéa des Carpates : colonne serrée et haute.
-add("carpates", conifer, dict(h=19.0, r=2.05, levels=20, per=7, power=0.6, belly=0.1, droop=0.5, dark=CARPATH, lit=CARPATH_LIT, trunk=0.29, base=0.12, teeth=3, wide=0.60), {
-    "jeune": dict(h=6.0, r=1.3, levels=11, trunk=0.11, base=0.03, teeth=4),
+add("carpates", conifer, dict(h=19.0, r=2.05, levels=20, per=7, power=0.6, belly=0.1, droop=0.5, dark=CARPATH, lit=CARPATH_LIT, trunk=0.29, base=0.12, teeth=5, wide=0.60), {
+    "jeune": dict(h=6.0, r=1.3, levels=11, trunk=0.11, base=0.03, teeth=5),
     "colonne": dict(),
     "haut": dict(h=23.0, r=2.2, base=0.20, levels=20, irregular=0.2),
     "vieux": dict(h=22.0, r=2.7, gaps=0.15, irregular=0.28, trunk=0.4, base=0.2, droop=0.7),
@@ -449,7 +455,7 @@ add("carpates", conifer, dict(h=19.0, r=2.05, levels=20, per=7, power=0.6, belly
 })
 # Mélèze d'Europe en hiver : nu, blond, rameaux pendants.
 add("meleze", conifer, dict(h=16.0, r=2.9, bare=True, thin=0.78, wide=0.46, fold=0.42, droop=0.12, rise=0.10, curl=0.13, teeth=7, levels=16, per=8, dark=hexa("4e3a37"), lit=hexa("8f6f55"),
-                             wood=hexa("5d4137"), bark=hexa("65483f"), power=0.8, snow=0.55, snowy=0.6, gaps=0.08, irregular=0.28, trunk=0.28, base=0.14, dead=0.08), {
+                             wood=hexa("5d4137"), bark=hexa("65483f"), power=0.8, snow=0.55, snowy=0.5, gaps=0.17, irregular=0.42, trunk=0.28, base=0.14, dead=0.08), {
     "jeune": dict(h=6.2, r=1.7, levels=9, trunk=0.10, base=0.05, dead=0),
     "adulte": dict(),
     "elance": dict(h=20.0, r=2.6, levels=17, base=0.22, trunk=0.32),

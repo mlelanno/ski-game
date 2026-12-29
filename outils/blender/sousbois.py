@@ -148,24 +148,60 @@ def ragged(t: Taille, c: np.ndarray, axis: np.ndarray, r: float, g, n: int, leng
         t.spike(q - axis * 0.12, q + axis * length * g.uniform(0.3, 1.2), r * 0.42, mix(hexa("c39563"), hexa("7c5a4a"), g.random()), (0, 0), 0.4)
 
 
-def stump(seed: int, lod: int, h=0.7, r=0.36, cut=True, snow=1.0, bark=BARK) -> Taille:
-    """Souche : racines, écorce fendue, coupe claire ou éclatée, et champignon de neige."""
+def rings(t: Taille, c: np.ndarray, axis: np.ndarray, r: float, g, n: int, wood=hexa("d3a56c")) -> None:
+    """Coupe franche : aubier clair, cerne sombre, coeur."""
+    u = unit(np.cross(axis, v3(0.3, 0.2, 0.9)))
+    w = np.cross(axis, u)
+    loop = lambda k, d: [c + axis * d + (u * math.cos(math.tau * i / n) + w * math.sin(math.tau * i / n)) * r * k for i in range(n)]
+    bands = [(loop(1.0, 0), wood * 0.72), (loop(0.80, 0.012), wood), (loop(0.50, 0.018), wood * 0.80), (loop(0.42, 0.02), wood * 1.05)]
+    for (lo, _), (hi, col) in zip(bands, bands[1:]):
+        for i in range(n):
+            j = (i + 1) % n
+            t.quad(lo[i], lo[j], hi[j], hi[i], col * g.uniform(0.92, 1.06), catch=0.4, facing=axis)
+    core = bands[-1][0]
+    for i in range(n):
+        t.tri(core[i], core[(i + 1) % n], c + axis * 0.02, wood * g.uniform(0.86, 0.98), 0.4, facing=axis)
+
+
+def barked(t: Taille, path: list[np.ndarray], radii: list[float], sides: int, bark: np.ndarray, g, wood=hexa("b98656"), bald: float = 0.10) -> None:
+    """Fût à l'écorce en lanières : crêtes claires, sillons sombres, plaques arrachées sur le bois."""
+    ribs = g.uniform(0.0, 1.0, sides)
+
+    def paint(i, j, k):
+        if k.random() < bald:
+            return wood * k.uniform(0.8, 1.05)
+        return mix(bark * 0.62, bark * 1.45 + 0.05, float(np.clip(0.75 * ribs[j] + 0.35 * k.random(), 0, 1)))
+
+    t.tube(path, radii, sides, bark, g, catch=0.12, rough=0.13, paint=paint)
+
+
+def stump(seed: int, lod: int, h=0.7, r=0.36, cut=True, snow=1.0, bark=hexa("74554a")) -> Taille:
+    """Souche : grosses racines, écorce en lanières, coupe claire à cernes ou éclatée, neige posée de côté."""
     t = Taille()
     g = sub(seed, 0)
-    path = [v3(0, -0.25, 0), v3(0, 0.12, 0), v3(0.02, h * 0.6, 0.02), v3(0.03, h, 0)]
-    paint = lambda i, j, k: mix(bark, bark * 1.7 + 0.03, k.random() if j % 2 else 0.05)
-    t.tube(path, [r * 1.7, r * 1.18, r * 0.98, r * 0.95], 9 if lod == 0 else 5, bark, g, rough=0.16, paint=paint, cap=cut)
-    for k in range(5 if lod == 0 else 3):
-        a = k * math.tau / 5 + g.uniform(-0.4, 0.4)
-        t.tube([around(a) * r * 0.7 + UP * 0.22, around(a) * r * 1.6 + UP * 0.03, around(a + 0.2) * r * g.uniform(2.1, 3.0) - UP * 0.15], [r * 0.34, r * 0.22, r * 0.06], 4 if lod == 0 else 3, bark * 1.15, g, catch=0.8)
-    if not cut:
-        ragged(t, path[-1], UP, r, g, 7 if lod == 0 else 3, h * 0.42)
+    n = 11 if lod == 0 else 6
+    lean = v3(g.uniform(-0.06, 0.06), 0, g.uniform(-0.06, 0.06))
+    path = [v3(0, -0.25, 0), v3(0, 0.10, 0), lean * 0.5 + UP * h * 0.45, lean + UP * h]
+    barked(t, path, [r * 1.75, r * 1.28, r * 1.0, r * 0.94], n, bark, g)
+    for k in range(6 if lod == 0 else 3):
+        a = k * math.tau / 6 + g.uniform(-0.35, 0.35)
+        ln = r * g.uniform(2.2, 3.6)
+        barked(t, [around(a) * r * 0.62 + UP * h * 0.34, around(a) * ln * 0.55 + UP * 0.10, around(a + g.uniform(-0.4, 0.4)) * ln - UP * 0.22],
+               [r * 0.42, r * 0.28, r * 0.06], 5 if lod == 0 else 3, bark, g, bald=0.04)
+    if cut:
+        axis = unit(UP + v3(g.uniform(-0.12, 0.12), 0, g.uniform(-0.12, 0.12)))
+        rings(t, path[-1], axis, r * 0.95, g, n)
+    else:
+        ragged(t, path[-1], UP, r, g, 11 if lod == 0 else 4, h * 0.36)
     if snow:
-        clump(t, path[-1] + UP * 0.01, r * 1.12 * snow, g, 9 if lod == 0 else 5, 0.75)
+        side = around(g.uniform(0, 6.3))
+        snow_block(t, path[-1] + side * r * 0.22 + UP * 0.02, r * 0.78 * snow, r * 0.34, g, 8 if lod == 0 else 5, 0)
+        for k in range(3 if lod == 0 else 1):
+            snow_block(t, around(g.uniform(0, 6.3)) * r * 1.55 + UP * 0.05, r * g.uniform(0.35, 0.6), r * 0.26, g, 6, 0)
     return t
 
 
-def shards(seed: int, lod: int, h=5.0, r=0.6, count=7, lean=0.12, split=0.3, bark=hexa("5a3a30"), inner=hexa("b9824f"), snow=1.0) -> Taille:
+def shards(seed: int, lod: int, h=5.0, r=0.6, count=7, lean=0.12, split=0.3, bark=hexa("6f4b3e"), inner=hexa("b9824f"), snow=1.0) -> Taille:
     """Chandelle : grand tronc éclaté en esquilles, écorce sombre dehors et bois clair dedans. Repère de forêt."""
     t = Taille()
     g = sub(seed, 0)
@@ -204,7 +240,7 @@ def shards(seed: int, lod: int, h=5.0, r=0.6, count=7, lean=0.12, split=0.3, bar
     return t
 
 
-def windfall(seed: int, lod: int, length=9.0, r=0.42, rise=3.2, bark=hexa("5a3a30")) -> Taille:
+def windfall(seed: int, lod: int, length=9.0, r=0.42, rise=3.2, bark=hexa("6f4b3e")) -> Taille:
     """Arbre rompu, encore accroché à sa souche : le fût retombe en oblique, neige épaisse sur le dos."""
     t = shards(seed, lod, h=rise * 1.18, r=r * 1.25, count=6, lean=0.05, split=0.15, bark=bark)
     g = sub(seed, 90)
@@ -253,39 +289,47 @@ def reeds(seed: int, lod: int, h=1.5, n=20) -> Taille:
     return t
 
 
-def log(seed: int, lod: int, length=5.0, r=0.27, roots=False, branches=5, bark=BARK) -> Taille:
-    """Tronc couché, souvent avec sa galette de racines, bourrelet de neige sur le dessus."""
+def log(seed: int, lod: int, length=5.0, r=0.27, roots=False, branches=5, bark=hexa("74554a")) -> Taille:
+    """Tronc couché : fût rond qui s'affine et s'arque, coupe claire ou galette de racines, neige par plaques sur le dos."""
     t = Taille()
     g = sub(seed, 0)
-    n = 6 if lod == 0 else 3
-    path = [v3(length * (i / n - 0.5), r * 0.55 + 0.10 * math.sin(i * 1.7 + seed) * r, 0.12 * math.sin(i * 1.1 + seed)) for i in range(n + 1)]
-    radii = [r * (1.12 - 0.5 * i / n) for i in range(n + 1)]
-    paint = lambda i, j, k: mix(bark, bark * 1.6 + 0.04, k.random() if j % 2 else 0.1)
-    t.tube(path, radii, 8 if lod == 0 else 5, bark, g, catch=0.2, paint=paint)
-    pts = [p + UP * q * 0.78 for p, q in zip(path, radii)]
-    pad(t, pts, [q * 0.95 for q in radii], r * 0.62 + 0.05, v3(1, 0, 0), g, lod)
-    ragged(t, path[-1], v3(1, 0.1, 0), radii[-1], g, 5 if lod == 0 else 2, 0.7)
+    n = 8 if lod == 0 else 4
+    bow, lift = g.uniform(0.25, 0.5) * g.choice([-1, 1]), g.uniform(0.02, 0.10)
+    path = [v3(length * (i / n - 0.5), r * 0.62 + lift * length * (i / n) ** 2 + 0.05 * r * math.sin(i * 1.7 + seed), bow * math.sin(math.pi * i / n) + g.normal(0, 0.03)) for i in range(n + 1)]
+    radii = [r * (1.28 - 0.86 * (i / n) ** 0.85) * g.uniform(0.94, 1.08) for i in range(n + 1)]
+    barked(t, path, radii, 10 if lod == 0 else 6, bark, g)
+    back = v3(-1, 0.05, 0)
+    if not roots:
+        rings(t, path[0], back, radii[0] * 0.98, g, 10 if lod == 0 else 6)
+    ragged(t, path[-1], unit(v3(1, 0.12, 0)), radii[-1], g, 7 if lod == 0 else 3, 0.5)
+    spans = [(0, 3), (3, 5), (6, 8)] if lod == 0 else [(0, 2), (2, 4)]
+    for a, b in spans:  # la neige laisse voir le bois entre deux plaques
+        idx = range(a, b + 1)
+        pts = [path[i] + UP * radii[i] * 0.84 + v3(0.0, 0, g.uniform(-0.2, 0.2) * radii[i]) for i in idx]
+        pad(t, pts, [radii[i] * g.uniform(0.55, 0.78) for i in idx], r * g.uniform(0.38, 0.62), v3(1, 0, 0), g, lod)
     for k in range(branches if lod == 0 else branches // 2):
-        q = on_line(path, g.uniform(0.3, 0.95))
-        d = unit(v3(0.4, g.uniform(0.2, 1.2), g.choice([-1, 1]) * g.uniform(0.3, 1)))
-        e = q + d * g.uniform(0.5, 1.5)
-        t.tube([q, mix(q, e, 0.55) + UP * 0.05, e], [0.06, 0.04, 0.012], 3, bark * 1.3, g, catch=0.9, flex=(0, 0.2))
+        s = g.uniform(0.28, 0.95)
+        q = on_line(path, s)
+        d = unit(v3(0.55, g.uniform(0.1, 1.3), g.choice([-1, 1]) * g.uniform(0.3, 1)))
+        e = q + d * g.uniform(0.35, 1.7) * (1.2 - 0.5 * s)
+        t.tube([q, mix(q, e, 0.55) + UP * 0.05, e], [r * 0.26, r * 0.17, 0.012], 4 if lod == 0 else 3, bark * 1.1, g, catch=0.6, flex=(0, 0.2))
         if lod == 0:
-            t.spike(mix(q, e, 0.6), mix(q, e, 0.75) + g.normal(0, 0.25, 3), 0.02, bark * 1.4, (0.1, 0.4))
+            for m in range(2):
+                f = mix(q, e, g.uniform(0.35, 0.8))
+                t.spike(f, f + unit(d + g.normal(0, 0.6, 3)) * g.uniform(0.2, 0.6), 0.022, bark * 1.35, (0.1, 0.4))
     if roots:
         c = path[0] - v3(0.08, 0, 0)
-        for k in range(11 if lod == 0 else 6):
-            a = k * math.tau / 11 + g.uniform(-0.2, 0.2)
-            d = v3(-0.25, math.sin(a), math.cos(a))
-            e = c + d * r * g.uniform(2.6, 4.6)
-            if e[1] < -0.2:
-                e[1] = -0.2
-            t.tube([c, mix(c, e, 0.5) + g.normal(0, 0.05, 3), e], [r * 0.42, r * 0.24, r * 0.05], 4 if lod == 0 else 3, mix(bark, hexa("6b4a3a"), 0.5), g, catch=0.9)
-        disc = [c + v3(-0.05, math.sin(a) * r * 2.1, math.cos(a) * r * 2.1) * g.uniform(0.8, 1.2) for a in np.linspace(0, math.tau, 9)[:-1]]
-        for k in range(8):
-            t.tri(c - v3(0.22, 0, 0), disc[k], disc[(k + 1) % 8], hexa("5a4138") * g.uniform(0.8, 1.2), 0.5, facing=v3(-1, 0, 0))
-            t.tri(c + v3(0.2, 0, 0), disc[k], disc[(k + 1) % 8], hexa("4b3631") * g.uniform(0.8, 1.2), 0.5, facing=v3(1, 0, 0))
-        clump(t, c + UP * r * 2.0, r * 1.1, g, 6, 0.6)
+        for k in range(13 if lod == 0 else 6):
+            a = k * math.tau / (13 if lod == 0 else 6) + g.uniform(-0.2, 0.2)
+            d = v3(g.uniform(-0.45, 0.1), math.sin(a), math.cos(a))
+            e = c + d * r * g.uniform(2.2, 5.0)
+            e[1] = max(e[1], -0.2)
+            t.tube([c, mix(c, e, 0.5) + g.normal(0, 0.09, 3), e], [r * 0.48, r * 0.26, r * 0.05], 4 if lod == 0 else 3, mix(bark, hexa("8a6248"), g.random()), g, catch=0.5)
+        disc = [c + v3(-0.05, math.sin(a) * r * 2.0, math.cos(a) * r * 2.0) * g.uniform(0.75, 1.25) for a in np.linspace(0, math.tau, 10)[:-1]]
+        for k in range(9):
+            t.tri(c - v3(0.24, 0, 0), disc[k], disc[(k + 1) % 9], hexa("7a5744") * g.uniform(0.75, 1.2), 0.3, facing=v3(-1, 0, 0))
+            t.tri(c + v3(0.22, 0, 0), disc[k], disc[(k + 1) % 9], hexa("5f4438") * g.uniform(0.8, 1.2), 0.3, facing=v3(1, 0, 0))
+        clump(t, c + UP * r * 1.9, r * 0.95, g, 7, 0.5)
     return t
 
 
@@ -422,10 +466,9 @@ def boulder(seed: int, lod: int, kind: str, size: float, tall: float = 0.8, snow
             cuts += [(around(a) * s * 0.80, unit(around(a) + UP * g.uniform(-0.1, 0.25))) for a in g.uniform(0, 6.3, 4)]
             args = (0.12, 0.10, UP)
         elif kind == "andesite":  # lave : bloc trapu aux joints prismés
-            m = 6
-            pts = np.array([around(math.tau * i / m + 0.2) * s * g.uniform(0.75, 1.0) + UP * y_ * s * tall * g.uniform(0.8, 1.1) for i in range(m) for y_ in (-0.7, 0.9)])
-            cuts = [(unit(v3(*n)) * s * 0.78, unit(v3(*n))) for n in g.normal(0, 1, (5, 3))]
-            args = (0.0, -0.12, UP)
+            pts = cloud(g, 24, s, s * tall, s * g.uniform(0.7, 0.95), 0.42)
+            cuts = [(unit(v3(*n)) * s * g.uniform(0.60, 0.80), unit(v3(*n))) for n in g.normal(0, 1, (6, 3)) * [1, 0.7, 1]]
+            args = (0.04, 0.10, unit(v3(0.2, 1, 0.1)))
         else:  # grauwacke et granite des Vosges : boules usées
             pts = cloud(g, 34, s, s * tall, s * g.uniform(0.75, 1.0), 0.12)
             cuts = [(unit(v3(*n)) * s * 0.80, unit(v3(*n))) for n in g.normal(0, 1, (3, 3))]
@@ -439,8 +482,9 @@ def boulder(seed: int, lod: int, kind: str, size: float, tall: float = 0.8, snow
                 r = s * g.uniform(0.28, 0.4)
                 h = s * tall * g.uniform(0.5, 1.15)
                 c = around(a) * s * 0.92 + off
-                col = np.array([c + around(math.tau * i / 6 + a) * r + UP * y_ for i in range(6) for y_ in (-0.3, h * g.uniform(0.92, 1.05))])
-                stone(t, hull(col, [], 0), g, snow * 0.7, 0.0, -0.10, UP)
+                lean = v3(g.uniform(-0.35, 0.35), 0, g.uniform(-0.35, 0.35)) * h
+                col = np.array([c + around(math.tau * i / 6 + a) * r * g.uniform(0.7, 1.15) * (1 if y_ < 0 else 0.72) + (UP * -0.3 if y_ < 0 else UP * h * g.uniform(0.62, 1.08) + lean) for i in range(6) for y_ in (-1, 1)])
+                stone(t, hull(col, [], 0), g, snow * 0.6, 0.03, 0.10, UP)
     return t
 
 
@@ -488,10 +532,10 @@ MODELS: dict[str, tuple] = {
     "sasa_c": (sasa, dict(seed=191, h=1.35, stems=7, leaves=7)),
     "souche_coupee": (stump, dict(seed=201)),
     "souche_eclatee": (stump, dict(seed=211, h=1.5, r=0.33, cut=False, snow=0.55)),
-    "souche_vieille": (stump, dict(seed=223, h=0.45, r=0.5, bark=hexa("6a5a5c"), snow=1.1)),
+    "souche_vieille": (stump, dict(seed=223, h=0.45, r=0.5, bark=hexa("857069"), snow=1.0)),
     "tronc_couche_a": (log, dict(seed=231, length=6.0)),
     "tronc_couche_b": (log, dict(seed=241, length=8.5, r=0.34, roots=True, branches=8)),
-    "tronc_couche_c": (log, dict(seed=251, length=3.4, r=0.2, branches=3, bark=hexa("8d8086"))),
+    "tronc_couche_c": (log, dict(seed=251, length=4.2, r=0.2, branches=6, bark=hexa("b3a193"))),
     "chandelle_a": (shards, dict(seed=281, h=5.2, r=0.55)),
     "chandelle_b": (shards, dict(seed=287, h=3.2, r=0.75, count=8, split=0.5)),
     "chablis": (windfall, dict(seed=293)),

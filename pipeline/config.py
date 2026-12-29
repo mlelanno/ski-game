@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import json
 import math
+import os
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
@@ -13,10 +14,10 @@ from pyproj import CRS, Transformer
 
 ROOT = Path(__file__).resolve().parent.parent
 STATIONS = ROOT / "stations"
-CACHE = ROOT / "data" / "cache"
+CACHE = Path(os.environ.get("OPENSKITOUR_CACHE", "D:/OpenSkiTour/cache-donnees"))  # sources brutes, hors du dépôt
 OUTPUT = ROOT / "game" / "data" / "stations"
 TILE_M = 128  # taille des tuiles de végétation
-REQUIRED = ("id", "name", "country", "bbox", "cell_m", "relief", "exaggeration", "forest", "official")
+REQUIRED = ("id", "name", "country", "bbox", "cell_m", "relief", "colors", "forest", "official")
 
 
 @dataclass
@@ -35,6 +36,8 @@ class Station:
         missing = [k for k in REQUIRED if k not in self.raw]
         if missing:
             raise ValueError(f"config incomplète, champs manquants : {missing}")
+        if "exaggeration" in self.raw:
+            raise ValueError("le relief est réel : le champ exaggeration n'existe plus")
         s, w, n, e = self.raw["bbox"]
         if not (s < n and w < e):
             raise ValueError("bbox attendue sous la forme [sud, ouest, nord, est]")
