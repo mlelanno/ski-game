@@ -73,8 +73,9 @@ const PUSH := 1.9
 const SKIN_SPEED := 5.2
 
 # ------------------------------------------------------------ caméra
-const CAM_VIEWS := [[4.9, 1.9], [6.2, 2.5], [15.0, 7.5]]   ## [recul, hauteur] des trois vues
-const CAM_SPEED_BACK := 0.11     ## recul par m/s
+const CAM_VIEWS := [[4.3, 1.7], [5.6, 2.3], [15.0, 7.5]]   ## [recul, hauteur] des trois vues
+const CAM_SPEED_BACK := 3.2      ## recul ajouté à grande vitesse, en mètres
+const CAM_FAST := Vector2(11, 34) ## m/s : la caméra reste proche avant, recule et s'ouvre ensuite
 const CAM_FOV := 56.0
 const CAM_FOV_FAST := 80.0       ## champ à 35 m/s
 const CAM_KEEP := 24.0           ## écart maximal, en degrés, entre le skieur et le centre de l'image

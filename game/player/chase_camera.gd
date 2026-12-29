@@ -113,7 +113,7 @@ func follow(target: Vector3, yaw: float, speed: float, delta: float) -> void:
 	if riding:
 		_y = Vector2(target.y, 0.0)
 
-	_back = _spring(_back, float(view[0]) + speed * Tuning.CAM_SPEED_BACK + (1.6 if air else 0.0), 3.0, delta)
+	_back = _spring(_back, float(view[0]) + Tuning.CAM_SPEED_BACK * smoothstep(Tuning.CAM_FAST.x, Tuning.CAM_FAST.y, speed) + (1.6 if air else 0.0), 3.0, delta)
 	_high = _spring(_high, float(view[1]) + (0.6 if air else 0.0), 3.0, delta)
 	var a := _yaw.x + orbit.x
 	var behind := Vector3(sin(a), 0, cos(a))
@@ -181,7 +181,7 @@ func follow(target: Vector3, yaw: float, speed: float, delta: float) -> void:
 		look_at(aim, Vector3.UP)
 	_roll = _spring(_roll, -skier.lean * Tuning.CAM_ROLL if not riding else 0.0, 4.0, delta)
 	_tremble(speed, riding, air, delta)
-	fov_goal = lerpf(Tuning.CAM_FOV, Tuning.CAM_FOV_FAST, smoothstep(7.0, 36.0, speed)) if not riding else Tuning.CAM_FOV
+	fov_goal = lerpf(Tuning.CAM_FOV, Tuning.CAM_FOV_FAST, smoothstep(Tuning.CAM_FAST.x, Tuning.CAM_FAST.y, speed)) if not riding else Tuning.CAM_FOV
 	_open = _spring(_open, fov_goal, 2.4, delta)
 	fov = _open.x
 	_cut = false
