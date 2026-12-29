@@ -84,38 +84,26 @@ def frond(t: Taille, root: np.ndarray, az: float, length: float, p: dict, g, lod
     side = unit(np.cross(out, UP))
     rise, droop, curl = p["rise"] * g.uniform(0.7, 1.3), p["droop"] * g.uniform(0.75, 1.3), p["curl"]
     n = p["teeth"] if lod == 0 else 2
-    bare = bool(p.get("bare"))
-    kink, ph = (g.uniform(-0.16, 0.16), g.uniform(0, 6.3)) if bare else (0.0, 0.0)  # bois nu : branche tortue
-    at = lambda s: root + out * length * s + UP * length * (rise * s - droop * s * s + curl * s ** 4 + 0.35 * kink * math.sin(5 * s + ph) * s) + side * length * kink * math.sin(2.6 * s) * 1.3
+    at = lambda s: root + out * length * s + UP * length * (rise * s - droop * s * s + curl * s ** 4)
     wide = p["wide"] * length * g.uniform(0.85, 1.15)
     dark, lit = p["dark"], p["lit"]
     tone = g.uniform(-0.12, 0.12) + 0.18 * level
     vol = lambda q, f: unit(out * 0.62 + UP * 0.62 + f * 0.30)
-    if p.get("bare"):  # mélèze : l'arête de bois reste visible
-        s0, s1 = at(0.0), at(1.0)
-        mid = at(0.55)
-        t.spike(s0, mid, 0.03 + length * 0.010, p["wood"], (0.0, 0.4))
-        if lod == 0:
-            t.spike(mid, s1, 0.02 + length * 0.006, p["wood"], (0.4, 0.9))
     for k in range(n):
         s = k / n
         back, mid, end = at(max(s * 0.92 + 0.03, 0)), at((k + 0.55) / n * 0.95), at((k + 1.25) / n * 0.92)
         w = wide * math.sin(math.pi * min(0.20 + 0.68 * (k + 0.6) / n, 1)) * 1.05
         for sg in (-1, 1):
             reach = w * g.uniform(0.78, 1.25)
-            if bare:  # rameaux inégaux, parfois absents : surtout pas une arête de poisson
-                if g.random() < 0.34:
-                    continue
-                reach *= g.choice([0.35, 0.6, 1.0, 1.55]) * g.uniform(0.8, 1.2)
-            tip = mid + side * sg * reach + out * length * (0.62 / n + 0.05) * (g.uniform(-0.6, 2.6) if bare else 1) - UP * reach * p["fold"] * (g.uniform(-0.35, 0.75) if bare else g.uniform(0.7, 1.5))
-            c0 = mix(DEEP if not p.get("bare") else dark, dark, 0.35 + 0.6 * s)
+            tip = mid + side * sg * reach + out * length * (0.62 / n + 0.05) - UP * reach * p["fold"] * g.uniform(0.7, 1.5)
+            c0 = mix(DEEP, dark, 0.35 + 0.6 * s)
             c1 = mix(dark, lit, min(max(0.35 + 0.65 * s + tone + g.uniform(-0.1, 0.1), 0), 1))
             f = side * sg
-            back2 = mix(back, end, 0.94 if bare and lod == 0 else p.get("thin", 0.0))
+            back2 = mix(back, end, p.get("thin", 0.0))
             t.tri(back2, end, tip, [c0, mix(c0, c1, 0.4), c1], 0.8, normal=[vol(0, f * 0.2), vol(0, f * 0.2), vol(0, f)],
                   flex=(0.2 + 0.5 * s, 0.3 + 0.6 * s, 0.6 + 0.4 * s), facing=UP)
     tip0, tip1 = at(0.74), at(1.06)
-    w = wide * (0.07 if bare else 0.20)
+    w = wide * 0.20
     c1 = mix(dark, lit, min(max(0.85 + tone, 0), 1))
     for sg in (-1, 1):
         t.tri(tip0, tip0 + side * sg * w + out * length * 0.04 - UP * w * p["fold"], tip1, [mix(dark, lit, 0.4), c1, c1], 0.8,
@@ -123,12 +111,50 @@ def frond(t: Taille, root: np.ndarray, az: float, length: float, p: dict, g, lod
     snow = p["snow"] * g.uniform(0.6, 1.35)
     if g.random() < p["snowy"] and length > 0.35:
         pts = (0.28, 0.58, 0.90) if lod == 0 else (0.34, 0.92)
-        if bare:  # bois nu : la neige ne tient que par paquets courts
-            s0 = g.uniform(0.05, 0.5)
-            pts = tuple(s0 + f * (0.30 if lod == 0 else 0.34) for f in ((0, 0.5, 1) if lod == 0 else (0, 1)))
-        k = 0.34 if not p.get("bare") else 0.05
-        ws = [wide * k * f for f in ((0.55, 1.0, 0.55) if lod == 0 else (0.8, 0.7))]
-        pad(t, [at(s) + UP * 0.02 for s in pts], ws, min(0.06 + snow * length * 0.17, 0.42) * (0.55 if p.get("bare") else 1.0), out, g, lod)
+        ws = [wide * 0.34 * f for f in ((0.55, 1.0, 0.55) if lod == 0 else (0.8, 0.7))]
+        pad(t, [at(s) + UP * 0.02 for s in pts], ws, min(0.06 + snow * length * 0.17, 0.42), out, g, lod)
+
+
+def bare_bough(t: Taille, root: np.ndarray, az: float, length: float, p: dict, g, lod: int, level: float) -> None:
+    """Branche nue de mélèze : bois tortueux d'un seul tenant, rameaux fins et pendants accrochés dessus."""
+    out = around(az)
+    side = unit(np.cross(out, UP))
+    n = 4 if lod == 0 else 2
+    path = [root]
+    for i in range(1, n + 1):
+        s = i / n
+        path.append(root + out * length * s + side * length * g.uniform(-0.09, 0.09)
+                    + UP * length * (p["rise"] * s - p["droop"] * s * s + p["curl"] * s ** 4 + g.uniform(-0.04, 0.04)))
+
+    def at(s: float) -> np.ndarray:
+        i = min(int(s * n), n - 1)
+        return mix(path[i], path[i + 1], s * n - i)
+
+    thick = (0.022 + length * 0.011) * (1.0 if lod == 0 else 1.3)
+    for i in range(n):
+        d = unit(path[i + 1] - path[i])
+        w = unit(np.cross(d, UP))
+        r0, r1 = (thick * (1 - 0.9 * k / n) for k in (i, i + 1))
+        for e in (w, np.cross(w, d)):
+            face = unit(np.cross(e, d))
+            face = face if face[1] + 0.3 * face[0] >= 0 else -face
+            k = p["wood"] * g.uniform(0.85, 1.2)
+            m = dict(catch=0.3, normal=unit(face + UP * 0.35), facing=face)
+            f0, f1 = 0.6 * i / n, 0.6 * (i + 1) / n
+            t.tri(path[i] - e * r0, path[i] + e * r0, path[i + 1] + e * r1, k, flex=(f0, f0, f1), **m)
+            t.tri(path[i] - e * r0, path[i + 1] + e * r1, path[i + 1] - e * r1, k, flex=(f0, f1, f1), **m)
+    twigs = max(round((4 + 3.2 * length) * g.uniform(0.75, 1.2)), 4) if lod == 0 else 4
+    for k in range(twigs):
+        s = min(0.16 + 0.84 * (k + g.uniform(0.1, 0.9)) / twigs, 0.98)
+        reach = min(p["wide"] * length, 1.15) * (1.1 - 0.55 * s) * g.choice([0.45, 0.7, 1.0, 1.25]) + 0.12
+        d = unit(out * g.uniform(0.25, 0.9) + side * g.choice([-1, 1]) * g.uniform(0.35, 1.0) + UP * g.uniform(-0.85, 0.25))
+        t.spike(at(s), at(s) + d * reach, 0.014 if lod == 0 else 0.024, mix(p["dark"], p["lit"], g.uniform(0.25, 1.0)), (0.6 * s, 0.6 + 0.4 * s), 0.6)
+    if g.random() < p["snowy"] and length > 0.35:  # la neige ne tient que par paquets courts
+        s0 = g.uniform(0.05, 0.55)
+        steps = (0, 0.15, 0.3) if lod == 0 else (0, 0.32)
+        w = thick * 1.7 + 0.012
+        pad(t, [at(s0 + k) + UP * thick * 0.6 for k in steps], [w * k for k in ((0.6, 1.0, 0.6) if lod == 0 else (0.9, 0.7))],
+            0.05 + p["snow"] * length * 0.05, out, g, lod)
 
 
 def conifer(seed: int, lod: int, **o) -> Taille:
@@ -187,7 +213,7 @@ def conifer(seed: int, lod: int, **o) -> Taille:
             q = dict(p)
             q["droop"] = p["droop"] * (0.35 + 0.9 * span)
             q["rise"] = p["rise"] + 0.55 * (1 - span) ** 2
-            frond(t, on_line(line, min(y2, cut)), a, length, q, b, lod, 1 - span)
+            (bare_bough if p.get("bare") else frond)(t, on_line(line, min(y2, cut)), a, length, q, b, lod, 1 - span)
     if cut >= 1:
         top = line[-1]
         for k in range(3 if lod == 0 else 2):
@@ -457,15 +483,15 @@ add("carpates", conifer, dict(h=19.0, r=2.05, levels=20, per=7, power=0.6, belly
     "charge": dict(h=17.0, r=1.8, droop=0.9, snow=2.3, snowy=1.0, levels=17),
 })
 # Mélèze d'Europe en hiver : nu, blond, rameaux pendants.
-add("meleze", conifer, dict(h=16.0, r=2.9, bare=True, thin=0.78, wide=0.46, fold=0.42, droop=0.12, rise=0.10, curl=0.13, teeth=7, levels=16, per=8, dark=hexa("4e3a37"), lit=hexa("8f6f55"),
+add("meleze", conifer, dict(h=16.0, r=2.9, bare=True, wide=0.40, droop=0.22, rise=0.10, curl=0.16, levels=20, per=8, dark=hexa("6b4b3a"), lit=hexa("b18a5c"),
                              wood=hexa("5d4137"), bark=hexa("65483f"), power=0.8, snow=0.55, snowy=0.5, gaps=0.17, irregular=0.42, trunk=0.28, base=0.14, dead=0.08), {
-    "jeune": dict(h=6.2, r=1.7, levels=9, trunk=0.10, base=0.05, dead=0),
+    "jeune": dict(h=6.2, r=1.7, levels=13, trunk=0.10, base=0.05, dead=0),
     "adulte": dict(),
-    "elance": dict(h=20.0, r=2.6, levels=17, base=0.22, trunk=0.32),
-    "vieux": dict(h=18.0, r=4.0, levels=13, trunk=0.52, power=0.5, base=0.2, gaps=0.2, irregular=0.45, bend=0.05, dead=0.12),
+    "elance": dict(h=20.0, r=2.6, levels=25, base=0.22, trunk=0.32),
+    "vieux": dict(h=18.0, r=4.0, levels=18, trunk=0.52, power=0.5, base=0.2, gaps=0.2, irregular=0.45, bend=0.05, dead=0.12),
     "penche": dict(h=13.0, r=2.7, lean=0.16, bend=0.08, gaps=0.15),
-    "drapeau": dict(h=9.5, r=2.9, flag=0.8, lean=0.08, bend=0.07, trunk=0.30, levels=12),
-    "casse": dict(h=17.0, r=3.2, cut=0.6, gaps=0.2, irregular=0.4, trunk=0.38),
+    "drapeau": dict(h=9.5, r=2.9, flag=0.8, lean=0.08, bend=0.07, trunk=0.30, levels=16),
+    "casse": dict(h=17.0, r=3.2, cut=0.6, gaps=0.2, irregular=0.4, trunk=0.38, levels=24),
 })
 # Arolle : houppier dense et arrondi, candélabres et cimes foudroyées. Sert aussi de pin à écorce blanche aux Tetons.
 add("arolle", pine, {}, {

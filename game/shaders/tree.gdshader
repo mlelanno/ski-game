@@ -18,7 +18,11 @@ void vertex() {
 	float seed = INSTANCE_CUSTOM.x;
 	v_fade = fade_at(distance(origin, MAIN_CAM_INV_VIEW_MATRIX[3].xyz));
 	v_tone = tone_of(seed);
-	v_lens = in_shadow_pass(PROJECTION_MATRIX) ? 0.0 : 1.0;
+	v_lens = 1.0;
+	if (in_shadow_pass(PROJECTION_MATRIX)) {  // pas de trame dans les ombres : elle s'y verrait en pointillés
+		v_lens = 0.0;
+		v_fade = step(0.5, v_fade);
+	}
 	bool rock = UV.y > 1.5;
 	v_flex = rock ? 0.0 : UV.y;
 	if (v_fade.x <= 0.0 || v_fade.y <= 0.0) {
