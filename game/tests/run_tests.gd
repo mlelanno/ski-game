@@ -5,6 +5,14 @@ extends Node
 var failed := 0
 var passed := 0
 var _top := 0.0
+var _last: Skier       ## fin de la dernière descente, pour all_runs
+var _next := 0
+var _falls := 0
+var _missed := 0       ## portes laissées à plus de 18 m
+var _climbs := 0       ## fois où le pilote a mis les peaux
+var _still := 0.0      ## secondes sans avancer sur le tracé
+var _hurdles := {}
+var trace := false
 
 
 func check(ok: bool, what: String) -> void:
@@ -61,6 +69,7 @@ func _test_station(id: String) -> void:
 		return
 	add_child(w)
 	var d := w.station
+	_hurdles = {}
 	check(d.heights.size() == d.cols * d.rows, id + " : grille de relief complète")
 	var finite := true
 	for i in range(0, d.heights.size(), 997):
@@ -131,38 +140,159 @@ func _skier(w: World) -> Skier:
 	return s
 
 
-## Pilote automatique : suit la piste point par point et vérifie qu'elle est validée.
+## Pilote automatique : suit l'axe de la piste en voyant les obstacles, comme un joueur, et
+## vérifie que le jeu valide la piste. Une porte dépassée n'est pas remontée : elle est manquée.
 func _descend(w: World, run: Dictionary) -> bool:
 	var s := _skier(w)
+	_last = s
+	_falls = 0
+	_missed = 0
+	_climbs = 0
+	_still = 0.0
+	_next = 0
+	s.crashed.connect(func(_why: String) -> void: _falls += 1)
 	var c := Skier.Controls.new()
-	var line: Array = run.info.lines[0]
-	var from := Vector2(line[0][0], line[0][1])
 	var pts: Array = run.points
 	if pts.size() < 2:
 		return true
-	var h: Vector2 = pts[0] - from
+	var way := _route(w, run)
+	var from := way[0]
+	var h := way[1] - from
 	s.place(from.x, from.y, Vector3(h.x, 0, h.y))
-	var next := 0
+	var at := 0
+	var gate_at := _nearest(way, pts[0], 0, way.size())
 	var limit := 60.0 + float(run.info.length_m) / 2.5
 	var t := 0.0
-	while t < limit and next < pts.size():
+	while t < limit:
 		var here := Vector2(s.pos.x, s.pos.z)
-		while next < pts.size() and here.distance_to(pts[next]) < 18.0:
-			next += 1
-		if next >= pts.size():
+		while _next < pts.size() and (here.distance_to(pts[_next]) < 18.0 or (_next < pts.size() - 1 and at > gate_at + 5)):
+			_missed += int(here.distance_to(pts[_next]) >= 18.0)
+			_next += 1
+			if _next < pts.size():
+				gate_at = _nearest(way, pts[_next], gate_at, gate_at + 30)
+		if _next >= pts.size():
 			break
-		var to: Vector2 = pts[next] - here
+		var was := at
+		at = _nearest(way, here, at, at + 8)
+		_still = 0.0 if at > was else _still + 1.0 / 30.0
+		var v := s.speed()
+		var aim := way[mini(at + 2 + int(v * 0.25), way.size() - 1)]
+		var far := way[mini(at + 9, way.size() - 1)]
+		var to := aim - here
 		var off := wrapf(s.yaw - atan2(-to.x, -to.y), -PI, PI)
+		var bend := absf((way[mini(at + 1, way.size() - 1)] - way[maxi(at - 1, 0)]).angle_to(far - aim)) if far != aim else 0.0
+		var pace := 11.0 - 4.0 * minf(bend, 1.0) - 4.0 * smoothstep(3.0, 10.0, here.distance_to(way[at])) - 3.0 * smoothstep(0.85, 0.65, s.normal.y)
 		c.steer = clampf(off * 2.2, -1.0, 1.0)
-		c.tuck = 0.8 if s.speed() < 9.0 and absf(off) < 0.8 else 0.0
-		c.brake = 1.0 if s.speed() > 12.0 or absf(off) > 1.0 else 0.0
+		c.tuck = 0.8 if v < pace - 2.0 and absf(off) < 0.8 else 0.0
+		c.brake = 1.0 if v > pace + 1.0 or (absf(off) > 1.0 and v > 6.0) else 0.0
+		_skins(w, s, way, at)
 		s.step(1.0 / 30.0, c)
 		w.activities.update(1.0 / 30.0, s, false)
+		if trace and int(t * 30.0) % 30 == 0:
+			print("%4.0f s porte %d à %.0f m en (%.0f, %.0f) %.1f m/s voulu %.1f, tracé à %.1f m, écart %.2f pousse %.1f frein %.0f pente %.2f normale %.2f chute %.1f" % [t, _next,
+				here.distance_to(pts[_next]), s.pos.x, s.pos.z, v, pace, here.distance_to(way[at]), off, c.tuck, c.brake, s.vel.y / maxf(v, 0.1), s.normal.y, s.fall_timer])
 		_top = maxf(_top, s.top_speed)
 		if not s.pos.is_finite():
 			return false
 		t += 1.0 / 30.0
 	return Save.done(w.station.id, "pistes", run.key)
+
+
+## Arrêté sous une contre-pente, le pilote met ses peaux, aux mêmes conditions que le joueur (main.toggle_skins),
+## et les enlève dès que ça redescend : les portes passées avec les peaux ne comptent pas.
+func _skins(w: World, s: Skier, way: PackedVector2Array, at: int) -> void:
+	if s.airborne or s.speed() > 4.0:
+		return
+	var here := s.pos.y
+	if s.mode == Skier.Mode.PEAUX:
+		var q := way[mini(at + 3, way.size() - 1)]
+		if w.station.height_at(q.x, q.y) < here - 0.3:
+			s.mode = Skier.Mode.GLISSE
+		return
+	if _still < 5.0:
+		return
+	for i in range(at, mini(at + 7, way.size())):
+		if w.station.height_at(way[i].x, way[i].y) > here + 3.0:
+			s.mode = Skier.Mode.PEAUX
+			_climbs += 1
+			return
+
+
+func _nearest(way: PackedVector2Array, p: Vector2, from: int, to: int) -> int:
+	var best := from
+	for i in range(from, mini(to, way.size())):
+		if way[i].distance_squared_to(p) < way[best].distance_squared_to(p):
+			best = i
+	return best
+
+
+## Tracé tous les 4 m : l'axe de la piste, décalé de 28 m au plus pour laisser murs et troncs de côté.
+func _route(w: World, run: Dictionary) -> PackedVector2Array:
+	var axis := PackedVector2Array()
+	var walked := 0.0
+	var line: Array = run.info.lines[0]
+	for i in line.size() - 1:
+		var a := Vector2(line[i][0], line[i][1])
+		var b := Vector2(line[i + 1][0], line[i + 1][1])
+		while walked < a.distance_to(b):
+			axis.append(a.move_toward(b, walked))
+			walked += 4.0
+		walked -= a.distance_to(b)
+	axis.append(Vector2(line[-1][0], line[-1][1]))
+	const SIDE := 14
+	var cost := PackedFloat32Array()
+	cost.resize(SIDE * 2 + 1)
+	var back: Array[PackedInt32Array] = []
+	var spots: Array[PackedVector2Array] = []
+	for i in axis.size():
+		var dir := (axis[mini(i + 2, axis.size() - 1)] - axis[maxi(i - 2, 0)]).normalized()
+		var row := PackedVector2Array()
+		var links := PackedInt32Array()
+		var sums := PackedFloat32Array()
+		for k in range(-SIDE, SIDE + 1):
+			var q := axis[i] + dir.orthogonal() * k * 2.0
+			var best := 0
+			var low := INF
+			for m in range(maxi(k - 2, -SIDE), mini(k + 2, SIDE) + 1):
+				var sum := cost[m + SIDE] + 3.0 * (k - m) * (k - m)
+				if i > 0 and absi(k) + absi(m) > 0:
+					sum += _hurdle(w, (q + spots[i - 1][m + SIDE]) * 0.5) * 0.5
+				if sum < low:
+					low = sum
+					best = m + SIDE
+			row.append(q)
+			links.append(best)
+			sums.append(low + 0.15 * k * k + _hurdle(w, q))
+		spots.append(row)
+		back.append(links)
+		cost = sums
+	var at := 0
+	for k in cost.size():
+		if cost[k] < cost[at]:
+			at = k
+	var way := PackedVector2Array()
+	way.resize(axis.size())
+	for i in range(axis.size() - 1, -1, -1):
+		way[i] = spots[i][at]
+		at = back[i][at]
+	return way
+
+
+func _hurdle(w: World, q: Vector2) -> float:
+	var cell := Vector2i(q.round())
+	if _hurdles.has(cell):
+		return _hurdles[cell]
+	var p := Vector3(q.x, 0, q.y)
+	var out := 0.0
+	if not w.station.inside(q.x, q.y, 1.0) or w.village.push_out(p, 0.9) != Vector3.ZERO:
+		out = 4000.0
+	elif w.village.push_out(p, 2.5) != Vector3.ZERO:
+		out = 60.0
+	for t: Vector3 in w.station.trees_near(q.x, q.y):
+		var gap := Vector2(q.x - t.x, q.y - t.y).length() - t.z
+		out = maxf(out, 1500.0 if gap < 0.8 else (40.0 if gap < 2.2 else 0.0))
+	_hurdles[cell] = out
+	return out
 
 
 func _test_lifts(w: World) -> void:

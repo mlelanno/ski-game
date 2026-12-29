@@ -93,10 +93,14 @@ var _sink_v := 0.0
 var _trace := 0.0
 var _on_ramp := 0.0
 var _has_relief := false
+var _tilt := Vector3.ZERO      ## pente des bosses et des rides
 var _before := Vector3.ZERO
 var _before_yaw := 0.0
 var _trees: Array = []
 var _trees_cell := Vector2i(1 << 30, 0)
+var _skirt_side := 1.0
+var _skirt_tick := -100000
+var _skirt_n := Vector3.ZERO
 
 
 func setup(data: StationData, field: SnowField = null, cycle: SkyCycle = null) -> void:
@@ -120,8 +124,12 @@ func _relief(x: float, z: float) -> float:
 
 
 ## Descente à appliquer au skieur affiché : il s'enfonce, sans passer sous le fond.
+## À l'arrêt, les skis restent visibles, à peine pris dans la neige.
 func dip() -> float:
-	return 0.0 if airborne or water_kind != Wet.NONE else minf(sink, _relief(pos.x, pos.z) if _has_relief else 0.12)
+	if airborne or water_kind != Wet.NONE:
+		return 0.0
+	var deep := minf(sink, _relief(pos.x, pos.z) if _has_relief else 0.12)
+	return lerpf(minf(deep, Tuning.REST_SINK), deep, smoothstep(1.0, 6.0, speed()))
 
 
 func forward() -> Vector3:
@@ -137,6 +145,11 @@ func place(x: float, z: float, heading: Vector3 = Vector3.ZERO) -> void:
 	wade = 0.0
 	strain = 0.0
 	rescue = 0.0
+	if water:   # posé sur un lac : debout sur la glace, pas sur le fond
+		var s: Object = water.call("surface_at", x, z)
+		if s and int(s.get("kind")) != Wet.NONE:
+			water_kind = int(s.get("kind")) as Wet
+			water_y = s.get("height")
 	pos = Vector3(x, ground(x, z), z)
 	vel = Vector3.ZERO
 	airborne = false
@@ -153,6 +166,7 @@ func place(x: float, z: float, heading: Vector3 = Vector3.ZERO) -> void:
 	_sink_v = 0.0
 	_late = 0.0
 	_ticks = 0
+	_skirt_tick = -100000
 	_released = false
 	if heading.length_squared() > 0.001:
 		yaw = atan2(-heading.x, -heading.z)
@@ -195,6 +209,7 @@ func _tick(dt: float, c: Controls) -> void:
 	else:
 		_glide(dt, c)
 	_collide()
+	_along_wall(dt, c)
 	_edges(dt)
 	if not (pos.is_finite() and vel.is_finite()):  # filet de sécurité, vérifié par les tests
 		push_error("Glisse : valeur non finie")
@@ -301,8 +316,10 @@ func _surface(p: Vector3) -> Vector3:
 		return Vector3.UP
 	var n := station.normal_at(p.x, p.z)
 	if _has_relief:   # le ski, long de 1,70 m, lisse les petites rides
-		var e := 0.85
-		n = (n / n.y + Vector3(_relief(p.x - e, p.z) - _relief(p.x + e, p.z), 0, _relief(p.x, p.z - e) - _relief(p.x, p.z + e)) / (2.0 * e)).normalized()
+		if _ticks % 3 == 0:
+			var e := 0.85
+			_tilt = Vector3(_relief(p.x - e, p.z) - _relief(p.x + e, p.z), 0, _relief(p.x, p.z - e) - _relief(p.x, p.z + e)) / (2.0 * e)
+		n = (n / n.y + _tilt).normalized()
 	if props == null or (_ticks % 2 == 1 and _on_ramp == 0.0):
 		return n
 	_on_ramp = props.ramp_height(p.x, p.z)
@@ -405,9 +422,10 @@ func _slide(dt: float, v: float, c: Controls) -> void:
 	if pushing > 0.0:
 		push_phase = fposmod(push_phase + dt * (0.75 + v * 0.05), 1.0)
 		var beat := 0.35 + 1.3 * maxf(sin(push_phase * TAU), 0.0) * 1.15
-		along += pushing * c.tuck * beat * maxf(Tuning.PUSH_SPEED - v, 0.0) * Tuning.PUSH
-		if f.y < 0.24:
-			along += maxf(-pull.dot(f), 0.0) * pushing * c.tuck
+		var top := lerpf(Tuning.PUSH_SPEED, Tuning.PUSH_STEEP, smoothstep(0.12, 0.30, f.y))
+		along += pushing * c.tuck * beat * maxf(top - v, 0.0) * Tuning.PUSH
+		if f.y < 0.55:   # au-delà, trop raide pour monter
+			along += maxf(-pull.dot(f), 0.0) * pushing * smoothstep(0.0, 0.6, c.tuck)
 
 	vf += along * dt
 	vs += across * dt
@@ -420,6 +438,8 @@ func _slide(dt: float, v: float, c: Controls) -> void:
 	# Accroche latérale : franche en coupe, puis limitée quand le ski décroche.
 	var loose := smoothstep(0.7, 3.2, absf(vs))
 	var grip := lerpf(hold, Tuning.by_hardness(Tuning.SKID, hardness) * slick, loose) * weight * (1.0 - 0.45 * c.brake)
+	# En travers d'une pente raide, la carre taille une marche qui porte une part du poids.
+	grip += slope_side * Tuning.by_hardness(Tuning.BENCH, hardness) * slick * clampf(load_, 0.0, 1.0)
 	if board:
 		grip *= 0.94
 	vs = move_toward(vs, 0.0, minf(absf(vs) * Tuning.by_hardness(Tuning.BITE, hardness) + slope_side, grip) * dt)
@@ -614,8 +634,44 @@ func _bump(n: Vector3, much: float, reason: String) -> void:
 			vel *= 0.5
 			_crash(reason)
 		else:
-			vel *= 0.9
+			vel *= 1.0 - minf(into * 0.05, 0.1)
 			_wobble(into * 0.05)
+			_skirt(n)
+			_deflect(n)
+
+
+## Choc rasant : le mur redresse les skis dans son sens, au lieu de les laisser racler.
+func _deflect(n: Vector3) -> void:
+	var t := Vector3(vel.x, 0, vel.z)
+	if t.length() < Tuning.SKIRT_SPEED or forward().dot(n) > 0.0 or forward().dot(t) < 0.0:
+		return
+	yaw += clampf(wrapf(atan2(-t.x, -t.z) - yaw, -PI, PI), -Tuning.GRAZE_TURN, Tuning.GRAZE_TURN)
+
+
+## Contact lent : on retient le mur et le sens dans lequel le longer.
+func _skirt(n: Vector3) -> void:
+	var f := forward()
+	if airborne or f.dot(n) > 0.0 or speed() > Tuning.SKIRT_SPEED:
+		return
+	if _ticks - _skirt_tick > Tuning.SKIRT_KEEP:   # nouveau contact : du côté où l'on regarde, sinon dans la pente
+		var t := Vector3(-n.z, 0, n.x)
+		var way := f.dot(t)
+		_skirt_side = signf(way if absf(way) > 0.3 else normal.dot(t) + 0.001)
+	_skirt_tick = _ticks
+	_skirt_n = n
+
+
+## Juste après un contact lent, les spatules dévient et l'on longe l'obstacle au lieu d'y rester
+## collé. Freiner ou se détourner du mur suffit à reprendre la main.
+func _along_wall(dt: float, c: Controls) -> void:
+	if _ticks - _skirt_tick > Tuning.SKIRT_HOLD or airborne or fall_timer > 0.0 or c.brake > 0.2:
+		return
+	if forward().dot(_skirt_n) > 0.05 or speed() > Tuning.SKIRT_SPEED:
+		return
+	var t := Vector3(-_skirt_n.z, 0, _skirt_n.x) * _skirt_side
+	var off := wrapf(atan2(-t.x, -t.z) - yaw, -PI, PI)
+	yaw += clampf(off, -Tuning.SKIRT_TURN * dt, Tuning.SKIRT_TURN * dt)
+	vel += t * clampf(Tuning.SKIRT_PACE - vel.dot(t), 0.0, 25.0 * dt)
 
 
 ## Bord du monde : un vent doux ramène vers le domaine.

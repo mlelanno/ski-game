@@ -5,6 +5,10 @@ extends Camera3D
 ## Tous les ressorts sont exacts : même mouvement à 30 et 144 images/s. Réglages : tuning.gd.
 
 const PRESETS := Tuning.CAM_VIEWS
+## Places essayées quand un mur gêne : [lacet autour du skieur, hauteur en plus], en radians.
+const WAYS: Array[Vector2] = [Vector2(0, 0), Vector2(0, 0.24), Vector2(0, 0.48), Vector2(0.6, 0.1), Vector2(-0.6, 0.1),
+		Vector2(1.2, 0.15), Vector2(-1.2, 0.15), Vector2(1.9, 0.15), Vector2(-1.9, 0.15), Vector2(0, 0.8)]
+const EAVES := 0.9      ## débord des toits au-delà des murs
 const CAM_KEEP := deg_to_rad(Tuning.CAM_KEEP)
 
 var station: StationData
@@ -35,6 +39,7 @@ var _back := Vector2.ZERO
 var _high := Vector2.ZERO
 var _rise := Vector2.ZERO
 var _raise := Vector2.ZERO
+var _swing := Vector2.ZERO
 var _roll := Vector2.ZERO
 var _open := Vector2(Tuning.CAM_FOV, 0)
 var _lead := Vector3.ZERO
@@ -113,29 +118,31 @@ func follow(target: Vector3, yaw: float, speed: float, delta: float) -> void:
 	if riding:
 		_y = Vector2(target.y, 0.0)
 
-	_back = _spring(_back, float(view[0]) + speed * Tuning.CAM_SPEED_BACK + (1.6 if air else 0.0), 3.0, delta)
+	_back = _spring(_back, float(view[0]) + Tuning.CAM_SPEED_BACK * smoothstep(Tuning.CAM_FAST.x, Tuning.CAM_FAST.y, speed) + (1.6 if air else 0.0), 3.0, delta)
 	_high = _spring(_high, float(view[1]) + (0.6 if air else 0.0), 3.0, delta)
 	var a := _yaw.x + orbit.x
 	var behind := Vector3(sin(a), 0, cos(a))
 	var hill := station.height_at(_focus.x + behind.x * _back.x, _focus.z + behind.z * _back.x) - station.height_at(_focus.x, _focus.z)
 	_rise = _spring(_rise, clampf(hill, -0.45 * _back.x, 0.9 * _back.x) * (0.85 if hill > 0.0 else 0.5), 4.0, delta)
 
-	# Un obstacle : la caméra passe d'abord au-dessus, puis se rapproche en dernier recours.
+	# Un obstacle : la caméra passe au-dessus, sinon tourne autour du skieur, sinon se rapproche.
 	_look_around()
 	var pivot := _focus + Vector3(0, 1.45, 0)
-	var step := 0.0
-	var best := 0.0
-	var best_step := 0.0
-	for i in 5:
-		step = i * 0.24
-		var got := _free(pivot, _seat(a, step, behind), 0.9, true)
-		if got > best + 0.12:
-			best = got
-			best_step = step
-		if best > 0.97:
+	var best := -1.0
+	var pick := Vector2.ZERO
+	for way in WAYS:
+		var seat := _seat(way.y, behind.rotated(Vector3.UP, way.x))
+		var got := _free(pivot, seat, 0.9, true)
+		var steep := maxf((seat.y - _focus.y) / maxf(seat.distance_to(_focus), 0.1) - 0.75, 0.0) if preset < 2 else 0.0
+		var worth := got - steep * 3.0 - absf(way.x) * 0.14 - way.y * 0.3 + (0.12 if absf(way.x - _swing.x) < 0.35 else 0.0)
+		if worth > best + 0.05:
+			best = worth
+			pick = way
+		if got > 0.97 and steep == 0.0 and way.x == 0.0 and absf(_swing.x) < 0.35:
 			break
-	_raise = _spring(_raise, best_step, 6.0 if best_step > _raise.x else 1.6, delta)
-	var want := _seat(a, _raise.x, behind)
+	_raise = _spring(_raise, pick.y, 6.0 if pick.y > _raise.x else 1.6, delta)
+	_swing = _spring(_swing, pick.x, 2.6, delta)
+	var want := _seat(_raise.x, behind.rotated(Vector3.UP, _swing.x))
 	var room := _free(pivot, want, 0.35, false)
 	if _cut or room < _reach:
 		_reach = room if _cut else maxf(room, lerpf(room, _reach, exp(-30.0 * delta)))
@@ -149,6 +156,14 @@ func follow(target: Vector3, yaw: float, speed: float, delta: float) -> void:
 			at.x = t.x + away.x
 			at.z = t.y + away.y
 	at.y = maxf(at.y, _floor(at.x, at.z) + 0.4)
+	# S'écarter d'un tronc ou du sol a pu mener dans un mur : on revient vers le skieur.
+	if _near_walls:
+		var from := at
+		for i in range(1, 9):
+			if not _hits(at, 0.2):
+				break
+			at = from.lerp(pivot, i * 0.11)
+			at.y = maxf(at.y, _floor(at.x, at.z) + 0.4)
 
 	# Regard : la position future, pente et virage compris.
 	var ahead := Vector3.ZERO
@@ -181,7 +196,7 @@ func follow(target: Vector3, yaw: float, speed: float, delta: float) -> void:
 		look_at(aim, Vector3.UP)
 	_roll = _spring(_roll, -skier.lean * Tuning.CAM_ROLL if not riding else 0.0, 4.0, delta)
 	_tremble(speed, riding, air, delta)
-	fov_goal = lerpf(Tuning.CAM_FOV, Tuning.CAM_FOV_FAST, smoothstep(7.0, 36.0, speed)) if not riding else Tuning.CAM_FOV
+	fov_goal = lerpf(Tuning.CAM_FOV, Tuning.CAM_FOV_FAST, smoothstep(Tuning.CAM_FAST.x, Tuning.CAM_FAST.y, speed)) if not riding else Tuning.CAM_FOV
 	_open = _spring(_open, fov_goal, 2.4, delta)
 	fov = _open.x
 	_cut = false
@@ -203,14 +218,15 @@ func _tremble(speed: float, riding: bool, air: bool, delta: float) -> void:
 
 
 ## Place voulue : derrière, au-dessus, et portée par la pente.
-func _seat(a: float, more: float, behind: Vector3) -> Vector3:
+func _seat(more: float, behind: Vector3) -> Vector3:
 	var high := _high.x + _rise.x
 	var tilt := clampf(atan2(high, _back.x) + orbit.y + more, -0.15, 1.45)
 	var reach := sqrt(_back.x * _back.x + high * high)
 	var want := _focus + behind * cos(tilt) * reach + Vector3(0, sin(tilt) * reach, 0)
-	want.y = maxf(want.y, _floor(want.x, want.z) + 1.3)
+	# Le fond suffit ici : la neige visible, 40 cm au plus, tient dans la marge.
+	want.y = maxf(want.y, station.height_at(want.x, want.z) + 1.5)
 	var mid := (_focus + want) * 0.5
-	want.y += maxf(_floor(mid.x, mid.z) + 0.8 - mid.y - 0.7, 0.0) * 2.0
+	want.y += maxf(station.height_at(mid.x, mid.z) + 1.0 - mid.y - 0.7, 0.0) * 2.0
 	return want
 
 
@@ -293,7 +309,55 @@ func _walled(p: Vector3, rough: bool) -> bool:
 
 
 func _hits(p: Vector3, radius: float) -> bool:
-	return (village != null and village.blocks(p, radius)) or (lifts != null and lifts.blocks(p, radius))
+	var over := EAVES if p.y > station.height_at(p.x, p.z) + 2.3 else 0.0
+	return (village != null and village.blocks(p, radius + over)) or (lifts != null and lifts.blocks(p, radius))
+
+
+## Place dégagée la plus proche pour poser le skieur : ni mur ni gare sur lui, vue libre devant,
+## recul libre derrière. À défaut, celle qui s'en approche le plus.
+func clear_spot(p: Vector3, heading: Vector3) -> Vector3:
+	var f := Vector3(heading.x, 0, heading.z).normalized()
+	var start := station.ground(p.x, p.z)
+	var best := start
+	var low := INF
+	for ring in 21:
+		for k in (16 if ring > 0 else 1):
+			var a := atan2(f.z, f.x) + ceili(k * 0.5) * (1.0 if k % 2 else -1.0) * TAU / 16.0   # devant d'abord
+			var q := start + Vector3(cos(a), 0, sin(a)) * ring * 1.5
+			var bad := _crowding(station.ground(q.x, q.z), f, start.y) + ring * 0.01
+			if bad < low:
+				low = bad
+				best = station.ground(q.x, q.z)
+		if low < 1.0:
+			break
+	return best
+
+
+## Gêne d'un point de départ : 0 si tout est libre.
+func _crowding(q: Vector3, f: Vector3, level: float) -> float:
+	if not station.inside(q.x, q.z, 30.0):
+		return 100.0
+	var bad := maxf(absf(q.y - level) - 9.0, 0.0) * 0.08     # quitter le niveau du départ : en dernier recours
+	var up := Vector3(0, 1.4, 0)
+	if village.push_out(q, 1.5) != Vector3.ZERO or lifts.blocks(q + up, 1.2):
+		bad += 50.0
+	for t: Vector3 in station.trees_near(q.x, q.z):
+		if Vector2(q.x - t.x, q.z - t.y).length() < t.z + 1.2:
+			bad += 10.0
+	if skier and skier.water:
+		var kind := int(skier.water.call("surface_at", q.x, q.z).get("kind"))
+		bad += 20.0 if kind == Skier.Wet.OPEN or kind == Skier.Wet.THIN else 0.0
+	for far: float in [1.5, 3.0, 4.5, 6.0]:
+		for way: float in [-1.0, 1.0]:
+			var there := station.ground(q.x + f.x * far * way, q.z + f.z * far * way) + up
+			bad += 6.0 / far if _hits(there, 0.9) else 0.0
+	for back: float in [0.0, 6.0]:      # de part et d'autre du skieur, puis de la caméra
+		for way: float in [-2.5, 2.5]:
+			bad += 1.0 if _hits(station.ground(q.x - f.z * way - f.x * back, q.z + f.x * way - f.z * back) + up, 0.9) else 0.0
+	var flat := station.normal_at(q.x, q.z, 8.0).y
+	if flat < 0.72:      # paroi : la vue plongerait à la verticale ; plus c'est raide, plus on s'en écarte
+		bad += 3.0 + (0.72 - flat) * 20.0
+	return bad
 
 
 ## Tour lent autour d'un point, pour le menu.

@@ -159,7 +159,10 @@ func pose_from(s: Skier, c: Skier.Controls, delta: float) -> void:
 
 	var down := s.fall_timer > 0.0
 	_fast = lerpf(_fast, clampf(v / 30.0, 0.0, 1.0), _ease(3.0, delta))
-	_lean = lerpf(_lean, s.lean * 0.95, _ease(16.0, delta))
+	# À l'arrêt ou presque, en travers de la pente, on se tient d'aplomb et non d'équerre avec la neige.
+	var plumb := goal.inverse() * Vector3.UP
+	var still := (1.0 - smoothstep(0.0, Tuning.PLUMB_SPEED, s.speed())) * float(not s.airborne)
+	_lean = lerpf(_lean, s.lean * 0.95 + clampf(atan2(plumb.x, plumb.y), -0.6, 0.6) * still, _ease(16.0, delta))
 	_tuck = lerpf(_tuck, s.crouch if s.charge < 0.05 else 0.35 * s.charge, _ease(8.0, delta))
 	_air = lerpf(_air, float(s.airborne), _ease(9.0, delta))
 	_push = lerpf(_push, s.pushing if s.mode == Skier.Mode.GLISSE else _s(0.1, 1.0, v), _ease(8.0, delta))
@@ -290,10 +293,10 @@ func _solve(phase: float, climbing: bool, dt: float, v: float) -> void:
 		soles.append(Transform3D(foot, at + b.y * SOLE))
 
 	# --- bassin : au-dessus des pieds, incliné vers l'intérieur du virage
-	var height := 0.775 + breath + clampf(_leg, -0.36, 0.13) - 0.24 * _tuck - 0.07 * amount - 0.10 * absf(_skid) - 0.06 * _plow - 0.09 * thrust + 0.05 * recover - 0.12 * _air - 0.12 * _wild
+	var height := 0.775 + breath + clampf(_leg, -0.36, 0.13) - 0.055 * float(not climbing) - 0.24 * _tuck - 0.07 * amount - 0.10 * absf(_skid) - 0.06 * _plow - 0.09 * thrust + 0.05 * recover - 0.12 * _air - 0.12 * _wild
 	height = clampf(lerpf(height, 0.56, _lie), 0.40, 0.90)
 	var off := lean * 0.86
-	var back := 0.05 + 0.13 * _tuck + 0.16 * absf(_skid) + 0.05 * _plow + 0.05 * thrust + 0.05 * _air
+	var back := 0.05 + 0.03 * float(not climbing) + 0.13 * _tuck + 0.16 * absf(_skid) + 0.05 * _plow + 0.05 * thrust + 0.05 * _air
 	var hip := Vector3(sin(off) * height, cos(off) * height, back)
 	if board:
 		hip = Vector3(sin(off) * height - 0.10 * (1.0 - amount) - 0.10 * absf(_skid) * -signf(_skid), cos(off) * height, 0.0)

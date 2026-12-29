@@ -109,9 +109,8 @@ func _station(id: String) -> void:
 func _starts(w: World) -> Array[Vector3]:
 	var out: Array[Vector3] = []
 	for i in 20:
-		var keys := w.village._cells.keys()
-		var cell: Array = w.village._cells[keys[randi() % keys.size()]]
-		var b: Array = cell[randi() % cell.size()]
+		var homes: Array = w.station.doc.buildings
+		var b: Array = homes[randi() % homes.size()]
 		out.append(Vector3(b[0] + randf_range(-14, 14), 0, b[1] + randf_range(-14, 14)))
 	for i in 6:
 		var r: Dictionary = w.activities.runs[randi() % w.activities.runs.size()]

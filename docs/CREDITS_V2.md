@@ -38,6 +38,14 @@ Mentions à afficher dans le jeu. Les données ont été transformées (grille, 
 | [Copernicus DEM GLO-30](https://dataspace.copernicus.eu/explore-data/data-collections/copernicus-contributing-missions/collections-description/COP-DEM) | horizon de toutes | licence Copernicus WorldDEM-30 | mention complète dans le README |
 | [ESA WorldCover 2021](https://esa-worldcover.org/en/data-access) | toutes | CC BY 4.0 | © ESA WorldCover project 2021 / Contains modified Copernicus Sentinel data (2021) processed by ESA WorldCover consortium |
 
+## Glisse, skieur, caméra et son
+
+Aucune ressource extérieure.
+
+- Skieur, tenues, skis, planche et bâtons : modèle original, fabriqué par `outils/blender/skieur.py`.
+- Tous les sons de `game/audio/` (glisse, carre, dérapage, vent, forêt, sommet, remontées, eau, chocs) : synthèse par `pipeline/audio.py`, sans enregistrement ni banque de sons.
+- Gerbes de neige, givre sur l'objectif et animation : calculés par les scripts et shaders du projet.
+
 ## Végétation, rochers et sous-bois
 
 Tous les modèles (`game/assets/models/nature`), l'atlas des arbres lointains et la répartition sont faits pour ce jeu par les scripts `outils/blender/` et `pipeline/nature.py`. Aucun modèle, aucune texture ni aucun code extérieur.

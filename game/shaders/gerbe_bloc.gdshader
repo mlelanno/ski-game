@@ -13,5 +13,5 @@ void fragment() {
 }
 
 void light() {
-	DIFFUSE_LIGHT += gouache_light(dot(NORMAL, LIGHT) * 0.6 + 0.35, ATTENUATION, LIGHT_COLOR, 0.5);
+	DIFFUSE_LIGHT += gouache_light(dot(NORMAL, LIGHT) * 0.6 + 0.48, ATTENUATION, LIGHT_COLOR, 0.5);
 }

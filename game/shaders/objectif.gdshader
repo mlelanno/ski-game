@@ -28,12 +28,12 @@ void fragment() {
 		vec2 c = fract(q) - 0.5 - (g.xy - 0.5) * 0.55 - drift * life * life * 0.5;
 		float r = 0.05 + 0.11 * g.z * g.z;
 		float blot = texture(brush, c * 1.4 + g.xy).b - 0.5;
-		float on = step(1.0 - flakes * mix(0.16, 0.6, edge), g.x);
-		a += on * smoothstep(r, r * 0.55, length(c) + blot * 0.10) * smoothstep(0.0, 0.03, life) * (1.0 - life) * 0.34;
+		float on = step(1.0 - flakes * mix(0.22, 0.8, edge), g.x);
+		a += on * smoothstep(r, r * 0.55, length(c) + blot * 0.10) * smoothstep(0.0, 0.03, life) * (1.0 - life) * 0.5;
 	}
 	vec4 b = texture(brush, p * 1.3);
 	vec4 b2 = texture(brush, p.yx * 3.1 + 0.4);
 	float rim = length(p / aspect * vec2(1.55, 1.7));
-	a += frost * smoothstep(0.86, 1.22, rim + (b.b - 0.5) * 0.35 + (b2.a - 0.5) * 0.16) * 0.42;
+	a += frost * smoothstep(0.74, 1.15, rim + (b.b - 0.5) * 0.35 + (b2.a - 0.5) * 0.16) * 0.5;
 	COLOR = vec4(tint.rgb, clamp(a, 0.0, 0.6));
 }
