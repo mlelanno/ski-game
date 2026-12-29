@@ -238,27 +238,38 @@ func crack(at: Vector3, power: float, lake: WaterLake) -> void:
 	var rays := 4 + int(power * 4.0)
 	var start := rng.randf() * TAU
 	var todo: Array = []             # point, cap, longueur, distance déjà courue, force
+	var seen := {}                   # traits déjà posés, rangés par mètre carré
+	var others: Array[Dictionary] = [seen]
+	for c in _cracks:
+		if c.get_aabb().grow(9.0).has_point(Vector3(at.x, c.get_aabb().get_center().y, at.z)):
+			others.append(c.get_meta("traits"))
 	for i in rays:
 		todo.append([Vector2(at.x, at.z), start + TAU * (i + rng.randf_range(-0.3, 0.3)) / rays, rng.randf_range(0.5, 1.0) * (1.5 + power * 6.5), 0.0, 1.0])
 	var far_ := 0.0
 	while not todo.is_empty():
 		var t: Array = todo.pop_back()
 		var p: Vector2 = t[0]
-		var a: float = t[1]
+		var home: float = t[1]       # la glace casse droit : le trait zigzague autour de son cap
+		var turn := 1.0 if rng.randf() < 0.5 else -1.0
 		var left: float = t[2]
 		var run: float = t[3]
 		var force: float = t[4]
 		var total := left
 		var was := 1.0 - 0.94 * water.snow_on(p.x, p.y, lake.sample(p.x, p.y))
 		while left > 0.0:
-			var step := rng.randf_range(0.18, 0.55)
-			a += rng.randf_range(-0.42, 0.42)
+			var step := rng.randf_range(0.25, 0.80)
+			turn = -turn
+			var a := home + turn * rng.randf_range(0.04, 0.40)
 			var q := p + Vector2(cos(a), sin(a)) * step
 			var k0 := force * maxf(left / total, 0.0)
 			var k1 := force * maxf((left - step) / total, 0.0)
 			var on := lake.sample(q.x, q.y)
 			if on.x < 0.2 or on.y > WaterLake.OPEN_AT:   # s'arrête à la rive et à l'eau libre
 				break
+			if _crosses(p.lerp(q, 0.12), q + (q - p) * 0.35, others):   # une fissure s'arrête avant d'en fermer une autre
+				break
+			var spot := Vector2i(((p + q) * 0.5).floor())
+			seen.get_or_add(spot, []).append([p, q])
 			var bare := 1.0 - 0.94 * water.snow_on(q.x, q.y, on)
 			_crack_piece(verts, cols, uvs, idx, p, q, at.y + 0.012, run, run + step, Vector2(k0, k1), Vector2(was, bare))
 			was = bare
@@ -266,7 +277,7 @@ func crack(at: Vector3, power: float, lake: WaterLake) -> void:
 			run += step
 			left -= step
 			if rng.randf() < 0.17 and k1 > 0.2 and todo.size() < 30:
-				todo.append([p, a + rng.randf_range(0.5, 1.1) * (1.0 if rng.randf() < 0.5 else -1.0), left * rng.randf_range(0.3, 0.7), run, k1 * 0.7])
+				todo.append([p, home + rng.randf_range(0.45, 0.95) * (1.0 if rng.randf() < 0.5 else -1.0), left * rng.randf_range(0.3, 0.7), run, k1 * 0.7])
 		far_ = maxf(far_, run)
 	if verts.is_empty():
 		return
@@ -275,12 +286,24 @@ func crack(at: Vector3, power: float, lake: WaterLake) -> void:
 	norms.fill(Vector3.UP)
 	var node := WaterMesh.instance(WaterMesh.pack(verts, norms, cols, uvs, idx), _mat_crack, false)
 	node.visibility_range_end = 120.0
+	node.set_meta("traits", seen)
 	add_child(node)
 	node.set_instance_shader_parameter("reach", 0.0)
 	create_tween().tween_method(func(r: float) -> void: node.set_instance_shader_parameter("reach", r), 0.2, far_ + 0.8, 0.25 + far_ * 0.07).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_CUBIC)
 	_cracks.append(node)
 	if _cracks.size() > MAX_CRACKS:
 		_cracks.pop_front().queue_free()
+
+
+static func _crosses(p: Vector2, q: Vector2, others: Array[Dictionary]) -> bool:
+	var c := Vector2i(((p + q) * 0.5).floor())
+	for seen in others:
+		for j in range(-1, 2):
+			for i in range(-1, 2):
+				for s: Array in seen.get(c + Vector2i(i, j), []):
+					if Geometry2D.segment_intersects_segment(p, q, s[0], s[1]) != null:
+						return true
+	return false
 
 
 ## L'eau libre efface les traits tracés sur la glace disparue.

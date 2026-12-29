@@ -1,6 +1,6 @@
 shader_type spatial;
 render_mode world_vertex_coords, specular_disabled, cull_disabled;
-// Eau vive. UV = (travers en m, distance le long du courant en m), UV2.x = creux sous le relief,
+// Eau vive. UV = (travers en m, distance le long du courant en m), UV2 = (creux sous le relief, 0 ruisseau .. 1 torrent),
 // COLOR : r = écume, g = vitesse / 5, b = 1 au bord, a = 1 au milieu de l'ouverture.
 varying float g_brush;
 varying float g_sun;
@@ -25,7 +25,8 @@ void vertex() {
 	float amp = (0.018 + 0.030 * speed + 0.06 * COLOR.r) * (1.0 - COLOR.b) * (1.0 - v_far) * flat_water;
 	VERTEX.y += swell(UV, speed) * amp + ripple_height(VERTEX.xz) * (1.0 - COLOR.b * 0.6) * flat_water;
 	VERTEX.y += v_far * (UV2.x + 0.12) + flat_water * min(max(d - 90.0, 0.0) * 0.0035, 3.5);
-	NORMAL = mix(vec3(0.0, 1.0, 0.0), NORMAL, upright);
+	NORMAL *= NORMAL.y < 0.0 && upright < 0.5 ? -1.0 : 1.0;
+	NORMAL = normalize(mix(vec3(0.0, 1.0, 0.0), NORMAL, max(upright, (1.0 - UV2.y) * (1.0 - v_far))));
 	wpos = VERTEX;
 }
 
@@ -71,12 +72,12 @@ void fragment() {
 	col = mix(col, mix(ice_turquoise, ice_deep, s.r) * 0.95, shelf * 0.75);
 
 	vec2 slope = ripple_slope(wpos.xz) * 1.4 + (fine.rb - 0.5) * (0.10 + speed * 0.07);
-	vec3 base = upright > 0.5 ? normalize((INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).xyz) : vec3(0.0, 1.0, 0.0);
+	vec3 base = normalize((INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).xyz);
 	vec3 n = normalize(base + vec3(-slope.x, 0.0, -slope.y));
 	if (upright < 0.5 && dist < 70.0) {
 		vec3 facet = normalize(cross(dFdy(wpos), dFdx(wpos)));
 		facet *= facet.y < 0.0 ? -1.0 : 1.0;
-		n = normalize(mix(n, facet, 0.45));
+		n = normalize(mix(n, facet, mix(0.06, 0.45, UV2.y)));
 	}
 	float f = fresnel(dot(n, view)) * (1.0 - white) * (1.0 - upright);
 	vec3 rd = normalize(reflect(-view, n));
