@@ -1,252 +1,478 @@
 class_name LiftSystem
 extends Node3D
-## Dessine et anime les remontées ; ne met à jour que celles proches de la caméra.
+## Pose les remontées (gares, pylônes, câbles, voies) et anime leurs véhicules.
+## Sièges et cabines suivent une texture de trajet, sans calcul par véhicule ici.
 
-const ACTIVE_RANGE := 1300.0
-const METAL := Color(0.52, 0.58, 0.66)
-const DARK := Color(0.23, 0.27, 0.35)
-const PAINTS := [Color("e8624a"), Color("f0a53c"), Color("3d8fd1"), Color("3da58a"), Color("8a6bbf"), Color("d9577f")]
+const PAINTS := [Palette.VERMILION, Palette.SNOW_DEEP, Palette.SPRUCE_LIT, Palette.YELLOW, Palette.STEEL, Palette.WOOD_OLD]
+const PRES := 115.0          ## en deçà, modèles détaillés
+const LOIN := 2600.0
+const PAS := 2048            ## échantillons d'un tour de ligne
+const FENETRE := 18          ## véhicules détaillés de chaque côté
 
 var lifts: Array[Lift] = []
 var station: StationData
-var _movers := {}   ## Lift -> Array[MultiMesh]
-var _time := 0.0
 var _solids: Array[Dictionary] = []   ## volumes des gares, pour que la caméra n'y entre pas
+var _loops := {}      ## Lift -> {pres, loin, noeud, nombre}
+var _shuttles := {}   ## Lift -> Array[Node3D]
+var _mats: Array[ShaderMaterial] = []
+var _murs: Array
+var _livrees: Array
+var _pris: Lift
+var _quais := {}      ## gares de télécabine, pour reconnaître les gares intermédiaires
 
 
 func setup(data: StationData) -> void:
 	station = data
-	var pylons := {}
+	var acier := Palette.STEEL.lerp(Palette.PAPER, 0.42)
+	_murs = [Palette.PAPER, Palette.WOOD_NEW.lerp(Palette.WOOD_OLD, 0.45), acier, Palette.WOOD_OLD, Palette.STONE]
+	var sombre := Palette.STEEL.lerp(Palette.INK, 0.55)
+	_livrees = {
+		"zermatt": [Palette.VERMILION, sombre, Palette.VERMILION, Palette.SNOW_DEEP],
+		"tignes_val_disere": [Palette.SNOW_DEEP, Palette.VERMILION, sombre, Palette.YELLOW],
+		"jackson_hole": [Palette.VERMILION, Palette.SPRUCE, sombre, Palette.WOOD_OLD],
+		"poiana_brasov": [Palette.YELLOW, Palette.VERMILION, Palette.SPRUCE_LIT, Palette.SNOW_DEEP],
+		"niseko": [Palette.SNOW_DEEP, Palette.STEEL, Palette.VERMILION, Palette.SPRUCE_LIT],
+		"markstein": [Palette.SPRUCE_LIT, Palette.YELLOW, Palette.VERMILION, Palette.SNOW_DEEP],
+	}.get(data.id, PAINTS)
 	for i in (data.doc.lifts as Array).size():
-		var l := Lift.create(data.doc.lifts[i], i, data)
-		lifts.append(l)
-		add_child(_static_parts(l))
-		_add_movers(l)
+		lifts.append(Lift.create(data.doc.lifts[i], i, data))
+	for l in lifts:
+		if l.kind == "telecabine":
+			for p: Vector3 in [l.bottom, l.top]:
+				_quais[p] = l
+	var pres := {}   # case de 160 m -> Lot détaillé
+	var loin := {}   # case de 640 m -> Lot léger
 	for l in lifts:
 		if l.aerial() or l.kind == "teleski":
-			for k in range(1, l.supports.size() - 1):
-				var chunk := Vector2i(floori(l.supports[k].x / 1024.0), floori(l.supports[k].z / 1024.0))
-				if not pylons.has(chunk):
-					pylons[chunk] = MeshKit.new()
-				_pylon(pylons[chunk], l, k)
-	for kit: MeshKit in pylons.values():
-		var node := MeshKit.instance(kit.mesh())
-		node.visibility_range_end = 5000.0
-		add_child(node)
+			for k in l.pylons:
+				_pylon(_case(pres, l.supports[k], 160.0), _case(loin, l.supports[k], 640.0), l, k)
+			_cable(l)
+		elif l.kind == "tapis":
+			_tapis(l, pres)
+		else:
+			_voie(l, pres, loin)
+		_gares(l, pres, loin)
+		if l.shuttle():
+			_navettes(l)
+		elif l.aerial() or l.kind == "teleski":
+			_vehicules(l)
+	_noeuds(pres, Vector2(-1.0, PRES), 160.0, true)
+	_noeuds(loin, Vector2(PRES, 1e9), 640.0, false)
 
 
-func _pylon(kit: MeshKit, l: Lift, k: int) -> void:
-	var top := l.supports[k]
-	var base := station.ground(top.x, top.z) - Vector3(0, 0.6, 0)
-	var dir := (l.supports[k + 1] - l.supports[k - 1])
-	var right := Vector3(dir.x, 0, dir.z).normalized().cross(Vector3.UP)
-	var w := float(Lift.SIDE[l.kind])
-	var thick := 0.95 if l.kind == "telepherique" else (0.6 if l.aerial() else 0.3)
-	if l.kind == "telepherique":  # pylône en treillis stylisé
-		for s: float in [-1.0, 1.0]:
-			kit.box(MeshKit.between(base + right * s * 4.5, top + right * s * 1.2, thick), Vector3.ONE, METAL)
-	else:
-		kit.box(MeshKit.between(base, top + Vector3(0, 0.3, 0), thick), Vector3.ONE, METAL)
-	kit.box(MeshKit.between(top - right * (w + 0.5), top + right * (w + 0.5), thick * 0.7), Vector3.ONE, PAINTS[l.index % PAINTS.size()])
-	kit.at(base + Vector3(0, 0.5, 0), Vector3.ONE * thick * 2.2, Color(0.78, 0.80, 0.85), Color(0.96, 0.97, 1.0))
+func _case(cases: Dictionary, p: Vector3, taille: float) -> Modeles.Lot:
+	var c := Vector2i(floori(p.x / taille), floori(p.z / taille))
+	if not cases.has(c):
+		cases[c] = Modeles.Lot.new()
+	return cases[c]
 
 
-func _static_parts(l: Lift) -> Node3D:
-	var root := Node3D.new()
-	var kit := MeshKit.new()
-	var paint: Color = PAINTS[l.index % PAINTS.size()]
-	if l.aerial() or l.kind == "teleski":
-		var w := float(Lift.SIDE[l.kind])
-		for side: float in [-1.0, 1.0]:
-			for k in l.pts.size() - 1:
-				var flat := Vector3(l.pts[k + 1].x - l.pts[k].x, 0, l.pts[k + 1].z - l.pts[k].z).normalized()
-				var off := flat.cross(Vector3.UP) * w * side
-				kit.box(MeshKit.between(l.pts[k] + off, l.pts[k + 1] + off, 0.09), Vector3.ONE, DARK)
-	elif l.kind == "tapis":
-		for k in range(0, l.pts.size() - 1):
-			var a := station.ground(l.pts[k].x, l.pts[k].z)
-			var b := station.ground(l.pts[k + 1].x, l.pts[k + 1].z)
-			var xf := Transform3D(Basis.looking_at(b - a), (a + b) * 0.5 + Vector3(0, 0.08, 0))
-			kit.box(xf, Vector3(1.3, 0.22, a.distance_to(b) + 0.1), DARK, Color(0.35, 0.39, 0.48))
-	if kit.verts.size() > 0:
-		var cable := MeshKit.instance(kit.mesh())
-		cable.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		cable.visibility_range_end = 2600.0
-		root.add_child(cable)
-	# Gares
-	var sheds := MeshKit.new()
-	for end in 2:
-		var p := l.bottom if end == 0 else l.top
-		var q := l.pts[1] if end == 0 else l.pts[-2]
-		var flat := Vector3(q.x - p.x, 0, q.z - p.z).normalized()
-		_shed(sheds, l, p, flat, paint)
-		var sign := Label3D.new()
-		sign.text = l.title()
-		sign.font = UiKit.font(900)
-		sign.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
-		sign.font_size = 96
-		sign.outline_size = 26
-		sign.modulate = Color.WHITE
-		sign.outline_modulate = paint.darkened(0.45)
-		sign.pixel_size = 0.009
-		sign.billboard = BaseMaterial3D.BILLBOARD_ENABLED
-		sign.position = p + Vector3(0, (13.0 if l.kind == "telepherique" else 9.5) if l.aerial() else 6.4, 0)
-		sign.visibility_range_end = 260.0
-		sign.visibility_range_begin = 22.0   # trop près, le texte remplirait l'écran
-		root.add_child(sign)
-	var shed_node := MeshKit.instance(sheds.mesh())
-	shed_node.visibility_range_end = 4000.0
-	root.add_child(shed_node)
-	return root
+func _noeuds(cases: Dictionary, portee: Vector2, taille: float, ombre: bool) -> void:
+	var mat := _matiere(portee)
+	for c: Vector2i in cases:
+		var racine := Node3D.new()
+		(cases[c] as Modeles.Lot).noeuds(racine, mat, 40.0,
+			GeometryInstance3D.SHADOW_CASTING_SETTING_ON if ombre else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF)
+		for n: GeometryInstance3D in racine.get_children():
+			n.visibility_range_end = PRES + taille if ombre else 5200.0
+		add_child(racine)
 
 
-func _shed(kit: MeshKit, l: Lift, p: Vector3, forward: Vector3, paint: Color) -> void:
-	var b := Basis(forward.cross(Vector3.UP), Vector3.UP, -forward)
-	var snow := Color(0.96, 0.97, 1.0)
-	if not l.aerial():
-		var side := b.x * 3.4
-		kit.box(Transform3D(b, p + side + Vector3(0, 1.1, 0)), Vector3(2.0, 2.6, 2.4), Color(0.80, 0.60, 0.44))
-		kit.box(Transform3D(b, p + side + Vector3(0, 2.55, 0)), Vector3(2.6, 0.35, 3.0), paint, snow)
-		_solids.append({"at": Transform3D(b, p).affine_inverse(), "half": Vector2(1.9, 1.9), "top": 5.6})
-		if l.kind == "teleski":
-			kit.box(MeshKit.between(p - Vector3(0, 0.5, 0), p + Vector3(0, 5.0, 0), 0.5), Vector3.ONE, METAL)
-			kit.box(Transform3D(b, p + Vector3(0, 5.0, 0)), Vector3(3.2, 0.35, 3.2), paint)
-		return
-	var big := 1.7 if l.kind == "telepherique" else (1.25 if l.kind == "telecabine" else 1.0)
-	var back := p - forward * 5.0 * big
-	_solids.append({"at": Transform3D(b, back + forward * 1.5).affine_inverse(), "half": Vector2(3.9, 5.2) * big, "top": 5.3 * big + 1.6})
-	for sx: float in [-1.0, 1.0]:
-		kit.box(MeshKit.between(back + b.x * sx * 0.7 - Vector3(0, 1.0, 0), back + b.x * sx * 0.7 + Vector3(0, 4.6 * big, 0), 0.7), Vector3.ONE, METAL)
-	kit.box(Transform3D(b, back + forward * 1.5 + Vector3(0, 5.3 * big, 0)), Vector3(7.4 * big, 1.5, 10.0 * big), paint, paint)
-	kit.box(Transform3D(b, back + forward * 1.5 + Vector3(0, 5.3 * big + 0.95, 0)), Vector3(6.8 * big, 0.5, 9.4 * big), snow)
-	kit.box(Transform3D(b, back + forward * 1.5 + Vector3(0, 5.3 * big - 0.2, 0)), Vector3(7.5 * big, 0.35, 10.1 * big), Color(1, 0.96, 0.88))
-	var hut := back + b.x * (5.6 * big)
-	_solids.append({"at": Transform3D(b, hut).affine_inverse(), "half": Vector2(1.7, 1.9), "top": 3.4})
-	kit.box(Transform3D(b, hut + Vector3(0, 1.2, 0)), Vector3(2.6, 3.2, 3.0), Color(0.80, 0.60, 0.44))
-	kit.box(Transform3D(b, hut + Vector3(0, 1.6, 0) + forward * 1.52), Vector3(1.6, 1.0, 0.06), Color(0.36, 0.50, 0.62, 0.0))
-	kit.box(Transform3D(b, hut + Vector3(0, 3.0, 0)), Vector3(3.2, 0.5, 3.6), snow)
+func _matiere(portee: Vector2, shader := "bati") -> ShaderMaterial:
+	var m := Modeles.matiere(_murs, _livrees, portee, shader)
+	_mats.append(m)
+	return m
+
+
+func _teinte(l: Lift, mur := 0, motif := 0) -> float:
+	return Modeles.teintes(mur, l.index % 4, motif)
+
+
+## Pose un modèle détaillé et, s'il existe, sa version lointaine.
+func _pose(pres: Modeles.Lot, loin: Modeles.Lot, nom: String, xf: Transform3D, graine: float, t: float, leger := true) -> void:
+	var c := Vector2(xf.origin.x, xf.origin.z)
+	pres.pose(nom, xf, c, graine, t)
+	if leger:
+		loin.pose(nom + "_m", xf, c, graine, t)
+
+
+# ---------------------------------------------------------------- ligne
+
+func _pylon(pres: Modeles.Lot, loin: Modeles.Lot, l: Lift, k: int) -> void:
+	var haut := l.supports[k]
+	var sol := station.height_at(haut.x, haut.z)
+	var dir := l.supports[k + 1] - l.supports[k - 1]
+	var b := Basis.looking_at(Vector3(dir.x, 0, dir.z).normalized())
+	var graine := l.index * 13.7 + k * 3.1
+	var trois := l.kind == "telecabine" and int(l.info.seats) >= 16
+	var tete: String = {"telesiege": "tete_siege", "telecabine": "tete_cabine", "telepherique": "tete_tram", "teleski": "tete_teleski"}[l.kind]
+	var fut: String = {"telesiege": "fut_tube", "telecabine": "fut_gros", "telepherique": "fut_treillis", "teleski": "fut_teleski"}[l.kind]
+	if trois:
+		tete = "tete_3s"
+	var h := haut.y - sol
+	if trois or (l.kind == "telecabine" and h > 26.0) or (l.kind == "telesiege" and h > 24.0):
+		fut = "fut_treillis"
+	var dessus: float = {"tete_siege": 1.0, "tete_cabine": 1.0, "tete_tram": -1.2, "tete_3s": -1.2, "tete_teleski": 0.42}[tete]
+	var pente := clampf(dir.y / Vector2(dir.x, dir.z).length(), -0.7, 0.7)
+	_pose(pres, loin, fut, Transform3D(b.scaled_local(Vector3(1, h + dessus + 0.5, 1)), Vector3(haut.x, sol - 0.5, haut.z)), graine, _teinte(l, 2))
+	_pose(pres, loin, tete, Transform3D(b * Basis(Vector3.RIGHT, atan(pente)), haut), graine, _teinte(l, 2))
+	if fut != "fut_treillis" and station.piste_distance(haut.x, haut.z) > -3.0:
+		_pose(pres, loin, "matelas", Transform3D(b, Vector3(haut.x, sol, haut.z)), graine, _teinte(l), false)
+
+
+func _cable(l: Lift) -> void:
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var cote := float(Lift.SIDE[l.kind])
+	var n := 0
+	for s: float in [-1.0, 1.0]:
+		var brins := [Vector3(0, 0, 0.05)]  # écart, hauteur, diamètre
+		if l.kind == "telepherique":
+			brins = [Vector3(-0.4, 0, 0.06), Vector3(0.4, 0, 0.06), Vector3(0, -0.45, 0.035)]
+		elif l.kind == "telecabine" and int(l.info.seats) >= 16:
+			brins = [Vector3(-0.3, 0, 0.055), Vector3(0.3, 0, 0.055), Vector3(0, -0.15, 0.04)]
+		elif l.kind == "teleski":
+			brins = [Vector3(0, 0, 0.03)]
+		for brin: Vector3 in brins:
+			for k in l.pts.size():
+				var dir := l.pts[mini(k + 1, l.pts.size() - 1)] - l.pts[maxi(k - 1, 0)]
+				var right := Vector3(dir.x, 0, dir.z).normalized().cross(Vector3.UP)
+				var p := l.pts[k] + right * (cote * s + brin.x) + Vector3(0, brin.y, 0)
+				for u: float in [-1.0, 1.0]:
+					st.set_normal(dir.normalized())
+					st.set_uv(Vector2(u, brin.z))
+					st.add_vertex(p)
+				if k > 0:
+					for j: int in [0, 1, 2, 2, 1, 3]:
+						st.add_index(n - 2 + j)
+				n += 2
+	var node := MeshInstance3D.new()
+	node.mesh = st.commit()
+	if not Modeles._materials.has("cable"):
+		var m := ShaderMaterial.new()
+		m.shader = load("res://shaders/cable.gdshader")
+		m.set_shader_parameter("encre", Palette.INK)
+		Modeles._materials["cable"] = m
+	node.material_override = Modeles._materials["cable"]
+	node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	node.extra_cull_margin = 4.0
+	node.visibility_range_end = LOIN + l.length * 0.5
+	add_child(node)
+
+
+func _tapis(l: Lift, pres: Dictionary) -> void:
+	var fil: bool = l.info.get("osm", "") == "rope_tow"
+	for k in l.pts.size() - 1:
+		var a := station.ground(l.pts[k].x, l.pts[k].z)
+		var b := station.ground(l.pts[k + 1].x, l.pts[k + 1].z)
+		if a.distance_to(b) < 0.3:
+			continue
+		var xf := Transform3D(Basis.looking_at(b - a).scaled_local(Vector3(1, 1, a.distance_to(b))), (a + b) * 0.5)
+		if fil:  # fil neige : corde basse à poignées, tendue entre de petits poteaux
+			xf.origin.y += 0.85
+			_poser(pres, "corde", xf, k, _teinte(l))
+			_poser(pres, "poignee", Transform3D(xf.basis.orthonormalized(), xf.origin), k, _teinte(l))
+			if k % 5 == 0:
+				_poser(pres, "fut_teleski", Transform3D(Basis.from_scale(Vector3(1, 1.7, 1)), a + Vector3(0.35, -0.6, 0)), k, _teinte(l))
+		else:
+			_poser(pres, "tapis", xf.translated(Vector3(0, 0.05, 0)), k, _teinte(l))
+
+
+func _poser(cases: Dictionary, nom: String, xf: Transform3D, graine: float, t: float) -> void:
+	_case(cases, xf.origin, 160.0).pose(nom, xf, Vector2(xf.origin.x, xf.origin.z), graine, t)
+
+
+## Hauteur du rail : au ras du sol sauf en tunnel ou sur un viaduc.
+func _rail(p: Vector3) -> float:
+	var sol := station.height_at(p.x, p.z)
+	return maxf(p.y, sol + 0.05) if p.y > sol - 2.2 else p.y
+
+
+func _voie(l: Lift, pres: Dictionary, loin: Dictionary) -> void:
+	var n := maxi(1, int(l.length / 5.0))
+	var a := _sur_rail(l, 0.0)
+	var dedans := false
+	for k in n:
+		var b := _sur_rail(l, l.length * (k + 1) / n)
+		var m := (a + b) * 0.5
+		var sol := station.height_at(m.x, m.z)
+		var tunnel := m.y < sol - 1.6
+		if a.distance_to(b) > 0.3:
+			var xf := Transform3D(Basis.looking_at(b - a).scaled_local(Vector3(1, 1, a.distance_to(b) + 0.05)), m)
+			var g := float(k)
+			if not tunnel:
+				_pose(_case(pres, m, 160.0), _case(loin, m, 640.0), "voie", xf, g, _teinte(l))
+				if m.y > sol + 1.3:
+					_poser(pres, "viaduc", xf, g, _teinte(l))
+					_case(loin, m, 640.0).pose("viaduc", xf, Vector2(m.x, m.z), g, _teinte(l))
+					if k % 3 == 0:
+						var q := Transform3D(Basis.looking_at(Vector3(b.x - a.x, 0, b.z - a.z)).scaled_local(Vector3(1, m.y - sol + 0.4, 1)), Vector3(m.x, sol - 0.4, m.z))
+						_poser(pres, "pile", q, g, _teinte(l))
+						_case(loin, m, 640.0).pose("pile", q, Vector2(m.x, m.z), g, _teinte(l))
+			if tunnel != dedans and k > 2 and k < n - 3:
+				var vers := Vector3(b.x - a.x, 0, b.z - a.z) * (1.0 if tunnel else -1.0)
+				var bouche := Transform3D(Basis.looking_at(vers), a)
+				_poser(pres, "portail", bouche, g, _teinte(l))
+				_case(loin, m, 640.0).pose("portail", bouche, Vector2(m.x, m.z), g, _teinte(l))
+		dedans = tunnel
+		a = b
+
+
+func _sur_rail(l: Lift, d: float) -> Vector3:
+	var p := l.at(d).origin
+	p.y = _rail(p)
+	return p
+
+
+# ---------------------------------------------------------------- gares
+
+func _gares(l: Lift, pres: Dictionary, loin: Dictionary) -> void:
+	for bout in 2:
+		var p := l.pts[0] if bout == 0 else l.pts[-1]
+		var q := l.pts[1] if bout == 0 else l.pts[-2]
+		var f := Vector3(q.x - p.x, 0, q.z - p.z).normalized()
+		if f == Vector3.ZERO:
+			continue
+		var b := Basis.looking_at(f)
+		var sol := station.ground(p.x, p.z)
+		var lp := _case(pres, p, 160.0)
+		var ll := _case(loin, p, 640.0)
+		var g := l.index * 7.3 + bout
+		var recul := 0.0
+		var enseigne := Vector3(5.6, 0, -8.5)
+		match l.kind:
+			"telesiege":
+				_pose(lp, ll, "gare_siege" if l.detachable else "gare_fixe", Transform3D(b, p), g, _teinte(l, 0 if l.detachable else 1, 0 if l.detachable else 2))
+				_solide(Transform3D(b, sol), Vector2(1.2, 1.2) if not l.detachable else Vector2(4.4, 8.0), 3.2, 8.0)
+				if bout == 0:
+					_au_sol(lp, "portillons", b, sol, Vector3(6.2, 0, -4.0), -PI / 2, g, _teinte(l))
+				_au_sol(lp, "cabane", b, sol, Vector3(-6.8, 0, -3.0), -PI / 2, g, _teinte(l, 1 + bout * 2, 2))
+				enseigne = Vector3(7.4, 0, -11.5)
+			"telecabine":
+				var double := _quais.keys().any(func(e: Vector3) -> bool: return _quais[e] != l and e.distance_to(sol) < 34.0)
+				if double:  # deux tronçons se suivent : gare ouverte des deux côtés
+					_pose(lp, ll, "gare_ouverte", Transform3D(b, p), g, _teinte(l))
+					_solide(Transform3D(b, sol), Vector2(4.6, 8.4), 3.8, 8.6)
+				else:
+					_pose(lp, ll, "gare_cabine", Transform3D(b, p), g, _teinte(l, 1 if l.index % 2 == 0 else 3, 2))
+					_solide(Transform3D(b, sol + b.z * -0.5), Vector2(7.2, 9.4), -1.0, 9.6)
+					_nom(l, Transform3D(b, p + b * Vector3(0, 2.75, -9.78)), 9.0, 0.9)
+				enseigne = Vector3(9.4, 0, -9.0)
+			"telepherique":
+				_pose(lp, ll, "gare_tram", Transform3D(b, p), g, _teinte(l, 1 if bout == 0 else 3, 2))
+				_solide(Transform3D(b, sol + b.z * 3.2), Vector2(10.0, 9.0), -1.0, 14.0)
+				_nom(l, Transform3D(b, p + b * Vector3(0, 3.9, -5.95)), 15.0, 1.5)
+				enseigne = Vector3(12.0, 0, -4.0)
+			"teleski":
+				lp.pose("gare_teleski" if bout == 0 else "retour_teleski", Transform3D(b, p), Vector2(p.x, p.z), g, _teinte(l, 1, 2))
+				_au_sol(lp, "cabane", b, sol, Vector3(-4.4, 0, -1.0), -PI / 2, g, _teinte(l, 1 + bout * 2, 2))
+				_solide(Transform3D(b, sol), Vector2(0.6, 0.6), -1.0, 5.6)
+				enseigne = Vector3(4.6, 0, -2.0)
+			"tapis":
+				_au_sol(lp, "tapis_bout", b, sol, Vector3(0, 0, 0.6), 0.0, g, _teinte(l))
+				if bout == 0:
+					_au_sol(lp, "cabane", b, sol, Vector3(-3.6, 0, 1.0), -PI / 2, g, _teinte(l, 1, 2))
+				enseigne = Vector3(3.6, 0, 1.0)
+			"funiculaire":
+				var r := _sur_rail(l, 0.0 if bout == 0 else l.length)
+				recul = 0.0 if r.y > sol.y - 2.0 else sol.y - r.y  # gare souterraine : seul le pavillon dépasse
+				var xf := Transform3D(b, Vector3(r.x, r.y + recul, r.z) + b.z * 2.0)
+				lp.pose("gare_funi", xf, Vector2(p.x, p.z), g, _teinte(l, 1, 2))
+				ll.pose("gare_funi", xf, Vector2(p.x, p.z), g, _teinte(l, 1, 2))
+				_solide(xf, Vector2(4.2, 7.4), -1.0, 9.0)
+				_nom(l, Transform3D(b, xf * Vector3(0, 5.4, -5.38)), 7.6, 0.8)
+				enseigne = Vector3(6.6, 0, -4.0)
+		if bout == 0 or l.kind in ["telecabine", "telepherique", "funiculaire"]:
+			var pied := _au_sol(lp, "panneau_gare", b, sol, enseigne, PI, g, _teinte(l))
+			_nom(l, pied.translated_local(Vector3(0, 3.0, -0.07)), 4.2, 0.62)
+			_nom(l, pied.translated_local(Vector3(0, 3.0, 0.07)).rotated_local(Vector3.UP, PI), 4.2, 0.62)
+		_solide(Transform3D(b, station.ground((sol + b * Vector3(-6.8, 0, -3.0)).x, (sol + b * Vector3(-6.8, 0, -3.0)).z)), Vector2(1.6, 1.6), -1.0, 3.6)
+
+
+func _au_sol(lot: Modeles.Lot, nom: String, b: Basis, sol: Vector3, ecart: Vector3, tour: float, graine: float, t: float) -> Transform3D:
+	var o := sol + b * ecart
+	var xf := Transform3D(b * Basis(Vector3.UP, tour), station.ground(o.x, o.z))
+	lot.pose(nom, xf, Vector2(o.x, o.z), graine, t)
+	return xf
+
+
+func _solide(xf: Transform3D, demi: Vector2, bas: float, haut: float) -> void:
+	_solids.append({"at": xf.affine_inverse(), "half": demi, "low": bas, "top": haut})
+
+
+## Nom peint, lisible depuis -z ; la taille s'adapte à la largeur de la plaque.
+func _nom(l: Lift, xf: Transform3D, large: float, haut: float) -> void:
+	var t := Label3D.new()
+	t.text = l.title()
+	t.font = UiKit.font(900)
+	t.font_size = 72
+	t.outline_size = 0
+	t.modulate = Palette.PAPER if (_livrees[l.index % 4] as Color).get_luminance() < 0.55 else Palette.INK
+	var place := t.font.get_string_size(t.text, HORIZONTAL_ALIGNMENT_CENTER, -1, 72)
+	t.pixel_size = minf(haut / place.y, large / place.x)
+	t.double_sided = false
+	t.shaded = true
+	t.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
+	t.transform = xf.rotated_local(Vector3.UP, PI)
+	t.visibility_range_end = 60.0 + haut * 130.0
+	add_child(t)
 
 
 ## Vrai si le point est dans une gare de remontée.
 func blocks(p: Vector3, radius: float) -> bool:
 	for s in _solids:
 		var q: Vector3 = (s.at as Transform3D) * p
-		if absf(q.x) < s.half.x + radius and absf(q.z) < s.half.y + radius and q.y < s.top + radius and q.y > -30.0:
+		if absf(q.x) < s.half.x + radius and absf(q.z) < s.half.y + radius and q.y < s.top + radius and q.y > s.low - radius:
 			return true
 	return false
 
 
-func _add_movers(l: Lift) -> void:
-	if not l.aerial() and l.kind != "teleski":
-		return
-	var count := 2 if l.kind == "telepherique" else maxi(4, int(l.length * 2.0 / float(Lift.GAP[l.kind])))
-	var list: Array[MultiMesh] = []
-	for variant in 2:
-		var mm := MultiMesh.new()
-		mm.transform_format = MultiMesh.TRANSFORM_3D
-		mm.mesh = _carrier(l, variant == 1)
-		mm.instance_count = ceili(count / 2.0) if variant == 0 else count / 2
-		var node := MultiMeshInstance3D.new()
-		node.multimesh = mm
-		node.material_override = MeshKit.paint()
-		var box := AABB(l.pts[0], Vector3.ZERO)
-		for p in l.pts:
-			box = box.expand(p)
-		node.custom_aabb = box.grow(12.0)
-		node.visibility_range_end = 2200.0 if l.kind != "telepherique" else 6000.0
-		add_child(node)
-		list.append(mm)
-	_movers[l] = list
-	_place(l)
+# ---------------------------------------------------------------- véhicules
 
-
-func _carrier(l: Lift, busy: bool) -> ArrayMesh:
-	var k := MeshKit.new()
-	var paint: Color = PAINTS[l.index % PAINTS.size()]
+func _vehicules(l: Lift) -> void:
+	var places := int(l.info.seats)
+	var nom := "cabine_8"
 	match l.kind:
 		"telesiege":
-			k.at(Vector3(0, -1.3, 0), Vector3(0.12, 2.6, 0.12), METAL)
-			k.at(Vector3(0, -3.05, 0.0), Vector3(2.4, 0.16, 0.65), paint)
-			k.at(Vector3(0, -2.62, 0.38), Vector3(2.4, 0.8, 0.14), paint.lightened(0.12))
-			k.at(Vector3(0, -2.3, 0.38), Vector3(2.6, 0.12, 0.2), DARK)
+			places = 1 if places == 1 else (2 if places == 2 else (3 if places == 3 else (8 if places >= 7 else (6 if places >= 5 else 4))))
+			var bulle: bool = (l.info.get("bubble") == true or l.name.to_lower().contains("hooded")) and places != 3 and places != 1
+			nom = "siege_%d%s" % [places, "b" if bulle else ("d" if l.detachable and places > 2 or places >= 6 else "")]
 		"telecabine":
-			k.at(Vector3(0, -0.8, 0), Vector3(0.14, 1.6, 0.14), METAL)
-			_cabin(k, Vector3(0, -2.9, 0), Vector3(2.1, 2.3, 2.3), paint)
-		"telepherique":
-			k.at(Vector3(0, -1.6, 0), Vector3(0.3, 3.2, 0.3), METAL)
-			k.at(Vector3(0, 0, 0), Vector3(0.5, 0.4, 3.4), DARK)
-			_cabin(k, Vector3(0, -4.9, 0), Vector3(3.6, 3.4, 5.6), Color("d8433b"))
+			nom = "cabine_28" if places >= 16 else ("cabine_oeuf" if places in range(1, 7) else "cabine_8")
 		"teleski":
-			k.at(Vector3(0, -1.6, 0), Vector3(0.05, 3.2, 0.05), DARK)
-			k.cone(Vector3(0, -3.3, 0), 0.24, 0.24, 0.08, 6, paint)
-	return k.mesh()
+			nom = "perche_t" if places == 2 or l.info.get("osm", "") == "t-bar" else "perche_ronde"
+	var ecart := float(Lift.GAP[l.kind]) / l.speed   # en secondes
+	if l.info.has("capacity_h") and places > 0:
+		ecart = clampf(places * 3600.0 / float(l.info.capacity_h), 4.0, 70.0)
+	elif l.kind == "telecabine":
+		ecart = 11.0
+	var nombre := maxi(4, int(l.period / ecart))
+	var image := l.path_image(PAS)
+	var trajet := ImageTexture.create_from_image(image)
+	var boite := AABB(l.pts[0], Vector3.ZERO)
+	for p in l.pts:
+		boite = boite.expand(p)
+	var suivi := {"nombre": nombre}
+	for proche: bool in [true, false]:
+		var leger := Modeles.mesh(nom + "_m")
+		var mm := MultiMesh.new()
+		mm.transform_format = MultiMesh.TRANSFORM_3D
+		mm.mesh = Modeles.mesh(nom) if proche or leger == null else leger
+		mm.instance_count = mini(nombre, FENETRE * 2) if proche else nombre
+		mm.custom_aabb = boite.grow(12.0)
+		var m := _matiere(Vector2(-1.0, PRES) if proche else Vector2(PRES, LOIN), "vehicules")
+		m.set_shader_parameter("trajet", trajet)
+		m.set_shader_parameter("pas", PAS)
+		m.set_shader_parameter("nombre", nombre)
+		m.set_shader_parameter("teintes", Vector2(0, l.index % 4))
+		m.set_shader_parameter("vent", 0.35 if nom == "cabine_28" else 1.0)
+		var node := MultiMeshInstance3D.new()
+		node.multimesh = mm
+		node.material_override = m
+		node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if proche else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		node.visible = false
+		add_child(node)
+		suivi["pres" if proche else "loin"] = node
+	l.phase = fmod(l.index * 0.37, 1.0)
+	_loops[l] = suivi
 
 
-func _cabin(k: MeshKit, c: Vector3, s: Vector3, paint: Color) -> void:
-	var glass := Color(0.40, 0.56, 0.68, 0.0)
-	k.at(c - Vector3(0, s.y * 0.28, 0), Vector3(s.x, s.y * 0.44, s.z), paint)
-	k.at(c + Vector3(0, s.y * 0.17, 0), Vector3(s.x * 0.95, s.y * 0.46, s.z * 0.95), glass)
-	k.at(c + Vector3(0, s.y * 0.45, 0), Vector3(s.x * 1.03, s.y * 0.12, s.z * 1.03), paint.darkened(0.1), Color(0.96, 0.97, 1.0))
-	for sx: float in [-0.48, 0.48]:
-		for sz: float in [-0.48, 0.48]:
-			k.at(c + Vector3(s.x * sx, s.y * 0.17, s.z * sz), Vector3(0.12, s.y * 0.48, 0.12), paint)
+func _navettes(l: Lift) -> void:
+	var nom := "wagon"
+	var nombre := 2
+	if l.kind == "telepherique":
+		nom = "tram_petit" if int(l.info.seats) in range(1, 91) else "tram_grand"
+	elif l.info.get("osm", "") != "railway":
+		nombre = 1
+	var liste: Array[Node3D] = []
+	for i in nombre:
+		var voiture := Node3D.new()
+		for leger: bool in ([false, true] if l.kind == "telepherique" else [false]):
+			var lot := Modeles.Lot.new()
+			lot.pose(nom + ("_m" if leger else ""), Transform3D.IDENTITY, Vector2.ZERO, i + l.index * 3.0, _teinte(l))
+			lot.noeuds(voiture, _matiere(Vector2(-1.0, 1e9)), 9.0)
+			var n: GeometryInstance3D = voiture.get_child(-1)
+			n.visibility_range_begin = 220.0 if leger else 0.0
+			n.visibility_range_end = 5000.0 if leger else (220.0 if l.kind == "telepherique" else 1600.0)
+		add_child(voiture)
+		liste.append(voiture)
+	_shuttles[l] = liste
+	l.period = 2.0 * l.length / l.speed / (1.0 - 2.0 * Lift.ATTENTE)
+	l.phase = fmod(l.index * 0.37, 1.0)
+	_placer(l)
 
 
-## Petit personnage assis, aussi utilisé dans les cabines ouvertes.
-static func passenger(k: MeshKit, p: Vector3, coat: Color) -> void:
-	k.at(p + Vector3(0, 0.38, 0.05), Vector3(0.46, 0.66, 0.34), coat)
-	k.at(p + Vector3(0, 0.08, -0.32), Vector3(0.40, 0.2, 0.55), Color(0.25, 0.29, 0.38))
-	k.at(p + Vector3(0, -0.26, -0.56), Vector3(0.38, 0.6, 0.2), Color(0.25, 0.29, 0.38))
-	k.at(p + Vector3(0, -0.58, -0.78), Vector3(0.36, 0.05, 1.5), coat.lightened(0.35))
-	k.blob(p + Vector3(0, 0.92, 0.02), Vector3(0.25, 0.27, 0.25), Color(0.95, 0.78, 0.66), coat.lightened(0.25))
+func _placer(l: Lift) -> void:
+	var d := l.shuttle_d()
+	var liste: Array[Node3D] = _shuttles[l]
+	if l.kind == "telepherique":
+		var souffle := sin(Time.get_ticks_msec() * 0.0009 + l.index) * (0.012 if l != _pris else 0.0)
+		liste[0].transform = l.at(d, 1.0).rotated_local(Vector3.BACK, souffle)
+		liste[1].transform = l.at(l.length - d, -1.0).rotated_local(Vector3.BACK, -souffle)
+		return
+	for i in liste.size():
+		var milieu := clampf(d + (i - (liste.size() - 1) * 0.5) * 12.8, 6.5, l.length - 6.5)
+		var a := _sur_rail(l, milieu - 4.5)
+		var b := _sur_rail(l, milieu + 4.5)
+		var p := (a + b) * 0.5
+		liste[i].visible = p.y > station.height_at(p.x, p.z) - 1.6 and a.distance_to(b) > 1.0
+		if liste[i].visible:
+			liste[i].transform = Transform3D(Basis.looking_at(b - a), p + Vector3(0, 0.22, 0))
 
 
-## Distance le long de la boucle (montée puis descente) du siège `i`.
-func _loop(l: Lift, i: int, count: int) -> float:
-	return fposmod(l.phase + float(i) / count * l.length * 2.0, l.length * 2.0)
+func _process(_delta: float) -> void:
+	var cam := get_viewport().get_camera_3d()
+	if cam == null:
+		return
+	var p := cam.global_position
+	for m in _mats:
+		m.set_shader_parameter("cam_pos", p)
+	for l: Lift in _loops:
+		var s: Dictionary = _loops[l]
+		var e := l.nearest(p) if l.pts.size() < 40 or Engine.get_process_frames() % 6 == l.index % 6 or not s.has("e") else s.e as Vector2
+		s.e = e
+		var pres: GeometryInstance3D = s.pres
+		var loin: GeometryInstance3D = s.loin
+		pres.visible = e.y < PRES
+		loin.visible = e.y < LOIN
+		if not loin.visible:
+			continue
+		for n: GeometryInstance3D in [pres, loin]:
+			(n.material_override as ShaderMaterial).set_shader_parameter("phase", l.phase)
+		if pres.visible and int(s.nombre) > FENETRE * 2:
+			var debut := [0, 0]
+			for c in 2:
+				debut[c] = roundi((l.phase_of(e.x, 1.0 - 2.0 * c) - l.phase) * s.nombre) - FENETRE / 2
+			(pres.material_override as ShaderMaterial).set_shader_parameter("fenetre", Vector3i(debut[0], debut[1], FENETRE))
 
 
-func _place(l: Lift) -> void:
-	var list: Array[MultiMesh] = _movers[l]
-	var count := list[0].instance_count + list[1].instance_count
-	for i in count:
-		var xf: Transform3D
-		if l.kind == "telepherique":  # va-et-vient
-			var d := pingpong(l.phase, l.length)
-			xf = l.at(d, 1.0) if i == 0 else l.at(l.length - d, -1.0)
-		else:
-			var d := _loop(l, i, count)
-			xf = l.at(d, 1.0) if d < l.length else l.at(l.length * 2.0 - d, -1.0)
-		list[i % 2].set_instance_transform(i / 2, xf)
-
-
-## `boost` : la remontée empruntée par le joueur accélère avec lui.
+## `ridden` : la remontée empruntée avance avec le joueur, voir ride().
 func advance(delta: float, cam: Vector3, ridden: Lift = null) -> void:
-	_time += delta
-	for l: Lift in _movers:
+	if _pris != ridden:
+		for l: Lift in [_pris, ridden]:
+			if l and _loops.has(l):
+				for n: GeometryInstance3D in [_loops[l].pres, _loops[l].loin]:
+					var m: ShaderMaterial = n.material_override
+					m.set_shader_parameter("pris", l == ridden)
+					m.set_shader_parameter("etire", 1.75 if l.kind == "teleski" else 1.0)
+		_pris = ridden
+	for l in lifts:
 		if l == ridden:
 			continue
-		l.phase += delta * l.speed
-		var mid := l.pts[l.pts.size() / 2]
-		if Vector2(cam.x - mid.x, cam.z - mid.z).length() < ACTIVE_RANGE + l.length * 0.5:
-			_place(l)
+		l.phase = fposmod(l.phase + delta / l.period, 1.0)
+		if _shuttles.has(l):
+			var m := l.pts[l.pts.size() / 2]
+			if Vector2(cam.x - m.x, cam.z - m.z).length() < 4000.0 + l.length * 0.5:
+				_placer(l)
 
 
-## Cale un siège sur le joueur et renvoie sa position.
+## Cale un siège ou une cabine sur le joueur et renvoie sa position.
 func ride(l: Lift, d: float, side: float) -> Transform3D:
-	if _movers.has(l):
-		if l.kind == "telepherique":
-			l.phase = d if side > 0.0 else l.length * 2.0 - (l.length - d)
-			if side < 0.0:
-				l.phase = l.length + (l.length - d)
-				var other := l.at(d, -1.0)
-				_place(l)
-				(_movers[l][0] as MultiMesh).set_instance_transform(0, other)
-				(_movers[l][1] as MultiMesh).set_instance_transform(0, l.at(l.length - d, 1.0))
-				return other
-		else:
-			l.phase = d if side > 0.0 else l.length * 2.0 - d  # siège 0 = joueur
-		_place(l)
+	if _loops.has(l):
+		l.phase = l.phase_of(d, side)  # véhicule 0 = joueur
+	elif _shuttles.has(l):
+		l.phase = l.phase_of(d if side > 0.0 else l.length - d, 1.0)
+		_placer(l)
 	return l.at(d, side)
 
 

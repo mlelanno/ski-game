@@ -124,6 +124,50 @@ func _v_siege() -> void:
 	main.cam.preset = 0
 	await frames(40)
 
+## Vues de contrôle des remontées : `cote` et `haut` autour du bout de ligne, en mètres.
+func _remontee(kind: String, bout: int, ecart: Vector3, rang := 0) -> void:
+	_play()
+	for l in main.world.lifts.lifts:
+		if l.kind != kind or l.length < 60.0:
+			continue
+		if rang > 0:
+			rang -= 1
+			continue
+		var d := 0.0 if bout == 0 else (l.length if bout == 1 else l.length * 0.5)
+		if bout == 2 and not l.pylons.is_empty():
+			d = l.nearest(l.supports[l.pylons[l.pylons.size() / 2]]).x
+		var xf := l.at(d, 1.0 if bout != 1 else -1.0)
+		main.place(l.bottom, Vector3.FORWARD)
+		main.start_photo()
+		main._photo_hint.visible = false
+		var p := xf * ecart
+		p.y = maxf(p.y, main.world.station.height_at(p.x, p.z) + 1.6)
+		main.cam.global_position = p
+		main.cam.look_at(xf * Vector3(-2.0, -1.0 if bout != 2 else 0.0, 0.0))
+		break
+	await frames(20)
+
+func _v_gare_bas() -> void:
+	await _remontee("telesiege", 0, Vector3(16, 1, -22))
+func _v_gare_haut() -> void:
+	await _remontee("telesiege", 1, Vector3(14, 3, 20), 1)
+func _v_pylone() -> void:
+	await _remontee("telesiege", 2, Vector3(11, 1, 16))
+func _v_cabine() -> void:
+	await _remontee("telecabine", 0, Vector3(20, 3, -30))
+func _v_cabine_ligne() -> void:
+	await _remontee("telecabine", 2, Vector3(16, 0, 22))
+func _v_tram() -> void:
+	await _remontee("telepherique", 0, Vector3(30, 4, -40))
+func _v_tram_ligne() -> void:
+	await _remontee("telepherique", 2, Vector3(26, 3, 40))
+func _v_teleski() -> void:
+	await _remontee("teleski", 0, Vector3(9, -1, -16))
+func _v_funi() -> void:
+	await _remontee("funiculaire", 0, Vector3(18, 8, -26))
+func _v_tapis() -> void:
+	await _remontee("tapis", 0, Vector3(6, 3, -9))
+
 func _v_apres() -> void:
 	main._interact()
 	main.cam.preset = 1
