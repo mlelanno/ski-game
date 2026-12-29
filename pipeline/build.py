@@ -105,13 +105,21 @@ def usage(t: dict) -> int:
     return 0
 
 
-def build_buildings(st: Station, raw: list[dict]) -> list[list[float]]:
+def passes_under(t: dict) -> bool:
+    """Toit sans murs ou pont : on skie dessous, ce n'est pas un bloc plein."""
+    return t.get("building") == "roof" or t.get("wall") == "no" or t.get("man_made") == "bridge"
+
+
+def build_buildings(st: Station, raw: list[dict], runs: list[dict]) -> list[list[float]]:
     """Rectangles orientés [x, z, longueur, largeur, angle, hauteur, usage]."""
     out = []
+    axes = [l for r in runs for l in r["lines"]]
     for b in raw:
         t = b.get("tags", {})
         for poly in polygons(st, b):
             if poly.area < 12 or not st.inside(poly.centroid.x, poly.centroid.y, 60):
+                continue
+            if passes_under(t) and any(poly.distance(l) < 3 for l in axes):
                 continue
             box = [np.array(p) for p in poly.minimum_rotated_rectangle.exterior.coords]
             u, v = box[1] - box[0], box[2] - box[1]
@@ -301,7 +309,7 @@ def build(station_id: str) -> dict:
     slope = slope_deg(st, game)
 
     lifts = build_lifts(st, raw, osm.fetch(st, "pylones"), real, game)
-    buildings = build_buildings(st, osm.fetch(st, "batiments"))
+    buildings = build_buildings(st, osm.fetch(st, "batiments"), runs)
     poi = build_poi(st, osm.fetch(st, "lieux"), real)
     wild = (field.sdf <= -SDF_RANGE + 1) & (slope < 24) & (cover["water"] < 0.1)
     # Les secrets restent à portée : entre 45 et 260 m d'une piste.
