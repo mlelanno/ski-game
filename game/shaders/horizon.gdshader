@@ -36,6 +36,8 @@ void vertex() {
 }
 
 void fragment() {
+	vec3 fx = dFdx(wpos);   // empreinte du pixel, avant toute branche
+	vec3 fz = dFdy(wpos);
 	if (abs(wpos.x) < inner_half.x - 40.0 && abs(wpos.z) < inner_half.y - 40.0) {
 		discard;
 	}
@@ -45,14 +47,14 @@ void fragment() {
 	vec3 facet = normal_far(facet_seed(p, 210.0), grid_step * 0.6);
 	vec3 n = normalize(mix(base_n, facet, 0.65));
 	vec2 down = base_n.xz / max(length(base_n.xz), 0.001);
-	vec4 br = brush_screen(p, dist, 0.45);
-	vec4 big = along_slope(p, down, 900.0);
+	vec4 br = brush_screen(p, fx.xz, fz.xz, dist, 0.45);
+	vec4 big = along_slope(wpos, fx, fz, down, 0.0, 900.0);
 	float steep = 1.0 - n.y;
 	float need = 0.215 - (big.r - 0.5) * 0.20 - (br.r - 0.5) * 0.08;
 	float rock = smoothstep(need - 0.015, need + 0.015, steep) * smoothstep(treeline - 500.0, treeline + 200.0, wpos.y);
 	vec3 col = pigment(snow_col, br, 0.12);
 	if (rock > 0.0) {
-		vec4 h1 = hachure(p, down, dist);
+		vec4 h1 = hachure(wpos, fx, fz, down, 0.0, dist);
 		float tone = 0.62 - dot(n, to_sun) * 0.55 + (big.b - 0.5) * 0.5;
 		float ink = smoothstep(0.98 - tone, 1.12 - tone, h1.a * 0.85 + h1.r * 0.15);
 		vec3 r = mix(pigment(mix(rock_b, rock_a, big.b), big, 0.4), rock_a * vec3(0.50, 0.50, 0.66), ink * 0.7);
