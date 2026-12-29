@@ -35,7 +35,7 @@ SPECIES: dict[str, tuple[dict[str, float], ...]] = {
     "jackson_hole": ({"tremble": .26, "lodgepole": .42, "epicea": .14, "subalpin": .18}, {"subalpin": .56, "lodgepole": .19, "epicea": .22, "tremble": .03},
                      {"subalpin": .60, "epicea": .20, "arolle": .20}),
     "poiana_brasov": ({"hetre": .48, "carpates": .39, "sapin": .13}, {"carpates": .75, "sapin": .17, "hetre": .08}, {"carpates": .80, "crochets": .20}),
-    "niseko": ({"bouleau": .58, "sapin": .42}, {"bouleau": .76, "sapin": .24}, {"bouleau": .95, "sapin": .05}),
+    "niseko": ({"bouleau": .52, "sapin": .48}, {"bouleau": .66, "sapin": .34}, {"bouleau": .93, "sapin": .07}),
     "markstein": ({"hetre": .42, "sapin": .45, "epicea": .13}, {"hetre": .56, "sapin": .34, "epicea": .10}, {"hetre": .86, "sapin": .07, "epicea": .07}),
 }
 # Allure : poids de base, effet de la lisière, effet de l'altitude (0 en forêt basse, 1 à la limite des arbres).

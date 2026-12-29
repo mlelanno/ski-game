@@ -7,15 +7,16 @@ const CELL := 64.0
 const SLACK := 16.0   ## avance prise sur le déplacement de la caméra
 const STRIDE := 16    ## transformation (12) + données libres (4)
 
-var materials: Array[ShaderMaterial] = []   ## [près, loin]
+var materials: Array[ShaderMaterial] = []   ## [près, loin, ombre]
 var near := 45.0
 var far := 170.0
+var shade := 60.0                           ## portée des ombres vraies
 var count := 0                              ## exemplaires en place, pour les mesures
 
 var origin := Vector2.ZERO                  ## coin de la cellule (0, 0)
 
 var _source: Callable                       ## (Vector2i) -> Dictionary {modèle: PackedFloat32Array}
-var _nodes: Array[Array] = [[], []]
+var _nodes: Array[Array] = [[], [], []]   ## près, loin par quart d'horizon, ombres seules
 var _cells := {}
 var _task := -1
 var _result: Array = []
@@ -26,14 +27,14 @@ var _stamp := -1
 ## `models` : noms des modèles ; `source` est appelée hors du fil principal.
 func setup(models: Array, source: Callable, shader_setup: Callable) -> void:
 	_source = source
-	for lod in 2:
+	for lod in 3:
 		var m := ShaderMaterial.new()
 		m.shader = load("res://shaders/tree.gdshader")
 		shader_setup.call(m)
 		materials.append(m)
 		for model: String in models:
-			var mesh := Models.mesh(model, lod)
-			for quarter in (1 if lod == 0 else 4):
+			var mesh := Models.mesh(model, mini(lod, 1))
+			for quarter in (4 if lod == 1 else 1):
 				var mm := MultiMesh.new()
 				mm.transform_format = MultiMesh.TRANSFORM_3D
 				mm.use_custom_data = true
@@ -42,19 +43,19 @@ func setup(models: Array, source: Callable, shader_setup: Callable) -> void:
 				node.multimesh = mm
 				node.material_override = m
 				node.visible = false
+				node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY if lod == 2 else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 				add_child(node)
 				_nodes[lod].append(node)
 
 
-func set_range(near_: float, far_: float, shadows := true) -> void:
+func set_range(near_: float, far_: float, shade_: float) -> void:
 	near = near_
 	far = far_
-	var soft := minf(near * 0.3, 14.0)
+	shade = shade_
+	var soft := minf(near * 0.3, 7.0)
 	materials[0].set_shader_parameter("band", Vector4(-2, -1, near - soft, near))
 	materials[1].set_shader_parameter("band", Vector4(near - soft, near, far * 0.86, far))
-	for lod in 2:
-		for node: MultiMeshInstance3D in _nodes[lod]:
-			node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if shadows and lod == 1 else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	materials[2].set_shader_parameter("band", Vector4(-2, -1, shade - 6.0, shade))
 	_built = Vector3(1e9, 0, 0)
 
 
@@ -79,8 +80,8 @@ func _exit_tree() -> void:
 func _gather(cam: Vector3) -> void:
 	var eye := Vector2(cam.x, cam.z) - origin
 	_stamp += 1
-	var out: Array = [[], []]
-	for lod in 2:
+	var out: Array = [[], [], []]
+	for lod in 3:
 		for i in _nodes[lod].size():
 			out[lod].append(PackedFloat32Array())
 	var home := Vector2i((eye / CELL).floor())
@@ -101,6 +102,8 @@ func _gather(cam: Vector3) -> void:
 				if gap < near + SLACK:
 					_within(content[m], cam, near + SLACK, out[0][m])
 				_within(content[m], cam, far + SLACK, out[1][m * 4 + quarter])
+				if shade > 0.0 and gap < shade + SLACK:
+					_within(content[m], cam, shade + SLACK, out[2][m])
 	if _cells.size() > 400:
 		for key: Vector2i in _cells.keys():
 			if _stamp - int(_cells[key][0]) > 20:
@@ -124,8 +127,8 @@ func _apply() -> void:
 	var eye := Vector2(cam.x, cam.z)
 	var home := ((eye - origin) / CELL).floor() * CELL + origin
 	count = 0
-	for lod in 2:
-		var reach := (near if lod == 0 else far) + SLACK + CELL
+	for lod in 3:
+		var reach := [near, far, shade][lod] as float + SLACK + 12.0
 		for i in _nodes[lod].size():
 			var node: MultiMeshInstance3D = _nodes[lod][i]
 			var buffer: PackedFloat32Array = out[lod][i]

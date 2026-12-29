@@ -16,9 +16,6 @@ void vertex() {
 	vec3 origin = MODEL_MATRIX[3].xyz;
 	float seed = INSTANCE_CUSTOM.x;
 	v_fade = fade_at(distance(origin, MAIN_CAM_INV_VIEW_MATRIX[3].xyz));
-	if (in_shadow_pass(PROJECTION_MATRIX)) {
-		v_fade.x = 1.0;  // le niveau simplifié porte aussi l'ombre des sujets proches
-	}
 	v_tone = tone_of(seed);
 	bool rock = UV.y > 1.5;
 	v_flex = rock ? 0.0 : UV.y;
@@ -62,7 +59,7 @@ void fragment() {
 	vec4 b = brush_at(wp, wn, rock ? 0.22 : 0.35);
 	vec3 col = COLOR.rgb;
 	if (rock) {
-		col = mix(rock_a, rock_b, smoothstep(0.12, 0.62, col.g + (b.b - 0.5) * 0.35)) * (0.55 + col.g * 1.1) * mix(0.9, 1.1, b.a);
+		col = mix(rock_a, rock_b, smoothstep(0.12, 0.62, col.g + (b.b - 0.5) * 0.35)) * (0.85 + col.g * 0.9) * mix(0.9, 1.1, b.a);
 	} else {
 		col *= UV.x > 0.01 ? vec3(1.0) : v_tone;
 	}

@@ -14,6 +14,7 @@ uniform sampler2D atlas_tint : source_color, filter_linear_mipmap, repeat_disabl
 uniform sampler2D atlas_relief : filter_linear_mipmap, repeat_disable;
 uniform vec4 frames[32];               // première case, demi-largeur, hauteur
 uniform float grow = 1.0;
+uniform float cast_from = 60.0;        // en deçà, les vrais arbres portent leur ombre
 instance uniform int first = 0;
 instance uniform int count = 0;
 
@@ -31,7 +32,11 @@ void vertex() {
 		vec3 eye = MAIN_CAM_INV_VIEW_MATRIX[3].xyz;
 		if (distance(xz, eye.xz) < band.w) {
 			vec3 foot = vec3(xz.x, height_at(xz), xz.y);
+			bool shadow = in_shadow_pass(PROJECTION_MATRIX);
 			v_fade = fade_at(distance(foot, eye));
+			if (shadow) {
+				v_fade.x = smoothstep(cast_from - 6.0, cast_from, distance(foot, eye));
+			}
 			if (v_fade.x > 0.0 && v_fade.y > 0.0) {
 				int c = int(d.z + 0.5);
 				int m = int(d.w + 0.5);
@@ -40,7 +45,7 @@ void vertex() {
 				float size = mix(0.70, 1.30, float(c / 16) / 15.0) * grow;
 				vec4 f = frames[m / 8];
 				// passe d'ombre : l'image fait face au soleil
-				vec3 look = in_shadow_pass(PROJECTION_MATRIX) ? INV_VIEW_MATRIX[2].xyz : eye - foot;
+				vec3 look = shadow ? INV_VIEW_MATRIX[2].xyz : eye - foot;
 				v_front = normalize(vec3(look.x, 0.0, look.z));
 				v_right = vec3(v_front.z, 0.0, -v_front.x);
 				float turn = (atan(v_front.x, v_front.z) - yaw) / TAU * 4.0;

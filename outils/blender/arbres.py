@@ -39,15 +39,15 @@ def on_line(line: list[np.ndarray], t: float) -> np.ndarray:
 
 def snow_well(t: Taille, r: float, seed: int, lod: int) -> None:
     """Puits de neige : bourrelet soufflé autour du tronc, creux bleu au pied."""
-    n = 11 if lod == 0 else 6
+    n = 13 if lod == 0 else 6
     g = sub(seed, 2)
     amp = g.uniform(0.7, 1.3, n)
     inner, crest, outer = [], [], []
     for i in range(n):
         d = around(math.tau * i / n + 0.2)
         inner.append(d * r * 0.42 + UP * 0.02)
-        crest.append(d * r * 1.0 * (0.8 + 0.2 * amp[i]) + UP * (0.22 + 0.14 * amp[i]))
-        outer.append(d * r * 2.1 * (0.85 + 0.15 * amp[i]) - UP * 0.6)
+        crest.append(d * r * 1.0 * (0.8 + 0.2 * amp[i]) + UP * (0.07 + 0.10 * amp[i]))
+        outer.append(d * r * 1.9 * (0.8 + 0.2 * amp[i]) - UP * 0.35)
     for i in range(n):
         j = (i + 1) % n
         t.quad(inner[i], inner[j], crest[j], crest[i], mix(SNOW_LOW, SNOW, 0.15), facing=UP)
@@ -109,7 +109,7 @@ def frond(t: Taille, root: np.ndarray, az: float, length: float, p: dict, g, lod
             t.tri(back2, end, tip, [c0, mix(c0, c1, 0.4), c1], 0.8, normal=[vol(0, f * 0.2), vol(0, f * 0.2), vol(0, f)],
                   flex=(0.2 + 0.5 * s, 0.3 + 0.6 * s, 0.6 + 0.4 * s), facing=UP)
     tip0, tip1 = at(0.74), at(1.06)
-    w = wide * 0.30
+    w = wide * (0.30 if not p.get("bare") else 0.07)
     c1 = mix(dark, lit, min(max(0.85 + tone, 0), 1))
     for sg in (-1, 1):
         t.tri(tip0, tip0 + side * sg * w + out * length * 0.04 - UP * w * p["fold"], tip1, [mix(dark, lit, 0.4), c1, c1], 0.8,
@@ -448,7 +448,7 @@ add("carpates", conifer, dict(h=19.0, r=2.05, levels=20, per=7, power=0.6, belly
     "charge": dict(h=17.0, r=1.8, droop=0.9, snow=2.3, snowy=1.0, levels=17),
 })
 # Mélèze d'Europe en hiver : nu, blond, rameaux pendants.
-add("meleze", conifer, dict(h=16.0, r=2.9, bare=True, thin=0.78, wide=0.46, fold=0.42, droop=0.12, rise=0.10, curl=0.13, teeth=7, levels=16, per=8, dark=LARCH, lit=LARCH_LIT,
+add("meleze", conifer, dict(h=16.0, r=2.9, bare=True, thin=0.78, wide=0.46, fold=0.42, droop=0.12, rise=0.10, curl=0.13, teeth=7, levels=16, per=8, dark=hexa("4e3a37"), lit=hexa("8f6f55"),
                              wood=hexa("5d4137"), bark=hexa("65483f"), power=0.8, snow=0.55, snowy=0.6, gaps=0.08, irregular=0.28, trunk=0.28, base=0.14, dead=0.08), {
     "jeune": dict(h=6.2, r=1.7, levels=9, trunk=0.10, base=0.05, dead=0),
     "adulte": dict(),
@@ -488,7 +488,7 @@ add("hetre", broadleaf, dict(leaf=hexa("b8733a"), leaves=0.05), {
     "charge": dict(h=13.0, trunk=0.28, snowy=1.0, spread=0.85, up=0.35, twig=hexa("aab4cf"), tip=hexa("e6ecf8"), leaves=0),
 })
 # Bouleau d'Erman : troncs clairs et tors, écorce qui pèle.
-add("bouleau", broadleaf, dict(bark=hexa("e8dcc9"), light=hexa("fbf4ea"), mark=hexa("6b5148"), twig=hexa("6d4c50"), tip=hexa("a57f80"), crook=0.17, bend=0.08), {
+add("bouleau", broadleaf, dict(bark=hexa("cdbba8"), light=hexa("eee3d6"), mark=hexa("5a423d"), twig=hexa("54383f"), tip=hexa("865c62"), crook=0.17, bend=0.08), {
     "jeune": dict(h=6.0, trunk=0.09, limbs=10, twigs=3, brush=5),
     "adulte": dict(h=12.0, trunk=0.28, limbs=9),
     "tors": dict(h=10.0, trunk=0.36, bend=0.16, crook=0.26, spread=0.95, fork=0.2),

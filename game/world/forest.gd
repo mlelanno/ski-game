@@ -9,6 +9,7 @@ const MID := [85.0, 120.0, 165.0, 240.0]
 const FAR := [900.0, 1200.0, 1500.0, 2400.0]
 const HORIZON := [2600.0, 3600.0, 5200.0, 8000.0]
 const SMALL := [45.0, 80.0, 120.0, 170.0]
+const SHADE := [0.0, 30.0, 50.0, 80.0]      ## portée des ombres en vraie géométrie
 const LARGE := [130.0, 220.0, 340.0, 480.0]
 
 var station: StationData
@@ -147,18 +148,19 @@ func _quads() -> ArrayMesh:
 
 ## Renvoie la distance où la couleur du sol remplace les arbres.
 func set_quality(q: int) -> float:
-	trees.set_range(NEAR[q], MID[q])
-	small.set_range(minf(NEAR[q] * 0.7, SMALL[q] * 0.5), SMALL[q], q > 1)
-	large.set_range(NEAR[q] * 1.3, LARGE[q], q > 0)
+	trees.set_range(NEAR[q], MID[q], SHADE[q])
+	small.set_range(minf(NEAR[q] * 0.7, SMALL[q] * 0.5), SMALL[q], SHADE[q] * 0.5)
+	large.set_range(NEAR[q] * 1.3, LARGE[q], SHADE[q] * 1.6)
 	var mid: float = MID[q]
 	var far: float = FAR[q]
 	var end: float = HORIZON[q]
 	_far[0].set_shader_parameter("band", Vector4(mid * 0.86, mid, far * 0.85, far))
+	_far[0].set_shader_parameter("cast_from", SHADE[q])
 	_far[1].set_shader_parameter("band", Vector4(far * 0.85, far, end * 0.85, end))
 	var margin := float(station.nature.block) * 1.5
 	for lod in 2:
 		for node: MultiMeshInstance3D in _far_nodes[lod]:
-			node.visibility_range_begin = maxf(([mid, far][lod] as float) * 0.85 - margin, 0.0)
+			node.visibility_range_begin = 0.0 if lod == 0 else far * 0.85 - margin
 			node.visibility_range_end = ([far, end][lod] as float) + margin
 			if lod == 0:
 				node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if q > 1 else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
