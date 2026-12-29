@@ -535,11 +535,13 @@ func _lire_ponts() -> void:
 		var yb := station.height_at(b.x, b.y)
 		var long := a.distance_to(b)
 		var creux := 0.0
+		var bute := false
 		for i in 9:
 			var q := a.lerp(b, i / 8.0)
+			bute = bute or not _batiment(q.x, q.y, float(p.width_m) * 0.5).is_empty() or not _seul(q.x, q.y, 0.0)
 			creux = maxf(creux, lerpf(ya, yb, i / 8.0) - station.height_at(q.x, q.y))
-		if creux < 0.7:
-			continue  # le relief porte déjà le chemin : pas de tablier à montrer
+		if creux < 0.7 or bute:
+			continue  # le relief porte déjà le chemin, ou le tablier entrerait dans un mur ou une gare
 		var large: float = p.width_m
 		_ponts.append({"a": a, "d": d, "long": long, "ya": ya + 0.06, "yb": yb + 0.06, "demi": large * 0.5})
 		var travees := maxi(1, roundi(long / 5.0))

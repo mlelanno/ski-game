@@ -5,10 +5,10 @@ render_mode skip_vertex_transform, cull_disabled, specular_disabled;
 
 uniform sampler2D trajet : filter_nearest, repeat_disable;  // échantillons à temps constant : x, y, z, cap
 uniform int pas = 2048;
-uniform float phase = 0.0;
+instance uniform float phase = 0.0;
 uniform int nombre = 1;
-uniform ivec3 fenetre = ivec3(0, 0, 0);  // véhicules proches : premier montant, premier descendant, taille (0 : tous)
-uniform vec3 cam_pos;
+instance uniform ivec3 fenetre = ivec3(0, 0, 0);  // véhicules proches : premier montant, premier descendant, taille (0 : tous)
+instance uniform vec3 cam_pos = vec3(0.0);
 uniform vec2 portee = vec2(-1.0, 1e9);
 uniform vec2 teintes = vec2(0.0);
 uniform float vent = 1.0;

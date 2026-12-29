@@ -18,6 +18,7 @@ var _mats: Array[ShaderMaterial] = []
 var _murs: Array
 var _livrees: Array
 var _pris: Lift
+var _ici := Vector3.INF   ## caméra à l'image précédente
 var _quais := {}      ## gares de télécabine, pour reconnaître les gares intermédiaires
 
 
@@ -80,7 +81,8 @@ func _noeuds(cases: Dictionary, portee: Vector2, taille: float, ombre: bool) -> 
 
 func _matiere(portee: Vector2, shader := "bati") -> ShaderMaterial:
 	var m := Modeles.matiere(_murs, _livrees, portee, shader)
-	_mats.append(m)
+	if shader == "bati" and portee != Vector2(-1.0, 1e9):  # les autres n'ont pas besoin de la caméra
+		_mats.append(m)
 	return m
 
 
@@ -352,7 +354,7 @@ func _vehicules(l: Lift) -> void:
 	var boite := AABB(l.pts[0], Vector3.ZERO)
 	for p in l.pts:
 		boite = boite.expand(p)
-	var suivi := {"nombre": nombre}
+	var suivi := {"nombre": nombre, "boite": boite, "e": Vector2(0.0, 1e9)}
 	for proche: bool in [true, false]:
 		var leger := Modeles.mesh(nom + "_m")
 		var mm := MultiMesh.new()
@@ -420,6 +422,7 @@ func _placer(l: Lift) -> void:
 			liste[i].transform = Transform3D(Basis.looking_at(b - a), p + Vector3(0, 0.22, 0))
 
 
+## Phase, fenêtre et caméra passent par instance : réécrire une matière par remontée et par image coûtait 1 ms.
 func _process(_delta: float) -> void:
 	var cam := get_viewport().get_camera_3d()
 	if cam == null:
@@ -427,23 +430,27 @@ func _process(_delta: float) -> void:
 	var p := cam.global_position
 	for m in _mats:
 		m.set_shader_parameter("cam_pos", p)
+	var saut := p.distance_to(_ici) > 60.0
+	_ici = p
 	for l: Lift in _loops:
 		var s: Dictionary = _loops[l]
-		var e := l.nearest(p) if l.pts.size() < 40 or Engine.get_process_frames() % 6 == l.index % 6 or not s.has("e") else s.e as Vector2
-		s.e = e
+		if saut or Engine.get_process_frames() % 6 == l.index % 6:
+			s.e = l.nearest(p) if (s.boite as AABB).grow(LOIN).has_point(p) else Vector2(0.0, 1e9)
+		var e: Vector2 = s.e
 		var pres: GeometryInstance3D = s.pres
 		var loin: GeometryInstance3D = s.loin
-		pres.visible = e.y < PRES
+		pres.visible = e.y < PRES + 10.0
 		loin.visible = e.y < LOIN
 		if not loin.visible:
 			continue
-		for n: GeometryInstance3D in [pres, loin]:
-			(n.material_override as ShaderMaterial).set_shader_parameter("phase", l.phase)
+		for n: GeometryInstance3D in ([pres, loin] if pres.visible else [loin]):
+			n.set_instance_shader_parameter("phase", l.phase)
+			n.set_instance_shader_parameter("cam_pos", p)
 		if pres.visible and int(s.nombre) > FENETRE * 2:
 			var debut := [0, 0]
 			for c in 2:
 				debut[c] = roundi((l.phase_of(e.x, 1.0 - 2.0 * c) - l.phase) * s.nombre) - FENETRE / 2
-			(pres.material_override as ShaderMaterial).set_shader_parameter("fenetre", Vector3i(debut[0], debut[1], FENETRE))
+			pres.set_instance_shader_parameter("fenetre", Vector3i(debut[0], debut[1], FENETRE))
 
 
 ## `ridden` : la remontée empruntée avance avec le joueur, voir ride().

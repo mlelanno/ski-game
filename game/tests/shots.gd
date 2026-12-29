@@ -283,6 +283,9 @@ func _v_siege() -> void:
 			choix = l
 	main.board_lift(choix, 0)
 	main.ride_d = choix.length * 0.45
+	for k in choix.pylons:  # entre deux pylônes, sinon l'un d'eux bouche la vue
+		if absf(choix.nearest(choix.supports[k]).x - main.ride_d) < 14.0:
+			main.ride_d += 24.0
 	main.hud.visible = true
 	main.cam.preset = 0
 	await frames(4)
