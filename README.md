@@ -89,7 +89,7 @@ Le projet, l'environnement Python et le cache de données restent dans
 | [Copernicus DEM GLO-30](https://dataspace.copernicus.eu/explore-data/data-collections/copernicus-contributing-missions/collections-description/COP-DEM) | relief mondial | licence Copernicus WorldDEM-30 | produced using Copernicus WorldDEM-30 © DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018 provided under COPERNICUS by the European Union and ESA; all rights reserved |
 | [OpenSkiMap](https://openskimap.org) | pistes et remontées, extraites d'OSM | ODbL 1.0 | OpenSkiMap, © les contributeurs d'OpenStreetMap |
 | [swissALTI3D](https://www.swisstopo.admin.ch/en/height-model-swissalti3d) | relief en Suisse | données ouvertes swisstopo, source obligatoire | © swisstopo |
-| [Nunito](https://github.com/googlefonts/nunito) | police | SIL OFL 1.1 | licence jointe dans `game/fonts/OFL.txt` |
+| [Sofia Sans](https://github.com/lettersoup/Sofia-Sans) | police | SIL OFL 1.1 | licence jointe dans `game/fonts/OFL-SofiaSans.txt` |
 | [Godot](https://godotengine.org/license/) | moteur | MIT | licence MIT |
 | [USGS 3DEP](https://www.usgs.gov/3d-elevation-program/about-3dep-products-services) | relief aux USA | domaine public | USGS 3DEP (par courtoisie) |
 | [ESA WorldCover](https://esa-worldcover.org/en/data-access) | végétation | CC BY 4.0 | © ESA WorldCover project [année] / Contains modified Copernicus Sentinel data ([année]) processed by ESA WorldCover consortium |

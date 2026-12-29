@@ -5,10 +5,11 @@ extends Node
 const DEFAULTS := {
 	"volume": 0.8, "music": 0.5, "quality": 2, "fullscreen": false, "camera_shake": true,
 	"invert_y": false, "sensitivity": 1.0, "outfit": 0, "gear": "ski", "day_speed": 1.0,
-	"map_help": true, "ui_scale": 1.0,
+	"ui_scale": 1.0, "reduce_motion": false, "color_shapes": false, "hud_mode": 0, "hints": {},
+	"depth_of_field": true,
 }
 
-var settings: Dictionary = DEFAULTS.duplicate()
+var settings: Dictionary = DEFAULTS.duplicate(true)
 var progress: Dictionary = {}
 var path := "user://sauvegarde.json"
 var persistent := true  ## faux pendant les tests
@@ -39,6 +40,7 @@ func load_file() -> void:
 		settings[key] = value
 	settings.quality = int(settings.quality)
 	settings.outfit = int(settings.outfit)
+	settings.hud_mode = int(settings.hud_mode)
 	progress = data.get("progress", {})
 
 
