@@ -37,3 +37,18 @@ Mentions à afficher dans le jeu. Les données ont été transformées (grille, 
 | [FABDEM V1-2](https://doi.org/10.5523/bris.s5hqmjcdj8yo2ibzi9b4ew3sn) | Poiana Brașov | **CC BY-NC-SA 4.0, non commercial** | Neal et Hawker (2023), FABDEM V1-2 |
 | [Copernicus DEM GLO-30](https://dataspace.copernicus.eu/explore-data/data-collections/copernicus-contributing-missions/collections-description/COP-DEM) | horizon de toutes | licence Copernicus WorldDEM-30 | mention complète dans le README |
 | [ESA WorldCover 2021](https://esa-worldcover.org/en/data-access) | toutes | CC BY 4.0 | © ESA WorldCover project 2021 / Contains modified Copernicus Sentinel data (2021) processed by ESA WorldCover consortium |
+
+## Végétation, rochers et sous-bois
+
+Tous les modèles (`game/assets/models/nature`), l'atlas des arbres lointains et la répartition sont faits pour ce jeu par les scripts `outils/blender/` et `pipeline/nature.py`. Aucun modèle, aucune texture ni aucun code extérieur.
+
+Espèces et roches retenues d'après :
+
+- Tignes et Val d'Isère : [histoire de la forêt à Tignes](https://mairie-tignes.fr/wp-content/uploads/2024/07/L-histoire-de-la-foret-a-Tignes.pdf), [ONF](https://www.onf.fr/++amgt++A029732N/++zfiles++476d988e)
+- Zermatt : [milieux naturels, zermattflora.net](https://www.zermattflora.net/pages/location-physical-habitats/)
+- Jackson Hole : [forêts](https://www.nps.gov/grte/learn/nature/forests.htm) et [plantes](https://www.nps.gov/grte/learn/nature/plants.htm) du parc de Grand Teton
+- Poiana Brașov : [Postăvarul](https://karpaty.rocks/en/carpathians/postavarul), [Comănescu 2014](http://studiageographia.geografie.ubbcluj.ro/docs/file/2_2014/Comanescu.pdf)
+- Le Markstein : [cahier Natura 2000](https://www.grand-est.developpement-durable.gouv.fr/IMG/pdf/Cahier_1_Markstein.pdf), [milieux forestiers](https://www.grand-est.developpement-durable.gouv.fr/IMG/pdf/Milieux_forestiers_IC.pdf)
+- Niseko : bouleau d'Erman, sapin de Sakhaline et bambou sasa ; recoupement partiel seulement, à confirmer par une source locale
+
+L'emplacement des bois vient des données de la station. La place exacte de chaque arbre, sa taille et son essence sont tirées au sort à l'intérieur de ces bois. À Jackson Hole, le modèle d'arolle sert aussi pour le pin à écorce blanche.

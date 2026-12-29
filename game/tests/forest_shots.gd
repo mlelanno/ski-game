@@ -35,7 +35,7 @@ func _wooded(low := 0.0, high := 1.0) -> Array:
 	return best
 
 
-func _look(eye: Vector3, target: Vector3) -> void:
+func _aim(eye: Vector3, target: Vector3) -> void:
 	if main.state != Main.State.PHOTO:
 		main.start_photo()
 	main._photo_hint.visible = false
@@ -76,7 +76,7 @@ func _v_sousbois() -> void:
 			at = q
 			break
 	at = st.ground(at.x, at.z) + Vector3(0, 1.9, 0)
-	await _look(at, at + p[1] * 10.0 + Vector3(0, -1.0, 0))
+	await _aim(at, at + p[1] * 10.0 + Vector3(0, -1.0, 0))
 
 
 ## La scène composée la plus proche du point boisé, vue à dix mètres.
@@ -101,7 +101,7 @@ func _v_bosquet() -> void:
 	var to: Vector3 = (Vector3(p[0].x, 0, p[0].z) - Vector3(at.x, 0, at.z)).normalized()
 	var eye := at + to * 9.0
 	eye.y = maxf(st.height_at(eye.x, eye.z) + 2.4, at.y + 2.0)
-	await _look(eye, at + Vector3(0, 0.6, 0))
+	await _aim(eye, at + Vector3(0, 0.6, 0))
 
 
 func _v_limite() -> void:
@@ -121,7 +121,7 @@ func _v_limite() -> void:
 	down.y = 0
 	var eye := best + down.normalized() * 55.0
 	eye.y = st.height_at(eye.x, eye.z) + 7.0
-	await _look(eye, best + Vector3(0, 5, 0))
+	await _aim(eye, best + Vector3(0, 5, 0))
 
 
 func _v_loin() -> void:
@@ -130,7 +130,7 @@ func _v_loin() -> void:
 	var down: Vector3 = p[1]
 	var eye: Vector3 = p[0] - down * 420.0
 	eye.y = maxf(main.world.station.height_at(eye.x, eye.z) + 60.0, p[0].y + 230.0)
-	await _look(eye, p[0] + down * 500.0)
+	await _aim(eye, p[0] + down * 500.0)
 
 
 func _v_berge() -> void:
@@ -151,15 +151,24 @@ func _v_berge() -> void:
 				best = [s.line[i], s.line[i + 3]]
 	var a := st.ground(best[0][0], best[0][2])
 	var b := st.ground(best[1][0], best[1][2])
-	await _look(a + Vector3(0, 3.0, 0), b + Vector3(0, 0.5, 0))
+	await _aim(a + Vector3(0, 3.0, 0), b + Vector3(0, 0.5, 0))
 
 
+## Un arbre bien dégagé, au bord de la piste, vient d'être frôlé.
 func _v_secousse() -> void:
-	await _v_sousbois()
-	var c := main.cam.global_position - main.cam.global_basis.z * 9.0
-	main.world.forest.shed_near(c.x, c.z, 1.0)
-	await get_tree().create_timer(0.55).timeout
-
+	_play()
+	var st := main.world.station
+	var p := _wooded(0.1, 0.8)
+	var tree := Vector3.INF
+	for t: Vector3 in st.solids_near(p[0].x, p[0].z) + st.solids_near(p[0].x + 16.0, p[0].z) + st.solids_near(p[0].x - 16.0, p[0].z):
+		if t.z < 0.8 and Vector2(t.x - p[0].x, t.y - p[0].z).length() < Vector2(tree.x - p[0].x, tree.y - p[0].z).length():
+			tree = t
+	var at := st.ground(tree.x, tree.y)
+	var eye := at + (Vector3(p[0].x, 0, p[0].z) - Vector3(at.x, 0, at.z)).normalized() * 11.0
+	eye.y = st.height_at(eye.x, eye.z) + 2.5
+	await _aim(eye, at + Vector3(0, 3.0, 0))
+	main.world.forest._shake(tree, 1.0)
+	await get_tree().create_timer(0.6).timeout
 
 func _v_orage() -> void:
 	await _v_foret()

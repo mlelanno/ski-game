@@ -5,11 +5,11 @@ extends Node3D
 
 const BATCH := 64            ## images par exemplaire, comme dans tree_far.gdshader
 const NEAR := [24.0, 32.0, 40.0, 64.0]
-const MID := [85.0, 120.0, 165.0, 240.0]
+const MID := [75.0, 105.0, 140.0, 220.0]
 const FAR := [900.0, 1200.0, 1500.0, 2400.0]
 const HORIZON := [2600.0, 3600.0, 5200.0, 8000.0]
 const SMALL := [45.0, 80.0, 120.0, 170.0]
-const SHADE := [0.0, 30.0, 50.0, 80.0]      ## portée des ombres en vraie géométrie
+const SHADE := [0.0, 26.0, 40.0, 70.0]      ## portée des ombres en vraie géométrie
 const LARGE := [130.0, 220.0, 340.0, 480.0]
 
 var station: StationData

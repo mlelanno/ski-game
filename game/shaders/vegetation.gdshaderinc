@@ -24,7 +24,7 @@ bool faded(vec2 pixel) {
 bool blocks_lens(vec2 pixel, vec3 view_pos) {
 	float d = length(view_pos);
 	float aside = smoothstep(0.12, 0.42, length(view_pos.xy) / d);
-	float keep = smoothstep(0.9, 2.2, d) * mix(smoothstep(3.8, 5.2, d), 1.0, aside);
+	float keep = smoothstep(1.5, 3.4, d) * mix(smoothstep(3.8, 5.2, d), 1.0, aside);
 	return fract(52.9829189 * fract(dot(pixel + 17.0, vec2(0.06711056, 0.00583715)))) > keep - 0.001 && keep < 1.0;
 }
 
