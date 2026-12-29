@@ -14,6 +14,7 @@ var controls := Skier.Controls.new()
 var model := SkierModel.new()
 var spray := Spray.new()
 var cam := ChaseCamera.new()
+var lens := Lens.new()
 var hud := Hud.new()
 var menu: Menu
 var map: MapView
@@ -37,12 +38,15 @@ func _ready() -> void:
 	add_child(model)
 	add_child(spray)
 	add_child(cam)
+	add_child(lens)
+	cam.skier = skier
 	cam.current = true
 	add_child(_ui)
 	_ui.add_child(hud)
 	menu = Menu.new(self)
 	_ui.add_child(menu)
 	_fade.color = UiKit.SKY
+	_fade.modulate.a = 0.0
 	_fade.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_ui.add_child(UiKit.full(_fade))
 	_photo_hint = _make_photo_hint()
@@ -55,8 +59,10 @@ func _ready() -> void:
 	skier.landed.connect(_on_landed)
 	skier.crashed.connect(_on_crashed)
 	skier.jumped.connect(func() -> void: Sfx.play("jump", 0.7))
+	skier.rescued.connect(func() -> void: _flash(0.5))
 	menu.chosen.connect(request_station)
 	menu.play.connect(start)
+	get_window().size_changed.connect(_fit_text)
 	apply_settings()
 	var last: String = Save.progress.get("derniere", "")
 	menu.select(last if last in StationData.list_ids() else StationData.list_ids()[0])
@@ -97,8 +103,10 @@ func _poll_load() -> void:
 	add_child(world)
 	world.sky.speed = Save.settings.day_speed
 	world.activities.toast.connect(hud.toast)
-	skier.setup(world.station)
+	skier.setup(world.station, world.snow, world.sky)
 	skier.village = world.village
+	skier.lifts = world.lifts
+	skier.water = world.get("water")
 	skier.props = world.props
 	cam.setup(world.station)
 	cam.village = world.village
@@ -112,8 +120,8 @@ func _poll_load() -> void:
 	_ui.move_child(map, _fade.get_index())
 	map.travel.connect(_on_travel)
 	map.closed.connect(close_screen)
+	map.instant = scripted
 	menu.set_state(false, world.activities.percent())
-	_flash(0.9)
 
 
 func loaded() -> bool:
@@ -140,12 +148,17 @@ func start() -> void:
 		return
 	Save.progress["derniere"] = world.station.id
 	Save.store()
+	var from := menu.pose()
 	menu.visible = false
 	hud.visible = true
 	model.visible = true
+	menu.apply_sky(world.sky)
 	place(world.spawn(), world.spawn_heading())
 	state = State.GLISSE
-	_flash()
+	if from.is_empty():
+		_flash()
+	else:
+		map.descend_from(from, skier.pos, skier.yaw)
 	_mouse()
 
 
@@ -155,7 +168,7 @@ func to_menu() -> void:
 	state = State.MENU
 	hud.visible = false
 	model.visible = false
-	spray.emitting = false
+	spray.stop()
 	menu.visible = true
 	menu.set_state(not loaded(), world.activities.percent())
 	Sfx.quiet()
@@ -171,12 +184,8 @@ func quit_game() -> void:
 
 func place(p: Vector3, heading: Vector3) -> void:
 	world.tracks.cut()
+	p = cam.clear_spot(p, heading)  # ni bâtiment ni gare sur le skieur ou la caméra
 	skier.place(p.x, p.z, heading)
-	for i in 6:  # jamais à l'intérieur d'un bâtiment
-		var push := world.village.push_out(skier.pos, 1.5)
-		if push == Vector3.ZERO:
-			break
-		skier.place(skier.pos.x + push.x, skier.pos.z + push.z, heading)
 	model.pose_from(skier, Skier.Controls.new(), 1.0)
 	cam.snap(skier.pos, skier.yaw)
 
@@ -186,6 +195,7 @@ func ui_open() -> bool:
 
 
 func _mouse() -> void:
+	hud.visible = state != State.MENU and state != State.PHOTO and not ui_open()
 	if scripted:
 		return
 	var captured := state != State.MENU and not ui_open()
@@ -198,9 +208,7 @@ func _process(delta: float) -> void:
 		return
 	delta = minf(delta, 0.1)
 	if state == State.MENU:
-		if not ui_open():
-			cam.tour(world.spawn(), delta)
-		world.advance(delta, world.spawn())
+		return  # le menu montre le plan peint, le monde attend
 	elif state == State.PHOTO:
 		_photo_step(delta)
 	elif not ui_open():
@@ -212,7 +220,11 @@ func _process(delta: float) -> void:
 			_glide_step(delta)
 		world.advance(delta, skier.pos, riding)
 		if state != State.MENU:
-			cam.follow(skier.pos, skier.yaw, skier.speed() if riding == null else 0.0, delta)
+			if riding:
+				cam.follow(skier.pos, skier.yaw, 0.0, delta)
+			else:
+				cam.follow(skier.view_pos, skier.view_yaw, skier.speed(), delta)
+			lens.drive(cam, world.sky.snowfall(), skier.wind - skier.vel, delta)
 			world.activities.update(delta, skier, riding != null)
 			hud.refresh(skier, world.activities, world.sky, world.station, riding)
 			_update_prompt()
@@ -234,14 +246,14 @@ func _glide_step(delta: float) -> void:
 	skier.step(delta, controls)
 	model.pose_from(skier, controls, delta)
 	spray.drive(skier, true)
-	if skier.airborne:
+	if skier.airborne or skier.water_kind != Skier.Wet.NONE:   # la trace elle-même est creusée par skier.gd
 		world.tracks.cut()
-	elif skier.speed() > 0.4 and world.props.ramp_height(skier.pos.x, skier.pos.z) == 0.0:
-		world.tracks.add_point(skier.pos, skier.forward().cross(Vector3.UP), skier.board)
-	Sfx.glide(skier.speed(), skier.slip, not skier.airborne, false, world.sky.snowfall())
+	Sfx.follow(skier, world, delta)
+	GameInput.rumble(skier, delta)
 
 
 func _on_landed(impact: float, air: float, spin: float) -> void:
+	spray.burst(skier, clampf((impact - 1.2) / 9.0, 0.0, 1.0))
 	if impact > 2.0:
 		Sfx.play("land", clampf(impact / 10.0, 0.2, 1.0))
 		cam.shake(clampf(impact / 18.0, 0.0, 0.6))
@@ -250,7 +262,8 @@ func _on_landed(impact: float, air: float, spin: float) -> void:
 
 
 func _on_crashed(reason: String) -> void:
-	Sfx.play("crash")
+	Sfx.play("tree" if reason == "Un arbre" else "crash")
+	spray.burst(skier, 0.9)
 	cam.shake(0.8)
 	hud.toast("Petite chute", reason, UiKit.ACCENT)
 
@@ -268,14 +281,14 @@ func board_lift(l: Lift, end: int) -> void:
 	ride_d = 0.0 if end == 0 else l.length
 	skier.vel = Vector3.ZERO
 	skier.mode = Skier.Mode.GLISSE
-	spray.emitting = false
+	spray.stop()
 	state = State.REMONTEE
 	Sfx.play("click")
 
 
 func _ride_step(delta: float) -> void:
 	var l := riding
-	ride_d += ride_side * delta * l.speed * (RIDE_FAST if controls.tuck > 0.3 else RIDE_BOOST)
+	ride_d += ride_side * delta * l.speed * (RIDE_FAST if controls.tuck > 0.3 else RIDE_BOOST) * l.pace(ride_d)
 	if ride_d <= 0.0 or ride_d >= l.length:
 		_arrive(l, ride_side)
 		return
@@ -296,7 +309,7 @@ func _ride_step(delta: float) -> void:
 	model.pose_seated(xf, standing)
 	skier.pos = xf.origin
 	skier.yaw = atan2(xf.basis.z.x, xf.basis.z.z)
-	Sfx.glide(l.speed, 0.0, standing, true, world.sky.snowfall())
+	Sfx.ride(l.speed, xf.origin, standing, not model.visible, world, delta)
 
 
 func _arrive(l: Lift, side: float) -> void:
@@ -319,7 +332,7 @@ func _update_prompt() -> void:
 	if riding:
 		hud.prompt("interact", "Arriver tout de suite")
 		return
-	var near := world.lifts.nearest_station(skier.pos)
+	var near := world.lifts.nearest_station(skier.pos, skier.forward())
 	if near.is_empty() or skier.speed() > 9.0 or skier.airborne:
 		hud.prompt("", "")
 		return
@@ -332,7 +345,7 @@ func _interact() -> void:
 		_flash(0.5)
 		_arrive(riding, ride_side)
 		return
-	var near := world.lifts.nearest_station(skier.pos)
+	var near := world.lifts.nearest_station(skier.pos, skier.forward())
 	if not near.is_empty() and skier.speed() <= 9.0 and not skier.airborne:
 		board_lift(near.lift, near.end)
 
@@ -346,7 +359,7 @@ func _input(e: InputEvent) -> void:
 	elif e is InputEventKey or e is InputEventMouseButton:
 		_pad = false
 	if was != _pad:
-		hud.show_help(Save.settings.map_help, _pad)
+		hud.set_pad(_pad)
 
 
 func _unhandled_input(e: InputEvent) -> void:
@@ -396,9 +409,7 @@ func _unhandled_input(e: InputEvent) -> void:
 	elif e.is_action_pressed("respawn"):
 		respawn()
 	elif e.is_action_pressed("help"):
-		Save.settings.map_help = not Save.settings.map_help
-		hud.show_help(Save.settings.map_help, _pad)
-		Save.store()
+		hud.recall()
 
 
 func toggle_skins() -> void:
@@ -428,7 +439,7 @@ func _push(c: Control) -> void:
 	for s in _stack:
 		s.visible = false
 	if _stack.is_empty() and state == State.MENU:
-		menu.visible = false
+		menu.rest(true)
 	_stack.append(c)
 	_ui.add_child(c)
 	_ui.move_child(c, _fade.get_index())
@@ -458,12 +469,13 @@ func _clear_stack() -> void:
 		s.queue_free()
 	_stack.clear()
 	if map:
-		map.visible = false
+		map.leave()
 
 
 func _after_screens() -> void:
 	if state == State.MENU:
 		menu.visible = true
+		menu.rest(false)
 		menu.set_state(not loaded(), world.activities.percent() if world else 0.0)
 	Save.store()
 	_mouse()
@@ -473,7 +485,9 @@ func open_pause() -> void: _push(Screens.pause(self))
 func open_settings() -> void: _push(Screens.settings(self))
 func open_gear() -> void: _push(Screens.gear(self))
 func open_credits() -> void: _push(Screens.credits(self))
-func open_journal() -> void: _push(Screens.journal(self, world.activities))
+func open_journal() -> void:
+	if loaded():  # sinon le carnet lirait la station qui s'en va
+		_push(Screens.journal(self, world.activities))
 
 
 func open_map() -> void:
@@ -490,7 +504,6 @@ func _on_travel(p: Vector3, heading: Vector3) -> void:
 		heading = Vector3(n.x, 0, n.z).normalized()
 	place(p, heading)
 	close_screen()
-	_flash()
 
 
 func set_gear(gear: String, outfit: int) -> void:
@@ -509,7 +522,13 @@ func set_quality(q: int) -> void:
 		world.set_quality(q)
 
 
+## Taille du texte choisie, un peu relevée dans les petites fenêtres.
+func _fit_text() -> void:
+	get_window().content_scale_factor = Save.settings.ui_scale * clampf(900.0 / maxf(get_window().size.y, 1.0), 1.0, 1.15)
+
+
 func apply_settings() -> void:
+	_fit_text()
 	var q: int = Save.settings.quality
 	get_viewport().msaa_3d = [Viewport.MSAA_DISABLED, Viewport.MSAA_2X, Viewport.MSAA_4X, Viewport.MSAA_4X][q]
 	get_viewport().scaling_3d_scale = [0.8, 1.0, 1.0, 1.0][q]
@@ -520,6 +539,7 @@ func apply_settings() -> void:
 			DisplayServer.window_set_mode(mode)
 	if world:
 		world.sky.speed = Save.settings.day_speed
+		world.sky.update_blur()
 	Save.store()
 
 
@@ -531,7 +551,7 @@ func _make_photo_hint() -> Control:
 	root.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	UiKit.full(root)
 	var p := PanelContainer.new()
-	p.add_theme_stylebox_override("panel", UiKit.flat(Color(UiKit.CREAM, 0.95), 20, Vector2(24, 14)))
+	p.add_theme_stylebox_override("panel", UiKit.flat(UiKit.PLATE))
 	p.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM, Control.PRESET_MODE_MINSIZE, 40)
 	p.grow_horizontal = Control.GROW_DIRECTION_BOTH
 	p.grow_vertical = Control.GROW_DIRECTION_BEGIN

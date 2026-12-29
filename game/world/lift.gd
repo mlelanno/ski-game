@@ -1,25 +1,37 @@
 class_name Lift
 extends RefCounted
-## Une remontée : câble échantillonné, avec position et direction à une distance donnée.
+## Une remontée : câble échantillonné, vitesse le long de la ligne, et boucle complète des véhicules.
 
 const SIDE := {"telesiege": 2.7, "telecabine": 3.0, "telepherique": 5.0, "teleski": 1.3, "tapis": 0.0, "funiculaire": 0.0}
 const HANG := {"telesiege": 3.1, "telecabine": 3.3, "telepherique": 5.6}
 const GAP := {"telesiege": 24.0, "telecabine": 62.0, "teleski": 20.0}
 const LABELS := {"telesiege": "Télésiège", "telecabine": "Télécabine", "telepherique": "Téléphérique",
 	"teleski": "Téléski", "tapis": "Tapis", "funiculaire": "Funiculaire"}
+const OSM_LABELS := {"railway": "Train à crémaillère", "rope_tow": "Fil neige", "mixed_lift": "Télémix"}
+const TYPE_WORDS := ["gondola", "cableway", "funicular", "carpet", "bahn", "tram", "quad", "chair", "télési", "téléca", "télésk", "funi"]
+const EN_GARE := {"telesiege": 3.6, "telecabine": 4.5, "telepherique": 7.0}   ## hauteur du câble au quai
+const QUAI := 11.0      ## longueur de câble horizontal sous une gare
+const ATTENTE := 0.07   ## part du va-et-vient passée à quai
 
 var index := 0
 var name := ""
 var kind := ""
 var speed := 6.0
 var length := 0.0
+var detachable := false            ## les véhicules quittent le câble et ralentissent en gare
 var supports := PackedVector3Array()
+var pylons := PackedInt32Array()   ## indices des appuis qui portent un pylône
 var pts := PackedVector3Array()    ## câble échantillonné
 var dist := PackedFloat32Array()
 var info: Dictionary
-var phase := 0.0
+var phase := 0.0                   ## avancement de la boucle, 0 à 1
 var bottom := Vector3.ZERO         ## au sol
 var top := Vector3.ZERO
+var period := 1.0                  ## durée d'un tour complet, en secondes
+var _loop_d := PackedFloat32Array()  ## montée 0..length, puis descente jusqu'à 2 * length
+var _loop_t := PackedFloat32Array()
+var _loop_p := PackedVector3Array()
+var _loop_yaw := PackedFloat32Array()
 
 
 static func create(d: Dictionary, i: int, station: StationData) -> Lift:
@@ -27,15 +39,21 @@ static func create(d: Dictionary, i: int, station: StationData) -> Lift:
 	l.index = i
 	l.info = d
 	l.kind = d.kind
-	l.name = d.name if d.name != "" else "%s %d" % [LABELS[d.kind], i + 1]
+	l.name = d.name if d.name != "" else "%s %d" % [type_label(d), i + 1]
 	l.speed = d.speed
+	l.detachable = l._debrayable()
 	for p: Array in d.points:
 		l.supports.append(Vector3(p[0], p[1], p[2]))
+	if l.aerial():
+		l._mettre_a_quai(station)
+	for k in range(2 if l.aerial() else 1, l.supports.size() - (2 if l.aerial() else 1)):
+		l.pylons.append(k)
 	for k in l.supports.size() - 1:
 		var a := l.supports[k]
 		var b := l.supports[k + 1]
 		var span := Vector2(b.x - a.x, b.z - a.z).length()
-		var sag := minf(span * 0.018, 28.0) if l.aerial() or l.kind == "teleski" else 0.0
+		var tendu := l.aerial() and span < QUAI + 0.5
+		var sag := minf(span * 0.018, 28.0) if (l.aerial() or l.kind == "teleski") and not tendu else 0.0
 		var n := clampi(ceili(span / 14.0), 1, 80)
 		for j in n:
 			var t := float(j) / n
@@ -47,19 +65,89 @@ static func create(d: Dictionary, i: int, station: StationData) -> Lift:
 	l.length = l.dist[-1]
 	l.bottom = station.ground(l.pts[0].x, l.pts[0].z)
 	l.top = station.ground(l.pts[-1].x, l.pts[-1].z)
+	l._boucler()
 	return l
+
+
+## Les données récentes le disent parfois ; sinon le nom, les places et la vitesse réelle.
+func _debrayable() -> bool:
+	if info.has("detachable"):
+		return info.detachable
+	if kind != "telesiege":
+		return kind == "telecabine"
+	var n := name.to_lower()
+	if info.get("bubble") == true or ["express", "high speed", "tsd", "hooded"].any(func(m: String) -> bool: return n.contains(m)):
+		return true
+	if ["tsf", "pair", "double", "triple"].any(func(m: String) -> bool: return n.contains(m)):
+		return false
+	var places := int(info.get("seats", 0))
+	return places >= 6 or (speed > 3.4 and places >= 4)
+
+
+## Câble horizontal à hauteur de quai aux deux bouts ; les appuis trop proches des gares disparaissent.
+func _mettre_a_quai(station: StationData) -> void:
+	var bas := supports[0]
+	var haut := supports[-1]
+	var ligne := supports.slice(1, -1)
+	while not ligne.is_empty() and _plan(ligne[0], bas) < QUAI + 9.0:
+		ligne.remove_at(0)
+	while not ligne.is_empty() and _plan(ligne[-1], haut) < QUAI + 9.0:
+		ligne.remove_at(ligne.size() - 1)
+	var debut := _quai(station, bas, haut if ligne.is_empty() else ligne[0])
+	var fin := _quai(station, haut, bas if ligne.is_empty() else ligne[-1])
+	supports = PackedVector3Array(debut)
+	supports.append_array(ligne)
+	supports.append_array([fin[1], fin[0]])
+
+
+func _quai(station: StationData, p: Vector3, vers: Vector3) -> Array[Vector3]:
+	var q := p + Vector3(vers.x - p.x, 0, vers.z - p.z).normalized() * QUAI
+	p.y = station.height_at(p.x, p.z) + float(EN_GARE[kind])
+	q.y = maxf(p.y, station.height_at(q.x, q.z) + float(EN_GARE[kind]))
+	return [p, q]
+
+
+static func _plan(a: Vector3, b: Vector3) -> float:
+	return Vector2(a.x - b.x, a.z - b.z).length()
 
 
 func aerial() -> bool:
 	return HANG.has(kind)
 
 
+## Va-et-vient (téléphérique, funiculaire) plutôt que boucle continue.
+func shuttle() -> bool:
+	return kind == "telepherique" or kind == "funiculaire"
+
+
 func key() -> String:
 	return "%s#%d" % [name, index]
 
 
+## Type exact d'après OSM : un train à crémaillère n'est pas un funiculaire.
+static func type_label(d: Dictionary) -> String:
+	return OSM_LABELS.get(d.get("osm", ""), LABELS.get(d.kind, "Remontée"))
+
+
+## Le type précède le nom, sauf si le nom le dit déjà, en français ou dans la langue du pays.
 func title() -> String:
-	return name if name.to_lower().begins_with(LABELS[kind].to_lower().left(5)) else "%s %s" % [LABELS[kind], name]
+	var bas := name.to_lower()
+	var genre := type_label(info)
+	for mot: String in [genre.to_lower().left(5)] + TYPE_WORDS:
+		if bas.contains(mot):
+			return name
+	return "%s %s" % [genre, name]
+
+
+## Vitesse à la distance `d`, rapportée à la vitesse de ligne : on ralentit en gare.
+func pace(d: float) -> float:
+	var bord := minf(d, length - d)
+	if detachable:
+		var lente := (0.5 if kind == "telecabine" else 1.0) / speed
+		return minf(1.0, sqrt(lerpf(lente * lente, 1.0, clampf((bord - 4.0) / 11.0, 0.0, 1.0))))
+	if shuttle():
+		return lerpf(0.25, 1.0, smoothstep(0.0, 45.0, bord))
+	return 1.0
 
 
 ## Position sur le câble ; `side` = +1 montée, -1 descente.
@@ -72,3 +160,90 @@ func at(d: float, side := 1.0) -> Transform3D:
 	var flat := Vector3(b.x - a.x, 0, b.z - a.z).normalized() * side
 	var right := flat.cross(Vector3.UP)
 	return Transform3D(Basis(right, Vector3.UP, -flat), a.lerp(b, t) + right * float(SIDE[kind]))
+
+
+## Un tour complet : montée, demi-tour autour de la poulie, descente, demi-tour.
+func _boucler() -> void:
+	if shuttle() or not (aerial() or kind == "teleski"):
+		return
+	var pas := PackedFloat32Array()
+	for m in 16:
+		if m < length * 0.5:
+			pas.append(m)
+	for x in dist:
+		if x > 15.5 and x < length - 15.5:
+			pas.append(x)
+	for m in range(15, -1, -1):
+		if m < length * 0.5:
+			pas.append(length - m)
+	var ray := float(SIDE[kind])
+	for cote: float in [1.0, -1.0]:
+		for x in pas:
+			var d := x if cote > 0.0 else length - x
+			_noeud(at(d, cote), d if cote > 0.0 else length * 2.0 - d, pace(d) * speed)
+		var bout := at(length if cote > 0.0 else 0.0, cote)
+		var centre := bout.origin - bout.basis.x * ray
+		for k in range(1, 12):
+			var b := bout.basis.rotated(Vector3.UP, PI * k / 12.0)
+			_noeud(Transform3D(b, centre + b.x * ray), length if cote > 0.0 else length * 2.0, pace(0.0) * speed)
+	_noeud(at(0.0, 1.0), length * 2.0, pace(0.0) * speed)
+	period = _loop_t[-1]
+
+
+func _noeud(xf: Transform3D, d: float, vitesse: float) -> void:
+	var yaw := atan2(xf.basis.z.x, xf.basis.z.z)
+	if _loop_p.is_empty():
+		_loop_t.append(0.0)
+	else:
+		_loop_t.append(_loop_t[-1] + maxf(xf.origin.distance_to(_loop_p[-1]), 0.001) / vitesse)
+		yaw = _loop_yaw[-1] + angle_difference(_loop_yaw[-1], yaw)
+	_loop_p.append(xf.origin)
+	_loop_yaw.append(yaw)
+	_loop_d.append(d)
+
+
+## Boucle échantillonnée à temps constant : une ligne de texture (x, y, z, cap).
+func path_image(n: int) -> Image:
+	var data := PackedFloat32Array()
+	data.resize((n + 1) * 4)
+	var k := 0
+	for i in n + 1:
+		var t := period * i / n
+		while k < _loop_t.size() - 2 and _loop_t[k + 1] < t:
+			k += 1
+		var f := clampf((t - _loop_t[k]) / (_loop_t[k + 1] - _loop_t[k]), 0.0, 1.0)
+		var p := _loop_p[k].lerp(_loop_p[k + 1], f)
+		data[i * 4] = p.x
+		data[i * 4 + 1] = p.y
+		data[i * 4 + 2] = p.z
+		data[i * 4 + 3] = lerpf(_loop_yaw[k], _loop_yaw[k + 1], f)
+	return Image.create_from_data(n + 1, 1, false, Image.FORMAT_RGBAF, data.to_byte_array())
+
+
+## Avancement (0 à 1) d'un véhicule placé à la distance `d`.
+func phase_of(d: float, side: float) -> float:
+	if shuttle():
+		return (ATTENTE + clampf(d / length, 0.0, 1.0) * (1.0 - 2.0 * ATTENTE)) * 0.5
+	var s := d if side > 0.0 else length * 2.0 - d
+	var i := clampi(_loop_d.bsearch(s) - 1, 0, _loop_d.size() - 2)
+	var f := clampf((s - _loop_d[i]) / maxf(_loop_d[i + 1] - _loop_d[i], 0.001), 0.0, 1.0)
+	return lerpf(_loop_t[i], _loop_t[i + 1], f) / period
+
+
+## Va-et-vient : distance du premier véhicule, arrêts à quai compris.
+func shuttle_d() -> float:
+	var x := pingpong(phase * 2.0, 1.0)
+	return length * clampf((x - ATTENTE) / (1.0 - 2.0 * ATTENTE), 0.0, 1.0)
+
+
+## Point de la ligne le plus proche de `p` : (distance le long du câble, écart horizontal).
+func nearest(p: Vector3) -> Vector2:
+	var best := Vector2(0.0, 1e9)
+	var q := Vector2(p.x, p.z)
+	for k in pts.size() - 1:
+		var a := Vector2(pts[k].x, pts[k].z)
+		var c := Geometry2D.get_closest_point_to_segment(q, a, Vector2(pts[k + 1].x, pts[k + 1].z))
+		var e := c.distance_to(q)
+		if e < best.y:
+			best = Vector2(dist[k] + a.distance_to(c), e)
+	return best

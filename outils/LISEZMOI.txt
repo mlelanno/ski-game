@@ -1,4 +1,4 @@
-GRAND DOMAINE (V1)
+GRAND DOMAINE (V2)
 
 Lancer Jouer.bat, puis choisir une station et cliquer sur « Chausser les skis ».
 Jouer.bat garde les sauvegardes, les photos et le cache dans ce dossier.
@@ -13,13 +13,22 @@ F         peaux de phoque    M         carte et téléportation
 P         mode photo         R         revenir sur la piste
 H         masquer l'aide     Échap     pause
 
-Le relief est exagéré et les tracés simplifiés. Ce jeu n'est ni un plan
-officiel, ni un guide de montagne ou de hors-piste.
+Pistes, remontées et relief viennent de données réelles, à l'échelle 1.
+Ce jeu n'est pas un plan officiel, ni un guide de montagne ou de hors-piste.
 
 DONNÉES
-Pistes, remontées, bâtiments : (c) contributeurs OpenStreetMap, licence ODbL
-  https://www.openstreetmap.org/copyright (en partie via https://openskimap.org)
-Relief : IGN RGE ALTI (Licence Ouverte 2.0), swisstopo, USGS 3DEP, Copernicus DEM
+Pistes, remontées, bâtiments : (c) contributeurs OpenStreetMap, licence ODbL 1.0
+  https://www.openstreetmap.org/copyright
+Relief, transformé pour le jeu (grille, découpage, damage léger) :
+  Tignes – Val d'Isère, Le Markstein : IGN, MNT LiDAR HD, Licence Ouverte 2.0
+  Zermatt : (c) swisstopo, swissALTI3D
+  Côté italien de Tignes et Zermatt : Regione Autonoma Valle d'Aosta,
+    via Mapterhorn, CC BY 4.0
+  Jackson Hole : U.S. Geological Survey, 3DEP, domaine public
+  Niseko : Created by editing GSI Tiles (elevation tiles), PDL 1.0
+  Poiana Brașov : Neal et Hawker (2023), FABDEM V1-2, CC BY-NC-SA 4.0,
+    usage non commercial uniquement
+  Horizons : Copernicus WorldDEM-30, (c) DLR et Airbus Defence and Space
 Forêts, lacs, glaciers : (c) ESA WorldCover 2021, CC BY 4.0
 Le texte complet des crédits est dans le jeu, menu « Crédits ».
-Licences du moteur Godot et de la police Nunito : dossier « licences ».
+Licences du moteur Godot et de la police Sofia Sans : dossier « licences ».

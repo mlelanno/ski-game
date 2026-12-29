@@ -1,169 +1,261 @@
 class_name Forest
 extends Node3D
-## Forêts en trois niveaux de détail. Les positions vivent dans une texture lue par le shader.
+## Arbres : vrais modèles près de la caméra, imposteurs jusqu'à l'horizon, sous-bois et rochers.
+## Les positions viennent de pipeline/nature.py et restent dans une texture lue par le shader.
 
-const NEAR := 0
-const MID := 1
-const FAR := 2
+const BATCH := 64            ## images par exemplaire, comme dans tree_far.gdshader
+const NEAR := [24.0, 32.0, 40.0, 64.0]
+const MID := [75.0, 105.0, 140.0, 220.0]
+const FAR := [900.0, 1200.0, 1500.0, 2400.0]
+const HORIZON := [2600.0, 3600.0, 5200.0, 8000.0]
+const SMALL := [45.0, 80.0, 120.0, 170.0]
+const SHADE := [0.0, 26.0, 40.0, 70.0]      ## portée des ombres en vraie géométrie
+const LARGE := [130.0, 220.0, 340.0, 480.0]
 
 var station: StationData
-var _materials: Array[ShaderMaterial] = []
-var _nodes: Array[Array] = [[], [], []]
+var undergrowth := Undergrowth.new()
+var trees := Scatter.new()
+var small := Scatter.new()
+var large := Scatter.new()
+
+var _far: Array[ShaderMaterial] = []
+var _far_nodes: Array[Array] = [[], []]
+var _shakes: Array[Vector4] = []
+var _next := 0
+var _bursts: Array[GPUParticles3D] = []
+var _sigh := 4.0
+var _last_usec := 0
 
 
 func setup(data: StationData, height_tex: Texture2D) -> void:
 	station = data
-	var tree_tex := ImageTexture.create_from_image(data.tree_image)
-	var meshes: Array[Array] = _all_meshes()
-	var shader: Shader = load("res://shaders/tree.gdshader")
-	for i in 3:
-		var m := ShaderMaterial.new()
-		m.shader = shader
-		m.set_shader_parameter("tree_data", tree_tex)
+	undergrowth.setup(data)
+	data.undergrowth = undergrowth
+	var rock := Palette.station(data.id)
+	var dress := func(m: ShaderMaterial) -> void:
 		m.set_shader_parameter("height_map", height_tex)
 		m.set_shader_parameter("half_size", data.half)
 		m.set_shader_parameter("cell", data.cell)
-		_materials.append(m)
-	var size := float(data.doc.tree_chunk)
-	var pools := {}  # un MultiMesh partagé par taille : 64, 128, 256…
-	for c: Array in data.doc.tree_chunks:
-		var origin := Vector2(c[0], c[1]) * size - data.half
-		var mid := origin + Vector2.ONE * size * 0.5
-		var lo := 1e9
-		var hi := -1e9
-		for dx: float in [0.0, 0.5, 1.0]:
-			for dz: float in [0.0, 0.5, 1.0]:
-				var h := data.height_at(origin.x + dx * size, origin.y + dz * size)
-				lo = minf(lo, h)
-				hi = maxf(hi, h)
-		var first := int(c[2])
-		for kind in 3:  # une plage par essence : aucun sommet calculé pour rien
-			var total := int(c[4 + kind])
-			if total == 0:
-				continue
-			for lod in 3:
-				_add_node(pools, meshes, lod, kind, first, total, origin, mid, lo, hi)
-			first += total
+		m.set_shader_parameter("snow_col", Palette.SNOW_LIT)
+		m.set_shader_parameter("rock_a", rock.rock_a)
+		m.set_shader_parameter("rock_b", rock.rock_b)
+	for s: Scatter in [trees, small, large]:
+		s.origin = -data.half
+		add_child(s)
+	trees.setup(data.nature.models, _tree_cell, dress)
+	small.setup(Undergrowth.models(data.id, false), undergrowth.small_cell, dress)
+	large.setup(Undergrowth.models(data.id, true), undergrowth.large_cell, dress)
+	_shakes.resize(8)
+	_shakes.fill(Vector4(0, 0, -100, 0))
+	trees.materials[0].set_shader_parameter("lively", true)
+	_setup_far(dress)
+	for i in 4:
+		_bursts.append(_burst())
+		add_child(_bursts[i])
 	set_quality(Save.settings.quality)
 
 
-func _add_node(pools: Dictionary, meshes: Array[Array], lod: int, kind: int, first: int, total: int,
-		origin: Vector2, mid: Vector2, lo: float, hi: float) -> void:
-	var size := float(station.doc.tree_chunk)
-	var count := total if lod < FAR else ceili(total / 3.0)
-	var bucket := 16
-	while bucket < count:  # paliers 16, 24, 32, 48, 64… : peu de MultiMesh, peu de gaspillage
-		bucket = bucket * 3 / 2 if bucket & (bucket - 1) == 0 else bucket * 4 / 3
-	var key := [lod, kind, bucket]
-	if not pools.has(key):
-		var mm := MultiMesh.new()
-		mm.transform_format = MultiMesh.TRANSFORM_3D
-		mm.mesh = meshes[lod][kind]
-		mm.instance_count = bucket
-		pools[key] = mm
-	var node := MultiMeshInstance3D.new()
-	node.multimesh = pools[key]
-	node.material_override = _materials[lod]
-	node.position = Vector3(mid.x, 0, mid.y)
-	node.custom_aabb = AABB(Vector3(-size * 0.5 - 4, lo - 40, -size * 0.5 - 4), Vector3(size + 8, hi - lo + 80, size + 8))
-	node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if lod == NEAR else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	node.set_instance_shader_parameter("chunk_origin", origin)
-	node.set_instance_shader_parameter("first", first)
-	node.set_instance_shader_parameter("count", count)
-	add_child(node)
-	_nodes[lod].append(node)
+func _tree_cell(key: Vector2i) -> Dictionary:
+	var out := {}
+	var found := station.trees_in(key)
+	for i in range(0, found.size(), 4):
+		var a := int(found[i + 2])
+		var b := int(found[i + 3])
+		var m := b >> 3
+		if not out.has(m):
+			out[m] = PackedFloat32Array()
+		var turn := Basis(Vector3.UP, (a % 16) / 16.0 * TAU).scaled(Vector3.ONE * StationData.tree_size(a))
+		Scatter.push(out[m], turn, station.ground(found[i], found[i + 1]), ((a % 16) * 8 + b % 8) / 128.0)
+	return out
 
+
+# --- imposteurs ---------------------------------------------------------------
+
+func _setup_far(dress: Callable) -> void:
+	var data := ImageTexture.create_from_image(station.tree_image)
+	var frames: Array[Vector4] = []
+	for model: String in station.nature.models:
+		var c: Dictionary = Models.catalogue()[model]
+		frames.append(Vector4(c.tile, c.half, c.tall, 0))
+	frames.resize(32)
+	for lod in 2:
+		var m := ShaderMaterial.new()
+		m.shader = load("res://shaders/tree_far.gdshader")
+		dress.call(m)
+		m.set_shader_parameter("tree_data", data)
+		m.set_shader_parameter("atlas_tint", load(Models.FOLDER + "atlas_teinte.png"))
+		m.set_shader_parameter("atlas_relief", load(Models.FOLDER + "atlas_relief.png"))
+		m.set_shader_parameter("frames", frames)
+		m.set_shader_parameter("grow", 1.0 if lod == 0 else 1.45)
+		_far.append(m)
+	var quads := _quads()
+	var pools := {}
+	var size: float = station.nature.block
+	for b: Array in station.nature.blocks:
+		var corner := Vector2(b[0], b[1]) * size - station.half
+		var lo := 1e9
+		var hi := -1e9
+		for i in 5:
+			for j in 5:
+				var h := station.height_at(corner.x + i * size / 4, corner.y + j * size / 4)
+				lo = minf(lo, h)
+				hi = maxf(hi, h)
+		for lod in 2:
+			var n := int(b[3]) if lod == 0 else ceili(int(b[3]) / 3.0)
+			var bucket := 1
+			while bucket * BATCH < n:  # paliers 1, 2, 3, 4, 6, 8, 12… : peu de MultiMesh, peu de gaspillage
+				bucket = bucket * 3 / 2 if bucket > 1 and bucket & (bucket - 1) == 0 else (bucket * 4 / 3 if bucket > 2 else bucket + 1)
+			if not pools.has(bucket):
+				var mm := MultiMesh.new()
+				mm.transform_format = MultiMesh.TRANSFORM_3D
+				mm.mesh = quads
+				mm.instance_count = bucket
+				for i in bucket:
+					mm.set_instance_transform(i, Transform3D.IDENTITY)
+				pools[bucket] = mm
+			var node := MultiMeshInstance3D.new()
+			node.multimesh = pools[bucket]
+			node.material_override = _far[lod]
+			node.position = Vector3(corner.x, 0, corner.y)
+			node.custom_aabb = AABB(Vector3(-6, lo - 25, -6), Vector3(size + 12, hi - lo + 70, size + 12))
+			node.set_instance_shader_parameter("first", int(b[2]))
+			node.set_instance_shader_parameter("count", n)
+			if lod == 1:
+				node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			add_child(node)
+			_far_nodes[lod].append(node)
+
+
+func _quads() -> ArrayMesh:
+	var uv := PackedVector2Array()
+	var index := PackedInt32Array()
+	for i in BATCH:
+		uv.append_array(PackedVector2Array([Vector2(0, 0), Vector2(1, 0), Vector2(1, 1), Vector2(0, 1)]))
+		index.append_array(PackedInt32Array([i * 4, i * 4 + 1, i * 4 + 2, i * 4, i * 4 + 2, i * 4 + 3]))
+	var points := PackedVector3Array()
+	points.resize(uv.size())
+	var a := []
+	a.resize(Mesh.ARRAY_MAX)
+	a[Mesh.ARRAY_VERTEX] = points
+	a[Mesh.ARRAY_TEX_UV] = uv
+	a[Mesh.ARRAY_INDEX] = index
+	var mesh := ArrayMesh.new()
+	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a)
+	return mesh
+
+
+# --- réglages et vue ----------------------------------------------------------
 
 ## Renvoie la distance où la couleur du sol remplace les arbres.
 func set_quality(q: int) -> float:
-	var near: float = [130.0, 190.0, 260.0, 380.0][q]
-	var mid: float = [600.0, 900.0, 1400.0, 2200.0][q]
-	var far: float = [2200.0, 3500.0, 5000.0, 8000.0][q]
-	var limits := [[0.0, near], [near, mid], [mid, far]]
-	var margin := float(station.doc.tree_chunk) * 0.75
-	for lod in 3:
-		_materials[lod].set_shader_parameter("dist_min", limits[lod][0])
-		_materials[lod].set_shader_parameter("dist_max", limits[lod][1])
-		_materials[lod].set_shader_parameter("grow", 1.35 if lod == FAR else 1.0)
-		for node: MultiMeshInstance3D in _nodes[lod]:
-			node.visibility_range_begin = maxf(float(limits[lod][0]) * 0.92 - margin, 0.0)
-			node.visibility_range_end = float(limits[lod][1]) * 1.08 + margin
-	return far
+	trees.set_range(NEAR[q], MID[q], SHADE[q])
+	small.set_range(minf(NEAR[q] * 0.7, SMALL[q] * 0.5), SMALL[q], SHADE[q] * 0.5)
+	large.set_range(NEAR[q] * 1.3, LARGE[q], SHADE[q] * 1.6)
+	var mid: float = MID[q]
+	var far: float = FAR[q]
+	var end: float = HORIZON[q]
+	_far[0].set_shader_parameter("band", Vector4(mid * 0.86, mid, far * 0.85, far))
+	_far[0].set_shader_parameter("cast_from", SHADE[q] - 3.0)
+	_far[1].set_shader_parameter("band", Vector4(far * 0.85, far, end * 0.85, end))
+	var margin := float(station.nature.block) * 1.5
+	for lod in 2:
+		for node: MultiMeshInstance3D in _far_nodes[lod]:
+			node.visibility_range_begin = 0.0 if lod == 0 else far * 0.85 - margin
+			node.visibility_range_end = ([far, end][lod] as float) + margin
+			if lod == 0:
+				node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if q > 1 else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	return end
 
 
 func update_view(cam_pos: Vector3) -> void:
-	for m in _materials:
-		m.set_shader_parameter("cam_pos", cam_pos)
+	for s: Scatter in [trees, small, large]:
+		s.update_view(cam_pos)
+	var now := Time.get_ticks_usec()
+	var delta := minf((now - _last_usec) / 1e6, 0.1)
+	_last_usec = now
+	_brush_past()
+	_sigh -= delta
+	if _sigh < 0.0:  # de temps en temps, un arbre se déleste seul
+		_sigh = randf_range(5.0, 13.0)
+		var at := cam_pos + Vector3.FORWARD.rotated(Vector3.UP, randf() * TAU) * randf_range(12.0, 40.0)
+		shed_near(at.x, at.z, 0.7)
 
 
-const SNOW := Color(0.95, 0.97, 1.0)
-const PINE := Color(0.13, 0.38, 0.33)
-const PINE_LIGHT := Color(0.22, 0.52, 0.41)
-const BARK := Color(0.42, 0.32, 0.30)
-const LARCH := Color(0.74, 0.47, 0.25)
-const LARCH_LIGHT := Color(0.86, 0.60, 0.33)
-const BIRCH := Color(0.93, 0.91, 0.90)
-const TWIG := Color(0.76, 0.66, 0.70)
+# --- neige qui tombe des branches ---------------------------------------------
+
+## Une rafale déleste quelques arbres autour d'un point ; `force` 0..1.
+func gust(at: Vector3, force: float) -> void:
+	for i in int(1 + force * 3.0):
+		shed_near(at.x + randf_range(-30, 30), at.z + randf_range(-30, 30), force)
 
 
-## [niveau de détail][essence]
-func _all_meshes() -> Array[Array]:
-	return [_near_mesh(), _mid_mesh(), _far_mesh()]
+func shed_near(x: float, z: float, force: float) -> void:
+	var best := Vector3.INF
+	var gap := 8.0
+	for t: Vector3 in station.solids_near(x, z):
+		var d := Vector2(t.x - x, t.y - z).length()
+		if d < gap:
+			gap = d
+			best = t
+	if best != Vector3.INF:
+		_shake(best, force)
 
 
-func _near_mesh() -> Array:
-	var k := MeshKit.new()
-	# épicéa chargé de neige
-	k.cone(Vector3.ZERO, 0.28, 0.2, 1.6, 5, BARK)
-	var y := 1.1
-	for i in 4:
-		var r := 2.05 - i * 0.43
-		var h := 2.5 - i * 0.22
-		k.cone(Vector3(0, y, 0), r, r * 0.36, h * 0.62, 7, PINE.lerp(PINE_LIGHT, i / 3.0), Color.TRANSPARENT, i * 0.5)
-		k.cone(Vector3(0, y + h * 0.40, 0), r * 0.68, 0.0, h * 0.62, 7, SNOW if i % 2 == 1 or i == 3 else PINE_LIGHT.lerp(SNOW, 0.55), Color.TRANSPARENT, i * 0.5 + 0.2)
-		y += h * 0.62
-	var spruce := k.mesh()
-	k = MeshKit.new()  # mélèze d'hiver
-	k.cone(Vector3.ZERO, 0.26, 0.05, 8.4, 5, BARK)
-	y = 1.9
-	for i in 5:
-		var r := 1.65 - i * 0.29
-		k.cone(Vector3(0, y, 0), r, r * 0.12, 1.15, 6, LARCH.lerp(LARCH_LIGHT, i / 4.0), SNOW, i * 0.7)
-		y += 1.22
-	var larch := k.mesh()
-	k = MeshKit.new()  # bouleau
-	k.cone(Vector3.ZERO, 0.2, 0.1, 4.6, 5, BIRCH)
-	k.at(Vector3(0, 1.5, 0), Vector3(0.36, 0.12, 0.36), Color(0.3, 0.28, 0.3))
-	k.at(Vector3(0, 2.6, 0), Vector3(0.32, 0.1, 0.32), Color(0.3, 0.28, 0.3))
-	k.blob(Vector3(0, 5.3, 0), Vector3(1.55, 1.75, 1.5), TWIG, TWIG.lerp(SNOW, 0.6))
-	k.blob(Vector3(0.95, 4.1, 0.3), Vector3(1.0, 0.95, 1.0), TWIG.darkened(0.06), TWIG.lerp(SNOW, 0.5))
-	k.blob(Vector3(-0.8, 4.4, -0.45), Vector3(0.95, 0.9, 0.95), TWIG.lightened(0.08), TWIG.lerp(SNOW, 0.5))
-	return [spruce, larch, k.mesh()]
+## Le skieur frôle un arbre : `station.visitor` est tenu à jour par ses propres collisions.
+func _brush_past() -> void:
+	if station.visitor == Vector2.INF:
+		return
+	for t: Vector3 in station.solids_near(station.visitor.x, station.visitor.y):
+		if Vector2(t.x, t.y).distance_to(station.visitor) < 2.3 + t.z:
+			_shake(t, 1.0)
+	station.visitor = Vector2.INF
 
 
-func _mid_mesh() -> Array:
-	var k := MeshKit.new()
-	k.cone(Vector3(0, 0.6, 0), 2.0, 0.55, 3.6, 5, PINE)
-	k.cone(Vector3(0, 3.6, 0), 1.45, 0.0, 4.2, 5, PINE_LIGHT.lerp(SNOW, 0.5), Color.TRANSPARENT, 0.4)
-	var spruce := k.mesh()
-	k = MeshKit.new()
-	k.cone(Vector3(0, 0.0, 0), 0.25, 0.1, 2.0, 3, BARK)
-	k.cone(Vector3(0, 1.6, 0), 1.5, 0.0, 6.6, 5, LARCH.lerp(SNOW, 0.12))
-	var larch := k.mesh()
-	k = MeshKit.new()
-	k.cone(Vector3.ZERO, 0.2, 0.12, 4.2, 3, BIRCH)
-	k.cone(Vector3(0, 3.0, 0), 1.0, 1.55, 1.7, 5, TWIG)
-	k.cone(Vector3(0, 4.7, 0), 1.55, 0.0, 2.1, 5, TWIG.lerp(SNOW, 0.35))
-	return [spruce, larch, k.mesh()]
+func _shake(t: Vector3, force: float) -> void:
+	var now := Time.get_ticks_msec() / 1000.0
+	for s in _shakes:
+		if s.x == t.x and s.y == t.y and now - s.z < 20.0:
+			return
+	_shakes[_next] = Vector4(t.x, t.y, now, force)
+	trees.materials[0].set_shader_parameter("shakes", _shakes)
+	var burst := _bursts[_next % _bursts.size()]
+	_next = (_next + 1) % 8
+	burst.position = station.ground(t.x, t.y) + Vector3(0, 3.2, 0)
+	burst.amount_ratio = 0.4 + 0.6 * force
+	burst.restart()
 
 
-func _far_mesh() -> Array:
-	var k := MeshKit.new()
-	k.cone(Vector3.ZERO, 2.1, 0.0, 7.6, 4, PINE.lerp(SNOW, 0.16))
-	var spruce := k.mesh()
-	k = MeshKit.new()
-	k.cone(Vector3.ZERO, 1.7, 0.0, 7.4, 4, LARCH.lerp(SNOW, 0.2))
-	var larch := k.mesh()
-	k = MeshKit.new()
-	k.cone(Vector3(0, 1.5, 0), 1.7, 0.0, 5.2, 4, TWIG.lerp(SNOW, 0.2))
-	return [spruce, larch, k.mesh()]
+func _burst() -> GPUParticles3D:
+	var p := GPUParticles3D.new()
+	p.amount = 90
+	p.lifetime = 1.8
+	p.one_shot = true
+	p.emitting = false
+	p.explosiveness = 0.75
+	p.visibility_aabb = AABB(Vector3(-5, -5, -5), Vector3(10, 11, 10))
+	var m := ParticleProcessMaterial.new()
+	m.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_BOX
+	m.emission_box_extents = Vector3(1.4, 2.2, 1.4)
+	m.gravity = Vector3(0, -6.0, 0)
+	m.initial_velocity_max = 0.8
+	m.damping_min = 0.6
+	m.damping_max = 1.6
+	m.scale_min = 0.4
+	m.scale_max = 1.7
+	m.angle_max = 180.0
+	var curve := CurveTexture.new()
+	curve.curve = Curve.new()
+	curve.curve.add_point(Vector2(0, 1))
+	curve.curve.add_point(Vector2(0.6, 0.8))
+	curve.curve.add_point(Vector2(1, 0))
+	m.scale_curve = curve
+	p.process_material = m
+	var chip := BoxMesh.new()
+	chip.size = Vector3(0.10, 0.07, 0.09)
+	var look := StandardMaterial3D.new()
+	look.albedo_color = Palette.SNOW_LIT
+	look.roughness = 1.0
+	look.specular_mode = BaseMaterial3D.SPECULAR_DISABLED
+	chip.material = look
+	p.draw_pass_1 = chip
+	return p

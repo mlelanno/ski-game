@@ -1,349 +1,703 @@
 class_name Props
 extends Node3D
-## Petits objets : balises de piste, panneaux, lieux, bonshommes de neige, animaux, portes, tremplins.
+## Mobilier du domaine : balises, panneaux, filets, engins, terrasses, lieux, ponts, animaux, slaloms.
+## Noms, couleurs, largeurs, lieux et ponts viennent des données ; le petit mobilier est composé autour.
 
-const WOOD := Color("a56f4c")
-const SNOW := Color(0.97, 0.98, 1.0)
 const POI_ICON := {"sommet": "Sommet", "refuge": "Refuge", "restaurant": "Restaurant", "panorama": "Panorama",
 	"cascade": "Cascade", "glacier": "Glacier", "chapelle": "Chapelle"}
-const RAMP_LEN := 8.0
-const RAMP_WIDTH := 5.0
-const RAMP_HEIGHT := 1.5
+const FAUNA_LABELS := {"bouquetin": "un bouquetin", "chamois": "un chamois", "wapiti": "un wapiti", "cerf": "un cerf sika",
+	"chevreuil": "un chevreuil", "renard": "un renard", "lievre": "un lièvre", "lagopede": "un lagopède"}
+const GARROT := {"bouquetin": 0.88, "chamois": 0.78, "wapiti": 1.45, "cerf": 1.0, "chevreuil": 0.7, "renard": 0.38, "lievre": 0.3, "lagopede": 0.2}
+
+## Teintes B des objets : les couleurs de piste d'abord.
+const VERTE := 0
+const BLEUE := 1
+const ROUGE := 2
+const NOIRE := 3
+const ORANGE := 4
+const VERMILLON := 5
+const JAUNE := 6
+const INCONNUE := 7
+const RANG := {"verte": VERTE, "bleue": BLEUE, "rouge": ROUGE, "noire": NOIRE, "itineraire": ORANGE, "inconnue": INCONNUE}
+
+const CELLULE := 200.0
+const PORTEES := {"petit": 170.0, "moyen": 330.0, "grand": 900.0}
+const PAS_BALISE := 50.0
+const DECK := Vector2(6.0, 5.0)
 
 var station: StationData
 var font: Font = UiKit.font(900)
 var snowmen: Array[Node3D] = []
-var animals: Array[Dictionary] = []      ## {node, kind, home, target}
-var gates: Array = []                     ## par slalom : Array[MeshInstance3D]
-var ramps: Array[Dictionary] = []         ## {pos, dir}
+var animals: Array[Dictionary] = []      ## {node, kind, home, target, wait, herd, vue}
+var gates: Array = []                     ## par slalom : Array[Node3D]
+var solids: Array = []                    ## engins et abris, au format des bâtiments, pour les collisions
+var panneaux: Array[Dictionary] = []     ## {nom, p} : pied de chaque panneau, pour les tests
+var _ponts: Array[Dictionary] = []
+var _lots := {}                           ## [cellule, portée] -> Modeles.Lot
+var _axes := {}                           ## Vector2i(32 m) -> tronçons de piste [a, b, demi-largeur]
+var _murs := {}                           ## Vector2i(64 m) -> bâtiments
+var _pris := {}                           ## Vector2i(8 m) -> Array[Vector3(x, z, rayon)]
+var _mat: ShaderMaterial
+var _poil: ShaderMaterial
+var _r := RandomNumberGenerator.new()
 
 
 func setup(data: StationData) -> void:
 	station = data
-	for i in (data.doc.pistes as Array).size():
-		_piste(data.doc.pistes[i])
+	_r.seed = hash(data.id)
+	_mat = Modeles.matiere([Palette.WOOD_NEW], [Palette.RUNS.verte, Palette.RUNS.bleue, Palette.RUNS.rouge, Palette.RUNS.noire, Palette.RUNS.itineraire,
+		Palette.VERMILION, Palette.YELLOW, Palette.RUNS.inconnue])
+	_poil = Modeles.matiere([Palette.WOOD_NEW], [Palette.WOOD_NEW], Vector2(-1.0, 1e9), "faune")
+	for b: Array in data.doc.buildings:
+		_mur(b)
+	for p: Dictionary in data.doc.pistes:
+		_axe(p)
+	for l: Dictionary in data.doc.lifts:  # les gares gardent leur place
+		for p: Array in [l.points[0], l.points[-1]]:
+			_prendre(p[0], p[2], 9.0 if l.kind in ["teleski", "tapis"] else 14.0)
+	_lire_ponts()
 	for p: Dictionary in data.doc.poi:
-		_poi(p)
-	for i in (data.doc.secrets as Array).size():
-		snowmen.append(_snowman(data.doc.secrets[i], i))
-	for i in (data.doc.fauna as Array).size():
-		_herd(data.doc.fauna[i], i)
+		_lieu(p)
+	_departs()
+	for p: Dictionary in data.doc.pistes:
+		if p.tracked:
+			_piste(p)
+	for a: Dictionary in data.doc.get("areas", []):
+		if a.kind == "snow_park":
+			_snowpark(a)
 	for s: Dictionary in data.doc.slaloms:
 		_slalom(s)
-	for r: Array in data.doc.kickers:
-		_ramp(r)
+	for i in (data.doc.secrets as Array).size():
+		snowmen.append(_bonhomme(data.doc.secrets[i], i))
+	for i in (data.doc.fauna as Array).size():
+		_harde(data.doc.fauna[i], i)
+	for cle: Array in _lots:
+		var n := Node3D.new()
+		add_child(n)
+		var lot: Modeles.Lot = _lots[cle]
+		lot.noeuds(n, _mat, 12.0, GeometryInstance3D.SHADOW_CASTING_SETTING_ON if cle[1] != "petit" else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF)
+		for g: GeometryInstance3D in n.get_children():
+			g.visibility_range_end = PORTEES[cle[1]] + lot.boite.size.length() * 0.5
+	_lots.clear()
 
 
-func label(text: String, pos: Vector3, size := 80, color := Color.WHITE, outline := Color("24324a"), reach := 240.0) -> Label3D:
-	var l := Label3D.new()
-	l.text = text
-	l.font = font
-	l.font_size = size
-	l.outline_size = 20
-	l.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
-	l.modulate = color
-	l.outline_modulate = outline
-	l.pixel_size = 0.010
-	l.billboard = BaseMaterial3D.BILLBOARD_ENABLED
-	l.position = pos
-	l.visibility_range_end = reach
-	l.visibility_range_begin = 9.0
-	add_child(l)
-	return l
+# --------------------------------------------------------------------- pose
+
+func _pose(nom: String, xf: Transform3D, teinte := 0, portee := "petit") -> void:
+	var cle := [Vector2i(floori(xf.origin.x / CELLULE), floori(xf.origin.z / CELLULE)), portee]
+	if not _lots.has(cle):
+		_lots[cle] = Modeles.Lot.new()
+	(_lots[cle] as Modeles.Lot).pose(StringName(nom), xf, Vector2.ZERO, _r.randf() * 97.0, Modeles.teintes(0, teinte))
 
 
-func _place(kit: MeshKit, reach: float, pos := Vector3.ZERO, yaw := 0.0) -> MeshInstance3D:
-	var n := MeshKit.instance(kit.mesh())
-	n.position = pos
-	n.rotation.y = yaw
-	n.visibility_range_end = reach
+## Repère posé au sol, face +z tournée vers `vers` (x, z).
+func _droit(x: float, z: float, vers: Vector2, ech := 1.0) -> Transform3D:
+	return Transform3D(Basis(Vector3.UP, atan2(vers.x, vers.y)).scaled(Vector3.ONE * ech), station.ground(x, z))
+
+
+## Même repère, dont l'axe x suit la pente entre deux pieds écartés de `demi`.
+func _pente(x: float, z: float, vers: Vector2, demi: float) -> Transform3D:
+	var xf := _droit(x, z, vers)
+	var a := xf * Vector3(-demi, 0, 0)
+	var b := xf * Vector3(demi, 0, 0)
+	xf.basis.x = (station.ground(b.x, b.z) - station.ground(a.x, a.z)) / (2.0 * demi)
+	xf.origin.y = (station.height_at(a.x, a.z) + station.height_at(b.x, b.z)) * 0.5
+	return xf
+
+
+## Pièce étirée entre deux points du sol (filets, fanions).
+func _tendu(nom: String, a: Vector2, b: Vector2, teinte := 0, portee := "petit") -> void:
+	var p := station.ground(a.x, a.y)
+	var q := station.ground(b.x, b.y)
+	var d := (b - a).normalized()
+	_pose(nom, Transform3D(Basis(q - p, Vector3.UP, Vector3(-d.y, 0, d.x)), (p + q) * 0.5), teinte, portee)
+
+
+func _texte(contenu: String, xf: Transform3D, large: float, haut: float, encre := Palette.PAPER, portee := 95.0) -> void:
+	var t := Label3D.new()
+	t.text = contenu
+	t.font = font
+	t.font_size = 64
+	t.outline_size = 0
+	t.modulate = encre
+	var place := font.get_string_size(contenu, HORIZONTAL_ALIGNMENT_CENTER, -1, 64)
+	t.pixel_size = minf(haut / place.y, large / place.x)
+	t.double_sided = false
+	t.shaded = true
+	t.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
+	t.transform = xf
+	t.visibility_range_end = portee
+	add_child(t)
+
+
+# ------------------------------------------------------------- place libre
+
+func _mur(b: Array) -> void:
+	var c := Vector2i(floori(float(b[0]) / 64.0), floori(float(b[1]) / 64.0))
+	if not _murs.has(c):
+		_murs[c] = []
+	_murs[c].append(b)
+
+
+## Bâtiment le plus proche du point, à moins de `rayon` de ses murs, ou tableau vide.
+func _batiment(x: float, z: float, rayon: float) -> Array:
+	var mieux := rayon
+	var trouve := []
+	var c := Vector2i(floori(x / 64.0), floori(z / 64.0))
+	for i in range(-1, 2):
+		for j in range(-1, 2):
+			for b: Array in _murs.get(c + Vector2i(i, j), []):
+				var q := Vector2(x - float(b[0]), z - float(b[1])).rotated(-float(b[4])).abs() - Vector2(b[2], b[3]) * 0.5
+				var d := Vector2(maxf(q.x, 0.0), maxf(q.y, 0.0)).length()
+				if d < mieux:
+					mieux = d
+					trouve = b
+	return trouve
+
+
+func _prendre(x: float, z: float, rayon: float) -> void:
+	var c := Vector2i(floori(x / 32.0), floori(z / 32.0))
+	if not _pris.has(c):
+		_pris[c] = []
+	_pris[c].append(Vector3(x, z, rayon))
+
+
+## Vrai si un objet de ce rayon tient ici sans mordre sur une piste, un mur, l'eau ou un autre objet.
+func _libre(x: float, z: float, rayon: float, bord := 0.0) -> bool:
+	if not station.inside(x, z, 40.0) or station.is_water(x, z) or _bord(x, z) > bord - rayon or (rayon >= 1.0 and station.piste_distance(x, z) > 0.0):
+		return false
+	return _seul(x, z, rayon) and _batiment(x, z, rayon + 0.6).is_empty() and (rayon < 1.2 or _degage(x, z, rayon))
+
+
+## Vrai si aucun arbre ne pousse dans ce rayon.
+func _degage(x: float, z: float, rayon: float) -> bool:
+	return station.trees_near(x, z).all(func(t: Vector3) -> bool: return Vector2(t.x - x, t.y - z).length() > rayon + 1.4)
+
+
+func _seul(x: float, z: float, rayon: float) -> bool:
+	var c := Vector2i(floori(x / 32.0), floori(z / 32.0))
+	for i in range(-1, 2):
+		for j in range(-1, 2):
+			for v: Vector3 in _pris.get(c + Vector2i(i, j), []):
+				if Vector2(x - v.x, z - v.y).length() < rayon + v.z:
+					return false
+	return true
+
+
+## La carte des surfaces ignore les pistes non damées : on garde l'axe et la largeur de chacune.
+## Là où OSM dessine la surface, c'est elle qui fait foi ; la largeur moyenne n'y dirait rien du bord.
+func _axe(p: Dictionary) -> void:
+	var demi := float(p.get("width_m", 24.0)) * 0.5
+	if p.get("width_source", "") == "osm_surface":
+		demi = minf(demi, 6.0)
+	for l: Array in p.lines:
+		for i in l.size() - 1:
+			var a := Vector2(l[i][0], l[i][1])
+			var b := Vector2(l[i + 1][0], l[i + 1][1])
+			var r := Rect2(a, Vector2.ZERO).expand(b).grow(demi + 4.0)
+			for x in range(floori(r.position.x / 32.0), floori(r.end.x / 32.0) + 1):
+				for z in range(floori(r.position.y / 32.0), floori(r.end.y / 32.0) + 1):
+					var c := Vector2i(x, z)
+					if not _axes.has(c):
+						_axes[c] = []
+					_axes[c].append([a, b, demi])
+
+
+## Distance signée au bord de piste (positive dessus) : carte lissée entre ses points, puis axes.
+func _bord(x: float, z: float) -> float:
+	var c := station.cell
+	var u := (x + station.half.x) / c
+	var v := (z + station.half.y) / c
+	var x0 := floorf(u) * c - station.half.x
+	var z0 := floorf(v) * c - station.half.y
+	var haut := lerpf(station.piste_distance(x0, z0), station.piste_distance(x0 + c, z0), fposmod(u, 1.0))
+	var bas := lerpf(station.piste_distance(x0, z0 + c), station.piste_distance(x0 + c, z0 + c), fposmod(u, 1.0))
+	var bord := lerpf(haut, bas, fposmod(v, 1.0))
+	var q := Vector2(x, z)
+	for t: Array in _axes.get(Vector2i(floori(x / 32.0), floori(z / 32.0)), []):
+		bord = maxf(bord, float(t[2]) - Geometry2D.get_closest_point_to_segment(q, t[0], t[1]).distance_to(q))
+	return bord
+
+
+## Cherche une place en spirale autour d'un point. Renvoie INF si rien ne convient.
+func _place(x: float, z: float, rayon: float, debut := 4.0, fin := 40.0) -> Vector2:
+	var d := debut
+	var a := _r.randf() * TAU
+	while d < fin:
+		var q := Vector2(x, z) + Vector2.from_angle(a) * d
+		if _libre(q.x, q.y, rayon) and station.normal_at(q.x, q.y, 3.0).y > 0.95:
+			_prendre(q.x, q.y, rayon)
+			return q
+		a += 2.4
+		d += 0.7
+	return Vector2.INF
+
+
+# ------------------------------------------------------------------ pistes
+
+func _piste(p: Dictionary) -> void:
+	if not RANG.has(p.difficulty):
+		return
+	var teinte: int = RANG[p.difficulty]
+	var demi := float(p.get("width_m", 24.0)) * 0.5
+	var ouest := station.id in ["jackson_hole", "niseko"]
+	var sure: bool = p.get("width_source", "") != "estimee"
+	var equipee: bool = teinte != NOIRE and demi > 10.0 and p.get("groomed") != false and station.id != "niseko"
+	var compte := 0
+	for ligne: Array in p.lines:
+		if (ligne.size() > 1 and station.height_at(ligne[0][0], ligne[0][1]) < station.height_at(ligne[-1][0], ligne[-1][1])):
+			ligne = ligne.duplicate()
+			ligne.reverse()
+		var reste := 22.0
+		for i in ligne.size() - 1:
+			var a := Vector2(ligne[i][0], ligne[i][1])
+			var b := Vector2(ligne[i + 1][0], ligne[i + 1][1])
+			var long := a.distance_to(b)
+			var d := (b - a) / maxf(long, 0.01)
+			var droite := Vector2(-d.y, d.x)
+			while reste < long:
+				var c := a + d * reste
+				compte += 1
+				for cote: float in [-1.0, 1.0]:
+					var q := _rive(c, droite * cote, demi)
+					if q == Vector2.INF or not _libre(q.x, q.y, 0.3, 0.6) or not _seul(q.x, q.y, 6.0):
+						continue
+					_prendre(q.x, q.y, 1.0)
+					var nom := "jalon"
+					if ouest:
+						nom = "bambou"
+					elif sure or demi > 9.0:
+						nom = "balise_d" if cote > 0.0 else "balise_g"
+					_pose(nom, _droit(q.x, q.y, (-d).rotated(_r.randf_range(-0.2, 0.2)), _r.randf_range(0.94, 1.05)), teinte)
+					if _vide(q, droite * cote):
+						_filets(q, d, droite * cote)
+					elif equipee and cote > 0.0 and compte % 3 == 1:
+						_enneigeur(q + droite * cote * 2.4, -droite * cote - d * 0.6)
+				reste += PAS_BALISE
+			reste -= long
+	_panneau(p, teinte, demi, ouest)
+
+
+## Vrai bord de la piste dans une direction : la largeur donnée, puis le bord peint sur la carte.
+func _rive(c: Vector2, n: Vector2, demi: float) -> Vector2:
+	var d := maxf(demi * 0.7, 3.0)
+	while d < demi + 22.0:
+		var q := c + n * d
+		if _bord(q.x, q.y) < 0.2:
+			return q + n * 0.6
+		d += 1.5
+	return Vector2.INF
+
+
+## Vrai si le terrain se dérobe derrière le bord.
+func _vide(q: Vector2, n: Vector2) -> bool:
+	var h := station.height_at(q.x, q.y)
+	return h - station.height_at(q.x + n.x * 6.0, q.y + n.y * 6.0) > 4.6 and h - station.height_at(q.x + n.x * 14.0, q.y + n.y * 14.0) > 10.5
+
+
+func _filets(q: Vector2, d: Vector2, n: Vector2) -> void:
+	for k in range(-3, 4):
+		var a := q + n * 0.9 + d * (k * 5.0 - 2.5)
+		var b := a + d * 5.0
+		if _bord(a.x, a.y) < 0.4 and _bord(b.x, b.y) < 0.4 and _vide((a + b) * 0.5, n):
+			_tendu("filet", a, b)
+
+
+func _enneigeur(q: Vector2, vers: Vector2) -> void:
+	if not _libre(q.x, q.y, 1.0) or not _degage(q.x, q.y, 1.1):
+		return
+	_prendre(q.x, q.y, 2.0)
+	var canon: bool = _r.randf() < {"zermatt": 0.2, "jackson_hole": 0.7, "markstein": 0.8}.get(station.id, 0.45)
+	_pose("enneigeur_canon" if canon else "enneigeur_perche", _droit(q.x, q.y, vers), [JAUNE, VERMILLON, VERTE, BLEUE][hash(station.id) % 4], "moyen")
+	solids.append([q.x, q.y, 1.0, 1.0, 0.0, 3.5])
+
+
+## Panneau au départ de la piste, à droite, tourné vers le skieur qui arrive d'en haut.
+func _panneau(p: Dictionary, teinte: int, demi: float, ouest: bool) -> void:
+	if p.name == "" and p.get("ref", "") == "":
+		return
+	var ligne: Array = p.lines[0]
+	if station.height_at(ligne[0][0], ligne[0][1]) < station.height_at(ligne[-1][0], ligne[-1][1]):
+		ligne = ligne.duplicate()
+		ligne.reverse()
+	var a := Vector2(ligne[0][0], ligne[0][1])
+	var d := (Vector2(ligne[1][0], ligne[1][1]) - a).normalized()
+	for k in 20:
+		var c := a + d * (8.0 + k * 4.0)
+		var n := Vector2(-d.y, d.x) * (1.0 if k % 2 == 0 else -1.0)
+		var q := _rive(c, n, demi)
+		if q == Vector2.INF:
+			continue
+		q += n * 0.8
+		if not _libre(q.x, q.y, 1.0) or not _seul(q.x, q.y, 1.6) or not _degage(q.x, q.y, 1.2):
+			continue
+		_prendre(q.x, q.y, 1.6)
+		var xf := _droit(q.x, q.y, -d - n * 0.35)
+		var nom: String = p.name if p.name != "" else p.ref
+		panneaux.append({"nom": nom, "p": q})
+		var detail := "%s, %s" % [StationData.DIFF_LABELS.get(p.difficulty, "Piste"), UiKit.length_text(p.length_m)]
+		if ouest:
+			_pose("panneau_b", xf, 0, "moyen")
+			_pose({"noire": "signe_losange", "bleue": "signe_carre"}.get(p.difficulty, "signe_rond") if station.id == "jackson_hole" else "signe_rond", xf.translated_local(Vector3(-1.02, 2.2, 0.06)), teinte)
+			_texte(nom, xf.translated_local(Vector3(0.18, 2.2, 0.056)), 1.95, 0.40)
+			_texte(detail, xf.translated_local(Vector3(0.45, 1.66, 0.042)), 1.3, 0.24)
+		elif station.id in ["poiana_brasov", "markstein"]:
+			_pose("panneau_c", xf, teinte, "moyen")
+			_texte(nom, xf.translated_local(Vector3(-0.05, 2.2, 0.195)), 1.9, 0.38)
+		else:
+			_pose("panneau_a", xf, teinte, "moyen")
+			_texte(nom, xf.translated_local(Vector3(0, 2.24, 0.112)), 2.4, 0.46)
+			_texte(detail, xf.translated_local(Vector3(0, 1.70, 0.076)), 2.0, 0.27)
+		return
+
+
+## Limite d'un snowpark réel. Ses modules ne sont pas dans les données : ils ne sont pas inventés.
+func _snowpark(zone: Dictionary) -> void:
+	for anneau: Array in zone.rings:
+		var reste := 0.0
+		for i in anneau.size():
+			var a := Vector2(anneau[i][0], anneau[i][1])
+			var b := Vector2(anneau[(i + 1) % anneau.size()][0], anneau[(i + 1) % anneau.size()][1])
+			var long := a.distance_to(b)
+			while reste + 5.0 < long:
+				var p := a.lerp(b, reste / long)
+				var q := a.lerp(b, (reste + 5.0) / long)
+				if station.inside(p.x, p.y, 20.0) and _batiment(p.x, p.y, 6.0).is_empty():
+					_tendu("fanions", p, q)
+				reste += 15.0
+			reste = maxf(reste - long, 0.0)
+
+
+# ------------------------------------------------------------------ scènes
+
+## Autour des départs : plan des pistes, bancs, râteliers, barrières ; un engin de damage au repos.
+func _departs() -> void:
+	var plans: Array[Vector2] = []
+	var engins: Array[Vector2] = []
+	for l: Dictionary in station.doc.lifts:
+		if l.kind in ["teleski", "tapis"]:
+			continue
+		var p := Vector2(l.points[0][0], l.points[0][2])
+		if plans.all(func(q: Vector2) -> bool: return q.distance_to(p) > 260.0):
+			var q := _place(p.x, p.y, 2.6, 15.0, 45.0)
+			if q != Vector2.INF:
+				plans.append(p)
+				var xf := _droit(q.x, q.y, p - q)
+				_pose("plan_pistes", xf, 0, "moyen")
+				_texte(String(station.doc.name), xf.translated_local(Vector3(0, 2.86, 0.16)), 2.6, 0.26, Palette.PAPER, 60.0)
+				_solide(xf, 4.4, 0.5)
+		for k in 3:
+			var q := _place(p.x, p.y, 1.5, 14.0, 34.0)
+			if q != Vector2.INF:
+				_pose(["porte_skis", "banc_a", "banc_b"][k], _droit(q.x, q.y, (p - q).rotated(_r.randf_range(-0.3, 0.3))), VERMILLON)
+		var file := _place(p.x, p.y, 2.4, 14.0, 26.0)
+		if file != Vector2.INF:
+			var xf := _droit(file.x, file.y, p - file)
+			for k in 2:
+				var o := xf * Vector3(-1.15 + k * 2.2, 0, 0.12 * k)
+				_pose("barriere", _pente(o.x, o.z, (p - file).rotated(k * 0.14), 1.0), BLEUE)
+		var lampe := _place(p.x, p.y, 0.6, 13.0, 24.0)
+		if lampe != Vector2.INF:
+			_pose("lampadaire", _droit(lampe.x, lampe.y, Vector2.from_angle(_r.randf() * TAU)), 0, "moyen")
+		if engins.size() < 7 and engins.all(func(q: Vector2) -> bool: return q.distance_to(p) > 700.0):
+			var q := _place(p.x, p.y, 5.2, 22.0, 75.0)
+			if q != Vector2.INF:
+				engins.append(p)
+				var xf := _droit(q.x, q.y, Vector2.from_angle(_r.randf() * TAU))
+				xf = _couche(xf)
+				_pose("dameuse", xf, [VERMILLON, JAUNE, VERMILLON][engins.size() % 3], "grand")
+				_solide(xf, 4.6, 7.6)
+				var m := _place(q.x, q.y, 1.6, 7.0, 16.0)
+				if m != Vector2.INF:
+					var xm := _couche(_droit(m.x, m.y, Vector2.from_angle(_r.randf() * TAU)))
+					_pose("motoneige", xm, JAUNE if engins.size() % 3 != 1 else VERMILLON, "moyen")
+					_solide(xm, 1.2, 3.0)
+
+
+## Incline un engin selon la pente.
+func _couche(xf: Transform3D) -> Transform3D:
+	var n := station.normal_at(xf.origin.x, xf.origin.z, 3.0)
+	var z := (xf.basis.z - n * xf.basis.z.dot(n)).normalized()
+	return Transform3D(Basis(n.cross(z), n, z), xf.origin + n * 0.08)
+
+
+func _solide(xf: Transform3D, lx: float, lz: float) -> void:
+	solids.append([xf.origin.x, xf.origin.z, lx, lz, -atan2(-xf.basis.x.z, xf.basis.x.x), 3.0])
+
+
+func _lieu(p: Dictionary) -> void:
+	if not station.inside(p.x, p.z, 30.0):
+		return
+	var signal_ := VERMILLON
+	var ou := Vector2(p.x, p.z)
+	match p.kind:
+		"sommet":
+			_sommet(ou, float(p.alt))
+		"refuge":
+			if _batiment(p.x, p.z, 45.0).is_empty():
+				var q := _place(p.x, p.z, 4.2, 0.0, 30.0)
+				if q != Vector2.INF:
+					var xf := _droit(q.x, q.y, Vector2(0.3, 1.0))
+					_pose("abri", xf, VERMILLON, "grand")
+					_solide(xf, 5.2, 4.0)
+			_mobilier(ou, ["banc_b", "luge"])
+		"restaurant":
+			signal_ = JAUNE
+			_terrasse(ou)
+		"panorama":
+			signal_ = BLEUE
+			var q := _place(p.x, p.z, 1.6, 0.0, 14.0)
+			if q != Vector2.INF:
+				_pose("orientation", _droit(q.x, q.y, Vector2(0, 1)), 0, "moyen")
+			_mobilier(ou, ["longue_vue", "banc_a"])
+		"cascade", "glacier":
+			signal_ = BLEUE
+		"chapelle":
+			signal_ = VERTE
+			var q := _place(p.x, p.z, 1.4, 8.0, 24.0)
+			if q != Vector2.INF:
+				_pose("oratoire", _droit(q.x, q.y, ou - q), 0, "moyen")
+	var pied := _place(p.x, p.z, 1.2, 3.0, 26.0)
+	if pied == Vector2.INF or p.name == "":
+		return
+	var vers := pied - ou if p.kind == "sommet" else Vector2(0.2, 1.0)
+	var xf := _droit(pied.x, pied.y, vers, 1.15)
+	_pose("poteau_lieu", xf, signal_, "moyen")
+	panneaux.append({"nom": p.name, "p": pied})
+	xf.basis = xf.basis.orthonormalized()
+	_texte(p.name, xf.translated_local(Vector3(0.66, 2.59, 0.157)), 1.22, 0.30, Palette.PAPER, 80.0)
+
+
+## Croix dans les massifs où c'est l'usage, cairn ailleurs et sur les sommets secondaires.
+func _sommet(ou: Vector2, alt: float) -> void:
+	if not _libre(ou.x, ou.y, 1.2):
+		return
+	_prendre(ou.x, ou.y, 1.8)
+	var croix := station.id not in ["jackson_hole", "niseko"] and hash(roundi(alt)) % 5 < 2
+	var nom := "cairn_a"
+	if croix:
+		nom = "croix_sommet" if alt > 2200.0 else "croix_bois"
+	_pose(nom, _droit(ou.x, ou.y, Vector2.from_angle(_r.randf() * TAU)), 0, "moyen")
+	_mobilier(ou, ["cairn_b"])
+
+
+func _mobilier(ou: Vector2, noms: Array) -> void:
+	for nom: String in noms:
+		var q := _place(ou.x, ou.y, 1.2, 3.5, 22.0)
+		if q != Vector2.INF:
+			_pose(nom, _droit(q.x, q.y, (q - ou).rotated(_r.randf_range(-0.5, 0.5))), VERMILLON)
+
+
+## Terrasse vide contre le restaurant, du côté libre le plus au soleil.
+func _terrasse(ou: Vector2) -> void:
+	var b := _batiment(ou.x, ou.y, 30.0)
+	if b.is_empty():
+		_mobilier(ou, ["table_bancs", "table_bancs", "ardoise"])
+		return
+	var axe := Vector2.from_angle(float(b[4]))
+	var mieux := Transform3D()
+	var note := -1e9
+	for k in 4:
+		var n := axe.rotated(k * PI / 2)
+		var c := Vector2(b[0], b[1]) + n * (float(b[2 + k % 2]) * 0.5 + DECK.y * 0.5 + 0.5)
+		var bas := 1e9
+		var haut := -1e9
+		var ok := _seul(c.x, c.y, 3.0) and _degage(c.x, c.y, 3.6)
+		for i in 9:
+			var q := c + n * (i / 3 - 1) * DECK.y * 0.5 + n.orthogonal() * (i % 3 - 1) * DECK.x * 0.5
+			var h := station.height_at(q.x, q.y)
+			bas = minf(bas, h)
+			haut = maxf(haut, h)
+			ok = ok and _bord(q.x, q.y) < 0.0 and not station.is_water(q.x, q.y)
+			var voisin := _batiment(q.x, q.y, 0.3)
+			ok = ok and (voisin.is_empty() or voisin == b)
+		if ok and haut - bas < 1.5 and n.y * 1.5 - (haut - bas) > note:
+			note = n.y * 1.5 - (haut - bas)
+			mieux = Transform3D(Basis(Vector3.UP, atan2(n.x, n.y)), Vector3(c.x, haut - 0.05, c.y))
+	if note < -1e8:
+		_mobilier(ou, ["table_bancs", "ardoise", "tonneau"])
+		return
+	_prendre(mieux.origin.x, mieux.origin.z, 4.2)
+	var toile: int = [VERMILLON, JAUNE, VERTE, BLEUE][_r.randi() % 4]
+	_pose("deck", mieux, 0, "moyen")
+	_pose("deck_rambarde", mieux.translated_local(Vector3(0, 0, DECK.y * 0.5 - 0.1)), 0, "moyen")
+	var sol := mieux.translated_local(Vector3(0, 0.29, 0))
+	var cote := 1.0 if _r.randf() < 0.5 else -1.0  # chaque terrasse a son désordre
+	var tables := ["table_ronde", "table_bancs", "table_ronde"] if _r.randf() < 0.6 else ["table_bancs", "table_ronde", "table_bancs"]
+	for k in 3:
+		var o := Vector3((-1.95 + k * 1.95) * cote, 0, _r.randf_range(0.7, 1.1) if k % 2 == 0 else -0.6)
+		if k == 2 and _r.randf() < 0.3:
+			_pose("tonneau", sol.translated_local(o))
+			continue
+		_pose(tables[k], sol.translated_local(o).rotated_local(Vector3.UP, _r.randf_range(-0.5, 0.5)))
+		if k != 1:
+			_pose("parasol_ouvert" if _r.randf() < 0.45 else "parasol_ferme", sol.translated_local(o + Vector3(0.75, 0, -0.75)), toile, "moyen")
+	_pose("tonneau", sol.translated_local(Vector3(2.55 * cote, 0, -1.9)))
+	if _r.randf() < 0.6:
+		_pose("brasero", sol.translated_local(Vector3(0.55 * cote, 0, 1.55)))
+	_pose("ardoise", _au_pied(mieux, Vector3(-3.7 * cote, 0, 1.6)))
+	_pose("lampadaire", _au_pied(mieux, Vector3(3.5 * cote, 0, 2.2)), 0, "moyen")
+	_pose("porte_skis", _au_pied(mieux, Vector3(_r.randf_range(0.2, 1.4) * cote, 0, 3.9)).rotated_local(Vector3.UP, _r.randf_range(-0.2, 0.2)), VERMILLON)
+	for k in _r.randi_range(0, 3):
+		_pose("transat", _au_pied(mieux, Vector3((-1.7 - k * 1.1) * cote, 0, 4.0 + k * 0.25)).rotated_local(Vector3.UP, _r.randf_range(-0.3, 0.3)), toile)
+
+
+func _au_pied(repere: Transform3D, ecart: Vector3) -> Transform3D:
+	var o := repere * ecart
+	return Transform3D(repere.basis, station.ground(o.x, o.z))
+
+
+# ------------------------------------------------------------------- ponts
+
+## Ponts skiables d'OSM : le tablier relie les deux rives du relief réel.
+func _lire_ponts() -> void:
+	var texte := FileAccess.get_file_as_string("%s/%s/bridges.json" % [StationData.ROOT, station.id]) if FileAccess.file_exists("%s/%s/bridges.json" % [StationData.ROOT, station.id]) else ""
+	if texte == "":
+		return
+	for p: Dictionary in JSON.parse_string(texte).bridges:
+		var a := Vector2(p.line[0][0], p.line[0][1])
+		var b := Vector2(p.line[-1][0], p.line[-1][1])
+		var d := (b - a).normalized()
+		a -= d * 1.5
+		b += d * 1.5
+		var ya := station.height_at(a.x, a.y)
+		var yb := station.height_at(b.x, b.y)
+		var long := a.distance_to(b)
+		var creux := 0.0
+		var bute := false
+		for i in 9:
+			var q := a.lerp(b, i / 8.0)
+			bute = bute or not _batiment(q.x, q.y, float(p.width_m) * 0.5).is_empty() or not _seul(q.x, q.y, 0.0)
+			creux = maxf(creux, lerpf(ya, yb, i / 8.0) - station.height_at(q.x, q.y))
+		if creux < 0.7 or bute:
+			continue  # le relief porte déjà le chemin, ou le tablier entrerait dans un mur ou une gare
+		var large: float = p.width_m
+		_ponts.append({"a": a, "d": d, "long": long, "ya": ya + 0.06, "yb": yb + 0.06, "demi": large * 0.5})
+		var travees := maxi(1, roundi(long / 5.0))
+		var droite := Vector3(-d.y, 0, d.x)
+		for i in travees:
+			var o := a.lerp(b, (i + 0.5) / travees)
+			var pas := Vector3(b.x - a.x, yb - ya, b.y - a.y) / travees
+			_pose("pont_travee", Transform3D(Basis(-droite * large, Vector3.UP, pas), Vector3(o.x, lerpf(ya, yb, (i + 0.5) / travees) + 0.04, o.y)), 0, "grand")
+		for bout: Array in [[a, ya, d], [b, yb, -d]]:
+			var o: Vector2 = bout[0] + bout[2] * 0.4
+			_pose("pont_culee", Transform3D(Basis(Vector3(bout[2].y, 0, -bout[2].x) * large, Vector3.UP * (creux + 1.5), Vector3(bout[2].x, 0, bout[2].y)), Vector3(o.x, float(bout[1]) - 0.3, o.y)), 0, "grand")
+		_prendre((a.x + b.x) * 0.5, (a.y + b.y) * 0.5, long * 0.5)
+
+
+## Hauteur d'un tablier de pont au-dessus du sol au point donné.
+func ramp_height(x: float, z: float) -> float:
+	for p in _ponts:
+		var q := Vector2(x, z) - (p.a as Vector2)
+		var t: float = q.dot(p.d)
+		if t >= 0.0 and t <= p.long and absf(q.cross(p.d)) < p.demi + 0.1:
+			return maxf(lerpf(p.ya, p.yb, t / p.long) - station.height_at(x, z), 0.0)
+	return 0.0
+
+
+# ------------------------------------------------- bonshommes et animaux
+
+## Un modèle seul dans son nœud, pour ce qui bouge ou se retire.
+func _seul_noeud(nom: String, teinte: int, portee: float, mat: ShaderMaterial) -> Node3D:
+	var n := Node3D.new()
+	var lot := Modeles.Lot.new()
+	lot.pose(StringName(nom), Transform3D.IDENTITY, Vector2.ZERO, _r.randf() * 97.0, Modeles.teintes(0, teinte))
+	lot.noeuds(n, mat, 3.0)
+	for g: GeometryInstance3D in n.get_children():
+		g.visibility_range_end = portee
 	add_child(n)
 	return n
 
 
-func _piste(p: Dictionary) -> void:
-	var color: Color = StationData.DIFF_COLORS[p.difficulty]
-	var width := {"verte": 15.0, "bleue": 16.0, "rouge": 17.0, "noire": 15.0}.get(p.difficulty, 0.0) as float
-	if width > 0.0 and p.tracked:
-		var spots: Array[Transform3D] = []
-		var box := AABB()
-		for line: Array in p.lines:
-			var walked := 30.0
-			for i in line.size() - 1:
-				var a := Vector2(line[i][0], line[i][1])
-				var b := Vector2(line[i + 1][0], line[i + 1][1])
-				var d := b - a
-				var n := Vector2(-d.y, d.x).normalized()
-				while walked < d.length():
-					var c := a + d.normalized() * walked
-					for side: float in [-1.0, 1.0]:
-						var q := c + n * side * (width + 0.8)
-						# Une balise au milieu d'une autre piste gênerait : on la saute.
-						if station.piste_distance(q.x, q.y) < 2.5:
-							var g := station.ground(q.x, q.y)
-							spots.append(Transform3D(Basis.IDENTITY, g))
-							box = AABB(g, Vector3.ZERO) if box.size == Vector3.ZERO and spots.size() == 1 else box.expand(g)
-					walked += 60.0
-				walked -= d.length()
-		if not spots.is_empty():
-			var node := MeshKit.multi(_pole_mesh(p.difficulty), spots)
-			node.custom_aabb = box.grow(4.0)
-			node.visibility_range_end = 700.0 + box.size.length() * 0.5
-			node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-			add_child(node)
-	if p.tracked:
-		var s: Array = p.lines[0][0]
-		var t: Array = p.lines[0][1]
-		var dir := Vector2(float(t[0]) - float(s[0]), float(t[1]) - float(s[1])).normalized()
-		var side_pos := Vector2(s[0], s[1]) + dir * 12.0 + Vector2(-dir.y, dir.x) * (maxf(width, 7.0) - 3.0)
-		var g := station.ground(side_pos.x, side_pos.y)
-		var k := MeshKit.new()
-		k.at(Vector3(-1.1, 1.2, 0), Vector3(0.16, 2.8, 0.16), WOOD)
-		k.at(Vector3(1.1, 1.2, 0), Vector3(0.16, 2.8, 0.16), WOOD)
-		k.at(Vector3(0, 2.1, 0.1), Vector3(3.0, 0.95, 0.14), color, SNOW)
-		_place(k, 500.0, g, atan2(-dir.x, -dir.y))
-		label(p.name, g + Vector3(0, 3.7, 0), 88, Color.WHITE, color.darkened(0.35), 230.0)
+func _bonhomme(s: Array, i: int) -> Node3D:
+	var n := _seul_noeud("bonhomme_" + "abc"[i % 3], [VERMILLON, JAUNE, BLEUE, VERTE][i % 4], 500.0, _mat)
+	n.position = station.ground(s[0], s[1])
+	n.rotation.y = i * 1.7
+	return n
 
 
-var _poles := {}
-
-func _pole_mesh(diff: String) -> ArrayMesh:
-	if not _poles.has(diff):
-		var k := MeshKit.new()
-		var color: Color = StationData.DIFF_COLORS[diff]
-		k.at(Vector3(0, 0.8, 0), Vector3(0.09, 2.0, 0.09), color)
-		k.at(Vector3(0, 1.85, 0), Vector3(0.12, 0.3, 0.12), Color("ff9b4a"))
-		k.at(Vector3(0, 1.5, 0), Vector3(0.46, 0.46, 0.07), color)
-		_poles[diff] = k.mesh()
-	return _poles[diff]
-
-
-func _poi(p: Dictionary) -> void:
-	var g := station.ground(p.x, p.z)
-	var k := MeshKit.new()
-	var tint := Color("2e9e9b")
-	match p.kind:
-		"sommet":
-			tint = Color("e8624a")
-			k.cone(Vector3(0, -0.6, 0), 1.7, 0.9, 1.3, 7, Color("8d8290"), SNOW)
-			k.cone(Vector3(0, 0.6, 0), 0.9, 0.35, 0.9, 6, Color("a89aa2"), SNOW)
-			k.at(Vector3(0, 2.6, 0), Vector3(0.1, 3.0, 0.1), WOOD)
-			k.at(Vector3(0.65, 3.7, 0), Vector3(1.2, 0.75, 0.06), tint)
-		"restaurant", "refuge":
-			tint = Color("f0a53c")
-			for i in 3:  # terrasse : tables et parasols
-				var c := Vector3(9.0 + i * 3.2, 0, 7.0 + (i % 2) * 2.5)
-				c.y = station.height_at(float(p.x) + c.x, float(p.z) + c.z) - g.y
-				k.at(c + Vector3(0, 0.75, 0), Vector3(1.6, 0.12, 0.9), WOOD, SNOW)
-				k.at(c + Vector3(0, 1.3, 0), Vector3(0.09, 2.7, 0.09), WOOD)
-				k.cone(c + Vector3(0, 2.4, 0), 1.6, 0.0, 0.7, 8, [Color("e8624a"), Color("f0a53c"), Color("3da58a")][i])
-		"panorama":
-			tint = Color("8a6bbf")
-			k.at(Vector3(0, 0.5, 0), Vector3(2.4, 0.16, 0.7), WOOD, SNOW)
-			k.at(Vector3(0, 1.0, 0.34), Vector3(2.4, 0.6, 0.12), WOOD)
-			k.at(Vector3(-0.9, 0.1, 0), Vector3(0.16, 0.8, 0.6), WOOD)
-			k.at(Vector3(0.9, 0.1, 0), Vector3(0.16, 0.8, 0.6), WOOD)
-		"cascade":
-			tint = Color("4aa8d8")
-			for i in 7:
-				k.cone(Vector3(i * 0.9 - 2.7, 5.0 - absf(i - 3) * 0.5, 0), 0.0, 0.5, 0.4, 5, Color("bfe6f5"))
-				k.cone(Vector3(i * 0.9 - 2.7, -0.5, 0), 0.7, 0.15, 5.4 - absf(i - 3) * 0.5, 5, Color("a9dcf0"))
-		"glacier":
-			tint = Color("4aa8d8")
-			for i in 4:
-				k.cone(Vector3(cos(i * 1.6) * 2.2, -0.5, sin(i * 1.6) * 2.2), 1.1, 0.0, 2.4 + i * 0.6, 5, Color("a9dcf0"))
-		"chapelle":
-			tint = Color("8a6bbf")
-			k.at(Vector3(5, 2.4, 5), Vector3(0.2, 5.0, 0.2), WOOD)
-			k.at(Vector3(5, 3.9, 5), Vector3(1.6, 0.2, 0.2), WOOD)
-	# Poteau indicateur commun
-	k.at(Vector3(2.2, 1.0, 0), Vector3(0.14, 2.4, 0.14), WOOD)
-	k.at(Vector3(2.6, 1.9, 0), Vector3(1.5, 0.45, 0.1), tint, SNOW)
-	_place(k, 900.0, g)
-	label(p.name, g + Vector3(0, 6.0, 0), 80, Color("fff8ec"), tint.darkened(0.45), 320.0)
-
-
-func _snowman(s: Array, i: int) -> Node3D:
-	var k := MeshKit.new()
-	var scarf: Color = LiftSystem.PAINTS[i % LiftSystem.PAINTS.size()]
-	k.blob(Vector3(0, 0.55, 0), Vector3(0.85, 0.8, 0.85), SNOW)
-	k.blob(Vector3(0, 1.55, 0), Vector3(0.62, 0.58, 0.62), SNOW)
-	k.blob(Vector3(0, 2.3, 0), Vector3(0.44, 0.42, 0.44), SNOW)
-	k.cone(Vector3(0, 1.86, 0), 0.5, 0.44, 0.18, 8, scarf)
-	k.at(Vector3(0.28, 1.6, 0.5), Vector3(0.2, 0.6, 0.1), scarf)
-	k.box(MeshKit.between(Vector3(0, 2.3, 0.4), Vector3(0, 2.26, 0.85), 0.12), Vector3.ONE, Color("ff8a3c"))
-	for x: float in [-0.15, 0.15]:
-		k.at(Vector3(x, 2.42, 0.39), Vector3(0.08, 0.08, 0.08), Color("24324a"))
-		k.box(MeshKit.between(Vector3(x * 3.5, 1.6, 0), Vector3(x * 8.5, 2.1, 0.1), 0.07), Vector3.ONE, WOOD)
-	k.cone(Vector3(0, 2.58, 0), 0.5, 0.5, 0.08, 8, Color("24324a"))
-	k.cone(Vector3(0, 2.62, 0), 0.32, 0.30, 0.5, 8, scarf.darkened(0.2))
-	return _place(k, 600.0, station.ground(s[0], s[1]), float(i) * 1.7)
-
-
-## Animaux low-poly paramétrés : taille, robe, bois ou cornes.
-const FAUNA := {
-	"bouquetin": [0.95, Color("9a7d62"), "cornes"], "chamois": [0.8, Color("7d5f4c"), "cornes_courtes"],
-	"wapiti": [1.35, Color("a37b57"), "bois"], "cerf": [1.1, Color("94694a"), "bois"], "chevreuil": [0.75, Color("a87c58"), "cornes_courtes"],
-	"renard": [0.5, Color("e07b3c"), "oreilles"], "lievre": [0.36, Color("f4f2f2"), "longues"], "lagopede": [0.3, Color("fafafa"), "oiseau"],
-}
-const FAUNA_LABELS := {"bouquetin": "un bouquetin", "chamois": "un chamois", "wapiti": "un wapiti", "cerf": "un cerf sika",
-	"chevreuil": "un chevreuil", "renard": "un renard", "lievre": "un lièvre", "lagopede": "un lagopède"}
-
-
-func _animal_mesh(kind: String) -> ArrayMesh:
-	var def: Array = FAUNA[kind]
-	var coat: Color = def[1]
-	var k := MeshKit.new()
-	if def[2] == "oiseau":
-		k.blob(Vector3(0, 0.55, 0), Vector3(0.5, 0.45, 0.7), coat)
-		k.blob(Vector3(0, 1.05, -0.5), Vector3(0.27, 0.27, 0.3), coat)
-		k.at(Vector3(0, 1.02, -0.85), Vector3(0.1, 0.1, 0.2), Color("24324a"))
-		k.at(Vector3(0, 0.6, 0.75), Vector3(0.4, 0.1, 0.5), Color("3a4050"))
-		return k.mesh()
-	k.at(Vector3(0, 1.15, 0.05), Vector3(0.58, 0.66, 1.5), coat, coat.lightened(0.08))
-	for x: float in [-0.2, 0.2]:
-		for z: float in [-0.52, 0.6]:
-			k.at(Vector3(x, 0.4, z), Vector3(0.16, 0.95, 0.18), coat.darkened(0.25))
-	k.box(MeshKit.between(Vector3(0, 1.25, -0.6), Vector3(0, 1.95, -0.98), 0.36), Vector3.ONE, coat)
-	k.at(Vector3(0, 2.05, -1.15), Vector3(0.34, 0.36, 0.62), coat.lightened(0.05))
-	k.at(Vector3(0, 1.98, -1.48), Vector3(0.22, 0.22, 0.2), Color("f3e6d3") if def[2] != "longues" else Color("f0c9c0"))
-	for x: float in [-1.0, 1.0]:
-		match def[2]:
-			"cornes":
-				k.box(MeshKit.between(Vector3(x * 0.1, 2.2, -1.0), Vector3(x * 0.26, 2.85, -0.7), 0.13), Vector3.ONE, Color("5d5048"))
-				k.box(MeshKit.between(Vector3(x * 0.26, 2.85, -0.7), Vector3(x * 0.36, 2.75, -0.2), 0.1), Vector3.ONE, Color("5d5048"))
-			"cornes_courtes":
-				k.box(MeshKit.between(Vector3(x * 0.09, 2.2, -1.05), Vector3(x * 0.14, 2.6, -1.0), 0.07), Vector3.ONE, Color("3a3230"))
-			"bois":
-				k.box(MeshKit.between(Vector3(x * 0.1, 2.2, -1.0), Vector3(x * 0.55, 2.9, -0.8), 0.09), Vector3.ONE, Color("c9a880"))
-				k.box(MeshKit.between(Vector3(x * 0.55, 2.9, -0.8), Vector3(x * 0.45, 3.4, -1.0), 0.07), Vector3.ONE, Color("c9a880"))
-				k.box(MeshKit.between(Vector3(x * 0.42, 2.7, -0.86), Vector3(x * 0.75, 3.1, -1.15), 0.07), Vector3.ONE, Color("c9a880"))
-			"oreilles":
-				k.cone(Vector3(x * 0.13, 2.18, -1.0), 0.12, 0.0, 0.32, 4, coat.darkened(0.3))
-			"longues":
-				k.at(Vector3(x * 0.1, 2.6, -1.0), Vector3(0.13, 0.95, 0.1), coat, Color("3a4050"))
-	if def[2] == "oreilles":
-		k.box(MeshKit.between(Vector3(0, 1.2, 0.8), Vector3(0, 0.85, 1.75), 0.36), Vector3.ONE, coat)
-		k.at(Vector3(0, 0.82, 1.85), Vector3(0.28, 0.28, 0.28), SNOW)
-	return k.mesh()
-
-
-func _herd(spot: Array, i: int) -> void:
-	var kinds: Array = station.doc.fauna_kinds
-	var kind: String = kinds[i % kinds.size()]
-	var m := _animal_mesh(kind)
-	var size: float = FAUNA[kind][0]
+func _harde(lieu: Array, i: int) -> void:
+	var especes: Array = station.doc.fauna_kinds
+	var kind: String = especes[i % especes.size()]
 	for j in (2 if kind == "renard" or kind == "lievre" else 4):
 		var a := float(i * 7 + j * 5)
-		var p := Vector2(spot[0], spot[1]) + Vector2(cos(a), sin(a)) * (2.0 + j * 2.2)
-		var n := MeshKit.instance(m)
-		n.scale = Vector3.ONE * size
+		var p := Vector2(lieu[0], lieu[1]) + Vector2(cos(a), sin(a)) * (2.0 + j * 2.2)
+		var n := _seul_noeud("ani_" + kind, 0, 450.0, _poil)
+		n.scale = Vector3.ONE * _r.randf_range(0.86, 1.06)
 		n.position = station.ground(p.x, p.y)
 		n.rotation.y = a
-		n.visibility_range_end = 650.0
-		add_child(n)
-		animals.append({"node": n, "kind": kind, "home": p, "target": p, "wait": randf_range(1.0, 6.0), "herd": i})
+		var vue: GeometryInstance3D = n.get_child(0)
+		vue.set_instance_shader_parameter("taille", GARROT[kind])
+		animals.append({"node": n, "vue": vue, "kind": kind, "home": p, "target": p, "wait": _r.randf_range(1.0, 6.0), "herd": i, "pas": 0.0, "allure": 0.0, "broute": 0.0})
 
 
 func animate(delta: float, player: Vector3, t: float) -> void:
 	for a in animals:
-		var n: MeshInstance3D = a.node
+		var n: Node3D = a.node
 		if n.position.distance_squared_to(player) > 400.0 * 400.0:
 			continue
+		var garrot: float = GARROT[a.kind]
 		var here := Vector2(n.position.x, n.position.z)
 		var away := here - Vector2(player.x, player.z)
 		if away.length() < 11.0:  # s'écarte tranquillement
 			a.target = here + away.normalized() * 14.0
 			a.wait = 5.0
 		var to: Vector2 = a.target - here
+		var marche := 0.0
+		var saut := 0.0
 		if to.length() > 0.4:
-			var pace := 5.5 if away.length() < 18.0 else 0.9
+			var fuit := away.length() < 18.0
+			var pace := 5.5 if fuit else 0.9
+			marche = 1.0 if fuit else 0.55
 			here += to.normalized() * minf(pace * delta, to.length())
-			n.position = station.ground(here.x, here.y)
-			n.position.y += absf(sin(t * pace * 2.4)) * 0.07 * pace * 0.4
+			a.pas += pace * delta * 3.4 / sqrt(garrot)
+			saut = absf(sin(a.pas)) * garrot * (0.16 if fuit else 0.02)
 			n.rotation.y = lerp_angle(n.rotation.y, atan2(-to.x, -to.y), minf(delta * 5.0, 1.0))
 		else:
 			a.wait -= delta
 			if a.wait < 0.0:
 				a.wait = randf_range(3.0, 9.0)
 				a.target = (a.home as Vector2) + Vector2.from_angle(randf() * TAU) * randf_range(1.0, 8.0)
+		n.position = station.ground(here.x, here.y) + Vector3(0, saut, 0)
+		a.allure = move_toward(a.allure, marche, delta * 3.0)
+		var tete := smoothstep(0.1, 0.6, sin(t * 0.35 + a.herd * 2.0 + n.position.x)) if marche == 0.0 and away.length() > 24.0 else 0.0
+		a.broute = move_toward(a.broute, tete, delta * 1.2)
+		var vue: GeometryInstance3D = a.vue
+		vue.set_instance_shader_parameter("pas", fposmod(a.pas, TAU))
+		vue.set_instance_shader_parameter("allure", a.allure)
+		vue.set_instance_shader_parameter("broute", a.broute)
 
+
+# ----------------------------------------------------------------- slaloms
 
 func _slalom(s: Dictionary) -> void:
-	var nodes: Array[MeshInstance3D] = []
+	var portes: Array[Node3D] = []
 	for i in (s.gates as Array).size():
 		var g: Array = s.gates[i]
-		var k := MeshKit.new()
-		var color := Color("e8483c") if i % 2 == 0 else Color("3b7fd9")
-		for x: float in [-3.0, 3.0]:
-			k.at(Vector3(x, 0.9, 0), Vector3(0.09, 2.2, 0.09), color)
-			k.at(Vector3(x, 1.55, 0), Vector3(0.75, 0.6, 0.05), color)
-		var n := _place(k, 650.0, station.ground(g[0], g[1]), -float(g[2]) - PI / 2)
-		nodes.append(n)
-	gates.append(nodes)
-	var st: Array = s.start
-	var k2 := MeshKit.new()
-	for x: float in [-5.0, 5.0]:
-		k2.at(Vector3(x, 1.9, 0), Vector3(0.3, 4.6, 0.3), WOOD)
-	k2.at(Vector3(0, 4.3, 0), Vector3(10.6, 1.0, 0.24), Color("ff8a4c"), SNOW)
-	var g0 := station.ground(st[0], st[1])
-	_place(k2, 900.0, g0, -float(st[2]) - PI / 2)
-	label(s.name, g0 + Vector3(0, 6.0, 0), 96, Color.WHITE, Color("a8481c"), 350.0)
+		var n := _seul_noeud("porte", VERMILLON if i % 2 == 0 else BLEUE, 380.0, _mat)
+		n.transform = _pente(g[0], g[1], -Vector2.from_angle(g[2]), 3.3)
+		n.set_meta("pose", n.transform)
+		portes.append(n)
+	gates.append(portes)
+	var xf := _pente(s.start[0], s.start[1], -Vector2.from_angle(s.start[2]), 5.0)
+	xf.basis.x = xf.basis.x * Vector3(1, 0, 1)  # le portique reste d'aplomb
+	_pose("depart", xf, VERMILLON, "grand")
+	_texte(s.name, xf.translated_local(Vector3(0, 3.72, 0.035)), 6.4, 0.72, Palette.PAPER, 260.0)
+	_texte(s.name, xf.translated_local(Vector3(0, 3.72, -0.035)).rotated_local(Vector3.UP, PI), 6.4, 0.72, Palette.PAPER, 260.0)
 
 
 func reset_gates(index: int) -> void:
-	for n: MeshInstance3D in gates[index]:
-		n.scale = Vector3.ONE
-		n.visible = true
+	for n: Node3D in gates[index]:
+		n.transform = n.get_meta("pose")
 
 
+## Porte franchie : elle vibre ; porte manquée : elle se couche.
 func pass_gate(index: int, gate: int, ok: bool) -> void:
-	var n: MeshInstance3D = gates[index][gate]
+	var n: Node3D = gates[index][gate]
+	var pose: Transform3D = n.get_meta("pose")
 	var tw := create_tween()
 	if ok:
-		tw.tween_property(n, "scale", Vector3(1.15, 1.3, 1.15), 0.12)
-		tw.tween_property(n, "scale", Vector3.ONE, 0.25)
+		for a: float in [0.16, -0.10, 0.05, 0.0]:
+			tw.tween_property(n, "transform", pose.rotated_local(Vector3.RIGHT, a), 0.09)
 	else:
-		tw.tween_property(n, "scale", Vector3(1, 0.25, 1), 0.3)
-
-
-func _ramp(r: Array) -> void:
-	var g := station.ground(r[0], r[1])
-	var dir := Vector3(cos(r[2]), 0, sin(r[2]))
-	var right := dir.cross(Vector3.UP)
-	ramps.append({"pos": g, "dir": dir, "right": right})
-	var k := MeshKit.new()
-	var steps := 6
-	for i in steps:
-		var a0 := float(i) / steps
-		var a1 := float(i + 1) / steps
-		for part in 1:
-			var p: Array[Vector3] = []
-			for a: float in [a0, a1]:
-				for s: float in [-1.0, 1.0]:
-					var q := g + dir * (a - 0.5) * RAMP_LEN + right * s * RAMP_WIDTH * 0.5
-					q.y = station.height_at(q.x, q.z)
-					p.append(q + Vector3(0, RAMP_HEIGHT * a * a + 0.02, 0))
-			var d := Vector3(0, -RAMP_HEIGHT - 0.6, 0)
-			var mid := (p[0] + p[3]) * 0.5 + d * 0.5
-			k.quad_out(p[0], p[1], p[3], p[2], mid, SNOW)
-			k.quad_out(p[0], p[2], p[2] + d, p[0] + d, mid, Color("cfe0f2"))
-			k.quad_out(p[1], p[3], p[3] + d, p[1] + d, mid, Color("cfe0f2"))
-			if i == steps - 1:
-				k.quad_out(p[2], p[3], p[3] + d, p[2] + d, mid, Color("b9d0ea"))
-				k.quad_out(p[2] + Vector3.UP * 0.02, p[3] + Vector3.UP * 0.02, p[3] - dir * 0.35 + Vector3.UP * 0.02, p[2] - dir * 0.35 + Vector3.UP * 0.02, mid, Color("ff8a4c"))
-	_place(k, 700.0)
-
-
-## Surélévation due aux tremplins au point donné.
-func ramp_height(x: float, z: float) -> float:
-	for r in ramps:
-		var dx: float = x - (r.pos as Vector3).x
-		var dz: float = z - (r.pos as Vector3).z
-		if absf(dx) < RAMP_LEN and absf(dz) < RAMP_LEN:
-			var dir: Vector3 = r.dir
-			var f := (dx * dir.x + dz * dir.z) / RAMP_LEN + 0.5
-			var s := absf(dx * (r.right as Vector3).x + dz * (r.right as Vector3).z)
-			if f >= 0.0 and f <= 1.0 and s < RAMP_WIDTH * 0.5:
-				return RAMP_HEIGHT * f * f
-	return 0.0
+		tw.tween_property(n, "transform", pose.rotated_local(Vector3.RIGHT, -1.25), 0.35).set_trans(Tween.TRANS_BACK)

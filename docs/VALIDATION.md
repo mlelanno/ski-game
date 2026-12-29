@@ -1,152 +1,222 @@
-# Validation automatique
+# Validation des données
 
-Fichier généré par `python -m pipeline.validate`. Les mesures viennent du relief réel, avant exagération.
-Une alerte signale un écart au-delà du seuil ; elle ne bloque pas la génération.
+Fichier généré par `python -m pipeline.validate`. Rien n'est étiré : exagération 1,0 partout.
+Une alerte signale un écart au-delà du seuil ; elle est expliquée, pas masquée.
+
+## Écarts mesurés
+
+« Sol joué » : surface lissée que le jeu calcule entre les points de la grille, comparée au relief source sur l'axe des pistes.
+
+Remontées : les écarts de 3 à 6 m sont la seconde voie des funiculaires et télécabines à double voie, dont le jeu garde une seule.
+
+| Station | Tronçons de piste OSM repris | Km | Écart horizontal max | Remontées OSM reprises | Écart horizontal max | Grille : écart p95 / max | Sol joué : médiane / p95 / max | Sommets OSM : écart médian (nombre) |
+|---|---|---|---|---|---|---|---|---|
+| Tignes Val d'Isère | 430/430 | 249.6 | 0.45 m | 84/84 | 5.82 m | 0.07 / 0.75 m | 0.03 / 0.21 / 2.20 m | -1.0 m (59) |
+| Zermatt | 381/381 | 218.1 | 0.43 m | 59/59 | 4.15 m | 0.07 / 0.57 m | 0.03 / 0.19 / 1.05 m | -1.7 m (62) |
+| Jackson Hole | 200/200 | 114.8 | 0.43 m | 17/17 | 0.08 m | 0.06 / 0.50 m | 0.02 / 0.15 / 1.35 m | -0.1 m (7) |
+| Poiana Brașov | 41/41 | 18.4 | 0.42 m | 8/8 | 0.06 m | 0.01 / 0.03 m | 0.01 / 0.04 / 0.09 m | -6.0 m (7) |
+| Niseko | 193/193 | 74.5 | 0.42 m | 33/33 | 0.46 m | 0.05 / 0.50 m | 0.02 / 0.11 / 0.88 m | -0.2 m (2) |
+| Le Markstein | 31/31 | 10.3 | 0.41 m | 9/9 | 0.07 m | 0.03 / 0.13 m | 0.01 / 0.06 / 0.22 m | -0.2 m (5) |
+
+## Ce qu'OSM ne dit pas
+
+| Station | Pistes | Sans nom | dont nom local seul | Sans difficulté | Damage inconnu | Largeur : surface / balise / estimée | Pylônes : relevés / partiels / estimés | Remontées coupées au bord |
+|---|---|---|---|---|---|---|---|---|
+| Tignes Val d'Isère | 301 | 104 | 0 | 7 | 229 | 83 / 0 / 218 | 54 / 0 / 11 | 0 |
+| Zermatt | 239 | 93 | 0 | 0 | 162 | 57 / 0 / 182 | 40 / 2 / 4 | 1 |
+| Jackson Hole | 179 | 34 | 0 | 0 | 131 | 0 / 0 / 179 | 14 / 0 / 0 | 0 |
+| Poiana Brașov | 24 | 13 | 0 | 1 | 24 | 0 / 0 / 24 | 5 / 0 / 3 | 0 |
+| Niseko | 168 | 74 | 0 | 1 | 143 | 21 / 0 / 147 | 30 / 1 / 0 | 0 |
+| Le Markstein | 20 | 5 | 0 | 5 | 6 | 0 / 0 / 20 | 8 / 0 / 0 | 0 |
+
+## Pistes et remontées écartées
+
+Fermées définitivement, démontées ou pas encore construites selon les balises ou le nom dans OSM. Longueur à plat dans la zone.
+Une fermeture qu'OSM n'indique pas ne peut pas être vue ici.
+
+### Tignes Val d'Isère
+
+- Remontée Panoramic, 268 m ([OSM 47420189](https://www.openstreetmap.org/way/47420189)) : disused=yes
+- Remontée Rosolin II, 943 m ([OSM 1390571591](https://www.openstreetmap.org/way/1390571591)) : removed=yes
+- Remontée Rosolin I, 944 m ([OSM 1390571592](https://www.openstreetmap.org/way/1390571592)) : removed=yes
+- Remontée Champagny, 958 m ([OSM 1390573923](https://www.openstreetmap.org/way/1390573923)) : removed=yes
+
+### Zermatt
+
+- Piste Stockhorn, 236 m ([OSM 54880045](https://www.openstreetmap.org/way/54880045)) : abandoned=yes
+- Piste Grenzpiste (stillgelegt), 1114 m ([OSM 1305881375](https://www.openstreetmap.org/way/1305881375)) : nom « Grenzpiste (stillgelegt) »
+- Piste sans nom, 106 m ([OSM 1396690337](https://www.openstreetmap.org/way/1396690337)) : abandoned=yes
+- Piste sans nom, 22 m ([OSM 1396690338](https://www.openstreetmap.org/way/1396690338)) : abandoned=yes
+- Piste sans nom, 33 m ([OSM 1396697208](https://www.openstreetmap.org/way/1396697208)) : abandoned=yes
+- Piste sans nom, 32 m ([OSM 1396697209](https://www.openstreetmap.org/way/1396697209)) : abandoned=yes
+- Remontée Triftji (stillgelegt), 1430 m ([OSM 148112999](https://www.openstreetmap.org/way/148112999)) : abandoned=yes
+- Remontée Testa, 1248 m ([OSM 161430202](https://www.openstreetmap.org/way/161430202)) : disused=yes, abandoned=yes
+- Remontée Grenzlift (stillgelegt), 1268 m ([OSM 1396690336](https://www.openstreetmap.org/way/1396690336)) : abandoned=yes
+- Remontée Breitboden - Rosenritz, 1405 m ([OSM 1418030825](https://www.openstreetmap.org/way/1418030825)) : planned=yes, construction=yes
+
+### Jackson Hole
+
+Aucune.
+
+### Poiana Brașov
+
+- Remontée Kanzel, 273 m ([OSM 151628776](https://www.openstreetmap.org/way/151628776)) : disused=yes
+- Remontée Subteleferic, 451 m ([OSM 244807624](https://www.openstreetmap.org/way/244807624)) : disused=yes
+- Remontée Slalom, 259 m ([OSM 1410891732](https://www.openstreetmap.org/way/1410891732)) : abandoned=yes
+
+### Niseko
+
+- Remontée sans nom, 790 m ([OSM 22650078](https://www.openstreetmap.org/way/22650078)) : abandoned=yes
+
+### Le Markstein
+
+Aucune.
 
 ## Tignes – Val d'Isère
 
-Relief : RGE ALTI (IGN), maille 8 m, exagération x1.12. Chiffres de référence : [www.tignes.net](https://www.tignes.net/ski/domaine-skiable).
+Relief : [LiDAR HD, MNT (IGN)](https://geoservices.ign.fr/lidarhd) 96.94%, [MNT laser 2 m de la Vallée d'Aoste (via Mapterhorn)](https://mapterhorn.com/attribution) 3.06%. Maille 6 m. Chiffres de référence : [www.tignes.net](https://www.tignes.net/ski/domaine-skiable).
 
-| Mesure | Jeu | Officiel | Écart | État |
+| Mesure | Jeu | Publié | Écart | État |
 |---|---|---|---|---|
-| Dénivelé (m) | 1889 | 1906 | -0.9% | OK |
-| Point haut (m) | 3448 | 3456 | -0.2% | OK |
-| Point bas (m) | 1559 | 1550 | +0.6% | OK |
-| Pistes nommées | 186 | 160 | +16.2% | OK |
-| Remontées | 80 | 71 | +12.7% | OK |
+| Dénivelé (m) | 1887 | 1906 | -1.0% | OK |
+| Point haut (m) | 3447 | 3456 | -0.3% | OK |
+| Point bas (m) | 1560 | 1550 | +0.6% | OK |
+| Pistes nommées | 184 | 160 | +15.0% | OK |
+| Remontées | 81 | 71 | +14.1% | OK |
 
-Pistes à pente suspecte (> 120 %) : Couloir de petite balme.
+Pente de plus de 120 % sur 50 m : Couloir de la Table d'orientation (121 %), Couloir de petite balme (134 %).
 
-| Piste | Couleur | Longueur | Dénivelé | Pente max (50 m) |
-|---|---|---|---|---|
-| Cugnaï | itineraire | 5297 m | 939 m | 69 % |
-| Génépy | bleue | 4538 m | 709 m | 39 % |
-| Vallons de la Sache | itineraire | 4032 m | 737 m | 68 % |
-| Diebold | bleue | 3569 m | 613 m | 40 % |
-| Coupe du Monde | rouge | 3200 m | 822 m | 52 % |
-| Col Pers | itineraire | 3187 m | 876 m | 70 % |
-| Pramecou | noire | 2958 m | 350 m | 37 % |
-| Sache | noire | 2957 m | 784 m | 60 % |
+| Repère publié | Longueur jeu / publiée | Total du nom dans OSM (à plat) | Haut jeu / publié | Bas jeu / publié | Dénivelé jeu / publié | Source |
+|---|---|---|---|---|---|---|
+| Face de Bellevarde (piste) | 2697 / 2988 | 2807 | 2667 / 2807 | 1838 / 1848 | 829 / 959 | [www.worldcup-valdisere.com](https://www.worldcup-valdisere.com/les-pistes/) |
+| Olympique (remontée) | 2155 / 2078 | – | 2687 / 2774 | 1834 / 1851 | 853 / 923 | [www.remontees-mecaniques.net](https://www.remontees-mecaniques.net/bdd/reportage-3s-de-l-olympique-doppelmayr-6752.html) |
+
+- Face de Bellevarde : Le tracé de course part du sommet du rocher ; la piste OSM part de la gare de l'Olympique.
+- Olympique : Ces altitudes ne concordent pas avec le laser IGN : la source elle-même est à vérifier.
 
 ## Zermatt – Cervinia
 
-Relief : swissALTI3D, maille 8 m, exagération x1.12. Chiffres de référence : [zermatt.a.bigcontent.io](https://zermatt.a.bigcontent.io/v1/static/Infrastruktur_Destination-EN), [www.skiresort.com](https://www.skiresort.com/en/ski-resort/zermatt-breuil-cervinia-valtournenche-matterhorn/).
+Relief : [swissALTI3D 2 m (swisstopo)](https://www.swisstopo.admin.ch/fr/modele-altimetrique-swissalti3d) 77.50%, [MNT laser 2 m de la Vallée d'Aoste (via Mapterhorn)](https://mapterhorn.com/attribution) 22.50%. Maille 6 m. Chiffres de référence : [zermatt.a.bigcontent.io](https://zermatt.a.bigcontent.io/v1/static/Infrastruktur_Destination-EN), [www.skiresort.com](https://www.skiresort.com/en/ski-resort/zermatt-breuil-cervinia-valtournenche-matterhorn/).
 
-| Mesure | Jeu | Officiel | Écart | État |
+| Mesure | Jeu | Publié | Écart | État |
 |---|---|---|---|---|
-| Dénivelé (m) | 2261 | 2279 | -0.8% | OK |
-| Point haut (m) | 3895 | 3899 | -0.1% | OK |
-| Point bas (m) | 1634 | 1620 | +0.9% | OK |
-| Pistes nommées | 118 | 147 | -19.7% | OK |
-| Remontées | 48 | 51 | -5.9% | OK |
+| Dénivelé (m) | 2292 | 2279 | +0.6% | OK |
+| Point haut (m) | 3897 | 3899 | -0.1% | OK |
+| Point bas (m) | 1605 | 1620 | -0.9% | OK |
+| Pistes nommées | 141 | 147 | -4.1% | OK |
+| Remontées | 59 | 51 | +15.7% | OK |
 
-Pistes à pente suspecte (> 120 %) : aucune.
+La zone s'arrête avant Valtournenche : le télésiège Motta et quelques pistes de ce secteur (Motta, Rientro 1, Reine Bianche, Chateau, Crot) sont coupés au bord sud, et le bas de Valtournenche manque.
 
-| Piste | Couleur | Longueur | Dénivelé | Pente max (50 m) |
-|---|---|---|---|---|
-| Matterhorn | rouge | 4903 m | 615 m | 61 % |
-| Tuftern | rouge | 3678 m | 597 m | 39 % |
-| Stafelalp | rouge | 3659 m | 493 m | 33 % |
-| Ventina Ghiacciaio | rouge | 3179 m | 630 m | 50 % |
-| Theodulgletscher | rouge | 2860 m | 512 m | 35 % |
-| Theodulo - Plan Maison | rouge | 2857 m | 486 m | 41 % |
-| Furgg - Furi | noire | 2855 m | 563 m | 44 % |
-| Plan Maison - Cervinia | bleue | 2611 m | 366 m | 25 % |
+Pente de plus de 120 % sur 50 m : aucune piste.
+
+| Repère publié | Longueur jeu / publiée | Total du nom dans OSM (à plat) | Haut jeu / publié | Bas jeu / publié | Dénivelé jeu / publié | Source |
+|---|---|---|---|---|---|---|
+| Furi - Trockener Steg (remontée) | 3521 / 3517 | – | 2923 / 2929 | 1863 / 1867 | 1060 / 1062 | [www.matterhornparadise.ch](https://www.matterhornparadise.ch/en/about/company/anlagenpark) |
+| Trockener Steg - Klein Matterhorn Glacier Ride (remontée) | 3841 / 3787 | – | 3828 / 3820 | 2923 / 2939 | 905 / 881 | [www.matterhornparadise.ch](https://www.matterhornparadise.ch/en/about/company/anlagenpark) |
+| Matterhorn Glacier Ride II (remontée) | 1752 / 1675 | – | 3824 / 3883 | 3461 / 3480 | 363 / 403 | [www.matterhornparadise.ch](https://www.matterhornparadise.ch/en/about/company/anlagenpark) |
+| Matterhorn Express 2 (remontée) | 2209 / 2192 | – | 2586 / 2592 | 1857 / 1871 | 729 / 721 | [www.matterhornparadise.ch](https://www.matterhornparadise.ch/en/about/company/anlagenpark) |
+
+- Matterhorn Glacier Ride II : La même page donne 3820 m pour la gare voisine : 3883 m est l'altitude du sommet.
 
 ## Jackson Hole
 
-Relief : 3DEP (USGS), maille 6 m, exagération x1.12. Chiffres de référence : [www.jacksonhole.com](https://www.jacksonhole.com/mountain-stats).
+Relief : [3DEP (USGS)](https://www.usgs.gov/3d-elevation-program) 100.00%. Maille 5 m. Chiffres de référence : [www.jacksonhole.com](https://www.jacksonhole.com/mountain-stats).
 
-| Mesure | Jeu | Officiel | Écart | État |
+| Mesure | Jeu | Publié | Écart | État |
 |---|---|---|---|---|
 | Dénivelé (m) | 1244 | 1262 | -1.4% | OK |
 | Point haut (m) | 3170 | 3185 | -0.5% | OK |
 | Point bas (m) | 1926 | 1924 | +0.1% | OK |
-| Pistes nommées | 142 | 131 | +8.4% | OK |
-| Remontées | 16 | 16 | +0.0% | OK |
+| Pistes nommées | 143 | 131 | +9.2% | OK |
+| Remontées | 17 | 16 | +6.2% | OK |
 
-Pistes à pente suspecte (> 120 %) : aucune.
+Pente de plus de 120 % sur 50 m : aucune piste.
 
-| Piste | Couleur | Longueur | Dénivelé | Pente max (50 m) |
-|---|---|---|---|---|
-| South Pass Traverse | bleue | 3713 m | 427 m | 39 % |
-| Rock Springs Bowl | itineraire | 2762 m | 741 m | 73 % |
-| Gros Ventre | bleue | 2464 m | 798 m | 53 % |
-| Cody Bowl | itineraire | 2096 m | 230 m | 57 % |
-| Teton Traverse | bleue | 1838 m | 207 m | 24 % |
-| St John's | bleue | 1779 m | 525 m | 54 % |
-| Rendezvous Trail | bleue | 1749 m | 404 m | 46 % |
-| Amphitheater Traverse | bleue | 1624 m | 174 m | 36 % |
+| Repère publié | Longueur jeu / publiée | Total du nom dans OSM (à plat) | Haut jeu / publié | Bas jeu / publié | Dénivelé jeu / publié | Source |
+|---|---|---|---|---|---|---|
+| Aerial Tram (remontée) | 3803 / 3799 | – | 3170 / 3185 | 1926 / 1924 | 1244 / 1261 | [goosewingranch.com](https://goosewingranch.com/2019/02/11/all-aboard-big-red-the-jackson-hole-aerial-tram/) |
+
+- Aerial Tram : Altitudes publiées aussi par https://www.jacksonhole.com/mountain-stats ; 3185 m est le sommet, la gare est mesurée plus bas.
 
 ## Poiana Brașov
 
-Relief : Copernicus GLO-30, maille 5 m, exagération x1.15. Chiffres de référence : [mybrasov.online](https://mybrasov.online/en/ski).
+Relief : [FABDEM V1-2 30 m](https://data.bris.ac.uk/data/dataset/s5hqmjcdj8yo2ibzi9b4ew3sn) 100.00%. Maille 5 m. Chiffres de référence : [mybrasov.online](https://mybrasov.online/en/ski).
 
-| Mesure | Jeu | Officiel | Écart | État |
+| Mesure | Jeu | Publié | Écart | État |
 |---|---|---|---|---|
-| Dénivelé (m) | 798 | 808 | -1.2% | OK |
-| Point haut (m) | 1771 | 1783 | -0.7% | OK |
+| Dénivelé (m) | 794 | 808 | -1.7% | OK |
+| Point haut (m) | 1767 | 1783 | -0.9% | OK |
 | Point bas (m) | 973 | 975 | -0.2% | OK |
-| Pistes nommées | 7 | 7 | +0.0% | OK |
+| Pistes nommées | 10 | 7 | +42.9% | ALERTE |
 | Remontées | 8 | 10 | -20.0% | OK |
 
-Pistes à pente suspecte (> 120 %) : aucune.
+OSM coupe Lupului, Sulinar et Drumul Roșu en entrées de couleurs différentes : 10 entrées nommées pour 7 pistes publiées. Le relief à 30 m rabote les crêtes, d'où des sommets plus bas de quelques mètres.
 
-| Piste | Couleur | Longueur | Dénivelé | Pente max (50 m) |
-|---|---|---|---|---|
-| Drumul Roșu | bleue | 3505 m | 511 m | 34 % |
-| Lupului | noire | 2955 m | 736 m | 55 % |
-| Sulinar | rouge | 2856 m | 687 m | 49 % |
-| Subteleferic | noire | 1530 m | 432 m | 50 % |
-| Bradul | bleue | 527 m | 67 m | 40 % |
-| Kanzel | noire | 280 m | 104 m | 54 % |
-| Stadion | bleue | 254 m | 30 m | 17 % |
+Pente de plus de 120 % sur 50 m : aucune piste.
+
+| Repère publié | Longueur jeu / publiée | Total du nom dans OSM (à plat) | Haut jeu / publié | Bas jeu / publié | Dénivelé jeu / publié | Source |
+|---|---|---|---|---|---|---|
+| Drumul Roșu (piste) | 4202 / 4752 | 4459 | 1653 / 1765 | 1051 / 1050 | 602 / 715 | [starepartii.brasovcity.ro](https://starepartii.brasovcity.ro/caracteristici-tehnice/) |
+| Sulinar (piste) | 1689 / 2820 | 3018 | 1495 / 1705 | 1057 / 1070 | 438 / 635 | [starepartii.brasovcity.ro](https://starepartii.brasovcity.ro/caracteristici-tehnice/) |
+| Lupului (piste) | 2953 / 2605 | 3961 | 1708 / 1703 | 973 / 975 | 734 / 728 | [starepartii.brasovcity.ro](https://starepartii.brasovcity.ro/caracteristici-tehnice/) |
+| Subteleferic (piste) | 1480 / 2200 | 2181 | 1480 / 1700 | 1051 / 1050 | 428 / 650 | [starepartii.brasovcity.ro](https://starepartii.brasovcity.ro/caracteristici-tehnice/) |
+| Kanzel (piste) | 279 / 297 | 258 | 1761 / 1760 | 1656 / 1651 | 105 / 109 | [starepartii.brasovcity.ro](https://starepartii.brasovcity.ro/caracteristici-tehnice/) |
+
+- Drumul Roșu : OSM coupe la piste en tronçons de couleurs différentes ; altitudes et dénivelé sont ceux du plus long.
+- Sulinar : Même découpage dans OSM.
+- Subteleferic : Même découpage dans OSM.
 
 ## Niseko United
 
-Relief : Copernicus GLO-30, maille 6 m, exagération x1.2. Chiffres de référence : [www.skiresort.com](https://www.skiresort.com/en/ski-resort/niseko-united-annupuri-grand-hirafu-hanazono-niseko-village/).
+Relief : [DEM1A laser 1 m (GSI)](https://maps.gsi.go.jp/development/ichiran.html) 99.59%, [DEM5 5 m (GSI)](https://maps.gsi.go.jp/development/ichiran.html) 0.41%, [DEM10B 10 m (GSI)](https://maps.gsi.go.jp/development/ichiran.html) 0.01%. Maille 5 m. Chiffres de référence : [www.skiresort.com](https://www.skiresort.com/en/ski-resort/niseko-united-annupuri-grand-hirafu-hanazono-niseko-village/).
 
-| Mesure | Jeu | Officiel | Écart | État |
+| Mesure | Jeu | Publié | Écart | État |
 |---|---|---|---|---|
-| Dénivelé (m) | 990 | 933 | +6.1% | OK |
-| Point haut (m) | 1184 | 1188 | -0.3% | OK |
-| Point bas (m) | 194 | 255 | -23.9% | ALERTE |
+| Dénivelé (m) | 925 | 933 | -0.9% | OK |
+| Point haut (m) | 1182 | 1188 | -0.5% | OK |
+| Point bas (m) | 257 | 255 | +0.8% | OK |
 | Remontées | 32 | 32 | +0.0% | OK |
 
-Pistes à pente suspecte (> 120 %) : aucune.
+Le point bas de la V1 (193 m) était le télésiège Asahigoaka, petit domaine municipal de Kutchan, présent dans la zone mais hors de Niseko United : il reste dans le jeu, pas dans la comparaison.
 
-| Piste | Couleur | Longueur | Dénivelé | Pente max (50 m) |
-|---|---|---|---|---|
-| Holiday | verte | 3544 m | 522 m | 38 % |
-| Silver Dream | verte | 2540 m | 356 m | 36 % |
-| Sky Slope | bleue | 1960 m | 432 m | 39 % |
-| Super | noire | 1654 m | 479 m | 62 % |
-| Green | verte | 1544 m | 324 m | 38 % |
-| Dabesa | verte | 1381 m | 271 m | 32 % |
-| Strawberry Fields | itineraire | 1226 m | 304 m | 65 % |
-| Youtei Sunset | bleue | 1199 m | 324 m | 52 % |
+Pente de plus de 120 % sur 50 m : aucune piste.
+
+| Repère publié | Longueur jeu / publiée | Total du nom dans OSM (à plat) | Haut jeu / publié | Bas jeu / publié | Dénivelé jeu / publié | Source |
+|---|---|---|---|---|---|---|
+| Super (piste) | 1391 / 1220 | 1568 | 811 / – | 368 / – | 443 / – | [www.niseko.ne.jp](https://www.niseko.ne.jp/en/map/grand-hirafu/) |
+| Holiday (piste) | 3543 / 2883 | 3496 | 893 / – | 371 / – | 522 / – | [www.niseko.ne.jp](https://www.niseko.ne.jp/en/map/grand-hirafu/) |
+| Center (piste) | 966 / 900 | 947 | 980 / – | 810 / – | 170 / – | [www.niseko.ne.jp](https://www.niseko.ne.jp/en/map/grand-hirafu/) |
+| Miharashi (piste) | 1139 / 880 | 1076 | 771 / – | 429 / – | 342 / – | [www.niseko.ne.jp](https://www.niseko.ne.jp/en/map/grand-hirafu/) |
+| King Gondola (remontée) | 1853 / 1845 | – | 748 / – | 299 / – | 449 / – | [ja.wikipedia.org](https://ja.wikipedia.org/wiki/ニセコ東急_グラン・ヒラフ) |
+| Ace Gondola (remontée) | 1683 / 1677 | – | 805 / – | 314 / – | 491 / – | [ja.wikipedia.org](https://ja.wikipedia.org/wiki/ニセコ東急_グラン・ヒラフ) |
+
+- Super : OSM prolonge ce nom au-delà du parcours publié.
+- Holiday : OSM prolonge ce nom au-delà du parcours publié.
+- Miharashi : OSM prolonge ce nom au-delà du parcours publié.
 
 ## Le Markstein
 
-Relief : RGE ALTI (IGN), maille 4 m, exagération x1.2. Chiffres de référence : [skiradar.fr](https://skiradar.fr/stations/le-markstein/domaine), [www.ville-soultz.fr](https://www.ville-soultz.fr/wp-content/uploads/2023/12/20231213-CM-Annexes.pdf).
+Relief : [LiDAR HD, MNT (IGN)](https://geoservices.ign.fr/lidarhd) 100.00%. Maille 4 m. Chiffres de référence : [www.skiinfo.fr](https://www.skiinfo.fr/vosges/le-markstein/station-de-ski), [fr.wikipedia.org](https://fr.wikipedia.org/wiki/Le_Markstein).
 
-| Mesure | Jeu | Officiel | Écart | État |
+| Mesure | Jeu | Publié | Écart | État |
 |---|---|---|---|---|
-| Dénivelé (m) | 231 | 169 | +36.7% | ALERTE |
-| Point haut (m) | 1263 | 1201 | +5.2% | ALERTE |
-| Point bas (m) | 1032 | 1032 | +0.0% | OK |
+| Dénivelé (m) | 231 | 245 | -5.7% | ALERTE |
+| Point haut (m) | 1263 | 1265 | -0.2% | OK |
+| Point bas (m) | 1032 | 1020 | +1.2% | OK |
 | Pistes nommées | 14 | 13 | +7.7% | OK |
 | Remontées | 9 | 8 | +12.5% | OK |
 
-Pistes à pente suspecte (> 120 %) : aucune.
+La V1 comparait à 1201 m, chiffre qui prenait le téléski Bambi Kid pour le plus haut : le stade de slalom part à 1260 m, le sommet voisin est à 1268 m. Le dénivelé du jeu va de gare à gare ; les 245 m publiés comptent les pistes sous les téléskis.
 
-| Piste | Couleur | Longueur | Dénivelé | Pente max (50 m) |
-|---|---|---|---|---|
-| Steinlebach | bleue | 949 m | 169 m | 33 % |
-| Tremplin 1 | bleue | 909 m | 148 m | 25 % |
-| La Fédérale | rouge | 715 m | 167 m | 34 % |
-| Charton | noire | 660 m | 169 m | 39 % |
-| Stade de slalom | noire | 650 m | 170 m | 39 % |
-| Tremplin 2 | rouge | 640 m | 129 m | 30 % |
-| Les Chaumes | bleue | 598 m | 53 m | 13 % |
-| Liaison | verte | 577 m | 53 m | 31 % |
+Pente de plus de 120 % sur 50 m : aucune piste.
+
+| Repère publié | Longueur jeu / publiée | Total du nom dans OSM (à plat) | Haut jeu / publié | Bas jeu / publié | Dénivelé jeu / publié | Source |
+|---|---|---|---|---|---|---|
+| Stade de slalom (piste) | 656 / 520 | 634 | 1261 / 1260 | 1090 / 1105 | 171 / 155 | [skivosges.net](https://skivosges.net/documents/pistes/alpines/MV%20Markstein%20-%20Stade/Stade%20Markstein-%20profil%20en%20long%20-%20f%C3%A9v.%2010.pdf) |
+| Fédérale 1 (remontée) | 572 / 562 | – | 1261 / – | 1090 / – | 171 / 171 | [skiradar.fr](https://skiradar.fr/stations/le-markstein/domaine) |
+| Tremplin 1 (remontée) | 776 / 838 | – | 1176 / – | 1036 / – | 140 / 149 | [skiradar.fr](https://skiradar.fr/stations/le-markstein/domaine) |
+| Tremplin 2 (remontée) | 688 / 691 | – | 1190 / – | 1032 / – | 158 / 158 | [skiradar.fr](https://skiradar.fr/stations/le-markstein/domaine) |
+| Steinlebachrunz (remontée) | 1030 / 1030 | – | 1263 / – | 1086 / – | 177 / 170 | [skiradar.fr](https://skiradar.fr/stations/le-markstein/domaine) |
+
+- Stade de slalom : Le profil de course s'arrête à l'arrivée, la piste OSM descend jusqu'au téléski.
