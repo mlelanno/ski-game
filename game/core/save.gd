@@ -6,7 +6,8 @@ const DEFAULTS := {
 	"volume": 0.8, "music": 0.5, "quality": 2, "fullscreen": false, "camera_shake": true,
 	"invert_y": false, "sensitivity": 1.0, "outfit": 0, "gear": "ski", "day_speed": 1.0,
 	"ui_scale": 1.0, "reduce_motion": false, "color_shapes": false, "hud_mode": 0, "hints": {},
-	"depth_of_field": true, "graphics": {}, "keys": {},
+	"depth_of_field": false, "graphics": {}, "keys": {}, "pad": {}, "wear": {},
+	"show_fps": false, "rumble": true,
 }
 
 var settings: Dictionary = DEFAULTS.duplicate(true)
@@ -37,7 +38,8 @@ func load_file() -> void:
 		return
 	for key: String in DEFAULTS:
 		var value: Variant = (data.get("settings", {}) as Dictionary).get(key, DEFAULTS[key])
-		settings[key] = value
+		# copie : un dictionnaire pris dans la constante serait en lecture seule
+		settings[key] = (value as Dictionary).duplicate(true) if value is Dictionary else value
 	settings.quality = int(settings.quality)
 	settings.outfit = int(settings.outfit)
 	settings.hud_mode = int(settings.hud_mode)

@@ -30,7 +30,11 @@ var _thread: Thread
 var _loading := ""
 var _wanted := ""
 var _pad := false
-var _photo_hint: Control
+var _photo_hint: PanelContainer
+var _fps := UiKit.text("", UiKit.T_SMALL, 700)
+var _fps_time := 0.0
+var _fps_count := 0
+var _built_with := {}        ## réglages graphiques au début du chargement
 
 
 func _ready() -> void:
@@ -50,16 +54,19 @@ func _ready() -> void:
 	_fade.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_ui.add_child(UiKit.full(_fade))
 	_photo_hint = _make_photo_hint()
-	_ui.add_child(_photo_hint)
 	_photo_hint.visible = false
+	_make_fps()
 	hud.visible = false
 	model.visible = false
 	model.dress(Save.settings.outfit, Save.settings.gear == "snowboard")
+	_wear_all()
 	skier.board = Save.settings.gear == "snowboard"
 	skier.landed.connect(_on_landed)
 	skier.crashed.connect(_on_crashed)
 	skier.jumped.connect(func() -> void: Sfx.play("jump", 0.7))
-	skier.rescued.connect(func() -> void: _flash(0.5))
+	skier.rescued.connect(_on_rescued)
+	if skier.has_signal("died"):
+		skier.connect("died", _on_died)
 	menu.chosen.connect(request_station)
 	menu.play.connect(start)
 	get_window().size_changed.connect(_fit_text)
@@ -79,6 +86,7 @@ func request_station(id: String) -> void:
 
 func _begin_load() -> void:
 	_loading = _wanted
+	_built_with = Graphics.values()
 	_thread = Thread.new()
 	_thread.start(World.build.bind(_loading))
 
@@ -102,6 +110,8 @@ func _poll_load() -> void:
 	world = built
 	add_child(world)
 	world.sky.speed = Save.settings.day_speed
+	if _built_with != Graphics.values():   # réglages changés pendant le chargement
+		world.set_quality(Save.settings.quality)
 	world.activities.toast.connect(hud.toast)
 	skier.setup(world.station, world.snow, world.sky)
 	skier.village = world.village
@@ -145,17 +155,23 @@ func _exit_tree() -> void:
 
 # ---------------------------------------------------------------- états
 
-func start() -> void:
+## `resume` : reprend là où le joueur s'était arrêté, sinon départ du village.
+func start(resume := false) -> void:
 	if not loaded():
 		return
+	var last := saved_place(world.station.id) if resume else {}
 	Save.progress["derniere"] = world.station.id
 	Save.store()
 	var from := menu.pose()
 	menu.visible = false
 	hud.visible = true
 	model.visible = true
-	menu.apply_sky(world.sky)
-	place(world.spawn(), world.spawn_heading())
+	if last.is_empty():
+		change_sky(Menu.HOURS[menu.hour][1], menu.weather - 1, 0.0)
+		place(world.spawn(), world.spawn_heading())
+	else:
+		change_sky(float(last.hour), int(last.weather), 0.0)
+		place(Vector3(last.x, 0.0, last.z), Vector3(last.fx, 0.0, last.fz))
 	state = State.GLISSE
 	if from.is_empty():
 		_flash()
@@ -164,7 +180,51 @@ func start() -> void:
 	_mouse()
 
 
+## Endroit de la dernière partie, vide s'il n'y en a pas (ou pas dans cette station).
+static func saved_place(station := "") -> Dictionary:
+	var d: Variant = Save.progress.get("reprise")
+	if not d is Dictionary or not (d as Dictionary).has_all(["station", "x", "z", "fx", "fz", "hour", "weather"]):
+		return {}
+	return d if station == "" or d.station == station else {}
+
+
+## Retient l'endroit, l'heure et le temps pour « Continuer ».
+func _remember() -> void:
+	if state == State.MENU or world == null or dead():
+		return
+	var p := skier.pos
+	var f := skier.forward()
+	if riding:
+		var out := _exit_of(riding, ride_side)
+		p = out[0]
+		f = out[1]
+	var sky := world.sky
+	Save.progress["reprise"] = {"station": world.station.id, "x": p.x, "z": p.z, "fx": f.x, "fz": f.z,
+		"hour": sky.hour, "weather": -1 if sky.auto_weather else int(sky.weather)}
+	Save.store()
+
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_WM_CLOSE_REQUEST:
+		_remember()
+
+
+## Heure et météo : le ciel fond de l'un à l'autre. Heure négative : inchangée ; météo -1 : changeante.
+func change_sky(hour: float, weather: int, seconds := 6.0) -> void:
+	var sky := world.sky
+	if sky.has_method("fade_to"):
+		sky.call("fade_to", hour, weather, seconds)
+		return
+	if hour >= 0.0:
+		sky.hour = hour
+	sky.auto_weather = weather < 0
+	if weather >= 0 or seconds <= 0.0:
+		sky.set_weather(maxi(weather, 0), true)
+	sky.apply()
+
+
 func to_menu() -> void:
+	_remember()
 	_clear_stack()
 	_leave_lift()
 	state = State.MENU
@@ -180,6 +240,7 @@ func to_menu() -> void:
 
 
 func quit_game() -> void:
+	_remember()
 	Save.store()
 	get_tree().quit()
 
@@ -205,6 +266,7 @@ func _mouse() -> void:
 
 
 func _process(delta: float) -> void:
+	_count_fps(delta)
 	_poll_load()
 	if world == null:
 		return
@@ -270,6 +332,30 @@ func _on_crashed(reason: String) -> void:
 	hud.toast("Petite chute", reason, UiKit.ACCENT)
 
 
+func dead() -> bool:
+	return _death_time() >= 0.0
+
+
+func _death_time() -> float:
+	var t: Variant = skier.get("death_time")
+	return float(t) if t != null else -1.0
+
+
+func _on_died(cause: String) -> void:
+	Sfx.play("tree" if cause == "Un arbre" else "crash")
+	spray.burst(skier, 1.0)
+	cam.shake(1.0)
+	hud.mourn(cause)
+
+
+func _on_rescued() -> void:
+	_flash(0.5)
+	hud.mourn("")
+	if world:
+		world.tracks.cut()
+		cam.snap(skier.pos, skier.yaw)
+
+
 # ---------------------------------------------------------------- remontées
 
 func board_lift(l: Lift, end: int) -> void:
@@ -315,12 +401,18 @@ func _ride_step(delta: float) -> void:
 
 
 func _arrive(l: Lift, side: float) -> void:
-	var f := -l.at(l.length if side > 0.0 else 0.0, side).basis.z
-	var p := l.top if side > 0.0 else l.bottom
+	var out := _exit_of(l, side)
 	_leave_lift()
-	place(p + f * ((24.0 if l.kind == "telepherique" else 18.0) if l.aerial() else 6.0), f)
+	place(out[0], out[1])
 	if l.kind == "funiculaire":
 		_flash(1.0)
+
+
+## Sortie de la gare d'arrivée : [position, direction].
+func _exit_of(l: Lift, side: float) -> Array[Vector3]:
+	var f := -l.at(l.length if side > 0.0 else 0.0, side).basis.z
+	var p := l.top if side > 0.0 else l.bottom
+	return [p + f * ((24.0 if l.kind == "telepherique" else 18.0) if l.aerial() else 6.0), f]
 
 
 func _leave_lift() -> void:
@@ -331,6 +423,9 @@ func _leave_lift() -> void:
 
 
 func _update_prompt() -> void:
+	if dead():
+		hud.prompt("", "")
+		return
 	if riding:
 		hud.prompt("interact", "Arriver tout de suite")
 		return
@@ -362,6 +457,7 @@ func _input(e: InputEvent) -> void:
 		_pad = false
 	if was != _pad:
 		hud.set_pad(_pad)
+		_write_photo_hint()
 
 
 func _unhandled_input(e: InputEvent) -> void:
@@ -396,6 +492,12 @@ func _unhandled_input(e: InputEvent) -> void:
 			_end_photo()
 		elif e.is_action_pressed("jump") or e.is_action_pressed("ui_accept") or (e is InputEventMouseButton and e.is_pressed() and (e as InputEventMouseButton).button_index == MOUSE_BUTTON_LEFT):
 			take_photo()
+	elif dead():
+		# un court délai : la touche tenue au moment du choc ne doit pas faire sauter l'écran
+		var go := ["jump", "interact", "respawn", "ui_accept"].any(func(a: String) -> bool: return e.is_action_pressed(a))
+		var click := e as InputEventMouseButton
+		if _death_time() > 0.5 and (go or (click and click.pressed and click.button_index == MOUSE_BUTTON_LEFT)):
+			skier.call("revive")
 	elif e.is_action_pressed("interact"):
 		_interact()
 	elif e.is_action_pressed("map"):
@@ -483,8 +585,10 @@ func _after_screens() -> void:
 	_mouse()
 
 
-func open_pause() -> void: _push(Screens.pause(self))
-func open_settings() -> void: _push(Screens.settings(self))
+func open_pause() -> void:
+	_remember()
+	_push(Screens.pause(self))
+func open_settings() -> void: _push(SettingsScreen.build(self))
 func open_gear() -> void: _push(Screens.gear(self))
 func open_credits() -> void: _push(Screens.credits(self))
 func open_journal() -> void:
@@ -501,7 +605,11 @@ func open_map() -> void:
 
 func _on_travel(p: Vector3, heading: Vector3) -> void:
 	_leave_lift()
-	if heading == Vector3.ZERO:
+	if cam.has_method("landing_spot"):
+		var spot: Dictionary = cam.call("landing_spot", p, heading)
+		p = spot.pos
+		heading = spot.heading
+	elif heading == Vector3.ZERO:
 		var n := world.station.normal_at(p.x, p.z, 8.0)
 		heading = Vector3(n.x, 0, n.z).normalized()
 	place(p, heading)
@@ -510,18 +618,58 @@ func _on_travel(p: Vector3, heading: Vector3) -> void:
 
 func set_gear(gear: String, outfit: int) -> void:
 	Save.settings.gear = gear
+	if outfit != Save.settings.outfit:      # un nouvel ensemble remplace les pièces choisies une à une
+		Save.settings.wear = {}
 	Save.settings.outfit = outfit
 	skier.board = gear == "snowboard"
 	model.dress(outfit, skier.board)
-	model.pose_from(skier, Skier.Controls.new(), 1.0)
+	_wear_all()
+	if state != State.MENU:
+		model.pose_from(skier, Skier.Controls.new(), 1.0)
 	Save.store()
 
 
+## Une pièce de vrai matériel ; id vide : celle de la tenue.
+func wear(family: String, article: String) -> void:
+	var worn: Dictionary = Save.settings.wear
+	worn.erase(family)
+	if article != "":
+		worn[family] = article
+	_wear_all()
+	if state != State.MENU:
+		model.pose_from(skier, Skier.Controls.new(), 1.0)
+	Save.store()
+
+
+func _wear_all() -> void:
+	if model.has_method("wear"):
+		model.call("wear", Save.settings.wear)
+
+
+## Qualité générale : règle toutes les lignes d'un coup.
 func set_quality(q: int) -> void:
-	Save.settings.quality = q
-	apply_settings()
+	Graphics.preset(q)
+	Graphics.apply_window(get_viewport(), not scripted)
 	if world:
 		world.set_quality(q)
+	Save.store()
+
+
+## Une ligne de la page Image, appliquée tout de suite.
+func set_graphic(key: String, value: Variant) -> void:
+	Graphics.put(key, value)
+	if key in Graphics.WINDOW:
+		Graphics.apply_window(get_viewport(), not scripted)
+	elif world:
+		world.apply_graphics(Graphics.values())
+	Save.store()
+
+
+## Touches changées : tout ce qui en affiche une se réécrit.
+func keys_changed() -> void:
+	hud.set_pad(_pad)
+	_write_photo_hint()
+	Save.store()
 
 
 ## Taille du texte choisie, un peu relevée dans les petites fenêtres.
@@ -531,9 +679,8 @@ func _fit_text() -> void:
 
 func apply_settings() -> void:
 	_fit_text()
-	var q: int = Save.settings.quality
-	get_viewport().msaa_3d = [Viewport.MSAA_DISABLED, Viewport.MSAA_2X, Viewport.MSAA_4X, Viewport.MSAA_4X][q]
-	get_viewport().scaling_3d_scale = [0.8, 1.0, 1.0, 1.0][q]
+	_fps.visible = false
+	Graphics.apply_window(get_viewport(), not scripted)
 	if not scripted:
 		var mode := DisplayServer.WINDOW_MODE_FULLSCREEN if Save.settings.fullscreen else DisplayServer.WINDOW_MODE_WINDOWED
 		var now := DisplayServer.window_get_mode()
@@ -545,21 +692,54 @@ func apply_settings() -> void:
 	Save.store()
 
 
+## Compteur d'images, à droite sous l'heure et l'altitude.
+func _make_fps() -> void:
+	_fps.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT, Control.PRESET_MODE_MINSIZE)
+	_fps.grow_horizontal = Control.GROW_DIRECTION_BEGIN
+	_fps.offset_right = -UiKit.S5
+	_fps.offset_top = UiKit.S5 + 62
+	_fps.add_theme_font_override("font", UiKit.font(700))
+	_fps.add_theme_color_override("font_outline_color", UiKit.INK)
+	_fps.add_theme_constant_override("outline_size", 8)
+	_fps.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_ui.add_child(_fps)
+
+
+func _count_fps(delta: float) -> void:
+	_fps_time += delta
+	_fps_count += 1
+	if _fps_time < 0.5:
+		return
+	_fps.text = "%d images/s" % roundi(_fps_count / _fps_time)
+	_fps.visible = bool(Save.settings.show_fps) and state != State.MENU
+	_fps_time = 0.0
+	_fps_count = 0
+
+
 # ---------------------------------------------------------------- photo
 
-func _make_photo_hint() -> Control:
+func _make_photo_hint() -> PanelContainer:
 	var root := Control.new()
 	root.theme = UiKit.theme()
 	root.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	UiKit.full(root)
+	_ui.add_child(UiKit.full(root))
 	var p := PanelContainer.new()
-	p.add_theme_stylebox_override("panel", UiKit.flat(UiKit.PLATE))
+	p.add_theme_stylebox_override("panel", UiKit.flat(UiKit.PLATE, UiKit.RADIUS, Vector2(UiKit.S4, UiKit.S3)))
 	p.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM, Control.PRESET_MODE_MINSIZE, 40)
 	p.grow_horizontal = Control.GROW_DIRECTION_BOTH
 	p.grow_vertical = Control.GROW_DIRECTION_BEGIN
-	p.add_child(UiKit.text("Déplace-toi librement. Saut ou clic : prendre la photo. Échap : quitter.", 22, 700))
 	root.add_child(p)
-	return root
+	return p
+
+
+func _write_photo_hint() -> void:
+	for c in _photo_hint.get_children():
+		_photo_hint.remove_child(c)
+		c.queue_free()
+	var list := [[UiKit.key_name("jump", _pad), "Prendre la photo"], [UiKit.key_name("skins", _pad), "Descendre"],
+		[UiKit.key_name("interact", _pad), "Monter"], [UiKit.key_name("photo", _pad), "Quitter"]]
+	_photo_hint.add_child(UiKit.key_row(list, _pad))
+	_photo_hint.reset_size()
 
 
 func start_photo() -> void:
@@ -567,6 +747,7 @@ func start_photo() -> void:
 		return
 	state = State.PHOTO
 	hud.visible = false
+	_write_photo_hint()
 	_photo_hint.visible = true
 	Sfx.quiet()
 

@@ -153,6 +153,7 @@ func _bring(p: Vector3, yaw: float) -> void:
 	_picked = {}
 	_pinned = false
 	_aiming = _pad
+	_write_keys()          # les touches ont pu changer depuis la dernière fois
 	_fly = {}
 	_drag = 0
 	_show_card()
@@ -295,7 +296,7 @@ func _process(delta: float) -> void:
 			if then.is_valid():
 				then.call()
 		return
-	var move := Vector2(_key(KEY_D, KEY_RIGHT) - _key(KEY_A, KEY_LEFT), _key(KEY_S, KEY_DOWN) - _key(KEY_W, KEY_UP))
+	var move := Vector2(_held("steer_right", KEY_RIGHT) - _held("steer_left", KEY_LEFT), _held("brake", KEY_DOWN) - _held("tuck", KEY_UP))
 	var zoom := _key(KEY_KP_ADD, KEY_PAGEUP) - _key(KEY_KP_SUBTRACT, KEY_PAGEDOWN)
 	var turn := 0.0
 	for pad in Input.get_connected_joypads():
@@ -317,6 +318,11 @@ func _process(delta: float) -> void:
 
 func _key(a: Key, b: Key) -> float:
 	return float(Input.is_physical_key_pressed(a) or Input.is_physical_key_pressed(b))
+
+
+## Touches de déplacement du joueur, et toujours les flèches.
+func _held(action: String, arrow: Key) -> float:
+	return maxf(GameInput.held(action), float(Input.is_key_pressed(arrow)))
 
 
 func _pan(px: Vector2) -> void:
@@ -580,7 +586,7 @@ func _write_keys() -> void:
 		c.queue_free()
 	var pairs: Array
 	if _pad:
-		pairs = [["Stick G", "Déplacer"], ["LT", ""], ["RT", "Zoom"], ["R3", "Vue d'ensemble"], ["A", "Y aller"], ["B", "Fermer"]]
+		pairs = [["Stick G", "Déplacer"], ["LT", ""], ["RT", "Zoom"], [UiKit.key_name("camera", true), "Vue d'ensemble"], ["A", "Y aller"], ["B", "Fermer"]]
 	else:
 		pairs = [["Glisser", "Déplacer"], ["Molette", "Zoom"], [UiKit.key_name("camera", false), "Vue d'ensemble"], [UiKit.key_name("map", false), "Fermer"]]
 	_keys.add_child(UiKit.key_row(pairs, _pad))

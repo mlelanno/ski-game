@@ -35,15 +35,16 @@ func _ready() -> void:
 	main.hud.visible = false
 	main.menu.visible = true
 	await wait(0.6)
-	main.menu._go.grab_focus()
-	await _walk("menu", main.menu)
+	for p: String in ["accueil", "depart", "stations"]:
+		main.menu.show_page(p)
+		await _walk("menu, page " + p, main.menu)
 	main.menu.select(a[0])      # le parcours du menu a changé de station
 	await wait(0.5)
 	while not main.loaded():
 		await get_tree().process_frame
 	check(main.world.station.id == a[0], "la station demandée est revenue")
-	main.menu._go.grab_focus()
-	for s: Array in [["réglages", main.open_settings], ["crédits", main.open_credits], ["carnet", main.open_journal]]:
+	main.menu.show_page("accueil")
+	for s: Array in [["réglages", main.open_settings], ["crédits", main.open_credits], ["tenue", main.open_gear], ["carnet", main.open_journal]]:
 		s[1].call()
 		await wait(0.3)
 		await _walk(s[0] + " depuis le menu", main._stack[-1])

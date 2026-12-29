@@ -7,7 +7,7 @@ extends RefCounted
 ## Ne dépend pas de la qualité générale.
 const COMMON := {
 	"fps_limit": 0,             ## images par seconde, 0 = sans limite
-	"vsync": 1,                 ## 0 non, 1 oui, 2 rapide (mailbox)
+	"vsync": 1,                 ## 0 non, 1 oui
 	"motion_blur": 0.25,        ## 0..1, 0 = aucun
 	"brightness": 1.0,
 }
@@ -26,6 +26,8 @@ const PRESETS := {
 	"particles": [0, 1, 2, 3],
 	"bloom": [false, true, true, true],
 }
+## Appliqués par l'interface à la fenêtre, même sans station chargée.
+const WINDOW := ["fps_limit", "vsync", "render_scale", "antialiasing"]
 
 
 static func values() -> Dictionary:
@@ -44,7 +46,9 @@ static func values() -> Dictionary:
 static func put(key: String, value: Variant) -> void:
 	var own: Dictionary = Save.settings.graphics
 	own.erase(key)
-	if values().get(key) != value:
+	var usual: Variant = values().get(key)
+	var same: bool = is_equal_approx(usual, value) if usual is float else usual == value
+	if not same:
 		own[key] = value
 
 
@@ -53,3 +57,24 @@ static func preset(q: int) -> void:
 	Save.settings.quality = clampi(q, 0, 3)
 	for key: String in PRESETS:
 		(Save.settings.graphics as Dictionary).erase(key)
+
+
+## Vrai si une ligne au moins s'écarte de la qualité générale.
+static func customized() -> bool:
+	return PRESETS.keys().any(func(key: String) -> bool: return Save.settings.graphics.has(key))
+
+
+## Images par seconde, synchro, échelle et anticrénelage. `pace` faux : tests, dont la mesure reste libre.
+static func apply_window(view: Viewport, pace := true) -> void:
+	var g := values()
+	var aa: int = g.antialiasing
+	view.scaling_3d_scale = clampf(g.render_scale, 0.5, 1.5)
+	view.msaa_3d = {2: Viewport.MSAA_2X, 3: Viewport.MSAA_4X}.get(aa, Viewport.MSAA_DISABLED)
+	view.screen_space_aa = Viewport.SCREEN_SPACE_AA_SMAA if aa == 1 else Viewport.SCREEN_SPACE_AA_DISABLED
+	view.use_taa = aa == 4
+	if not pace:
+		return
+	Engine.max_fps = maxi(g.fps_limit, 0)
+	var sync := DisplayServer.VSYNC_DISABLED if g.vsync == 0 else DisplayServer.VSYNC_ENABLED
+	if DisplayServer.window_get_vsync_mode() != sync:
+		DisplayServer.window_set_vsync_mode(sync)
