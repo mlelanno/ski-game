@@ -77,6 +77,7 @@ func _test_station(id: String) -> void:
 				if w.village.push_out(Vector3(q[0], 0, q[1]), 1.0) != Vector3.ZERO and p.name not in murs:
 					murs.append(p.name)
 	check(murs.is_empty(), "%s : mur ou engin sur l'axe de : %s" % [id, ", ".join(murs)])
+	_test_panneaux(w)
 	var ok := 0
 	var tried := 0
 	var stuck := PackedStringArray()
@@ -96,6 +97,30 @@ func _test_station(id: String) -> void:
 	w.queue_free()
 	await get_tree().process_frame
 	await get_tree().process_frame
+
+
+## Aucun panneau sur la zone damée, ni dans la largeur d'une piste, quelle qu'elle soit.
+## Largeur moyenne d'une surface dessinée par OSM : elle ne dit rien du bord, la zone damée suffit alors.
+func _test_panneaux(w: World) -> void:
+	var d := w.station
+	var fautifs := PackedStringArray()
+	for s: Dictionary in w.props.panneaux:
+		var q: Vector2 = s.p
+		if d.piste_distance(q.x, q.y) > 0.0:
+			fautifs.append("%s (zone damée)" % s.nom)
+		for p: Dictionary in d.doc.pistes:
+			var demi := float(p.get("width_m", 24.0)) * 0.5
+			if p.get("width_source", "") == "osm_surface":
+				demi = minf(demi, 6.0)
+			for l: Array in p.lines:
+				for i in l.size() - 1:
+					var a := Vector2(l[i][0], l[i][1])
+					var e := Geometry2D.get_closest_point_to_segment(q, a, Vector2(l[i + 1][0], l[i + 1][1])).distance_to(q)
+					if e < demi:
+						fautifs.append("%s (à %.0f m de l'axe de %s, demi-largeur %.0f)" % [s.nom, e, p.name, demi])
+						break
+	check(fautifs.is_empty(), "%s : %d panneaux sur une piste : %s" % [d.id, fautifs.size(), ", ".join(fautifs.slice(0, 12))])
+	print("%s : %d panneaux vérifiés" % [d.id, w.props.panneaux.size()])
 
 
 func _skier(w: World) -> Skier:
