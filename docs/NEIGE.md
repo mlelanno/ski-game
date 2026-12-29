@@ -19,7 +19,7 @@ L'objet rendu est réutilisé à chaque appel : lire ses champs tout de suite.
 | `sink()` | m | enfoncement naturel, sans élan |
 
 `world.snow.relief_at(x, z)` : hauteur visible au-dessus de `station.height_at()`,
-sans les traces. Quelques centimètres sur piste damée, 0,4 m au plus ailleurs.
+sans les traces. Quelques centimètres sur piste damée, 0,5 m au plus ailleurs.
 Le relief réel ne bouge pas.
 
 Les bosses suivent le champ `damee` d'une piste. S'il manque, seuls les

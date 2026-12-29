@@ -1,0 +1,37 @@
+{
+  "tignes_val_disere": [
+    {"kind": "piste", "name": "Face de Bellevarde", "length_m": 2988, "top_m": 2807, "bottom_m": 1848, "source": "https://www.worldcup-valdisere.com/les-pistes/", "note": "Le tracé de course part du sommet du rocher ; la piste OSM part de la gare de l'Olympique."},
+    {"kind": "remontee", "name": "Olympique", "length_m": 2078, "top_m": 2774, "bottom_m": 1851, "source": "https://www.remontees-mecaniques.net/bdd/reportage-3s-de-l-olympique-doppelmayr-6752.html", "note": "Ces altitudes ne concordent pas avec le laser IGN : la source elle-même est à vérifier."}
+  ],
+  "zermatt": [
+    {"kind": "remontee", "name": "Furi - Trockener Steg", "length_m": 3517, "top_m": 2929, "bottom_m": 1867, "source": "https://www.matterhornparadise.ch/en/about/company/anlagenpark"},
+    {"kind": "remontee", "name": "Trockener Steg - Klein Matterhorn Glacier Ride", "length_m": 3787, "top_m": 3820, "bottom_m": 2939, "source": "https://www.matterhornparadise.ch/en/about/company/anlagenpark"},
+    {"kind": "remontee", "name": "Matterhorn Glacier Ride II", "length_m": 1675, "top_m": 3883, "bottom_m": 3480, "source": "https://www.matterhornparadise.ch/en/about/company/anlagenpark", "note": "La même page donne 3820 m pour la gare voisine : 3883 m est l'altitude du sommet."},
+    {"kind": "remontee", "name": "Matterhorn Express 2", "length_m": 2192, "top_m": 2592, "bottom_m": 1871, "source": "https://www.matterhornparadise.ch/en/about/company/anlagenpark"}
+  ],
+  "jackson_hole": [
+    {"kind": "remontee", "name": "Aerial Tram", "length_m": 3799, "top_m": 3185, "bottom_m": 1924, "source": "https://goosewingranch.com/2019/02/11/all-aboard-big-red-the-jackson-hole-aerial-tram/", "note": "Altitudes publiées aussi par https://www.jacksonhole.com/mountain-stats ; 3185 m est le sommet, la gare est mesurée plus bas."}
+  ],
+  "poiana_brasov": [
+    {"kind": "piste", "name": "Drumul Roșu", "length_m": 4752, "top_m": 1765, "bottom_m": 1050, "source": "https://starepartii.brasovcity.ro/caracteristici-tehnice/", "note": "OSM coupe la piste en tronçons de couleurs différentes ; altitudes et dénivelé sont ceux du plus long."},
+    {"kind": "piste", "name": "Sulinar", "length_m": 2820, "top_m": 1705, "bottom_m": 1070, "source": "https://starepartii.brasovcity.ro/caracteristici-tehnice/", "note": "Même découpage dans OSM."},
+    {"kind": "piste", "name": "Lupului", "length_m": 2605, "top_m": 1703, "bottom_m": 975, "source": "https://starepartii.brasovcity.ro/caracteristici-tehnice/"},
+    {"kind": "piste", "name": "Subteleferic", "length_m": 2200, "top_m": 1700, "bottom_m": 1050, "source": "https://starepartii.brasovcity.ro/caracteristici-tehnice/", "note": "Même découpage dans OSM."},
+    {"kind": "piste", "name": "Kanzel", "length_m": 297, "top_m": 1760, "bottom_m": 1651, "source": "https://starepartii.brasovcity.ro/caracteristici-tehnice/"}
+  ],
+  "niseko": [
+    {"kind": "piste", "name": "Super", "length_m": 1220, "source": "https://www.niseko.ne.jp/en/map/grand-hirafu/", "note": "OSM prolonge ce nom au-delà du parcours publié."},
+    {"kind": "piste", "name": "Holiday", "length_m": 2883, "source": "https://www.niseko.ne.jp/en/map/grand-hirafu/", "note": "OSM prolonge ce nom au-delà du parcours publié."},
+    {"kind": "piste", "name": "Center", "length_m": 900, "source": "https://www.niseko.ne.jp/en/map/grand-hirafu/"},
+    {"kind": "piste", "name": "Miharashi", "length_m": 880, "source": "https://www.niseko.ne.jp/en/map/grand-hirafu/", "note": "OSM prolonge ce nom au-delà du parcours publié."},
+    {"kind": "remontee", "name": "King Gondola", "length_m": 1845, "source": "https://ja.wikipedia.org/wiki/ニセコ東急_グラン・ヒラフ"},
+    {"kind": "remontee", "name": "Ace Gondola", "length_m": 1677, "source": "https://ja.wikipedia.org/wiki/ニセコ東急_グラン・ヒラフ"}
+  ],
+  "markstein": [
+    {"kind": "piste", "name": "Stade de slalom", "length_m": 520, "top_m": 1260, "bottom_m": 1105, "source": "https://skivosges.net/documents/pistes/alpines/MV%20Markstein%20-%20Stade/Stade%20Markstein-%20profil%20en%20long%20-%20f%C3%A9v.%2010.pdf", "note": "Le profil de course s'arrête à l'arrivée, la piste OSM descend jusqu'au téléski."},
+    {"kind": "remontee", "name": "Fédérale 1", "length_m": 562, "vertical_m": 171, "source": "https://skiradar.fr/stations/le-markstein/domaine"},
+    {"kind": "remontee", "name": "Tremplin 1", "length_m": 838, "vertical_m": 149, "source": "https://skiradar.fr/stations/le-markstein/domaine"},
+    {"kind": "remontee", "name": "Tremplin 2", "length_m": 691, "vertical_m": 158, "source": "https://skiradar.fr/stations/le-markstein/domaine"},
+    {"kind": "remontee", "name": "Steinlebachrunz", "length_m": 1030, "vertical_m": 170, "source": "https://skiradar.fr/stations/le-markstein/domaine"}
+  ]
+}

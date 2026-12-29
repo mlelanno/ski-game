@@ -41,10 +41,11 @@ void sky() {
 		vec2 t = drift * TIME * 0.006;
 		// Voile d'altitude : longues traînées de pinceau.
 		vec2 s = vec2(dot(p, drift), dot(p, vec2(-drift.y, drift.x)));
-		float streak = textureLod(brush_tex, vec2(s.y * 0.45, s.x * 0.05 - TIME * 0.0006), 1.0).r;
+		s += (textureLod(brush_tex, s * 0.021, 2.0).b - 0.5) * 2.4;   // courbées et courtes : jamais des rayons
+		float streak = textureLod(brush_tex, vec2(s.y * 0.30, s.x * 0.12 - TIME * 0.0006), 1.5).r;
 		float sheet = textureLod(brush_tex, s * 0.045 + 0.2, 0.0).b;
 		float wisps = smoothstep(0.52, 0.85, streak * 0.5 + sheet * 0.6) * smoothstep(0.03, 0.2, EYEDIR.y);
-		wisps *= mix(0.22, 0.75, smoothstep(0.1, 0.5, overcast));
+		wisps *= mix(0.10, 0.70, smoothstep(0.1, 0.6, overcast));
 		col = mix(col, mix(horizon, sun_col, 0.35 * open) * mix(1.03, 0.5, night), wisps);
 		// Nuages : ventre bleuté, corps clair, bord ourlé de lumière du côté du soleil.
 		float c = cloud_map(p - t);

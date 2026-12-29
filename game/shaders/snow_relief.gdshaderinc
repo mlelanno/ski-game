@@ -43,7 +43,7 @@ Snow snow_state(vec3 n, float hollow, float wood, float sdf, float mogul, float 
 	s.scour = clamp(-moved * 5.0 + length(drift) * 0.7 - 0.05, 0.0, 1.0) * open;
 	s.piste = smoothstep(-1.4, 0.6, sdf) * (1.0 - mogul);
 	float mog = smoothstep(0.35, 0.75, mogul);
-	s.level = s.depth * 0.36 / (0.55 + s.depth) * (1.0 - s.piste) * (1.0 - built * 0.8) * (1.0 - mog);
+	s.level = s.depth * 0.46 / (0.55 + s.depth) * (1.0 - s.piste) * (1.0 - built * 0.8) * (1.0 - mog);
 	s.level += 0.08 * smoothstep(0.05, 0.38, water) * (1.0 - lake) * (1.0 - s.piste);  // tranche de la berge
 	s.blades = s.scour * 0.13 * hold * (1.0 - s.piste) * (1.0 - mog) * (1.0 - built) * (1.0 - lake);
 	s.bumps = mog * hold * (0.10 + 0.30 * smoothstep(0.015, 0.07, 1.0 - n.y));

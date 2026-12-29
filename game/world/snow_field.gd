@@ -200,7 +200,7 @@ func _ice_patch(x: float, z: float) -> float:
 
 
 ## Hauteur de la surface visible au-dessus de `station.height_at()`, en mètres, sans les traces :
-## 0 à 0,05 sur piste damée, 0 à 0,4 hors piste et sur les bosses. Purement local : le relief ne bouge pas.
+## 0 à 0,05 sur piste damée, 0 à 0,5 hors piste et sur les bosses. Purement local : le relief ne bouge pas.
 func relief_at(x: float, z: float) -> float:
 	var m := _masks(x, z)
 	var n := station.normal_at(x, z, station.cell)
@@ -210,7 +210,7 @@ func relief_at(x: float, z: float) -> float:
 	var deep := clampf(loose + moved, 0.0, 1.2) * hold * (1.0 - lake)
 	var piste: float = smoothstep(-1.4, 0.6, m.sdf) * (1.0 - m.mogul)
 	var mog: float = smoothstep(0.35, 0.75, m.mogul)
-	var level: float = deep * 0.36 / (0.55 + deep) * (1.0 - piste) * (1.0 - m.built * 0.8) * (1.0 - mog)
+	var level: float = deep * 0.46 / (0.55 + deep) * (1.0 - piste) * (1.0 - m.built * 0.8) * (1.0 - mog)
 	level += 0.08 * smoothstep(0.05, 0.38, m.water) * (1.0 - lake) * (1.0 - piste)
 	var scour: float = clampf(-moved * 5.0 + drift.length() * 0.7 - 0.05, 0.0, 1.0) * (1.0 - m.wood * 0.85)
 	var blades: float = scour * 0.13 * hold * (1.0 - piste) * (1.0 - mog) * (1.0 - m.built) * (1.0 - lake)

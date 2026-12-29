@@ -2,9 +2,10 @@
   "id": "poiana_brasov", "name": "Poiana Brașov", "short_name": "Poiana Brașov",
   "country": "Roumanie", "region": "Transylvanie", "order": 4,
   "tagline": "De longues pistes forestières sur les flancs du Postăvarul.",
-  "bbox": [45.545, 25.51, 45.615, 25.60], "cell_m": 5, "relief": "copernicus", "exaggeration": 1.15,
-  "forest": {"conifer": 0.75, "birch": 0.25}, "season_sun_deg": 32,
+  "bbox": [45.545, 25.51, 45.615, 25.60], "cell_m": 5, "relief": ["fabdem"],
+  "colors": "europe_sans_verte", "forest": {"conifer": 0.75, "birch": 0.25}, "season_sun_deg": 32,
   "spawn_piste": ["Sulinar", "Drumul Roșu"], "slalom_piste": ["Subteleferic", "Bradul"],
-  "official": {"bottom_m": 975, "top_m": 1783, "vertical_m": 808, "pistes": 7, "lifts": 10, "sources": ["https://mybrasov.online/en/ski"]},
+  "official": {"bottom_m": 975, "top_m": 1783, "vertical_m": 808, "pistes": 7, "lifts": 10, "sources": ["https://mybrasov.online/en/ski"],
+    "note": "OSM coupe Lupului, Sulinar et Drumul Roșu en entrées de couleurs différentes : 10 entrées nommées pour 7 pistes publiées. Le relief à 30 m rabote les crêtes, d'où des sommets plus bas de quelques mètres."},
   "treeline_m": 1750, "fauna": ["renard", "chevreuil"], "secrets": 10
 }

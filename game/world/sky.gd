@@ -35,11 +35,11 @@ const DEFAULT_CLIMATE := {"temp": -8.0, "loose": 0.3, "drift": 0.1, "crust": 0.2
 # hauteur du soleil (0 = horizon, 1 = midi) -> zénith, horizon, soleil, ombre, énergie soleil, énergie ombre
 const KEYS := [
 	[-0.32, Color("0d1535"), Color("26356a"), Color("a9bcf2"), Color("4b62b4"), 0.26, 0.46],
-	[-0.10, Color("243266"), Color("b77f9c"), Color("ff9d8a"), Color("6f74bb"), 0.10, 0.60],
-	[0.02, Color("4a67ab"), Color("ffb48c"), Color("ff8a4c"), Color("7f7fc6"), 0.72, 0.72],
-	[0.20, Color("4381cb"), Color("ffdcb6"), Color("ffbd72"), Color("8a93d6"), 0.92, 0.82],
-	[0.55, Color("2b74cc"), Color("cfe2f3"), Color("ffe3a8"), Color("8ea6e2"), 0.86, 0.86],
-	[1.00, Color("2068c4"), Color("d3e6f5"), Color("ffebbd"), Color("90a9e4"), 0.88, 0.86],
+	[-0.10, Color("243266"), Color("b77f9c"), Color("ff9d8a"), Color("5f76c4"), 0.10, 0.60],
+	[0.02, Color("4a67ab"), Color("ffb48c"), Color("ff8a4c"), Color("6c84d0"), 0.72, 0.72],
+	[0.20, Color("4381cb"), Color("ffdcb6"), Color("ffcd96"), Color("7f95da"), 0.92, 0.82],
+	[0.55, Color("2b74cc"), Color("cfe2f3"), Color("fff0d0"), Color("8ea6e2"), 0.86, 0.86],
+	[1.00, Color("2068c4"), Color("d3e6f5"), Color("fff4dc"), Color("90a9e4"), 0.88, 0.86],
 ]
 
 var hour := 10.0
@@ -297,8 +297,8 @@ func apply() -> void:
 	var day := smoothstep(0.05, 0.45, h)
 	var night := smoothstep(0.02, -0.2, h)
 	# Lumière propre à la station ; le matin tire vers le rose, le soir vers l'orange.
-	sun = sun.lerp(sun * (_station_colors.sun as Color) * 1.12, day * 0.6)
-	shade = shade.lerp(_station_colors.shade, day * 0.55)
+	sun = sun.lerp(sun * (_station_colors.sun as Color) * 1.12, day * 0.3)
+	shade = shade.lerp(_station_colors.shade, day * 0.55).lerp(Palette.SNOW_SHADE, 0.4 * (1.0 - night))   # cobalt, jamais lilas
 	horizon = horizon.lerp(_station_colors.haze, day * 0.26)
 	if hour < 12.0:
 		var dawn := smoothstep(0.35, 0.0, absf(h - 0.03))
