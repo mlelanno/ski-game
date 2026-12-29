@@ -145,44 +145,44 @@
  },
  "meleze_jeune": {
   "tile": 96,
-  "half": 2.975,
-  "tall": 6.967,
+  "half": 2.675,
+  "tall": 6.802,
   "trunk": 0.1
  },
  "meleze_adulte": {
   "tile": 100,
-  "half": 4.697,
-  "tall": 17.083,
+  "half": 4.582,
+  "tall": 17.063,
   "trunk": 0.28
  },
  "meleze_elance": {
   "tile": 104,
-  "half": 4.193,
-  "tall": 21.069,
+  "half": 4.355,
+  "tall": 21.097,
   "trunk": 0.32
  },
  "meleze_vieux": {
   "tile": 108,
-  "half": 6.92,
-  "tall": 19.916,
+  "half": 6.472,
+  "tall": 19.803,
   "trunk": 0.52
  },
  "meleze_penche": {
   "tile": 112,
-  "half": 4.875,
-  "tall": 14.125,
+  "half": 4.615,
+  "tall": 14.015,
   "trunk": 0.28
  },
  "meleze_drapeau": {
   "tile": 116,
-  "half": 4.478,
-  "tall": 10.433,
+  "half": 4.129,
+  "tall": 10.478,
   "trunk": 0.3
  },
  "meleze_casse": {
   "tile": 120,
-  "half": 5.855,
-  "tall": 12.578,
+  "half": 5.304,
+  "tall": 12.484,
   "trunk": 0.38
  },
  "arolle_jeune": {
