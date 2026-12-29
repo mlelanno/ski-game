@@ -247,7 +247,8 @@ func _glide_step(delta: float) -> void:
 		world.tracks.cut()
 	elif skier.speed() > 0.4 and world.props.ramp_height(skier.pos.x, skier.pos.z) == 0.0:
 		world.tracks.add_point(skier.pos, skier.forward().cross(Vector3.UP), skier.board)
-	Sfx.glide(skier.speed(), skier.slip, not skier.airborne, false, world.sky.snowfall())
+	Sfx.follow(skier, world, delta)
+	GameInput.rumble(skier, delta)
 
 
 func _on_landed(impact: float, air: float, spin: float) -> void:
@@ -260,7 +261,7 @@ func _on_landed(impact: float, air: float, spin: float) -> void:
 
 
 func _on_crashed(reason: String) -> void:
-	Sfx.play("crash")
+	Sfx.play("tree" if reason == "Un arbre" else "crash")
 	spray.burst(skier, 0.9)
 	cam.shake(0.8)
 	hud.toast("Petite chute", reason, UiKit.ACCENT)
@@ -307,7 +308,7 @@ func _ride_step(delta: float) -> void:
 	model.pose_seated(xf, standing)
 	skier.pos = xf.origin
 	skier.yaw = atan2(xf.basis.z.x, xf.basis.z.z)
-	Sfx.glide(l.speed, 0.0, standing, true, world.sky.snowfall())
+	Sfx.ride(l.speed, xf.origin, standing, not model.visible, world, delta)
 
 
 func _arrive(l: Lift, side: float) -> void:

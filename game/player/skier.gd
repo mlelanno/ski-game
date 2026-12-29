@@ -71,6 +71,7 @@ var sink := 0.0          ## enfoncement (m)
 var water_kind := Wet.NONE
 var water_y := 0.0
 var water_depth := 0.0
+var ice_snow := 0.0      ## neige posée sur la glace du lac, 0 = glace vive
 var wade := 0.0          ## 0 = on effleure, 1 = on patauge
 var strain := 0.0        ## fatigue de la glace mince, elle cède à 1
 var rescue := 0.0        ## secondes avant le retour sur la berge
@@ -244,11 +245,14 @@ func _read_water(dt: float) -> void:
 		return
 	water_y = s.get("height")
 	_flow = s.get("flow")
-	water_depth = maxf(water_y - station.height_at(pos.x, pos.z), 0.0)
+	water_depth = float(s.get("depth")) if "depth" in s else maxf(water_y - station.height_at(pos.x, pos.z), 0.0)
+	ice_snow = float(s.get("snow")) if "snow" in s and kind != Wet.OPEN else 0.0
+	if kind == Wet.OPEN and (water_kind == Wet.ICE or water_kind == Wet.THIN) and v < Tuning.SKIM_SPEED:
+		strain = 1.0   # la glace vient de s'ouvrir sous les skis
 	if airborne:
 		water_kind = kind as Wet
 		return
-	if kind == Wet.THIN:
+	if kind == Wet.THIN and not water.has_method("break_ice"):   # sinon le lac décide lui-même
 		var thick := maxf(float(s.get("thickness")), 0.01)
 		strain += dt / Tuning.THIN_TIME * clampf(0.08 / thick, 0.3, 2.0) * clampf(1.15 - v / Tuning.THIN_SPEED, 0.0, 1.0)
 		if strain >= 1.0:
@@ -258,16 +262,26 @@ func _read_water(dt: float) -> void:
 		wade = move_toward(wade, 0.0 if v > Tuning.SKIM_SPEED else 1.0, dt * 2.5)
 	else:
 		wade = 0.0
-		depth = 0.0
+		depth = 0.03 * ice_snow
 		wet = 0.0
-		hardness = 1.0
+		hardness = lerpf(1.0, 0.55, ice_snow)
 	on_piste = false
 	water.call("touch", pos, vel, load_ if fall_timer <= 0.0 else 1.6)
 	if kind == Wet.OPEN and wade > 0.8 and (water_depth > Tuning.DEEP or strain >= 1.0):
 		rescue += dt
 		if rescue > Tuning.RESCUE_TIME:
-			place(_bank.x, _bank.z, Vector3(-sin(_bank_yaw), 0, -cos(_bank_yaw)))
+			var to := _dry_bank()
+			place(to.x, to.z, Vector3(-sin(_bank_yaw), 0, -cos(_bank_yaw)))
 			rescued.emit()
+
+
+## Berge la plus proche, ou dernier appui sec connu.
+func _dry_bank() -> Vector3:
+	if water.has_method("bank_near"):
+		var p: Vector3 = water.call("bank_near", pos.x, pos.z)
+		if int(water.call("surface_at", p.x, p.z).get("kind")) in [Wet.NONE, Wet.ICE]:
+			return p
+	return _bank
 
 
 ## Neige meuble : 1 = plume, 0 = damée ou glace.
@@ -362,7 +376,8 @@ func _slide(dt: float, v: float, c: Controls) -> void:
 	var goal := signf(c.steer) * pow(absf(c.steer), Tuning.STEER_CURVE) * (1.0 - Tuning.TUCK_STEER * c.tuck * smoothstep(5.0, 9.0, v))
 	edge = move_toward(edge, goal, Tuning.EDGE_RATE * (1.0 - 0.35 * soft - 0.25 * wet * soft) * dt)
 	# Le ski tourne selon son rayon tant que la carre tient ; à basse vitesse on pivote.
-	var slick := Tuning.SLICK if water_kind == Wet.ICE or water_kind == Wet.THIN else 1.0
+	var bare := 1.0 - ice_snow if water_kind == Wet.ICE or water_kind == Wet.THIN else 0.0
+	var slick := lerpf(1.0, Tuning.SLICK, bare)
 	var hold := Tuning.by_hardness(Tuning.GRIP, hardness) * slick
 	var rate := edge * minf(v / Tuning.RADIUS, maxf(hold * Tuning.OVERTURN, Tuning.ICE_TURN) * G / maxf(v, 1.0))
 	rate += edge * Tuning.PIVOT * exp(-pow(v / Tuning.PIVOT_FADE, 2.0)) * (1.0 - 0.3 * soft)
@@ -397,7 +412,7 @@ func _slide(dt: float, v: float, c: Controls) -> void:
 	vf += along * dt
 	vs += across * dt
 	# Frottements dans l'axe du ski.
-	var rub := ((Tuning.SLICK_GLIDE if slick < 1.0 else Tuning.by_hardness(Tuning.GLIDE, hardness)) + Tuning.WET_GLIDE * wet) * weight
+	var rub := (lerpf(Tuning.by_hardness(Tuning.GLIDE, hardness), Tuning.SLICK_GLIDE, bare) + Tuning.WET_GLIDE * wet) * weight
 	rub += sink * (1.0 + 0.6 * wet) * (Tuning.POWDER_DRAG + Tuning.POWDER_DRAG_V2 * v * v)
 	if v < 0.6 and c.tuck < 0.1 and absf(along) < 1.2:  # à l'arrêt, on tient sur ses carres
 		rub += 1.4
@@ -532,6 +547,8 @@ func _land() -> void:
 			_crash("Réception de travers")
 		else:
 			_wobble(maxf(felt - Tuning.HARD_LANDING, 0.0) * 0.16 + maxf(off - 0.5, 0.0) * 0.8)
+	if water and water_kind != Wet.NONE:
+		water.call("touch", pos, vel, 1.0 + impact / 3.0)
 	landed.emit(impact, air_time, spin)
 	spin = 0.0
 
