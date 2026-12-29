@@ -1,0 +1,316 @@
+extends Node
+## Promesses de la glisse : godot --headless --path game res://tests/glide_tests.tscn [-- station,station…]
+## D'abord sur des pentes parfaites, puis une longue descente libre sur chaque station.
+## Quitte avec le code 1 au moindre échec.
+
+const SNOWS := {   # profondeur, dureté, humidité
+	"plume": [0.45, 0.05, 0.0], "damée": [0.0, 0.52, 0.0], "glace": [0.0, 0.97, 0.0], "lourde": [0.40, 0.14, 1.0],
+}
+
+
+## Pente parfaite, vers +z ; `bump` ajoute des bosses.
+class Slope extends StationData:
+	var tan_ := 0.0
+	var bump := 0.0
+
+	func _init(deg: float, bumps := 0.0) -> void:
+		tan_ = tan(deg_to_rad(deg))
+		bump = bumps
+		half = Vector2.ONE * 60000.0
+
+	func height_at(_x: float, z: float) -> float:
+		return -z * tan_ + bump * sin(z * TAU / 9.0)
+
+	func piste_distance(_x: float, _z: float) -> float:
+		return 20.0
+
+	func trees_near(_x: float, _z: float) -> Array:
+		return []
+
+
+class Fixed extends SnowField:
+	var marks := 0
+
+	func _init(kind: String) -> void:
+		_out.depth = SNOWS[kind][0]
+		_out.hardness = SNOWS[kind][1]
+		_out.wet = SNOWS[kind][2]
+		_out.piste = kind in ["damée", "glace"]
+
+	func sample(_x: float, _z: float) -> Sample:
+		return _out
+
+	func carve(_p: Vector3, _r: Vector3, _e: float, _s: float, _b: bool) -> void:
+		marks += 1
+
+
+var failed := 0
+var passed := 0
+var _keep: Array[Node] = []
+
+
+func check(ok: bool, what: String) -> void:
+	if ok:
+		passed += 1
+	else:
+		failed += 1
+		print("  ÉCHEC : ", what)
+
+
+func _ready() -> void:
+	Save.persistent = false
+	_terminal()
+	_stops()
+	_turns()
+	_frames()
+	_bumps()
+	_falls()
+	_wind()
+	var a := OS.get_cmdline_user_args()
+	var ids := StationData.list_ids()
+	if not a.is_empty():
+		ids.assign(Array(a[0].split(",")) if a[0] != "aucune" else [])
+	for id in ids:
+		await _station(id)
+	for n in _keep:
+		n.free()
+	print("%d vérifications réussies, %d échecs" % [passed, failed])
+	await get_tree().process_frame
+	get_tree().quit(1 if failed else 0)
+
+
+func _on(deg: float, kind: String, speed := 0.0, bumps := 0.0) -> Skier:
+	var s := Skier.new()
+	var f := Fixed.new(kind)
+	_keep.append(f)
+	s.setup(Slope.new(deg, bumps), f)
+	s.place(0, 0, Vector3.BACK)
+	s.vel = Vector3(0, -sin(deg_to_rad(deg)), cos(deg_to_rad(deg))) * speed
+	return s
+
+
+func _run(s: Skier, c: Skier.Controls, seconds: float, fps := 120) -> void:
+	for i in roundi(seconds * fps):
+		s.step(1.0 / fps, c)
+
+
+func _terminal() -> void:
+	print("Vitesse atteinte en tout droit après 60 s (km/h), debout / en recherche de vitesse")
+	var got := {}
+	for kind: String in SNOWS:
+		var line := "  %-8s" % kind
+		for deg: int in [8, 12, 18, 25, 32]:
+			var v: Array[float] = []
+			for tuck: float in [0.0, 1.0]:
+				var s := _on(deg, kind, 3.0)
+				var c := Skier.Controls.new()
+				c.tuck = tuck
+				_run(s, c, 60.0, 60)
+				v.append(s.speed() * 3.6)
+			got[[kind, deg]] = v
+			line += "  %d° %3.0f/%3.0f" % [deg, v[0], v[1]]
+		print(line)
+	check(got[["damée", 12]][0] > 45.0 and got[["damée", 12]][0] < 75.0, "bleue tranquille, debout : %.0f km/h" % got[["damée", 12]][0])
+	check(got[["damée", 25]][0] > 75.0 and got[["damée", 25]][0] < 110.0, "noire engagée, debout : %.0f km/h" % got[["damée", 25]][0])
+	check(got[["damée", 25]][1] > 110.0 and got[["damée", 25]][1] < 150.0, "schuss sur noire : %.0f km/h" % got[["damée", 25]][1])
+	check(got[["damée", 32]][1] < 170.0, "schuss dans le très raide : %.0f km/h" % got[["damée", 32]][1])
+	for deg: int in [8, 12, 18, 25, 32]:
+		check(got[["glace", deg]][0] > got[["damée", deg]][0] and got[["damée", deg]][0] > got[["plume", deg]][0]
+			and got[["plume", deg]][0] > got[["lourde", deg]][0], "à %d° : glace > damée > plume > lourde" % deg)
+
+
+func _stops() -> void:
+	print("Arrêt depuis 70 km/h (m)")
+	for kind: String in SNOWS:
+		var line := "  %-8s" % kind
+		for deg: int in [12, 25, 33]:
+			var s := _on(deg, kind, 19.5)
+			var c := Skier.Controls.new()
+			c.brake = 1.0
+			_run(s, c, 25.0)
+			line += "  %d° %s" % [deg, "%.0f" % s.distance if s.speed() < 0.5 else "non (%.0f km/h)" % (s.speed() * 3.6)]
+			if kind != "glace" or deg <= 25:
+				check(s.speed() < 0.5, "arrêt possible à %d° sur %s" % [deg, kind])
+			if kind == "damée" and deg == 25:
+				check(s.distance < 60.0, "arrêt court sur noire damée : %.0f m" % s.distance)
+		print(line)
+	var still := _on(5.0, "damée")
+	_run(still, Skier.Controls.new(), 5.0)
+	check(still.speed() < 0.1, "on tient debout sur un replat")
+	var flat := _on(0.0, "damée")
+	var push := Skier.Controls.new()
+	push.tuck = 1.0
+	_run(flat, push, 6.0)
+	check(flat.speed() > 2.5 and flat.speed() < 7.0, "on avance aux bâtons sur le plat : %.1f m/s" % flat.speed())
+
+
+func _turns() -> void:
+	print("Virage à carre pleine puis dosée (55 %), à 12° : rayon moyen, vitesse gardée, dérapage")
+	var keep := {}
+	for kind: String in SNOWS:
+		var line := "  %-8s" % kind
+		for steer: float in [1.0, 0.55]:
+			var s := _on(12.0, kind, 14.0)
+			var c := Skier.Controls.new()
+			c.steer = steer
+			var slip := 0.0
+			var turned := 0.0
+			for i in 180:
+				var h := atan2(s.vel.x, s.vel.z)
+				s.step(1.0 / 120.0, c)
+				slip = maxf(slip, s.slip)
+				turned += absf(wrapf(atan2(s.vel.x, s.vel.z) - h, -PI, PI))
+			keep[[kind, steer]] = [s.distance / maxf(turned, 0.01), s.speed(), slip]
+			line += "   R %3.0f m, %2.0f km/h, %.1f m/s" % [keep[[kind, steer]][0], s.speed() * 3.6, slip]
+		print(line)
+	check(keep[["glace", 1.0]][0] > keep[["damée", 1.0]][0] * 1.4, "la glace élargit le virage")
+	check(keep[["glace", 1.0]][2] > keep[["damée", 0.55]][2] * 2.0, "la glace fait décrocher")
+	check(keep[["damée", 0.55]][2] < 1.6, "une carre dosée ne dérape presque pas sur le damé")
+	check(keep[["damée", 0.55]][1] > keep[["damée", 1.0]][1], "doser sa carre garde la vitesse")
+	for kind: String in SNOWS:
+		check(keep[[kind, 1.0]][0] < 80.0, "on tourne sur toute neige : %s" % kind)
+
+
+## Entrées identiques dans le temps : la trajectoire ne dépend pas du nombre d'images.
+func _frames() -> void:
+	var ends: Array[Vector3] = []
+	for fps: int in [30, 60, 144, 240]:
+		var s := _on(20.0, "damée", 6.0, 0.12)
+		var c := Skier.Controls.new()
+		for i in fps * 12:
+			var t := int(float(i) / fps * 5.0 + 1e-6)   # les gestes changent tous les 1/5 s
+			c.steer = [1.0, 0.4, 0.0, -0.7, -1.0, -0.3][t % 6]
+			c.tuck = float(t % 9 == 0)
+			s.step(1.0 / fps, c)
+		ends.append(s.pos)
+	for i in range(1, 4):
+		check(ends[0].distance_to(ends[i]) < 0.6, "même trajectoire à 30 et %d images/s : écart %.3f m" % [[30, 60, 144, 240][i], ends[0].distance_to(ends[i])])
+	print("Écart de trajectoire après 12 s, 30 contre 144 images/s : %.3f m" % ends[0].distance_to(ends[2]))
+	for fps: int in [30, 240]:   # un relâché bref n'est jamais perdu entre deux pas
+		var s := _on(10.0, "damée", 10.0)
+		var c := Skier.Controls.new()
+		c.jump_released = true
+		var seen := [0]
+		s.jumped.connect(func() -> void: seen[0] += 1)
+		_run(s, c, 0.2, fps)
+		check(seen[0] == 1, "le saut part à %d images/s" % fps)
+
+
+func _bumps() -> void:
+	var slow := _on(14.0, "damée", 5.0, 0.25)
+	var fast := _on(14.0, "damée", 22.0, 0.45)
+	var c := Skier.Controls.new()
+	c.brake = 0.35
+	var air := [0.0, 0.0]
+	var low := 9.0
+	var high := 0.0
+	for i in 480:
+		slow.step(1.0 / 120.0, c)
+		fast.step(1.0 / 120.0, Skier.Controls.new())
+		air[0] += float(slow.airborne) / 120.0
+		air[1] += float(fast.airborne) / 120.0
+		low = minf(low, slow.load_)
+		high = maxf(high, slow.load_)
+	print("Bosses : appui de %.2f à %.2f g à basse vitesse, %.1f s en l'air à basse vitesse, %.1f s à haute vitesse" % [low, high, air[0], air[1]])
+	check(air[0] < 0.1, "les jambes absorbent les bosses à basse vitesse")
+	check(air[1] > 0.4, "les bosses font décoller à haute vitesse")
+	check(low < 0.85 and high > 1.25, "on sent l'allègement et la compression")
+
+
+func _drop(height: float, deg: float, kind: String, turned: float) -> Array:
+	var s := _on(deg, kind)
+	var why := []
+	s.crashed.connect(func(r: String) -> void: why.append(r))
+	s.airborne = true
+	s.pos.y += height
+	s.vel = Vector3(0, 0, 12)
+	s.yaw += turned
+	_run(s, Skier.Controls.new(), 1.8)
+	return [s, why]
+
+
+func _falls() -> void:
+	check((_drop(1.5, 0.0, "damée", 0.0)[1] as Array).is_empty(), "petit saut à plat : debout")
+	check(not (_drop(9.0, 0.0, "damée", 0.0)[1] as Array).is_empty(), "neuf mètres à plat : chute")
+	check((_drop(4.0, 30.0, "damée", 0.0)[1] as Array).is_empty(), "quatre mètres dans la pente : debout")
+	check(not (_drop(3.0, 20.0, "damée", PI * 0.5)[1] as Array).is_empty(), "réception de travers : chute")
+	check((_drop(3.0, 20.0, "damée", PI)[1] as Array).is_empty(), "réception en arrière : ça passe")
+	for deg: int in [15, 33]:
+		var s := _on(deg, "damée", 22.0)
+		s._crash("essai")
+		var t := 0.0
+		while s.fall_timer > 0.0 and t < 9.0:
+			s.step(1.0 / 60.0, Skier.Controls.new())
+			t += 1.0 / 60.0
+		print("Chute à 80 km/h sur %d° : debout après %.1f s et %.0f m" % [deg, t, s.distance])
+		check(t < 5.0, "on se relève vite à %d° : %.1f s" % [deg, t])
+
+
+func _wind() -> void:
+	var speeds := []
+	for w: float in [-15.0, 0.0, 15.0]:
+		var s := _on(12.0, "damée", 10.0)
+		s.wind = Vector3(0, 0, w) * Tuning.WIND_FEEL
+		_run(s, Skier.Controls.new(), 40.0)
+		speeds.append(s.speed() * 3.6)
+	print("Vent de face, nul, de dos (54 km/h) sur 12° : %.0f, %.0f, %.0f km/h" % speeds)
+	check(speeds[0] < speeds[1] - 12.0 and speeds[2] > speeds[1] + 8.0, "le vent se sent")
+	var side := _on(12.0, "damée", 15.0)
+	side.wind = Vector3(18, 0, 0) * Tuning.WIND_FEEL
+	_run(side, Skier.Controls.new(), 4.0)
+	check(side.pos.x > 0.2 and side.pos.x < 40.0, "le vent de travers pousse sans emporter : %.1f m" % side.pos.x)
+
+
+## Trois minutes de descente libre et brouillonne : rien ne casse, jamais sous la neige.
+func _station(id: String) -> void:
+	var w := World.build(id)
+	add_child(w)
+	var s := Skier.new()
+	s.setup(w.station, w.snow, w.sky)
+	s.village = w.village
+	s.props = w.props
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 11
+	var fine := true
+	var under := 0.0
+	var hung := 0.0
+	var falls := [0]
+	var top := 0.0
+	var far := 0.0
+	s.crashed.connect(func(_r: String) -> void: falls[0] += 1)
+	var c := Skier.Controls.new()
+	var began := Time.get_ticks_usec()
+	var ticks := 0
+	for go in 6:
+		var run: Dictionary = w.activities.runs[rng.randi() % w.activities.runs.size()]
+		var p: Vector2 = run.points[0]
+		var n := w.station.normal_at(p.x, p.y, 8.0)
+		s.place(p.x, p.y, Vector3(n.x, 0, n.z) if go % 2 == 0 else Vector3(rng.randf() - 0.5, 0, rng.randf() - 0.5))
+		var fps: int = [30, 60, 144][go % 3]
+		for i in fps * 30:
+			if go % 2 == 0:   # tout schuss dans la ligne de pente
+				var down := w.station.normal_at(s.pos.x, s.pos.z, 6.0)
+				c.steer = clampf(wrapf(s.yaw - atan2(-down.x, -down.z), -PI, PI) * 2.0, -1.0, 1.0)
+				c.tuck = 1.0
+				c.jump_released = i % (fps * 4) == 0
+			elif i % (fps / 2) == 0:
+				c.steer = [0.0, 0.0, 1.0, -1.0, 0.5, -0.5][rng.randi() % 6]
+				c.tuck = 1.0 if rng.randf() < 0.6 else 0.0
+				c.brake = 1.0 if rng.randf() < 0.12 else 0.0
+				c.jump_released = rng.randf() < 0.1
+			s.step(1.0 / fps, c)
+			ticks += 1
+			fine = fine and s.pos.is_finite() and s.vel.is_finite() and is_finite(s.yaw) and is_finite(s.leg) and is_finite(s.sink)
+			under = maxf(under, s.ground(s.pos.x, s.pos.z) - s.pos.y)
+			hung = maxf(hung, s.air_time if s.airborne else 0.0)
+			top = maxf(top, s.speed())
+		far += s.distance
+		s.distance = 0.0
+	var us := float(Time.get_ticks_usec() - began) / (180.0 / Tuning.STEP)
+	print("%s : 180 s libres, %.1f km, pointe %.0f km/h, saut le plus long %.1f s, %d chutes, %.0f µs par pas" % [id, far / 1000.0, top * 3.6, hung, falls[0], us])
+	check(fine, id + " : aucune valeur non finie")
+	check(under < 0.01, "%s : jamais sous le terrain (%.3f m)" % [id, under])
+	check(top < 56.0, "%s : pointe crédible (%.0f km/h)" % [id, top * 3.6])
+	w.queue_free()
+	await get_tree().process_frame
+	await get_tree().process_frame

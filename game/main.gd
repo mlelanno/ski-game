@@ -97,7 +97,7 @@ func _poll_load() -> void:
 	add_child(world)
 	world.sky.speed = Save.settings.day_speed
 	world.activities.toast.connect(hud.toast)
-	skier.setup(world.station)
+	skier.setup(world.station, world.snow, world.sky)
 	skier.village = world.village
 	skier.props = world.props
 	cam.setup(world.station)
