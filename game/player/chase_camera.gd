@@ -335,9 +335,9 @@ func clear_spot(p: Vector3, heading: Vector3) -> Vector3:
 
 ## Gêne d'un point de départ : 0 si tout est libre.
 func _crowding(q: Vector3, f: Vector3, level: float) -> float:
-	if not station.inside(q.x, q.z, 30.0) or absf(q.y - level) > 9.0:
+	if not station.inside(q.x, q.z, 30.0):
 		return 100.0
-	var bad := 0.0
+	var bad := maxf(absf(q.y - level) - 9.0, 0.0) * 0.08     # quitter le niveau du départ : en dernier recours
 	var up := Vector3(0, 1.4, 0)
 	if village.push_out(q, 1.5) != Vector3.ZERO or lifts.blocks(q + up, 1.2):
 		bad += 50.0
@@ -351,8 +351,11 @@ func _crowding(q: Vector3, f: Vector3, level: float) -> float:
 		for way: float in [-1.0, 1.0]:
 			var there := station.ground(q.x + f.x * far * way, q.z + f.z * far * way) + up
 			bad += 6.0 / far if _hits(there, 0.9) else 0.0
-	for way: float in [-2.5, 2.5]:
-		bad += 1.0 if _hits(station.ground(q.x - f.z * way, q.z + f.x * way) + up, 0.9) else 0.0
+	for back: float in [0.0, 6.0]:      # de part et d'autre du skieur, puis de la caméra
+		for way: float in [-2.5, 2.5]:
+			bad += 1.0 if _hits(station.ground(q.x - f.z * way - f.x * back, q.z + f.x * way - f.z * back) + up, 0.9) else 0.0
+	if station.normal_at(q.x, q.z, 8.0).y < 0.72:      # paroi : la vue plongerait à la verticale
+		bad += 3.0
 	return bad
 
 

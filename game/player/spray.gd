@@ -126,6 +126,7 @@ func drive(s: Skier, active: bool) -> void:
 		rise = 1.4 + v * 0.14
 	elif s.water_kind != Skier.Wet.NONE:
 		tint = Color("cfe6f2")
+		cloud *= 0.3                     # la glace d'un lac éclate, elle ne poudre pas
 	_blocks.emitting = blocks > 0.03
 	_blocks.amount_ratio = blocks
 	_powder.emitting = cloud > 0.05

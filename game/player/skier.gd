@@ -124,8 +124,12 @@ func _relief(x: float, z: float) -> float:
 
 
 ## Descente à appliquer au skieur affiché : il s'enfonce, sans passer sous le fond.
+## À l'arrêt, les skis restent visibles, à peine pris dans la neige.
 func dip() -> float:
-	return 0.0 if airborne or water_kind != Wet.NONE else minf(sink, _relief(pos.x, pos.z) if _has_relief else 0.12)
+	if airborne or water_kind != Wet.NONE:
+		return 0.0
+	var deep := minf(sink, _relief(pos.x, pos.z) if _has_relief else 0.12)
+	return lerpf(minf(deep, Tuning.REST_SINK), deep, smoothstep(1.0, 6.0, speed()))
 
 
 func forward() -> Vector3:
@@ -633,6 +637,15 @@ func _bump(n: Vector3, much: float, reason: String) -> void:
 			vel *= 1.0 - minf(into * 0.05, 0.1)
 			_wobble(into * 0.05)
 			_skirt(n)
+			_deflect(n)
+
+
+## Choc rasant : le mur redresse les skis dans son sens, au lieu de les laisser racler.
+func _deflect(n: Vector3) -> void:
+	var t := Vector3(vel.x, 0, vel.z)
+	if t.length() < Tuning.SKIRT_SPEED or forward().dot(n) > 0.0 or forward().dot(t) < 0.0:
+		return
+	yaw += clampf(wrapf(atan2(-t.x, -t.z) - yaw, -PI, PI), -Tuning.GRAZE_TURN, Tuning.GRAZE_TURN)
 
 
 ## Contact lent : on retient le mur et le sens dans lequel le longer.
