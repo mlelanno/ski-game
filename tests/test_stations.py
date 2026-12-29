@@ -12,7 +12,7 @@ from shapely.geometry import LineString, Point
 
 from pipeline.build import GROOM_MAX_M, along, pick_run
 from pipeline.config import OUTPUT, STATIONS, Station, all_ids, load_station, sample
-from pipeline.network import clean_name, difficulty, run_names, supports
+from pipeline.network import GONE_NAME, clean_name, difficulty, gone_reason, run_names, supports
 from pipeline.validate import MAX_SLOPE, REFERENCE, check, gap, heights, lift_shape, load, piste_shape, smooth_ground
 
 IDS = all_ids()
@@ -87,6 +87,10 @@ def test_no_run_without_osm(doc, witness):
         if p["difficulty"] != "liaison":
             assert any(str(i) in witness["pistes"] for i in p["osm"]), f"{p['name']} n'est pas dans OSM"
         assert p["width_source"] in ("osm_surface", "osm_balise", "estimee")
+
+
+def test_nothing_closed_for_good(doc):
+    assert not [i["name"] for i in doc["pistes"] + doc["lifts"] if GONE_NAME.search(i["name"])]
 
 
 def test_figures_match_published_ones(doc):
@@ -169,6 +173,12 @@ def test_colours_follow_the_country():
     assert difficulty(load_station("jackson_hole"), tags) == "verte"
     assert difficulty(load_station("niseko"), tags) == "verte"
     assert difficulty(load_station("zermatt"), {"piste:type": "downhill"}) is None
+
+
+def test_closed_runs_are_seen():
+    assert gone_reason({"name": "Grenzpiste (stillgelegt)"}) and gone_reason({"abandoned": "yes"}) and gone_reason({"razed": "2019"})
+    # Le nom d'un itinéraire peut évoquer d'anciens téléskis sans que l'itinéraire soit fermé.
+    assert not gone_reason({"name": "Anciens téléskis de Grande Balme"}) and not gone_reason({"disused": "no", "note": "Often closed"})
 
 
 def test_names():
