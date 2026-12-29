@@ -6,7 +6,7 @@ extends "res://tests/shots.gd"
 var _water: Water
 
 
-func _look(from: Vector3, at: Vector3, fov := 55.0) -> void:
+func _aim(from: Vector3, at: Vector3, fov := 55.0) -> void:
 	var floor_ := main.world.station.height_at(from.x, from.z) + 0.5
 	from.y = maxf(from.y, floor_)
 	main.cam.global_position = from
@@ -70,7 +70,7 @@ func _lake_view(back: float, up: float, shore: float) -> void:
 	var at := _spot(l, shore)
 	var sun := main.world.sky.sun_direction()
 	var d := Vector3(sun.x, 0, sun.z).normalized().rotated(Vector3.UP, 0.5)
-	await _look(at - d * back + Vector3.UP * up, at + d * 6.0)
+	await _aim(at - d * back + Vector3.UP * up, at + d * 6.0)
 
 
 func _v_lac_pres() -> void:
@@ -89,7 +89,7 @@ func _v_lac_rive() -> void:
 	var at := _spot(l, 3.0)
 	var g := Vector3(l.sample(at.x + 3.0, at.z).x - l.sample(at.x - 3.0, at.z).x, 0, l.sample(at.x, at.z + 3.0).x - l.sample(at.x, at.z - 3.0).x).normalized()
 	var t := g.cross(Vector3.UP)
-	await _look(at + g * 5.0 - t * 7.0 + Vector3.UP * 2.2, at - g * 1.5 + t * 7.0)
+	await _aim(at + g * 5.0 - t * 7.0 + Vector3.UP * 2.2, at - g * 1.5 + t * 7.0)
 
 
 func _v_lac_loin() -> void:
@@ -97,7 +97,7 @@ func _v_lac_loin() -> void:
 	var l := _lake()
 	var c := l.rect.get_center()
 	var size := l.rect.size.length()
-	await _look(Vector3(c.x, l.level + size * 0.42, c.y + size * 0.75), Vector3(c.x, l.level, c.y))
+	await _aim(Vector3(c.x, l.level + size * 0.42, c.y + size * 0.75), Vector3(c.x, l.level, c.y))
 
 
 func _v_lac_soir() -> void:
@@ -133,7 +133,7 @@ func _v_lac_bouche() -> void:
 	if home == null:
 		return
 	var g := Vector3(home.sample(best.x + 6.0, best.z).x - home.sample(best.x - 6.0, best.z).x, 0, home.sample(best.x, best.z + 6.0).x - home.sample(best.x, best.z - 6.0).x).normalized()
-	await _look(best + g * 13.0 + Vector3.UP * 4.0, best)
+	await _aim(best + g * 13.0 + Vector3.UP * 4.0, best)
 
 
 func _v_trou() -> void:
@@ -141,7 +141,7 @@ func _v_trou() -> void:
 	var at := _spot(_lake(), 22.0)
 	_water.fx.crack(at + Vector3(3.5, 0, -1.0), 1.0, _lake())
 	_water.break_ice(at, 1.9)
-	await _look(at + Vector3(-3.6, 2.3, 3.6), at + Vector3(0.6, 0, -0.4))
+	await _aim(at + Vector3(-3.6, 2.3, 3.6), at + Vector3(0.6, 0, -0.4))
 	for i in 70:
 		_water.advance(1.0 / 60.0, at)
 		await get_tree().process_frame
@@ -169,7 +169,7 @@ func _reach_view(r: WaterReach, along: float, up: float, ahead: float) -> void:
 	var j := clampi(i - int(ahead), 0, n - 1)
 	var a := r.axis[i]
 	var b := r.axis[j]
-	await _look(Vector3(a.x, r.y[i] + up, a.y), Vector3(b.x, r.y[j] + 0.2, b.y))
+	await _aim(Vector3(a.x, r.y[i] + up, a.y), Vector3(b.x, r.y[j] + 0.2, b.y))
 
 
 func _v_torrent() -> void:
@@ -193,7 +193,7 @@ func _v_torrent_loin() -> void:
 	if r:
 		var s := Vector2(r.dir[0].y, -r.dir[0].x)
 		var c := r.center + s * 130.0 + r.dir[0] * 90.0
-		await _look(Vector3(c.x, r.y[0] + 75.0, c.y), Vector3(r.center.x, r.y[0], r.center.y))
+		await _aim(Vector3(c.x, r.y[0] + 75.0, c.y), Vector3(r.center.x, r.y[0], r.center.y))
 
 
 func _v_ruisseau() -> void:
@@ -211,7 +211,7 @@ func _fall_view(back: float, up: float) -> void:
 	print("chute ", f.top, " ", f.bottom, " l=", f.width)
 	var d := Vector3(f.bottom.x - f.top.x, 0, f.bottom.z - f.top.z).normalized()
 	var mid := (f.top + f.bottom) * 0.5
-	await _look(f.bottom + d * back + d.cross(Vector3.UP) * back * 0.35 + Vector3.UP * up, f.bottom.lerp(mid, 0.75), 62.0)
+	await _aim(f.bottom + d * back + d.cross(Vector3.UP) * back * 0.35 + Vector3.UP * up, f.bottom.lerp(mid, 0.75), 62.0)
 	for i in 40:
 		await get_tree().process_frame
 

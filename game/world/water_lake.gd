@@ -143,7 +143,7 @@ func _levels(wanted: float, st: StationData) -> void:
 				rim.append(st.height_at(p.x, p.y))
 	rim.sort()
 	if not rim.is_empty():
-		wanted = minf(wanted, rim[int(rim.size() * 0.05)] + 0.4)
+		wanted = minf(wanted, rim[int(rim.size() * 0.05)] + 0.3)
 	var found := PackedFloat32Array()
 	var step := maxi(1, int(sqrt(w * h / 900.0)))
 	for j in range(0, h, step):
@@ -156,8 +156,8 @@ func _levels(wanted: float, st: StationData) -> void:
 	found.sort()
 	var wet := found.bsearch(wanted + DRY)
 	if wet < found.size() * 0.04:   # niveau sans rapport avec le relief
-		wanted = found[found.size() / 2]
-		wet = found.size()
+		wanted = found[found.size() / 10]
+		wet = found.bsearch(wanted + DRY)
 	level = wanted - 0.22
 	lift = clampf(found[int(wet * 0.92)] - level, 0.2, 3.0)
 	if wet < found.size():
