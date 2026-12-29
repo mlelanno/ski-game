@@ -379,7 +379,10 @@ func _walls(w: World, s: Skier) -> void:
 	var kept := 0
 	var front := 0
 	var fell := [0]
-	var count := func(_why: String) -> void: fell[0] += 1
+	var cause := [""]
+	var count := func(why: String) -> void:
+		fell[0] += 1
+		cause[0] = why
 	s.crashed.connect(count)
 	var c := Skier.Controls.new()
 	var homes := []            # chaque façade, une seule fois
@@ -417,12 +420,17 @@ func _walls(w: World, s: Skier) -> void:
 			var from := s.pos
 			var gone := 0.0
 			for f in 60 * (15 if turn == 0.0 else 8):
+				if s.forward().dot(out) > 0.3:    # dos au mur : on file droit, sinon on tournerait en rond
+					c.steer = 0.0
 				s.step(1.0 / 60.0, c)
 				gone = maxf(gone, s.pos.distance_to(from))
 			if turn == 0.0:
 				pushed += int(gone > 3.0)
 			else:
 				steered += int(gone > 3.0)
+			if gone <= 3.0:
+				print("  retenu au mur (%.1f, %.1f), virage %.0f : %.1f m parcourus, %.1f m/s, face au mur %.2f, pente %.2f, eau %d, au mur %s" % [close.x, close.z, turn, gone, s.speed(), -s.forward().dot(out),
+						s.normal.y, int(s.water.surface_at(s.pos.x, s.pos.z).kind) if s.water else 0, w.village.push_out(s.pos, Skier.RADIUS + 0.3)])
 		c.tuck = 0.0
 		c.steer = 0.0
 		# Rasant : 12 m/s à 15° du mur ; frontal : la même vitesse, de face.
@@ -433,10 +441,14 @@ func _walls(w: World, s: Skier) -> void:
 			s.vel = dir * 12.0
 			fell[0] = 0
 			for f in 40:
+				if angle < 20.0 and (s.pos - wall).dot(along) > float(b[2]) * 0.5:
+					break                  # bout de la façade : la maison d'après serait un autre choc
 				s.step(1.0 / 60.0, c)
 			if angle < 20.0:
 				graze += int(fell[0] == 0)
 				kept += int(s.speed() > 7.0)
+				if fell[0] > 0 or s.speed() <= 7.0:
+					print("  rasant au mur (%.1f, %.1f) : %.1f m/s, chute « %s » à %.1f m du départ, pente le long %.2f" % [start.x, start.z, s.speed(), cause[0] if fell[0] else "", s.pos.distance_to(w.station.ground(start.x, start.z)), s.normal.dot(along)])
 			else:
 				front += int(fell[0] > 0)
 	s.crashed.disconnect(count)

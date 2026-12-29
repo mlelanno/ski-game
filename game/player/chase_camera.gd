@@ -354,8 +354,9 @@ func _crowding(q: Vector3, f: Vector3, level: float) -> float:
 	for back: float in [0.0, 6.0]:      # de part et d'autre du skieur, puis de la caméra
 		for way: float in [-2.5, 2.5]:
 			bad += 1.0 if _hits(station.ground(q.x - f.z * way - f.x * back, q.z + f.x * way - f.z * back) + up, 0.9) else 0.0
-	if station.normal_at(q.x, q.z, 8.0).y < 0.72:      # paroi : la vue plongerait à la verticale
-		bad += 3.0
+	var flat := station.normal_at(q.x, q.z, 8.0).y
+	if flat < 0.72:      # paroi : la vue plongerait à la verticale ; plus c'est raide, plus on s'en écarte
+		bad += 3.0 + (0.72 - flat) * 20.0
 	return bad
 
 
