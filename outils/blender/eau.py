@@ -37,9 +37,9 @@ def chamfer(bm, width):
     bmesh.ops.triangulate(bm, faces=bm.faces)
 
 
-def split(bm, amount, seed):
+def split(bm, amount, seed, longest=0.38):
     """Casse les grandes faces en éclats : la pierre n'est jamais lisse."""
-    bmesh.ops.subdivide_edges(bm, edges=[e for e in bm.edges if e.calc_length() > 0.38], cuts=1, use_grid_fill=False)
+    bmesh.ops.subdivide_edges(bm, edges=[e for e in bm.edges if e.calc_length() > longest], cuts=1, use_grid_fill=False)
     bmesh.ops.triangulate(bm, faces=bm.faces)
     for v in bm.verts:
         v.co += noise.noise_vector(v.co * 2.6 + Vector((seed, 0, 0))) * amount
@@ -49,8 +49,16 @@ class Piece:
     def __init__(self):
         self.v, self.f, self.c = [], [], []
 
-    def add(self, bm, paint):
+    def add(self, bm, paint, soft=False):
         bm.normal_update()
+        if soft:                                    # sommets partagés : normales lissées
+            k = len(self.v)
+            bm.verts.index_update()
+            self.v += [v.co.copy() for v in bm.verts]
+            self.c += [paint(v.co, v.normal) for v in bm.verts]
+            self.f += [tuple(k + v.index for v in f.verts) for f in bm.faces]
+            bm.free()
+            return
         for f in bm.faces:
             k = len(self.v)
             self.v += [v.co.copy() for v in f.verts]
@@ -61,6 +69,7 @@ class Piece:
     def save(self, name):
         me = bpy.data.meshes.new(name)
         me.from_pydata(self.v, [], self.f)
+        me.polygons.foreach_set("use_smooth", [True] * len(self.f))
         col = me.color_attributes.new("Color", "FLOAT_COLOR", "POINT")
         for i, c in enumerate(self.c):
             # Le jeu lit la valeur telle quelle : on écrit les pigments sans conversion.
@@ -87,7 +96,8 @@ def rock(name, seed, sx, sy, sz):
     p = Piece()
     bm = hull(pts)
     chamfer(bm, 0.045)
-    split(bm, 0.035, seed)
+    split(bm, 0.050, seed)
+    split(bm, 0.030, seed + 40, 0.24)
     dark, light = mix(PAL["STONE"], PAL["INK"], 0.52), mix(PAL["STONE"], PAL["WOOD_NEW"], 0.16)
 
     def stone(co, n):
@@ -104,9 +114,12 @@ def rock(name, seed, sx, sy, sz):
         cap = [Vector((q.x * 0.93, q.y * 0.93, q.z + 0.02)) + lean * 0.6 for q in top]
         cap += [Vector((q.x * 0.72, q.y * 0.72, q.z + 0.13 + r.uniform(0, 0.12))) + lean for q in top]
         cm = hull(cap)
-        chamfer(cm, 0.035)
+        bmesh.ops.triangulate(cm, faces=cm.faces)
+        for _ in range(3):
+            split(cm, 0.012, seed, 0.16)
+            bmesh.ops.smooth_vert(cm, verts=cm.verts, factor=0.45, use_axis_x=True, use_axis_y=True, use_axis_z=True)
         lit, half = PAL["SNOW_LIT"], PAL["SNOW_HALF"]
-        p.add(cm, lambda co, n: (*mix(half, lit, min(max(0.35 + n.z * 0.7, 0), 1)), 1.0))
+        p.add(cm, lambda co, n: (*mix(half, lit, min(max(0.35 + n.z * 0.7, 0), 1)), 1.0), True)
     p.save(name)
 
 
@@ -118,6 +131,31 @@ def ice(name, seed, sx, sy, sz, count=13):
     deep, lit = (0.10, 0.47, 0.62), (0.70, 0.93, 0.95)
     p = Piece()
     p.add(bm, lambda co, n: (*mix(deep, lit, min(max(0.45 + 0.4 * n.z + 0.35 * noise.noise(co * 3 + Vector((seed, 0, 0))), 0), 1)), 1.0 if n.z > 0.6 else 0.0))
+    p.save(name)
+
+
+def floe(name, seed, sx, sy, thick):
+    """Dalle de glace cassée : contour irrégulier, chant biseauté, dessus à peine bosselé."""
+    r = random.Random(seed)
+    n = r.randint(8, 11)
+    ring = []
+    for i in range(n):
+        a = math.tau * (i + r.uniform(-0.28, 0.28)) / n
+        k = r.uniform(0.78, 1.06)
+        ring.append((math.cos(a) * sx * k, math.sin(a) * sy * k))
+    bm = bmesh.new()
+    rows = [[bm.verts.new((x * k, y * k, z + r.uniform(-0.006, 0.006))) for x, y in ring]
+            for k, z in ((0.90, -thick), (0.99, -thick * 0.35), (1.0, thick * 0.35), (0.95, thick * 0.62), (0.55, thick * 0.66))]
+    for a, b in zip(rows, rows[1:]):
+        for i in range(n):
+            bm.faces.new((a[i], a[(i + 1) % n], b[(i + 1) % n], b[i]))
+    mid = bm.verts.new((0, 0, thick * 0.66))
+    for i in range(n):
+        bm.faces.new((rows[-1][i], rows[-1][(i + 1) % n], mid))
+    bm.faces.new(list(reversed(rows[0])))
+    bmesh.ops.triangulate(bm, faces=bm.faces)
+    p = Piece()
+    p.add(bm, lambda co, n: (*mix((0.16, 0.55, 0.68), (0.66, 0.90, 0.93), min(max(0.35 + 0.35 * n.z + 0.4 * co.z / thick, 0), 1)), 1.0 if n.z > 0.6 else 0.0))
     p.save(name)
 
 
@@ -158,9 +196,9 @@ rock("rocher_4", 23, 1.05, 0.72, 0.55)
 rock("rocher_5", 31, 0.58, 0.74, 0.40)
 ice("bloc_1", 2, 0.42, 0.34, 0.26)
 ice("bloc_2", 7, 0.30, 0.42, 0.34)
-ice("plaque_1", 11, 0.75, 0.60, 0.085, 9)
-ice("plaque_2", 17, 0.50, 0.66, 0.075, 7)
-ice("plaque_3", 21, 0.95, 0.70, 0.10, 11)
+floe("plaque_1", 11, 1.00, 0.80, 0.13)
+floe("plaque_2", 17, 0.70, 0.90, 0.11)
+floe("plaque_3", 21, 1.20, 0.85, 0.14)
 icicles("stalactites_1", 3, 7, 1.3, 0.75)
 icicles("stalactites_2", 8, 9, 1.6, 0.50)
 icicles("stalactites_3", 13, 11, 2.6, 2.4)

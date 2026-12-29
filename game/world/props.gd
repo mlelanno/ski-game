@@ -145,9 +145,6 @@ func _poi(p: Dictionary) -> void:
 			k.at(Vector3(0.9, 0.1, 0), Vector3(0.16, 0.8, 0.6), WOOD)
 		"cascade":
 			tint = Color("4aa8d8")
-			for i in 7:
-				k.cone(Vector3(i * 0.9 - 2.7, 5.0 - absf(i - 3) * 0.5, 0), 0.0, 0.5, 0.4, 5, Color("bfe6f5"))
-				k.cone(Vector3(i * 0.9 - 2.7, -0.5, 0), 0.7, 0.15, 5.4 - absf(i - 3) * 0.5, 5, Color("a9dcf0"))
 		"glacier":
 			tint = Color("4aa8d8")
 			for i in 4:

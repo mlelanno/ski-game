@@ -83,6 +83,8 @@ func _test_station(id: String) -> void:
 	check(_top < 32.0, "%s : vitesse maximale %.0f km/h" % [id, _top * 3.6])
 	check(ok == tried, "%s : pistes non terminées par le pilote automatique : %s" % [id, ", ".join(stuck)])
 	_test_physics(w)
+	_test_snow(w)
+	WaterTest.new().run(w, check)
 	print("%s : chargée en %d ms, %d pistes descendues sur %d essayées" % [id, ms, ok, tried])
 	w.queue_free()
 	await get_tree().process_frame
@@ -141,6 +143,65 @@ func _test_lifts(w: World) -> void:
 		if not fine and l.kind != "funiculaire":
 			bad.append(l.title())
 	check(bad.is_empty(), "%s : remontées sous le relief : %s" % [w.station.id, ", ".join(bad)])
+
+
+## Neige : plages annoncées, vent, soleil, damage, passages et mémoire des traces.
+func _test_snow(w: World) -> void:
+	var f := w.snow
+	var d := w.station
+	var ok := true
+	var open: Array[Vector2] = []
+	for i in 400:
+		var p := Vector2(randf_range(-0.9, 0.9) * d.half.x, randf_range(-0.9, 0.9) * d.half.y)
+		var s := f.sample(p.x, p.y)
+		ok = ok and s.depth >= 0.0 and s.depth <= 1.2 and s.hardness >= 0.0 and s.hardness <= 1.0
+		ok = ok and s.wet >= 0.0 and s.wet <= 1.0 and s.support >= 0.0 and s.support <= 1.0 and s.sink() <= 0.7
+		var r := f.relief_at(p.x, p.y)
+		ok = ok and r > -0.05 and r < 0.9
+		if not s.piste and d.trees_near(p.x, p.y).is_empty():
+			open.append(p)
+	check(ok, d.id + " : neige dans les plages annoncées")
+	# Vent fort : le versant sous le vent se charge plus que le versant au vent.
+	w.sky.set_weather(SkyCycle.Weather.VENT, true)
+	f.loose = 0.4
+	f.evolve(6.0)
+	var lee := 0.0
+	var windward := 0.0
+	var nl := 0
+	var nw := 0
+	for p in open:
+		var n := d.normal_at(p.x, p.y, d.cell)
+		var a := Vector2(n.x, n.z).dot(f.drift.normalized())
+		if n.y < 0.80 or absf(a) < 0.12:
+			continue
+		if a > 0.0:
+			lee += f.sample(p.x, p.y).depth
+			nl += 1
+		else:
+			windward += f.sample(p.x, p.y).depth
+			nw += 1
+	if nl > 5 and nw > 5:
+		check(lee / nl > windward / nw + 0.03, d.id + " : le vent charge les versants abrités")
+	# Chute : la profondeur monte, la croûte disparaît.
+	w.sky.set_weather(SkyCycle.Weather.TEMPETE, true)
+	var before := f.loose
+	f.evolve(4.0)
+	check(f.loose > before + 0.1 and f.piste_loose > 0.2, d.id + " : la tempête apporte de la neige")
+	# Traces : tassement, puis recouvrement, et mémoire après rechargement.
+	w.tracks.cut()
+	var at := open[0] if not open.is_empty() else Vector2.ZERO
+	for i in 40:
+		f.carve(Vector3(at.x + i * 0.5, 0, at.y), Vector3(0, 0, 1), 0.3, 0.1, false)
+	w.tracks.cut()
+	var packed := f.sample(at.x + 5.0, at.y).packed
+	check(packed > 0.2, d.id + " : un passage tasse la neige")
+	f.evolve(4.0)
+	check(f.sample(at.x + 5.0, at.y).packed < packed, d.id + " : la neige recouvre le passage")
+	var again := Tracks.new()
+	again.setup(d)
+	check(again.lines().size() == w.tracks.lines().size() and not again.lines().is_empty(), d.id + " : les traces survivent au rechargement")
+	again.free()
+	w.sky.set_weather(SkyCycle.Weather.CLAIR, true)
 
 
 func _test_physics(w: World) -> void:

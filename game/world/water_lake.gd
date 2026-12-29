@@ -5,6 +5,7 @@ extends RefCounted
 const MAX_HOLES := 16
 const THIN_AT := 0.36
 const OPEN_AT := 0.72
+const DRY := 0.8                     ## au-dessus du niveau, le fond est à sec
 
 var name_ := ""
 var level := 0.0
@@ -22,8 +23,10 @@ var seed_ := 0
 var node: MeshInstance3D
 var stencil: Polygon2D               ## empreinte dans la découpe du terrain
 var stencil_mat := ShaderMaterial.new()
+var _arrays: Array = []
 
 
+## Calculs seuls, sans toucher au rendu : plusieurs lacs avancent en même temps.
 ## `mouths` : Vector4(x, z, rayon, force) des arrivées d'eau. `pistes` : cellules de 8 m sous une piste.
 func setup(d: Dictionary, st: StationData, mouths: Array[Vector4], pistes: Dictionary, id: int) -> void:
 	seed_ = id
@@ -48,10 +51,16 @@ func setup(d: Dictionary, st: StationData, mouths: Array[Vector4], pistes: Dicti
 	_levels(float(d.level), st)
 	_mouths(mouths)
 	_pistes(st, pistes)
+	_arrays = _mesh()
+
+
+## Fil principal : textures, matière et maillage.
+func finish() -> void:
 	var img := Image.create_from_data(w, h, false, Image.FORMAT_RGBF, data.to_byte_array())
 	img.convert(Image.FORMAT_RGBH)
 	tex = ImageTexture.create_from_image(img)
-	node = WaterMesh.instance(_mesh(), material, false)
+	node = WaterMesh.instance(_arrays, material, false)
+	_arrays = []
 	var box := PackedVector2Array([rect.position, rect.position + Vector2(rect.size.x, 0), rect.end, rect.position + Vector2(0, rect.size.y)])
 	stencil = Polygon2D.new()
 	stencil.polygon = box
@@ -99,6 +108,17 @@ func _distances() -> void:
 				var i := ceili((x - rect.position.x) / px - 0.5)
 				if i < w:
 					flips[j * w + maxi(i, 0)] ^= 1
+	_spread(dist)
+	data.resize(w * h * 3)
+	for j in h:
+		var inside := 0
+		for i in w:
+			var k := j * w + i
+			inside ^= flips[k]
+			data[k * 3] = clampf(dist[k], 0.0, 400.0) * (1.0 if inside else -1.0)
+
+
+func _spread(dist: PackedFloat32Array) -> void:
 	var s := px
 	var g := px * 1.4142
 	for j in range(1, h):
@@ -109,16 +129,9 @@ func _distances() -> void:
 		for i in range(w - 2, 0, -1):
 			var k := j * w + i
 			dist[k] = minf(dist[k], minf(minf(dist[k + 1], dist[k + w]) + s, minf(dist[k + w + 1], dist[k + w - 1]) + g))
-	data.resize(w * h * 3)
-	for j in h:
-		var inside := 0
-		for i in w:
-			var k := j * w + i
-			inside ^= flips[k]
-			data[k * 3] = clampf(dist[k], 0.0, 400.0) * (1.0 if inside else -1.0)
 
 
-## Niveau de la glace : celui du fichier, sauf si le relief dit nettement autre chose.
+## Niveau du fichier ; un barrage à moitié vide n'a d'eau que là où le relief est sous ce niveau.
 func _levels(wanted: float, st: StationData) -> void:
 	var found := PackedFloat32Array()
 	var step := maxi(1, int(sqrt(w * h / 900.0)))
@@ -130,9 +143,38 @@ func _levels(wanted: float, st: StationData) -> void:
 	if found.is_empty():
 		found.append(wanted)
 	found.sort()
-	var median := found[found.size() / 2]
-	level = (wanted if absf(wanted - median) < 1.5 else median) - 0.22
-	lift = clampf(found[int(found.size() * 0.92)] - level, 0.2, 3.0)
+	var wet := found.bsearch(wanted + DRY)
+	if wet < found.size() * 0.04:   # niveau sans rapport avec le relief
+		wanted = found[found.size() / 2]
+		wet = found.size()
+	level = wanted - 0.22
+	lift = clampf(found[int(wet * 0.92)] - level, 0.2, 3.0)
+	if wet < found.size():
+		_dry_out(wanted + DRY, st)
+
+
+## Retire du lac le fond découvert, puis recalcule la distance à la nouvelle rive.
+func _dry_out(limit: float, st: StationData) -> void:
+	var wet := PackedByteArray()
+	wet.resize(w * h)
+	for j in h:
+		for i in w:
+			var k := j * w + i
+			if data[k * 3] > 0.0:
+				var p := _at(i, j)
+				wet[k] = int(st.height_at(p.x, p.y) < limit)
+	var dist := PackedFloat32Array()
+	dist.resize(w * h)
+	for j in h:
+		for i in w:
+			var k := j * w + i
+			var edge := false
+			for n: int in [k - 1 if i > 0 else k, k + 1 if i < w - 1 else k, k - w if j > 0 else k, k + w if j < h - 1 else k]:
+				edge = edge or wet[n] != wet[k]
+			dist[k] = minf(absf(data[k * 3]) if wet[k] == int(data[k * 3] > 0.0) else 1e9, px * 0.5 if edge else 1e9)
+	_spread(dist)
+	for k in w * h:
+		data[k * 3] = clampf(dist[k], 0.0, 400.0) * (1.0 if wet[k] else -1.0)
 
 
 func _mouths(mouths: Array[Vector4]) -> void:

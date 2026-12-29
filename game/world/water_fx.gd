@@ -64,7 +64,7 @@ func setup(w: Water) -> void:
 		mm.visible_instance_count = 0
 		var node := MultiMeshInstance3D.new()
 		node.multimesh = mm
-		node.material_override = water.mat_ice
+		node.material_override = water.mat_floe
 		node.custom_aabb = AABB(Vector3(-20000, -500, -20000), Vector3(40000, 7000, 40000))
 		add_child(node)
 		_floe_mm.append(mm)
@@ -118,7 +118,7 @@ func make_mist(width: float, tall: float) -> GPUParticles3D:
 		g.gradient.offsets = PackedFloat32Array([0.0, 0.45, 1.0])
 		_mat_mist.albedo_texture = g
 	var p := GPUParticles3D.new()
-	p.amount = 26
+	p.amount = 60
 	p.lifetime = 5.0
 	p.preprocess = 5.0
 	var m := ParticleProcessMaterial.new()
@@ -129,8 +129,8 @@ func make_mist(width: float, tall: float) -> GPUParticles3D:
 	m.initial_velocity_min = 0.4
 	m.initial_velocity_max = clampf(tall * 0.06, 0.7, 1.8)
 	m.gravity = Vector3(0, -0.05, 0)
-	m.scale_min = 2.0
-	m.scale_max = 5.5
+	m.scale_min = 1.2
+	m.scale_max = 3.4
 	m.angle_max = 360.0
 	var ramp := GradientTexture1D.new()
 	ramp.gradient = Gradient.new()
@@ -229,7 +229,7 @@ func _advance_waves(delta: float, focus: Vector2) -> void:
 # ---------------------------------------------------------------- fissures
 
 ## Étoile de fissures qui court dans la glace depuis `at`, puis reste.
-func crack(at: Vector3, power: float) -> void:
+func crack(at: Vector3, power: float, lake: WaterLake) -> void:
 	var rng := RandomNumberGenerator.new()
 	var verts := PackedVector3Array()
 	var cols := PackedColorArray()
@@ -249,18 +249,27 @@ func crack(at: Vector3, power: float) -> void:
 		var run: float = t[3]
 		var force: float = t[4]
 		var total := left
+		var was := 1.0 - 0.94 * water.snow_on(p.x, p.y, lake.sample(p.x, p.y))
 		while left > 0.0:
 			var step := rng.randf_range(0.18, 0.55)
 			a += rng.randf_range(-0.42, 0.42)
 			var q := p + Vector2(cos(a), sin(a)) * step
-			var k := force * clampf(left / total, 0.15, 1.0)
-			_crack_piece(verts, cols, uvs, idx, p, q, at.y + 0.012, run, run + step, k)
+			var k0 := force * maxf(left / total, 0.0)
+			var k1 := force * maxf((left - step) / total, 0.0)
+			var on := lake.sample(q.x, q.y)
+			if on.x < 0.2 or on.y > WaterLake.OPEN_AT:   # s'arrête à la rive et à l'eau libre
+				break
+			var bare := 1.0 - 0.94 * water.snow_on(q.x, q.y, on)
+			_crack_piece(verts, cols, uvs, idx, p, q, at.y + 0.012, run, run + step, Vector2(k0, k1), Vector2(was, bare))
+			was = bare
 			p = q
 			run += step
 			left -= step
-			if rng.randf() < 0.17 and force > 0.3 and todo.size() < 30:
-				todo.append([p, a + rng.randf_range(0.5, 1.1) * (1.0 if rng.randf() < 0.5 else -1.0), left * rng.randf_range(0.3, 0.7), run, force * 0.6])
+			if rng.randf() < 0.17 and k1 > 0.2 and todo.size() < 30:
+				todo.append([p, a + rng.randf_range(0.5, 1.1) * (1.0 if rng.randf() < 0.5 else -1.0), left * rng.randf_range(0.3, 0.7), run, k1 * 0.7])
 		far_ = maxf(far_, run)
+	if verts.is_empty():
+		return
 	var norms := PackedVector3Array()
 	norms.resize(verts.size())
 	norms.fill(Vector3.UP)
@@ -274,19 +283,29 @@ func crack(at: Vector3, power: float) -> void:
 		_cracks.pop_front().queue_free()
 
 
-func _crack_piece(verts: PackedVector3Array, cols: PackedColorArray, uvs: PackedVector2Array, idx: PackedInt32Array, p: Vector2, q: Vector2, y: float, r0: float, r1: float, force: float) -> void:
+## L'eau libre efface les traits tracés sur la glace disparue.
+func clear_cracks(p: Vector2, radius: float) -> void:
+	for c in _cracks:
+		if c.get_aabb().grow(radius).has_point(Vector3(p.x, c.get_aabb().get_center().y, p.y)):
+			c.set_instance_shader_parameter("hole", Vector3(p.x, p.y, radius))
+
+
+func _crack_piece(verts: PackedVector3Array, cols: PackedColorArray, uvs: PackedVector2Array, idx: PackedInt32Array, p: Vector2, q: Vector2, y: float, r0: float, r1: float, k: Vector2, bare: Vector2) -> void:
 	var d := (q - p).normalized()
-	var s := Vector2(d.y, -d.x) * (0.006 + 0.020 * force)
-	var k := verts.size()
-	for v: Vector2 in [p + s, p - s, q + s, q - s]:
+	var s0 := Vector2(d.y, -d.x) * (0.004 + 0.020 * k.x)
+	var s1 := Vector2(d.y, -d.x) * (0.004 + 0.020 * k.y)
+	var base := verts.size()
+	for v: Vector2 in [p + s0, p - s0, q + s1, q - s1]:
 		verts.append(Vector3(v.x, y, v.y))
-		cols.append(Color(0, 0, 0, 0.45 + 0.55 * force))
+	for f: Vector2 in [Vector2(k.x, bare.x), Vector2(k.x, bare.x), Vector2(k.y, bare.y), Vector2(k.y, bare.y)]:
+		cols.append(Color(0, 0, 0, (0.35 + 0.65 * f.x) * f.y))
 	uvs.append_array([Vector2(r0, 0), Vector2(r0, 0), Vector2(r1, 0), Vector2(r1, 0)])
 	for v: Vector2 in [p, p, q, q]:
 		verts.append(Vector3(v.x, y - 0.002, v.y))
-		cols.append(Color(1, 0, 0, force))
+	for f: float in [k.x * bare.x, k.x * bare.x, k.y * bare.y, k.y * bare.y]:
+		cols.append(Color(1, 0, 0, f))
 	uvs.append_array([Vector2(r0, 0), Vector2(r0, 1), Vector2(r1, 0), Vector2(r1, 1)])
-	for o: int in [k, k + 4]:
+	for o: int in [base, base + 4]:
 		idx.append_array([o, o + 2, o + 1, o + 1, o + 2, o + 3])
 
 

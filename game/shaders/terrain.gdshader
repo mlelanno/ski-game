@@ -1,28 +1,60 @@
 shader_type spatial;
 render_mode world_vertex_coords, specular_disabled, cull_back;
 // Terrain CDLOD : chaque instance est une dalle de 16 x 16 carrés, étirée selon son niveau.
+// Le relief réel ne bouge pas ; la neige ajoute quelques décimètres au plus, près de la caméra.
 #include "height.gdshaderinc"
 #include "water_cut.gdshaderinc"
+#include "gouache.gdshaderinc"
+#include "snow_relief.gdshaderinc"
+#include "massif.gdshaderinc"
 
 uniform sampler2D height_lin : filter_linear, repeat_disable;  // même relief, lu avec interpolation
 uniform sampler2D surface_map : filter_linear_mipmap_anisotropic, repeat_disable;
 uniform sampler2D detail_map : filter_linear, repeat_disable;
+uniform sampler2D form_map : filter_linear, repeat_disable;    // R = creux/crête, G = occlusion
+uniform sampler2D shade_map : filter_linear, repeat_disable;   // R = soleil caché par la montagne
+uniform float has_maps = 0.0;
 uniform vec3 cam_pos;
 uniform float cam_agl = 5.0;
 uniform float base_patch = 32.0;
 uniform float base_range = 200.0;
 uniform float tree_far = 5000.0;
-uniform float snowfall = 0.0;
-uniform vec3 snow_col : source_color = vec3(0.955, 0.962, 0.985);
-uniform vec3 groomed_col : source_color = vec3(0.865, 0.915, 0.975);
-uniform vec3 rock_a : source_color = vec3(0.50, 0.44, 0.50);
-uniform vec3 rock_b : source_color = vec3(0.66, 0.57, 0.57);
-uniform vec3 forest_col : source_color = vec3(0.25, 0.43, 0.43);
-uniform vec3 ice_col : source_color = vec3(0.72, 0.90, 0.96);
-uniform vec3 lake_col : source_color = vec3(0.60, 0.82, 0.92);
+uniform float detail = 1.0;            // 0 = qualité basse, 1 = tout le détail
+uniform float treeline = 2000.0;
+uniform vec3 to_sun = vec3(0.3, 0.5, 0.3);
+uniform vec3 groomed_col : source_color = vec3(0.965, 0.962, 0.968);
+uniform vec3 ice_col : source_color = vec3(0.62, 0.80, 0.90);
+uniform vec3 shade_col : source_color = vec3(0.50, 0.59, 0.85);
 
 varying vec3 wpos;
 varying float cam_dist;
+varying float g_brush;
+varying float g_sun;
+varying vec3 g_up;
+varying vec3 g_broad;
+varying float g_dry;
+varying vec3 g_gain;
+
+vec2 grid_uv(vec2 p) {
+	return ((p + half_size) / cell + 0.5) / vec2(textureSize(height_map, 0));
+}
+
+vec3 normal_lin(vec2 uv, float st) {
+	vec2 e = st / vec2(textureSize(height_map, 0));
+	float hx = textureLod(height_lin, uv - vec2(e.x, 0.0), 0.0).r - textureLod(height_lin, uv + vec2(e.x, 0.0), 0.0).r;
+	float hz = textureLod(height_lin, uv - vec2(0.0, e.y), 0.0).r - textureLod(height_lin, uv + vec2(0.0, e.y), 0.0).r;
+	return normalize(vec3(hx, 2.0 * st * cell, hz));
+}
+
+float hollow_at(vec2 p) {
+	return (textureLod(form_map, (p + half_size) / (2.0 * half_size), 0.0).r * 2.0 - 1.0) * has_maps;
+}
+
+Snow snow_at(vec2 p, vec2 uv, vec3 n) {
+	vec4 s = textureLod(surface_map, uv, 0.0);
+	vec4 d = textureLod(detail_map, uv, 0.0);
+	return snow_state(n, hollow_at(p), s.g, (s.r - 0.5) * 64.0, d.a, d.b, s.b);
+}
 
 void vertex() {
 	float size = length(MODEL_MATRIX[0].xyz);        // taille d'un carré (m)
@@ -33,89 +65,259 @@ void vertex() {
 	float m = clamp((d / range - 0.78) / 0.2, 0.0, 1.0);
 	idx -= fract(round(idx) * 0.5) * 2.0 * m;
 	vec2 xz = origin + idx * size;
-	VERTEX = vec3(xz.x, height_at(xz), xz.y);
+	float y = height_at(xz);
+	float fade = 1.0 - smoothstep(90.0, 170.0, d);
+	if (fade > 0.0 && !IN_SHADOW_PASS) {  // l'ombre portée suit le relief réel
+		vec2 uv = grid_uv(xz);
+		vec3 n = normal_lin(uv, 1.0);
+		float h = snow_height(xz, snow_at(xz, uv, n));
+		if (d < 24.0) {
+			vec4 t = vec4(0.0);
+			for (int i = 0; i < 4; i++) {
+				t += tracks_at(track_near, track_near_rect, xz + (vec2(float(i & 1), float(i >> 1)) - 0.5) * 0.09) * 0.25;
+			}
+			h = max(h - t.r, min(h, 0.0)) + t.g;
+		}
+		y += h * fade;
+	}
+	VERTEX = vec3(xz.x, y, xz.y);
 	NORMAL = vec3(0.0, 1.0, 0.0);
 	wpos = VERTEX;
 	cam_dist = distance(VERTEX, cam_pos);
+}
+
+// Roche : deux pigments, hachures dans la pente, neige sur les vires.
+vec3 paint_rock(vec3 n, vec3 fn, vec4 h1, vec4 big, float dist) {
+	float lit = dot(fn, to_sun);
+	float tone = 0.62 - lit * 0.55 + (big.b - 0.5) * 0.5;      // l'ombre serre les traits
+	float ink = smoothstep(0.98 - tone, 1.12 - tone, h1.a * 0.85 + h1.r * 0.15);
+	// Bancs de roche : lignes de niveau brisées, propres à chaque versant.
+	float beds = sin((wpos.y + big.b * 60.0 + n.x * 30.0) * 0.21) * 0.5 + 0.5;
+	vec3 col = mix(rock_b, rock_a, clamp(beds * 0.45 + big.r * 0.5 - 0.12, 0.0, 1.0));
+	col = pigment(col, big, 0.45);
+	return mix(col, rock_a * vec3(0.50, 0.50, 0.66), ink * 0.72);
 }
 
 void fragment() {
 	if (water_hole(wpos.xz)) {
 		discard;
 	}
-	if (abs(wpos.x) > half_size.x || abs(wpos.z) > half_size.y) {
+	vec2 p = wpos.xz;
+	if (abs(p.x) > half_size.x || abs(p.y) > half_size.y) {
 		discard;
 	}
-	vec2 uv = ((wpos.xz + half_size) / cell + 0.5) / vec2(textureSize(height_map, 0));
-	// Normale par différences centrées ; le pas s'élargit au loin pour éviter les rayures.
-	vec2 texel = 1.0 / vec2(textureSize(height_map, 0));
-	float st = clamp(cam_dist / 350.0, 1.0, 5.0);
-	float hx = texture(height_lin, uv - vec2(texel.x * st, 0.0)).r - texture(height_lin, uv + vec2(texel.x * st, 0.0)).r;
-	float hz = texture(height_lin, uv - vec2(0.0, texel.y * st)).r - texture(height_lin, uv + vec2(0.0, texel.y * st)).r;
-	vec3 smooth_n = normalize(vec3(hx, 2.0 * st * cell, hz));
-	vec3 facet = normalize(cross(dFdy(wpos), dFdx(wpos)));
-	facet *= sign(facet.y);
-	vec4 s = texture(surface_map, uv);
+	vec2 uv = grid_uv(p);
+	float st = clamp(cam_dist / 420.0, 1.0, 4.0);
+	vec3 base_n = normal_lin(uv, st);
+	vec4 surf = texture(surface_map, uv);
 	vec4 det = texture(detail_map, uv);
-	float sdf = (s.r - 0.5) * 64.0;
-	float near = 1.0 - smoothstep(40.0, 160.0, cam_dist);
-	float px = clamp(fwidth(sdf), 0.15, 6.0);
-	float piste = smoothstep(-px, px, sdf);
-	float steep = 1.0 - smooth_n.y;
-	vec3 n = normalize(mix(smooth_n, facet, 0.55 * smoothstep(0.20, 0.36, steep)));
+	vec2 whole = (p + half_size) / (2.0 * half_size);
+	vec4 form = texture(form_map, whole);
+	float hollow = (form.r * 2.0 - 1.0) * has_maps;
+	float sdf = (surf.r - 0.5) * 64.0;
+	float lake = smoothstep(0.42, 0.55, surf.b);
+	vec4 br = brush_screen(p, cam_dist, 0.45);
 
-	// Neige : grandes nuances douces + petites congères près du joueur.
-	float broad = value_noise(wpos.xz * 0.013) * 0.6 + value_noise(wpos.xz * 0.045) * 0.4;
-	vec3 col = snow_col * mix(0.955, 1.0, broad);
-	float ripples = value_noise(wpos.xz * vec2(0.55, 0.9)) - 0.5;
-	n = normalize(n + vec3(ripples, 0.0, -ripples) * 0.10 * near * (1.0 - piste));
+	// Facettes taillées, stables dans le monde : franches sur la roche, à peine sensibles sur la neige.
+	float fsize = cam_dist > 900.0 ? 46.0 : 17.0;
+	float far = smoothstep(120.0, 500.0, cam_dist);
+	float steep = 1.0 - base_n.y;
+	vec3 facet = base_n;
+	if (cam_dist > 120.0 || steep > 0.11) {
+		facet = normal_lin(grid_uv(facet_seed(p + (br.b - 0.5) * 3.0, fsize)), 1.0);
+	}
+	vec2 down = base_n.xz / max(length(base_n.xz), 0.001);
 
-	// Glacier et lac gelé.
-	col = mix(col, ice_col, s.a * 0.30 * smoothstep(0.35, 0.7, broad + steep));
-	float lake = smoothstep(0.42, 0.55, s.b);
-	col = mix(col, lake_col * mix(0.93, 1.06, value_noise(wpos.xz * 0.06)), lake);
+	// ---- Roche ou neige : pente, courbure, altitude, orientation, chute récente
+	vec4 h1 = vec4(0.5);
+	vec4 big = vec4(0.5);
+	float rock = 0.0;
+	if (steep > 0.11) {
+		big = along_slope(p, down, 210.0);
+		float slope = mix(steep, 1.0 - facet.y, 0.45);
+		float need = 0.265 + hollow * 0.075 - (big.r - 0.5) * 0.17 - (br.r - 0.5) * 0.05;
+		need += clamp(loose - 0.25, -0.2, 0.6) * 0.10 - base_n.z * -0.03;
+		need -= smoothstep(treeline, treeline + 900.0, wpos.y) * 0.02;
+		rock = smoothstep(need - 0.012, need + 0.012, slope) * (1.0 - smoothstep(-3.0, 1.0, sdf)) * (1.0 - lake);
+		if (rock > 0.0) {
+			h1 = hachure(p, down, cam_dist);
+			// Vires : la neige reste là où une facette s'aplatit.
+			float ledge = smoothstep(0.62, 0.80, big.b * 0.55 + h1.b * 0.25 + facet.y * 0.45 + loose * 0.18 + hollow * 0.2);
+			rock *= 1.0 - ledge;
+			// De près, la limite est une découpe nette, pas un fondu.
+			float crisp = 1.0 - smoothstep(60.0, 220.0, cam_dist);
+			rock = mix(rock, smoothstep(0.46, 0.54, rock + (h1.r - 0.5) * 0.5), crisp);
+		}
+	}
 
-	// Rocher sur les pentes raides, en aplats.
-	float r_noise = value_noise(wpos.xz * 0.05) * 0.10 + value_noise(wpos.xz * 0.21) * 0.06;
-	float rock = smoothstep(0.30, 0.335, steep + r_noise - 0.07) * (1.0 - piste);
-	// Grandes taches irrégulières, sans bandes horizontales qui moirent au loin.
-	float patchy = smoothstep(0.42, 0.58, value_noise(vec2(wpos.x + wpos.z, wpos.y * 1.6 + wpos.x * 0.3) * 0.012));
-	col = mix(col, mix(rock_a, rock_b, patchy * 0.45 + broad * 0.4), rock * (1.0 - snowfall * 0.25));
+	// ---- Surface de la neige : vraie pente du micro-relief et des traces
+	Snow sn = snow_state(base_n, hollow, surf.g, sdf, det.a, det.b, surf.b);
+	vec3 n = normalize(mix(base_n, facet, 0.42 * far));
+	vec3 broad = n;
+	vec2 grad = vec2(0.0);
+	float stir = 0.0;
+	float dig = 0.0;
+	float near = 1.0 - smoothstep(70.0, 190.0, cam_dist);
+	float px = max(cam_dist * 0.0016, 0.03);
+	if (near > 0.0) {
+		float e = max(px, 0.10);
+		float h0 = snow_height(p, sn);
+		grad = vec2(snow_height(p + vec2(e, 0.0), sn) - h0, snow_height(p + vec2(0.0, e), sn) - h0) / e * near;
+	}
+	// Longues ondulations de vent, visibles jusqu'à l'autre versant.
+	vec2 w = wind_uv(p);
+	float open = (1.0 - sn.piste) * (1.0 - surf.g * 0.8) * (1.0 - lake * 0.85);
+	float roll = texture(relief_tex, w / 330.0).r;
+	vec2 rg = vec2(texture(relief_tex, (w + vec2(2.5, 0.0)) / 330.0).r - roll, texture(relief_tex, (w + vec2(0.0, 2.5)) / 330.0).r - roll) / 2.5;
+	rg = vec2(rg.x * wind_axis.x - rg.y * wind_axis.y, rg.x * wind_axis.y + rg.y * wind_axis.x);
+	grad += rg * (1.6 + 2.2 * smoothstep(0.0, 0.35, length(drift))) * open;
+
+	float close = (1.0 - smoothstep(9.0, 34.0, cam_dist)) * detail;
+	if (cam_dist < 230.0) {
+		vec4 t = tracks_at(track_far, track_far_rect, p);
+		float e = track_far_rect.z / float(textureSize(track_far, 0).x);
+		float edge = 1.0 - smoothstep(track_near_rect.z * 0.40, track_near_rect.z * 0.46, max(abs(p.x - track_near_rect.x), abs(p.y - track_near_rect.y)));
+		vec2 tg;
+		if (edge > 0.0) {
+			t = mix(t, tracks_at(track_near, track_near_rect, p), edge);
+			e = max(track_near_rect.z / float(textureSize(track_near, 0).x), px * 0.8);
+			vec4 tx = tracks_at(track_near, track_near_rect, p + vec2(e, 0.0)) - tracks_at(track_near, track_near_rect, p - vec2(e, 0.0));
+			vec4 tz = tracks_at(track_near, track_near_rect, p + vec2(0.0, e)) - tracks_at(track_near, track_near_rect, p - vec2(0.0, e));
+			tg = vec2(tx.g - tx.r, tz.g - tz.r) / (2.0 * e);
+		} else {
+			vec4 tx = tracks_at(track_far, track_far_rect, p + vec2(e, 0.0)) - tracks_at(track_far, track_far_rect, p - vec2(e, 0.0));
+			vec4 tz = tracks_at(track_far, track_far_rect, p + vec2(0.0, e)) - tracks_at(track_far, track_far_rect, p - vec2(0.0, e));
+			tg = vec2(tx.g - tx.r, tz.g - tz.r) / (2.0 * e);
+		}
+		stir = clamp(t.b, 0.0, 1.0);
+		dig = t.r;
+		grad = grad * (1.0 - stir * 0.8) + clamp(tg, vec2(-1.6), vec2(1.6));
+	}
+
+	// ---- Couleurs de la neige
+	vec3 col = pigment(snow_col, br, 0.10);
+	float wet = clamp(dot(base_n, melt), 0.0, 1.0) * (1.0 - sn.piste * 0.5);
+	float shell = clamp(dot(base_n, crust), 0.0, 1.0) * (1.0 - smoothstep(0.05, 0.25, sn.depth));
+	float ice_patch = smoothstep(0.60, 0.72, br.b * 0.35 + big.b * 0.1 + texture(relief_tex, w / 47.0).g * 0.5 + max(shell, sn.scour) * 0.35);
+	col = mix(col, ice_col, ice_patch * (0.12 + 0.35 * shell) * (1.0 - sn.piste));
+	col *= mix(vec3(1.0), vec3(0.93, 0.945, 0.955), wet);
+	// Glacier : la glace affleure sur les bosses et dans les ruptures de pente.
+	float serac = smoothstep(0.50, 0.62, surf.a * (0.35 + steep * 1.6 - hollow * 0.35) + (br.r - 0.5) * 0.25);
+	col = mix(col, ice_col, serac * 0.75 * (1.0 - sn.piste));
+	// Les creux gardent un pigment plus froid, les crêtes sont plus blanches.
+	col *= mix(vec3(1.0), vec3(0.90, 0.925, 0.985), clamp(hollow * 0.9 + (0.5 - form.g) * 0.9 * has_maps, 0.0, 1.0));
+
+	// Sous l'eau et la glace (dessinées par water.gd) : simple neige froide.
+	col = mix(col, shade_col, lake * 0.10);
 
 	// Sous-bois : sol ombré ; au loin la couleur remplace les arbres.
-	float wood = smoothstep(0.12, 0.6, s.g) * (1.0 - piste) * (1.0 - lake);
+	float wood = smoothstep(0.12, 0.6, surf.g) * (1.0 - smoothstep(-2.0, 1.0, sdf)) * (1.0 - lake);
 	float far_wood = smoothstep(tree_far * 0.7, tree_far, cam_dist);
-	col = mix(col, forest_col * mix(0.85, 1.2, value_noise(wpos.xz * 0.03)), wood * mix(0.16, 0.86, far_wood));
+	col = mix(col, shade_col, wood * 0.20 * smoothstep(0.35, 0.6, br.b));
+	vec3 trees = forest_col * mix(0.75, 1.25, br.r);
+	col = mix(col, trees, wood * far_wood * smoothstep(0.18, 0.5, surf.g + (br.r - 0.5) * 0.8));
 
-	// Piste damée : bord net, velours côtelé dans le sens de la descente.
-	col = mix(col, groomed_col, piste * 0.85);
-	float edge = smoothstep(1.6, 0.0, abs(sdf + 0.6)) * (1.0 - smoothstep(60.0, 500.0, cam_dist));
-	col *= 1.0 - edge * 0.05;
-	float ang = atan(det.g * 2.0 - 1.0, det.r * 2.0 - 1.0) * 0.5;
-	float across = dot(wpos.xz, vec2(-sin(ang), cos(ang)));
-	float cord_fade = piste * (1.0 - smoothstep(6.0, 38.0, cam_dist)) * (1.0 - snowfall);
-	float cord = sin(across * 6.2832 / 0.42);
-	col *= 1.0 - cord_fade * 0.045 * (cord * 0.5 + 0.5);
-	float lanes = smoothstep(0.93, 1.0, abs(sin(across * 3.1416 / 5.5)));
-	col *= 1.0 - lanes * 0.025 * piste * (1.0 - smoothstep(60.0, 260.0, cam_dist));
+	// ---- Piste damée : passages de machine de 5,2 m, velours, bord net
+	float groomed = sn.piste * (1.0 - smoothstep(0.01, 0.07, piste_loose));
+	float edge_px = clamp(fwidth(sdf), 0.05, 5.0);
+	float on = smoothstep(-0.5 - edge_px, 0.3 + edge_px, sdf + (br.r - 0.5) * 1.3) * (1.0 - det.a);
+	col = mix(col, groomed_col, on * 0.9 * (1.0 - smoothstep(0.03, 0.12, piste_loose)));
+	if (on > 0.0) {
+		// Le cap est arrondi : deux passages de cap différent se recouvrent par une couture, comme en vrai.
+		float ang = atan(det.g * 2.0 - 1.0, det.r * 2.0 - 1.0) * 0.5 + (big.b - 0.5) * 0.02;
+		ang = round(ang / 0.13090) * 0.13090;
+		float across = dot(p, vec2(-sin(ang), cos(ang)));
+		float lane = across / 5.2 + hash21(vec2(ang, 3.0)) * 7.0;
+		float side = step(0.5, fract(lane * 0.5));
+		float seam = 1.0 - smoothstep(0.0, 0.016 + edge_px * 0.05, abs(fract(lane) - 0.5) - 0.484 + 0.016);
+		float mid = 1.0 - smoothstep(250.0, 1100.0, cam_dist);
+		col *= mix(1.0, mix(0.955, 1.015, side), groomed * mid);
+		seam = smoothstep(0.482 - edge_px * 0.02, 0.494, abs(fract(lane) - 0.5)) * mid;
+		col *= 1.0 - seam * 0.06 * groomed;
+		float cord = across * 6.28318 / 0.27;
+		float ribs = groomed * (1.0 - stir) * (1.0 - smoothstep(7.0, 30.0, cam_dist)) * (0.65 + 0.35 * side);
+		grad += vec2(-sin(ang), cos(ang)) * cos(cord) * mix(0.07, 0.24, smoothstep(0.08, 0.40, to_sun.y)) * ribs;
+		col *= 1.0 - ribs * 0.05 * (0.5 - 0.5 * sin(cord));
+		// Plaques gelées sur les pistes passées et regelées.
+		float ic = smoothstep(0.62, 0.74, br.b * 0.5 + texture(relief_tex, p / 71.0).r * 0.5 + glaze * 0.32) * smoothstep(0.05, 0.4, glaze);
+		col = mix(col, ice_col, ic * 0.55 * on);
+	}
+	float rim = smoothstep(1.5 + edge_px, 0.0, abs(sdf + 0.5)) * (1.0 - smoothstep(500.0, 2500.0, cam_dist));
+	col = mix(col, shade_col, rim * 0.16 * (1.0 - det.a));
 
 	// Village : neige tassée, un peu plus chaude.
-	col = mix(col, vec3(0.86, 0.83, 0.83), det.b * 0.45 * (1.0 - piste));
+	col = mix(col, vec3(0.80, 0.765, 0.75), det.b * 0.35 * (1.0 - on) * smoothstep(0.3, 0.6, br.b));
 
-	// Paillettes discrètes.
-	vec2 sp = wpos.xz * 15.0;
-	vec2 sc = mod(floor(sp), 509.0);
-	float dot_ = 1.0 - smoothstep(0.10, 0.22, length(fract(sp) - 0.5));  // petit point rond
-	float spark = step(0.990, fract(sin(dot(sc, vec2(12.9898, 78.233))) * 43758.5453 + dot(cam_pos.xz, vec2(0.031, 0.047))))
-		* dot_ * (1.0 - smoothstep(10.0, 40.0, cam_dist));
-	EMISSION = vec3(spark * 0.35 * (1.0 - rock) * (1.0 - lake));
-	ALBEDO = col;
+	// Trace : neige remuée, plus froide au fond.
+	col = mix(col, shade_col * 1.25, clamp(stir * 0.10 + dig * 1.3, 0.0, 0.42));
+
+	// ---- Grain à moins de 30 m : croûte, petits paquets, cristaux
+	if (close > 0.0) {
+		float rough = mix(1.0, 0.25, on * (1.0 - stir));
+		vec2 gp = p / 2.7;
+		float g0 = texture(relief_tex, gp).a;
+		vec2 gg = vec2(texture(relief_tex, gp + vec2(0.006, 0.0)).a - g0, texture(relief_tex, gp + vec2(0.0, 0.006)).a - g0);
+		vec2 g2 = vec2(texture(relief_tex, gp.yx * 0.31 + vec2(0.004, 0.0)).a, texture(relief_tex, gp.yx * 0.31 + vec2(0.0, 0.004)).a) - texture(relief_tex, gp.yx * 0.31).a;
+		grad += (gg * 0.32 + g2.yx * 0.55) * rough * close * (0.8 + shell + stir * 1.2);
+		col *= 1.0 + (g0 - 0.5) * 0.10 * rough * close;
+		col *= 1.0 + (texture(brush_tex, p * 0.9).g - 0.5) * 0.045 * close;
+	}
+
+	n = normalize(vec3(n.x - grad.x * n.y, n.y, n.z - grad.y * n.y));
+
+	// Modelé sous le ciel : même à l'ombre, le creux et le bourrelet se lisent.
+	vec3 key = normalize(vec3(to_sun.x, 0.55, to_sun.z));
+	col *= 1.0 + clamp(dot(n - broad, key) * 0.55, -0.30, 0.10);
+
+	// ---- Roche par-dessus
+	if (rock > 0.0) {
+		vec3 fn = facet;
+		if (cam_dist < 130.0) {  // de près : blocs taillés
+			vec2 q = facet_seed(p + base_n.xz * wpos.y * 0.4, 1.9);
+			fn.xz += (vec2(hash21(q), hash21(q + 31.7)) - 0.5) * 0.95 * (1.0 - smoothstep(50.0, 130.0, cam_dist));
+			fn = normalize(fn);
+		}
+		col = mix(col, paint_rock(base_n, fn, h1, big, cam_dist), rock);
+		n = normalize(mix(n, normalize(mix(base_n, fn, 0.82)), rock));
+		broad = normalize(mix(broad, n, rock));
+	}
+	col *= mix(1.0, mix(0.80, 1.0, smoothstep(0.15, 0.75, form.g)), has_maps);
+
+	// Neige soulevée par le vent : filets qui courent au ras du sol.
+	float air = length(wind.xy);
+	float veil = smoothstep(7.0, 16.0, air + wind.z * 4.0) * smoothstep(0.02, 0.12, sn.depth + piste_loose) * (1.0 - smoothstep(60.0, 260.0, cam_dist));
+	if (veil > 0.0) {
+		vec2 wd = wind.xy / max(air, 0.1);
+		vec2 q = vec2(dot(p, wind_axis), dot(p, vec2(-wind_axis.y, wind_axis.x)));
+		float s1 = texture(relief_tex, vec2(q.x - TIME * air * 0.8, q.y + sin(q.x * 0.05 + TIME * 0.4) * 1.5) / vec2(90.0, 34.0)).g;
+		float s2 = texture(relief_tex, vec2(q.x - TIME * air * 1.1, q.y * 1.3) / vec2(47.0, 21.0)).r;
+		float s = smoothstep(0.30, 0.75, s1 * 0.8 + s2 * 0.45) * veil * smoothstep(0.5, 1.0, dot(wd, wind_axis) + 0.6);
+		col = mix(col, snow_col, s * 0.65);
+		n = normalize(mix(n, vec3(0.0, 1.0, 0.0), s * 0.6));
+	}
+
+	// Paillettes : un cristal sur deux cents, qui s'allume selon l'angle.
+	float spark = 0.0;
+	if (cam_dist < 26.0) {
+		vec2 sp = p * 21.0;
+		vec2 sc = floor(sp);
+		float dot_ = 1.0 - smoothstep(0.08, 0.30, length(fract(sp) - 0.5));
+		float turn = hash21(mod(sc, 733.0)) + dot(cam_pos, vec3(0.043, 0.02, 0.061));
+		spark = step(0.988, fract(turn)) * dot_ * (1.0 - smoothstep(8.0, 26.0, cam_dist)) * (1.0 - wet) * (1.0 - rock) * (1.0 - night_glow);
+	}
+	g_sun = smoothstep(0.30, 0.62, texture(shade_map, whole).r + (br.r - 0.5) * 0.35);
+	g_sun = mix(1.0, g_sun, has_maps);
+	g_brush = br.r * 0.7 + br.b * 0.3;
+	g_dry = mix(mix(0.05, 0.30, smoothstep(25.0, 400.0, cam_dist)), 0.34, rock);
+	g_gain = mix(snow_gain(to_sun.y), vec3(1.0), max(rock, wood * far_wood));
+	g_broad = normalize((VIEW_MATRIX * vec4(broad, 0.0)).xyz);
+	g_up = (VIEW_MATRIX * vec4(0.0, 1.0, 0.0, 0.0)).xyz;
+	EMISSION = vec3(spark * 0.55 * g_sun);
+	ALBEDO = clamp(col, vec3(0.0), vec3(1.0));
 	ROUGHNESS = 1.0;
 	NORMAL = normalize((VIEW_MATRIX * vec4(n, 0.0)).xyz);
 }
 
 void light() {
-	// Lumière enveloppante : ombres douces façon dessin animé.
-	float wrap = clamp((dot(NORMAL, LIGHT) + 0.34) / 1.34, 0.0, 1.0);
-	DIFFUSE_LIGHT += wrap * ATTENUATION * LIGHT_COLOR / PI;
+	DIFFUSE_LIGHT += massif_light(dot(NORMAL, LIGHT), dot(g_broad, LIGHT), dot(g_up, LIGHT), ATTENUATION * g_sun, LIGHT_COLOR * g_gain, g_brush, g_dry);
 }

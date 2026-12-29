@@ -17,6 +17,7 @@ class Surface:
 	var flow := Vector2.ZERO    ## courant (m/s)
 	var snow := 0.0             ## neige sur la glace, 0..1
 	var depth := 0.0            ## profondeur d'eau (m)
+	var lake: WaterLake         ## lac touché, sinon null
 
 
 const LOAD_FAR := 270.0
@@ -38,6 +39,8 @@ var mat_live := ShaderMaterial.new()
 var mat_bank := ShaderMaterial.new()
 var mat_rock := ShaderMaterial.new()
 var mat_ice := ShaderMaterial.new()
+var mat_drape := ShaderMaterial.new()
+var mat_floe := ShaderMaterial.new()
 
 var _mats: Array[ShaderMaterial] = []
 var _surface := Surface.new()
@@ -57,11 +60,11 @@ var _last_note := 0
 var _last_crack := 0
 
 
-func setup(data: StationData, cycle: SkyCycle, field: SnowField, height_tex: Texture2D) -> void:
+func setup(data: StationData, cycle: SkyCycle, field: SnowField, terrain: Terrain) -> void:
 	station = data
 	sky = cycle
 	snow = field
-	_materials(height_tex)
+	_materials(terrain)
 	var path := "%s/%s/water.json" % [StationData.ROOT, data.id]
 	var doc: Variant = JSON.parse_string(FileAccess.get_file_as_string(path)) if FileAccess.file_exists(path) else null
 	if doc is Dictionary:
@@ -80,7 +83,7 @@ func setup(data: StationData, cycle: SkyCycle, field: SnowField, height_tex: Tex
 	_pieces.append_array(falls)
 
 
-func _materials(height_tex: Texture2D) -> void:
+func _materials(terrain: Terrain) -> void:
 	mat_flow.shader = load("res://shaders/torrent.gdshader")
 	mat_far.shader = mat_flow.shader
 	mat_far.set_shader_parameter("distant", 1.0)
@@ -90,7 +93,12 @@ func _materials(height_tex: Texture2D) -> void:
 	mat_rock.shader = load("res://shaders/glace_objet.gdshader")
 	mat_ice.shader = mat_rock.shader
 	mat_ice.set_shader_parameter("glassy", 1.0)
-	_mats = [mat_flow, mat_far, mat_live, mat_bank, mat_rock, mat_ice]
+	mat_drape.shader = mat_rock.shader
+	mat_drape.set_shader_parameter("glassy", 1.0)
+	mat_floe.shader = mat_rock.shader
+	mat_floe.set_shader_parameter("glassy", 1.0)
+	mat_floe.set_shader_parameter("frost", 0.12)
+	_mats = [mat_flow, mat_far, mat_live, mat_bank, mat_rock, mat_ice, mat_drape, mat_floe]
 	var img := (load("res://textures/glace.png") as Texture2D).get_image()
 	if img.is_compressed():
 		img.decompress()
@@ -103,12 +111,15 @@ func _materials(height_tex: Texture2D) -> void:
 	for i in 256 * 256:
 		_drift[i] = raw[i * 4 + 3]
 	set_all("glace_tex", load("res://textures/glace.png"))
-	set_all("height_lin", height_tex)
+	set_all("height_lin", terrain.height_tex)
+	set_all("shade_map", terrain.maps.shade.get_texture())
+	mat_drape.set_shader_parameter("facets", 0.12)
 	set_all("surface_lin", ImageTexture.create_from_image(station.surface_image))
 	set_all("relief_half", station.half)
 	set_all("drift_axis", _drift_axis)
 	var tint := Palette.station(station.id)
 	set_all("snow_blue", tint.shade)
+	set_all("snow_col", Palette.SNOW_LIT)
 	set_all("forest_col", Palette.SPRUCE)
 	set_all("stone_col", tint.rock_a)
 
@@ -144,6 +155,14 @@ func _index(o: Object, r: Rect2) -> void:
 
 
 func _make_lakes(docs: Array, streams: Array, pistes: Dictionary) -> void:
+	var boxes: Array[Rect2] = []
+	for s: Dictionary in streams:
+		var r := Rect2(s.line[0][0], s.line[0][2], 0, 0) if not s.line.is_empty() else Rect2()
+		for p: Array in s.line:
+			r = r.expand(Vector2(p[0], p[2]))
+		boxes.append(r.grow(8.0))
+	var made: Array[WaterLake] = []
+	var jobs: Array[Callable] = []
 	for d: Dictionary in docs:
 		if d.rings.is_empty() or d.rings[0].size() < 4:
 			continue
@@ -155,13 +174,14 @@ func _make_lakes(docs: Array, streams: Array, pistes: Dictionary) -> void:
 		if box.get_area() < 60.0:
 			continue
 		var mouths: Array[Vector4] = []
-		for s: Dictionary in streams:
-			if s.intermittent:
+		for n in streams.size():
+			var s: Dictionary = streams[n]
+			if s.intermittent or not boxes[n].intersects(box):
 				continue
 			var line: Array = s.line
 			var was := false
 			for i in line.size():
-				var p := Vector2(line[i][0], line[i][1])
+				var p := Vector2(line[i][0], line[i][2])
 				if not box.grow(8.0).has_point(p):
 					was = false
 					continue
@@ -175,9 +195,15 @@ func _make_lakes(docs: Array, streams: Array, pistes: Dictionary) -> void:
 					mouths.append(Vector4(at.x, at.y, 16.0 if s.kind == "river" else 6.0, 1.0 if s.kind == "river" else 0.6))
 				was = now
 		var l := WaterLake.new()
-		l.setup(d, station, mouths, pistes, lakes.size() + 1)
+		made.append(l)
+		jobs.append(l.setup.bind(d, station, mouths, pistes, made.size()))
+	if jobs.is_empty():
+		return
+	WorkerThreadPool.wait_for_group_task_completion(WorkerThreadPool.add_group_task(func(i: int) -> void: jobs[i].call(), jobs.size()))
+	for l in made:
+		l.finish()
 		l.material.shader = load("res://shaders/ice.gdshader")
-		for key: String in ["glace_tex", "height_lin", "surface_lin", "relief_half", "drift_axis", "snow_blue", "forest_col", "stone_col"]:
+		for key: String in ["glace_tex", "height_lin", "shade_map", "surface_lin", "relief_half", "drift_axis", "snow_blue", "snow_col", "forest_col", "stone_col"]:
 			l.material.set_shader_parameter(key, mat_flow.get_shader_parameter(key))
 		_mats.append(l.material)
 		add_child(l.node)
@@ -214,7 +240,7 @@ func _make_streams(docs: Array, pistes: Dictionary) -> void:
 			continue
 		var raw := PackedVector2Array()
 		for p: Array in s.line:
-			raw.append(Vector2(p[0], p[2] if p.size() > 2 else p[1]))
+			raw.append(Vector2(p[0], p[2]))
 		var pts := WaterMesh.resample(WaterMesh.smooth(raw, false, 1), 1.0)
 		var river: bool = s.kind == "river"
 		var width := clampf(float(s.width), 1.6, 16.0)
@@ -307,6 +333,7 @@ func surface_at(x: float, z: float) -> Surface:
 	s.flow = Vector2.ZERO
 	s.snow = 0.0
 	s.depth = 0.0
+	s.lake = null
 	for o: Object in _cells.get(Vector2i(floori(x / CELL), floori(z / CELL)), []):
 		if o is WaterReach:
 			var r := o as WaterReach
@@ -328,20 +355,21 @@ func surface_at(x: float, z: float) -> Surface:
 			if v.x <= 0.0 or v.z > 0.5:   # hors du lac, ou sous une piste damée
 				continue
 			s.height = l.level
+			s.lake = l
 			s.kind = Kind.OPEN if v.y > WaterLake.OPEN_AT else (Kind.THIN if v.y > WaterLake.THIN_AT else Kind.ICE)
 			if s.kind == Kind.OPEN:
 				s.height -= 0.04
 				s.depth = clampf(0.25 + v.x * 0.06, 0.25, 0.9)
 			else:
 				s.thickness = lerpf(0.55, 0.05, smoothstep(0.0, 0.7, v.y))
-				s.snow = _snow_on(x, z, v)
+				s.snow = snow_on(x, z, v)
 			return s
 	s.height = station.height_at(x, z)
 	return s
 
 
 ## Neige sur la glace : même tirage que ice.gdshader.
-func _snow_on(x: float, z: float, v: Vector3) -> float:
+func snow_on(x: float, z: float, v: Vector3) -> float:
 	var q := Vector2(x * _drift_axis.x + z * _drift_axis.y, -x * _drift_axis.y + z * _drift_axis.x)
 	var d := _drift_at(q / Vector2(1100, 640)) * 0.42 + _drift_at(q / Vector2(330, 150)) * 0.38 + _drift_at(q / Vector2(74, 37) + Vector2(0.37, 0.37)) * 0.20
 	var line := 1.0 - cover - exp(-v.x / 2.2) * 0.22 + smoothstep(0.34, 0.66, v.y) * 0.5
@@ -400,7 +428,7 @@ func touch(pos: Vector3, velocity: Vector3, weight: float) -> void:
 			if weight > 1.45 and now - _last_crack > 350:
 				_last_crack = now
 				var power := clampf((weight - 1.2) / 2.2, 0.12, 1.0) * (1.0 - s.snow * 0.6)
-				fx.crack(at, power)
+				fx.crack(at, power, s.lake)
 				touched.emit(Kind.ICE, power, at)
 		Kind.THIN:
 			_on_thin(s, at, p, v, weight, dt, now)
@@ -416,7 +444,7 @@ func _on_thin(s: Surface, at: Vector3, p: Vector2, v: float, weight: float, dt: 
 	for mark: float in [0.25, 0.6]:
 		if before < mark and _strain >= mark:
 			_last_crack = now
-			fx.crack(at, mark * 0.7)
+			fx.crack(at, mark * 0.7, s.lake)
 			touched.emit(Kind.THIN, mark, at)
 	if _strain < 1.0:
 		return
@@ -429,7 +457,8 @@ func break_ice(at: Vector3, radius: float) -> void:
 	for o: Object in _cells.get(Vector2i(floori(at.x / CELL), floori(at.z / CELL)), []):
 		if o is WaterLake and (o as WaterLake).sample(at.x, at.z).x > 0.0:
 			var l := o as WaterLake
-			fx.crack(at, 0.8)
+			fx.crack(at, 0.8, l)
+			fx.clear_cracks(Vector2(at.x, at.z), radius * 0.95)
 			l.open_hole(at.x, at.z, radius)
 			for i in 6:
 				var a := TAU * i / 6.0 + randf_range(-0.3, 0.3)

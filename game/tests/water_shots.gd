@@ -24,6 +24,8 @@ func _start(hour: float, weather := 0) -> void:
 	main.place(main.world.spawn(), main.world.spawn_heading())
 	main.start_photo()
 	main._photo_hint.visible = false
+	for n in main.world.find_children("*", "Label3D", true, false):
+		(n as Label3D).visible = false
 	main.world.sky.hour = hour
 	main.world.sky.set_weather(weather, true)
 	_water.cover = 0.86 if weather == 1 else 0.5
@@ -56,7 +58,7 @@ func _spot(l: WaterLake, wanted: float) -> Vector3:
 		for i in range(0, l.w, 2):
 			var p := l._at(i, j)
 			var v := l.sample(p.x, p.y)
-			var g := absf(v.x - wanted) + p.distance_to(l.rect.get_center()) * 0.02 + v.y * 20.0 + v.z * 50.0
+			var g := absf(v.x - wanted) + (1.0 if p.distance_to(l.rect.get_center()) > 400.0 else 12.0 * _water.snow_on(p.x, p.y, v)) + p.distance_to(l.rect.get_center()) * 0.02 + v.y * 20.0 + v.z * 50.0
 			if v.x > 0.5 and g < gap:
 				gap = g
 				best = p
@@ -137,10 +139,11 @@ func _v_lac_bouche() -> void:
 func _v_trou() -> void:
 	await _start(10.5)
 	var at := _spot(_lake(), 22.0)
-	_water.fx.crack(at + Vector3(3.5, 0, -1.0), 1.0)
+	_water.fx.crack(at + Vector3(3.5, 0, -1.0), 1.0, _lake())
 	_water.break_ice(at, 1.9)
 	await _look(at + Vector3(-3.6, 2.3, 3.6), at + Vector3(0.6, 0, -0.4))
 	for i in 70:
+		_water.advance(1.0 / 60.0, at)
 		await get_tree().process_frame
 
 
@@ -202,16 +205,20 @@ func _fall_view(back: float, up: float) -> void:
 	if _water.falls.is_empty():
 		return
 	var f := _water.falls[0]
+	for o in _water.falls:   # une belle chute, pas trop loin des pistes
+		if minf(o.top.y - o.bottom.y, 40.0) - o.center.length() * 0.003 > minf(f.top.y - f.bottom.y, 40.0) - f.center.length() * 0.003:
+			f = o
+	print("chute ", f.top, " ", f.bottom, " l=", f.width)
 	var d := Vector3(f.bottom.x - f.top.x, 0, f.bottom.z - f.top.z).normalized()
 	var mid := (f.top + f.bottom) * 0.5
-	await _look(f.bottom + d * back + d.cross(Vector3.UP) * back * 0.35 + Vector3.UP * up, mid - Vector3.UP * 2.0, 60.0)
+	await _look(f.bottom + d * back + d.cross(Vector3.UP) * back * 0.35 + Vector3.UP * up, f.bottom.lerp(mid, 0.75), 62.0)
 	for i in 40:
 		await get_tree().process_frame
 
 
 func _v_cascade() -> void:
 	await _start(12.0)
-	await _fall_view(16.0, 4.0)
+	await _fall_view(19.0, 5.0)
 
 
 func _v_cascade_loin() -> void:

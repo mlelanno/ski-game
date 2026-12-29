@@ -1,9 +1,18 @@
 // Matière commune de l'eau et de la glace : pigments, ciel et montagne reflétés, rides.
 #include "gouache.gdshaderinc"
+
+float hash21(vec2 p) {
+	p = fract(p * vec2(123.34, 456.21));
+	p += dot(p, p + 45.32);
+	return fract(p.x * p.y);
+}
+
+#include "massif.gdshaderinc"
 #include "water_cut.gdshaderinc"
 
 uniform sampler2D glace_tex : filter_linear_mipmap_anisotropic, repeat_enable; // fissures, fines, bulles, congères
 uniform sampler2D height_lin : filter_linear, repeat_disable;
+uniform sampler2D shade_map : filter_linear, repeat_disable;   // R = 1 au soleil, 0 à l'ombre d'une montagne
 uniform sampler2D surface_lin : filter_linear, repeat_disable;
 uniform vec2 relief_half = vec2(1000.0);
 uniform sampler2D ripple_tex : filter_linear, repeat_disable;
@@ -11,9 +20,7 @@ uniform vec4 ripple_rect;              // centre x, z, côté, 1 = actif
 uniform vec3 sky_zenith : source_color = vec3(0.2, 0.5, 0.9);
 uniform vec3 sky_horizon : source_color = vec3(0.8, 0.9, 0.95);
 uniform vec3 sun_dir = vec3(0.3, 0.5, 0.3);
-uniform vec3 snow_white : source_color = vec3(0.955, 0.962, 0.985);  // celle du terrain
 uniform vec3 snow_blue : source_color = vec3(0.45, 0.60, 0.86);
-uniform vec3 forest_col : source_color = vec3(0.08, 0.20, 0.22);
 uniform vec3 stone_col : source_color = vec3(0.42, 0.42, 0.48);
 uniform vec3 ice_lit : source_color = vec3(0.80, 0.95, 0.96);
 uniform vec3 ice_turquoise : source_color = vec3(0.27, 0.72, 0.78);
@@ -21,11 +28,18 @@ uniform vec3 ice_deep : source_color = vec3(0.08, 0.42, 0.62);
 uniform vec3 water_night : source_color = vec3(0.04, 0.17, 0.34);
 uniform vec3 foam_col : source_color = vec3(0.96, 0.99, 1.0);
 
+// Soleil masqué par une montagne lointaine : même carte que le terrain.
+float far_sun(vec2 p, float brush) {
+	return smoothstep(0.30, 0.62, texture(shade_map, (p + relief_half) / (2.0 * relief_half)).r + (brush - 0.5) * 0.35);
+}
+
 // Ciel et vrai relief vus dans le miroir : quelques pas le long du rayon réfléchi.
 vec3 mirror(vec3 from, vec3 dir, float dist) {
 	float up = clamp(dir.y, 0.0, 1.0);
 	vec3 sky = mix(sky_horizon, sky_zenith, smoothstep(0.0, 0.65, up));
 	float t = 14.0 + dist * 0.04;
+	vec3 seen = vec3(0.0);
+	float left = 1.0;
 	vec2 inv = 1.0 / (2.0 * relief_half);
 	for (int i = 0; i < 13; i++) {
 		vec3 q = from + dir * t;
@@ -34,20 +48,31 @@ vec3 mirror(vec3 from, vec3 dir, float dist) {
 		}
 		vec2 uv = (q.xz + relief_half) * inv;
 		float h = textureLod(height_lin, uv, 0.0).r;
-		if (h > q.y) {
+		float hit = smoothstep(0.0, 0.05, (h - q.y) / t) * left;   // crête adoucie, comme dans une glace dépolie
+		if (hit > 0.01) {
 			vec2 e = vec2(24.0) * inv;
 			float hx = textureLod(height_lin, uv - vec2(e.x, 0.0), 0.0).r - textureLod(height_lin, uv + vec2(e.x, 0.0), 0.0).r;
 			float hz = textureLod(height_lin, uv - vec2(0.0, e.y), 0.0).r - textureLod(height_lin, uv + vec2(0.0, e.y), 0.0).r;
 			vec3 n = normalize(vec3(hx, 48.0, hz));
 			float day = clamp(dot(sky_horizon, vec3(0.45)), 0.05, 1.0);
-			vec3 land = mix(snow_blue * 0.75, snow_white, smoothstep(0.12, 0.42, dot(n, sun_dir)));
+			vec3 land = mix(snow_blue * 0.75, snow_col, smoothstep(0.12, 0.42, dot(n, sun_dir)));
 			land = mix(land, stone_col, smoothstep(0.24, 0.34, 1.0 - n.y));
 			land = mix(land, forest_col, smoothstep(0.15, 0.5, textureLod(surface_lin, uv, 0.0).g) * 0.85);
-			return mix(land * day, sky_horizon, clamp(t / 9000.0, 0.0, 0.8));
+			seen += mix(land * day, sky_horizon, clamp(t / 9000.0, 0.0, 0.8)) * hit;
+			left -= hit;
+			if (left < 0.02) {
+				break;
+			}
 		}
-		t *= 1.62;
+		t *= 1.55;
 	}
-	return sky;
+	return seen + sky * left;
+}
+
+// Au bord d'un triangle vu de profil, la facette peut être indéfinie : on garde la normale lisse.
+vec3 safe_facet(vec3 smooth_n, vec3 pos, float amount) {
+	vec3 c = cross(dFdy(pos), dFdx(pos));
+	return dot(c, c) > 1e-18 && dot(smooth_n, smooth_n) > 0.01 ? facet_mix(smooth_n, pos, amount) : vec3(0.0, 0.0, 1.0);
 }
 
 float ripple_height(vec2 p) {
@@ -68,9 +93,10 @@ vec3 sun_glint(vec3 n, vec3 l, vec3 v, float att, vec3 light_col, float brush, f
 	return light_col * att * (smoothstep(0.30, 0.55, s + (brush - 0.5) * 0.25) * 1.5 + s * 0.35);
 }
 
-// Lumière de la neige au bord de l'eau, accordée à celle du terrain.
-vec3 snow_light(float ndl, float att, vec3 light_col) {
-	return clamp((ndl + 0.34) / 1.34, 0.0, 1.0) * att * light_col / PI;
+// Neige au bord de l'eau : exactement la lumière du terrain. `up` : verticale vue de la caméra.
+vec3 snow_light(float ndl, vec3 light, vec3 up, float att, vec3 light_col, float brush) {
+	float flat_ = dot(up, light);
+	return massif_light(ndl, flat_, flat_, att, light_col * snow_gain(sun_dir.y), brush, 0.05);
 }
 
 float fresnel(float nv) {

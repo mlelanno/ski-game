@@ -3,6 +3,7 @@ render_mode world_vertex_coords, specular_disabled, cull_disabled;
 // Eau vive. UV = (travers en m, distance le long du courant en m), UV2.x = creux sous le relief,
 // COLOR : r = écume, g = vitesse / 5, b = 1 au bord, a = 1 au milieu de l'ouverture.
 varying float g_brush;
+varying float g_sun;
 #include "water_common.gdshaderinc"
 
 uniform float distant = 0.0;           // 1 = version simple du lointain
@@ -54,16 +55,20 @@ void fragment() {
 	col = mix(col, stone_col * 0.42, smoothstep(0.50, 0.62, bed.b) * (1.0 - smoothstep(0.1, 0.5, deep)) * 0.7 * (1.0 - upright));
 	col = mix(col, ice_turquoise * 0.9, smoothstep(0.52, 0.58, s.b) * 0.40);
 
-	col = mix(col, mix(ice_turquoise, ice_lit, 0.55), upright * 0.8);
+	col = mix(col, mix(ice_turquoise, ice_lit, 0.55), upright * 0.95);
 
 	// Écume en filets, plus serrée dans les ruptures et contre les rochers.
 	float foam = clamp(COLOR.r * 0.95 + speed * 0.028 + ripple_height(wpos.xz) * 2.2, 0.0, 1.0);
-	float need = mix(0.70, 0.36, foam);
+	float need = mix(0.70, 0.41, foam) + smoothstep(0.35, 0.95, edge) * 0.13 * (1.0 - upright);
 	float strands = fine.b * 0.50 + fine.r * 0.22 + s.b * 0.28;
 	float white = smoothstep(need, need + 0.05 + fwidth(strands), strands);
 	white = max(white, smoothstep(0.80, 0.96, edge + (fine.r - 0.5) * 0.5) * 0.45 * (1.0 - upright));
 	white = mix(white, foam * 0.7, smoothstep(60.0, 260.0, dist));
 	col = mix(col, mix(ice_lit, foam_col, smoothstep(need + 0.04, need + 0.16, strands)), white * 0.94);
+
+	// Le bord se perd dans la glace de fond, sans découpe nette.
+	float shelf = smoothstep(0.62, 0.86, edge + (fine.b - 0.5) * 0.9) * (1.0 - upright);
+	col = mix(col, mix(ice_turquoise, ice_deep, s.r) * 0.95, shelf * 0.75);
 
 	vec2 slope = ripple_slope(wpos.xz) * 1.4 + (fine.rb - 0.5) * (0.10 + speed * 0.07);
 	vec3 base = upright > 0.5 ? normalize((INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).xyz) : vec3(0.0, 1.0, 0.0);
@@ -73,7 +78,7 @@ void fragment() {
 		facet *= facet.y < 0.0 ? -1.0 : 1.0;
 		n = normalize(mix(n, facet, 0.45));
 	}
-	float f = fresnel(dot(n, view)) * (1.0 - white) * (1.0 - upright * 0.6);
+	float f = fresnel(dot(n, view)) * (1.0 - white) * (1.0 - upright);
 	vec3 rd = normalize(reflect(-view, n));
 	vec3 m = mix(sky_horizon, sky_zenith, smoothstep(0.0, 0.7, abs(rd.y)));
 	m = mix(m, snow_blue * dot(sky_horizon, vec3(0.33)), 0.35 * (1.0 - v_far));
@@ -83,11 +88,12 @@ void fragment() {
 	EMISSION = m * f * 0.85 * COLOR.a;
 	ROUGHNESS = 1.0;
 	g_brush = fine.r;
+	g_sun = far_sun(wpos.xz, fine.r);
 	NORMAL = normalize((VIEW_MATRIX * vec4(n, 0.0)).xyz);
 }
 
 void light() {
 	float ndl = dot(NORMAL, LIGHT);
-	DIFFUSE_LIGHT += LIGHT_COLOR * mix(0.30, 1.0, ATTENUATION) * (0.45 + 0.55 * smoothstep(0.1, 0.45, ndl + (g_brush - 0.5) * 0.2)) / PI;
-	SPECULAR_LIGHT += sun_glint(NORMAL, LIGHT, VIEW, ATTENUATION, LIGHT_COLOR, g_brush, 120.0) * 0.55;
+	DIFFUSE_LIGHT += LIGHT_COLOR * mix(0.30, 1.0, (ATTENUATION * g_sun)) * (0.45 + 0.55 * smoothstep(0.1, 0.45, ndl + (g_brush - 0.5) * 0.2)) / PI;
+	SPECULAR_LIGHT += sun_glint(NORMAL, LIGHT, VIEW, (ATTENUATION * g_sun), LIGHT_COLOR, g_brush, 160.0) * 0.22;
 }

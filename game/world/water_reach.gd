@@ -68,7 +68,7 @@ func profile(st: StationData) -> void:
 	# L'eau ne remonte jamais, et ne s'enfonce pas sous un relief mal mesuré.
 	var level := low[0] - depth
 	for i in n:
-		level = maxf(minf(level, low[i] - depth), low[i] - 2.4)
+		level = maxf(minf(level, low[i] - depth), low[i] - 6.0)
 		y[i] = level
 	# Bassins et ruptures : l'eau tombe d'un coup puis se repose.
 	var i0 := 0
@@ -196,7 +196,7 @@ func _scatter(rng: RandomNumberGenerator) -> void:
 	# Glaçons pendus sous les corniches.
 	for j in range(2, n - 2):
 		for s: float in [1.0, -1.0]:
-			if rng.randf() > 0.5:
+			if rng.randf() > 0.72:
 				continue
 			var side := Vector2(dir[j].y, -dir[j].x) * s
 			var top := _tops_l[j].x if s > 0.0 else _tops_r[j].x
@@ -204,7 +204,7 @@ func _scatter(rng: RandomNumberGenerator) -> void:
 			if tall < 0.45:
 				continue
 			var p := axis[j] + side * ((left[j] if s > 0.0 else right[j]) - 0.10)
-			var size := minf(tall * 0.5, 0.42) * rng.randf_range(0.45, 1.0)
+			var size := minf(tall * 0.62, 0.75) * rng.randf_range(0.4, 1.0)
 			_icicles.append(Transform3D(Basis(Vector3.UP, atan2(side.x, side.y)).scaled(Vector3(size, size, size)), Vector3(p.x, top - 0.10, p.y)))
 
 
