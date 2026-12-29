@@ -38,20 +38,6 @@ Mentions à afficher dans le jeu. Les données ont été transformées (grille, 
 | [Copernicus DEM GLO-30](https://dataspace.copernicus.eu/explore-data/data-collections/copernicus-contributing-missions/collections-description/COP-DEM) | horizon de toutes | licence Copernicus WorldDEM-30 | mention complète dans le README |
 | [ESA WorldCover 2021](https://esa-worldcover.org/en/data-access) | toutes | CC BY 4.0 | © ESA WorldCover project 2021 / Contains modified Copernicus Sentinel data (2021) processed by ESA WorldCover consortium |
 
-## Bâti, remontées et objets
-
-Modèles sculptés pour le jeu par les scripts `outils/blender/bati.py`, `remontees.py`, `objets.py` et `faune.py` ; matières et shaders écrits pour le jeu. Aucun modèle ni texture externe.
-Position, emprise et type des bâtiments et des remontées : OpenStreetMap. Livrées, formes exactes et mobilier : interprétation, sans marque reproduite.
-
-Lectures sur l'architecture (aucune image reprise) :
-
-- Zermatt : https://www.journeycities.com/destinations/zermatt/bahnhofstrasse-hinterdorf-stadel-and-matter-vispa
-- Tignes – Val d'Isère : https://mairie-tignes.fr/wp-content/uploads/2025/07/cahier-de-territoire_2.pdf et http://www.paysages.auvergne-rhone-alpes.gouv.fr/vallee-de-la-haute-tarentaise-a1058.html
-- Jackson Hole : https://www.tetoncountywy.gov/DocumentCenter/View/2809/Teton-County-Historic-Hotel-Accommodations-Report-PDF
-- Poiana Brașov : https://cronicabrasovului.blogspot.com/2022/12/poiana-brasov-in-timp-galerie-foto.html
-- Niseko : https://archello.com/project/muwa-niseko et https://abd-architecture.com/abd-architecture-llc-wins-finland-arch-design-golden-award-2022/
-- Markstein : https://fr.wikipedia.org/wiki/Habitat_lorrain et https://berianasso.wordpress.com/tag/vosges/
-
 ## Végétation, rochers et sous-bois
 
 Tous les modèles (`game/assets/models/nature`), l'atlas des arbres lointains et la répartition sont faits pour ce jeu par les scripts `outils/blender/` et `pipeline/nature.py`. Aucun modèle, aucune texture ni aucun code extérieur.
@@ -67,3 +53,16 @@ Espèces et roches retenues d'après :
 
 L'emplacement des bois vient des données de la station. La place exacte de chaque arbre, sa taille et son essence sont tirées au sort à l'intérieur de ces bois. À Jackson Hole, le modèle d'arolle sert aussi pour le pin à écorce blanche.
 
+## Bâti, remontées et objets
+
+Modèles sculptés pour le jeu par les scripts `outils/blender/bati.py`, `remontees.py`, `objets.py` et `faune.py` ; matières et shaders écrits pour le jeu. Aucun modèle ni texture externe.
+Position, emprise et type des bâtiments et des remontées : OpenStreetMap. Livrées, formes exactes et mobilier : interprétation, sans marque reproduite.
+
+Lectures sur l'architecture (aucune image reprise) :
+
+- Zermatt : https://www.journeycities.com/destinations/zermatt/bahnhofstrasse-hinterdorf-stadel-and-matter-vispa
+- Tignes – Val d'Isère : https://mairie-tignes.fr/wp-content/uploads/2025/07/cahier-de-territoire_2.pdf et http://www.paysages.auvergne-rhone-alpes.gouv.fr/vallee-de-la-haute-tarentaise-a1058.html
+- Jackson Hole : https://www.tetoncountywy.gov/DocumentCenter/View/2809/Teton-County-Historic-Hotel-Accommodations-Report-PDF
+- Poiana Brașov : https://cronicabrasovului.blogspot.com/2022/12/poiana-brasov-in-timp-galerie-foto.html
+- Niseko : https://archello.com/project/muwa-niseko et https://abd-architecture.com/abd-architecture-llc-wins-finland-arch-design-golden-award-2022/
+- Markstein : https://fr.wikipedia.org/wiki/Habitat_lorrain et https://berianasso.wordpress.com/tag/vosges/
