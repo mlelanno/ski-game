@@ -95,5 +95,8 @@ static func by_hardness(trio: Array, h: float) -> float:
 	return lerpf(trio[1], trio[2], smoothstep(0.62, 0.95, h))
 
 ## Longer un mur ou un tronc touché doucement.
-const SKIRT_SPEED := 2.5        ## au-dessus (m/s), simple rebond
-const SKIRT_KEEP := 240         ## pas pendant lesquels on garde le même côté
+const SKIRT_SPEED := 3.0        ## au-dessus (m/s), simple rebond
+const SKIRT_PACE := 1.4         ## allure le long du mur
+const SKIRT_TURN := 5.0         ## déviation des spatules, rad/s
+const SKIRT_HOLD := 60          ## durée de l'aide après un contact, en pas de 1/120 s
+const SKIRT_KEEP := 600         ## pas pendant lesquels on garde le même sens

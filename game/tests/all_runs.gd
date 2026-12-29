@@ -13,31 +13,51 @@ func _ready() -> void:
 	var ids := StationData.list_ids()
 	if not a.is_empty():
 		ids.assign(Array(a[0].split(",")))
+	var only := a.slice(1)      # quelques pistes seulement : leur trajet est détaillé
+	trace = not only.is_empty()
 	var all := 0
 	var good := 0
+	var ended := 0
 	for id in ids:
 		var w := World.build(id)
 		add_child(w)
 		var n := 0
+		var whole := 0
+		var of := 0
 		for run in w.activities.runs:
-			all += 1
-			if _descend(w, run):
-				n += 1
+			if trace and not run.key in only:
+				continue
+			of += 1
+			for r in w.activities.runs:   # chaque piste repart de zéro
+				r.seen = {}
+			Save.progress = {}
+			if trace:
+				print("== ", run.key)
+			var ok := _descend(w, run)
+			var end: bool = _next >= run.points.size()
+			n += int(ok)
+			whole += int(end)
+			if ok and end:
+				continue
+			if ok:
+				print("PAS AU BOUT %s | %s : porte %d/%d, en (%.0f, %.0f)" % [id, run.key, _next, run.points.size(), _last.pos.x, _last.pos.z])
 				continue
 			var p := _last.pos
 			var wall := w.village.push_out(p, 1.5) != Vector3.ZERO
 			var trunk := 99.0
 			for t: Vector3 in w.station.trees_near(p.x, p.z):
 				trunk = minf(trunk, Vector2(p.x - t.x, p.z - t.y).length() - t.z)
-			print("BLOQUÉ %s | %s | %.0f m, porte %d/%d, en (%.0f, %.0f), %.1f m/s, à %.0f m de l'axe, mur %s, tronc à %.1f m, damée %s, chutes %d" % [id, run.name,
+			print("BLOQUÉ %s | %s | %.0f m, porte %d/%d, en (%.0f, %.0f), %.1f m/s, à %.0f m de l'axe, mur %s, tronc à %.1f m, damée %s, chutes %d" % [id, run.key,
 				run.info.length_m, _next, run.points.size(), p.x, p.z, _last.speed(), _off_axis(run, p), wall, trunk, run.info.get("groomed"), _falls])
 			print("  passage libre sur la piste : ", _room(w, run))
+		all += of
 		good += n
-		print("BILAN %s : %d sur %d" % [id, n, w.activities.runs.size()])
+		ended += whole
+		print("BILAN %s : %d validées, %d jusqu'au bout, sur %d" % [id, n, whole, of])
 		w.queue_free()
 		await get_tree().process_frame
 		await get_tree().process_frame
-	print("TOTAL : %d sur %d" % [good, all])
+	print("TOTAL : %d validées, %d jusqu'au bout, sur %d" % [good, ended, all])
 	get_tree().quit(0 if good == all else 1)
 
 

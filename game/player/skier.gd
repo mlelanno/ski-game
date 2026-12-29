@@ -100,6 +100,7 @@ var _trees: Array = []
 var _trees_cell := Vector2i(1 << 30, 0)
 var _skirt_side := 1.0
 var _skirt_tick := -100000
+var _skirt_n := Vector3.ZERO
 
 
 func setup(data: StationData, field: SnowField = null, cycle: SkyCycle = null) -> void:
@@ -204,6 +205,7 @@ func _tick(dt: float, c: Controls) -> void:
 	else:
 		_glide(dt, c)
 	_collide()
+	_along_wall(dt, c)
 	_edges(dt)
 	if not (pos.is_finite() and vel.is_finite()):  # filet de sécurité, vérifié par les tests
 		push_error("Glisse : valeur non finie")
@@ -631,19 +633,30 @@ func _bump(n: Vector3, much: float, reason: String) -> void:
 			_skirt(n)
 
 
-## Contact lent : les spatules dévient et l'on longe l'obstacle au lieu d'y rester collé.
+## Contact lent : on retient le mur et le sens dans lequel le longer.
 func _skirt(n: Vector3) -> void:
 	var f := forward()
-	if airborne or fall_timer > 0.0 or f.dot(n) > -0.05 or speed() > Tuning.SKIRT_SPEED:
+	if airborne or f.dot(n) > 0.0 or speed() > Tuning.SKIRT_SPEED:
 		return
-	var t := Vector3(-n.z, 0, n.x)
 	if _ticks - _skirt_tick > Tuning.SKIRT_KEEP:   # nouveau contact : du côté où l'on regarde, sinon dans la pente
+		var t := Vector3(-n.z, 0, n.x)
 		var way := f.dot(t)
 		_skirt_side = signf(way if absf(way) > 0.3 else normal.dot(t) + 0.001)
 	_skirt_tick = _ticks
-	t *= _skirt_side
-	yaw += clampf(wrapf(atan2(-t.x, -t.z) - yaw, -PI, PI), -0.12, 0.12)
-	vel += t * maxf(1.0 - vel.dot(t), 0.0)
+	_skirt_n = n
+
+
+## Juste après un contact lent, les spatules dévient et l'on longe l'obstacle au lieu d'y rester
+## collé. Freiner ou se détourner du mur suffit à reprendre la main.
+func _along_wall(dt: float, c: Controls) -> void:
+	if _ticks - _skirt_tick > Tuning.SKIRT_HOLD or airborne or fall_timer > 0.0 or c.brake > 0.2:
+		return
+	if forward().dot(_skirt_n) > 0.05 or speed() > Tuning.SKIRT_SPEED:
+		return
+	var t := Vector3(-_skirt_n.z, 0, _skirt_n.x) * _skirt_side
+	var off := wrapf(atan2(-t.x, -t.z) - yaw, -PI, PI)
+	yaw += clampf(off, -Tuning.SKIRT_TURN * dt, Tuning.SKIRT_TURN * dt)
+	vel += t * clampf(Tuning.SKIRT_PACE - vel.dot(t), 0.0, 25.0 * dt)
 
 
 ## Bord du monde : un vent doux ramène vers le domaine.

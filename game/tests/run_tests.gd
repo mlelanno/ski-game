@@ -8,6 +8,7 @@ var _top := 0.0
 var _last: Skier       ## fin de la dernière descente, pour all_runs
 var _next := 0
 var _falls := 0
+var trace := false
 
 
 func check(ok: bool, what: String) -> void:
@@ -132,6 +133,9 @@ func _descend(w: World, run: Dictionary) -> bool:
 		c.brake = 1.0 if s.speed() > 12.0 or absf(off) > 1.0 else 0.0
 		s.step(1.0 / 30.0, c)
 		w.activities.update(1.0 / 30.0, s, false)
+		if trace and int(t * 30.0) % 30 == 0:
+			print("%4.0f s porte %d à %.0f m (%.0f m plus haut) en (%.0f, %.0f) %.1f m/s écart %.2f pousse %.1f frein %.0f pente skis %.2f normale %.2f chute %.1f" % [t, next, to.length(),
+				w.station.height_at(pts[next].x, pts[next].y) - s.pos.y, s.pos.x, s.pos.z, s.speed(), off, c.tuck, c.brake, s.vel.y / maxf(s.speed(), 0.1), s.normal.y, s.fall_timer])
 		_top = maxf(_top, s.top_speed)
 		if not s.pos.is_finite():
 			return false
