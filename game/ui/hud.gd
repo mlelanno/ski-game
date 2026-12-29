@@ -1,24 +1,57 @@
 class_name Hud
 extends Control
-## Affichage en glisse : peu d'infos, lisibles d'un coup d'œil.
+## Affichage en glisse. À pleine vitesse il ne reste que la vitesse et la petite carte ;
+## la piste, l'altitude et la météo reviennent à l'arrêt, sur une nouvelle piste ou à la demande.
 
-var _speed := UiKit.text("0", 64, 900, UiKit.CREAM)
-var _alt := UiKit.text("", 24, 700, UiKit.CREAM)
-var _piste_panel := PanelContainer.new()
-var _piste := UiKit.text("", 28, 800)
-var _piste_sub := UiKit.text("", 19, 600, UiKit.INK_SOFT)
-var _icon := UiKit.DiffIcon.new("bleue", 30.0)
-var _clock := UiKit.text("", 24, 800, UiKit.CREAM)
-var _prompt_panel := PanelContainer.new()
-var _prompt := UiKit.text("", 24, 700)
-var _prompt_key := UiKit.text("", 22, 900, UiKit.CREAM)
-var _toasts := UiKit.vbox(12)
-var _slalom := UiKit.text("", 34, 900, UiKit.CREAM)
-var _mode := UiKit.text("", 22, 800, UiKit.CREAM)
-var _help := PanelContainer.new()
-var _help_box := UiKit.vbox(6)
-var _shown_run := "?"
+enum Mode { AUTO, TOUJOURS, RIEN }
+
+const SHOW := 4.5             ## secondes avant l'effacement
+const MOVING := 4.0           ## m/s
+const HINT_TIME := 14.0       ## un indice ignoré s'efface et reviendra une autre fois
+const WEATHER_ICONS := ["soleil", "neige", "brouillard"]
+## Indices, dans l'ordre : geste, texte, vitesse minimale et maximale (m/s).
+const HINTS := [
+	["tuck", "Prendre de la vitesse", 0.0, 99.0],
+	["steer_left", "Tourner", 2.0, 99.0],
+	["brake", "Freiner", 7.0, 99.0],
+	["jump", "Sauter, garder pour aller plus haut", 5.0, 99.0],
+	["map", "Ouvrir le plan", 0.0, 99.0],
+	["skins", "Mettre les peaux pour remonter à pied", 0.0, 1.0],
+	["camera", "Changer de vue", 3.0, 99.0],
+	["photo", "Prendre une photo", 0.0, 0.5],
+]
+
+var _area := UiKit.margins(UiKit.S5)
+var _speed := UiKit.title("0", UiKit.T_SPEED)
+var _mode := UiKit.text("", UiKit.T_BODY, 700)
+var _run := PanelContainer.new()
+var _run_name := UiKit.title("", 38)
+var _run_sub := UiKit.soft("")
+var _run_icon := UiKit.DiffIcon.new("bleue", 38.0)
+var _lift_icon := UiKit.Icon.new("telesiege", 38.0)
+var _sky := PanelContainer.new()
+var _sky_icon := UiKit.Icon.new("soleil", 28.0)
+var _clock := UiKit.text("", UiKit.T_BODY, 700)
+var _alt := UiKit.text("", UiKit.T_BODY, 700)
+var _prompt := PanelContainer.new()
+var _prompt_text := UiKit.text("", UiKit.T_BODY, 700)
+var _prompt_keys := UiKit.hbox(UiKit.S1)
+var _prompt_shown := ""
+var _slalom := PanelContainer.new()
+var _slalom_text := UiKit.title("", 40)
+var _toasts := UiKit.vbox(UiKit.S2)
+var _map := MiniMap.new()
+
 var _pad := false
+var _shown := "?"
+var _awake := SHOW             ## temps restant avant l'effacement
+var _action := ""
+var _action_text := ""
+var _hint := -1
+var _hint_time := 0.0
+var _hint_wait := 2.5
+var _skipped := {}
+var _trace_wait := 0.0
 
 
 func _init() -> void:
@@ -28,66 +61,64 @@ func _init() -> void:
 
 func _ready() -> void:
 	UiKit.full(self)
-	var margin := MarginContainer.new()
-	margin.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	for side: String in ["left", "right", "top", "bottom"]:
-		margin.add_theme_constant_override("margin_" + side, 40)
-	add_child(UiKit.full(margin))
+	add_child(UiKit.full(_area))
 	var layer := Control.new()
 	layer.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	margin.add_child(layer)
+	_area.add_child(layer)
 
-	# Vitesse et altitude, en bas à gauche
-	var left := UiKit.vbox(-6)
+	_run.add_theme_stylebox_override("panel", UiKit.Sign.new(UiKit.PLATE, Vector2(UiKit.S4, UiKit.S2), 20.0))
+	_run.modulate.a = 0.0
+	layer.add_child(_run)
+	var rh := UiKit.hbox(UiKit.S3)
+	_run.add_child(rh)
+	rh.add_child(_run_icon)
+	rh.add_child(_lift_icon)
+	var rv := UiKit.vbox(-6)
+	rh.add_child(rv)
+	rv.add_child(_run_name)
+	rv.add_child(_run_sub)
+
+	_plate(_sky, layer, Control.PRESET_TOP_RIGHT)
+	var sh := UiKit.hbox(UiKit.S3)
+	_sky.add_child(sh)
+	sh.add_child(_sky_icon)
+	sh.add_child(_clock)
+	var bar := ColorRect.new()
+	bar.color = UiKit.RULE
+	bar.custom_minimum_size.x = 2
+	sh.add_child(bar)
+	sh.add_child(_alt)
+
+	var left := UiKit.vbox(-14)
+	left.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	left.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_LEFT)
 	left.grow_vertical = Control.GROW_DIRECTION_BEGIN
 	layer.add_child(left)
 	left.add_child(_mode)
-	var row := UiKit.hbox(8)
+	var row := UiKit.hbox(UiKit.S2)
 	left.add_child(row)
 	row.add_child(_speed)
-	var unit := UiKit.text("km/h", 24, 800, UiKit.CREAM)
+	var unit := UiKit.text("km/h", UiKit.T_STRONG, 700)
 	unit.size_flags_vertical = Control.SIZE_SHRINK_END
-	unit.custom_minimum_size.y = 44
+	unit.custom_minimum_size.y = 58
 	row.add_child(unit)
-	left.add_child(_alt)
+	for l: Label in [_speed, unit, _mode]:   # lisible sur neige sans plaque : liseré d'encre
+		l.add_theme_color_override("font_outline_color", UiKit.INK)
+		l.add_theme_constant_override("outline_size", 12)
 
-	# Piste actuelle, en haut à gauche
-	_piste_panel.add_theme_stylebox_override("panel", UiKit.flat(Color(UiKit.CREAM, 0.94), 18, Vector2(20, 12)))
-	_piste_panel.set_anchors_and_offsets_preset(Control.PRESET_TOP_LEFT)
-	layer.add_child(_piste_panel)
-	var pr := UiKit.hbox(14)
-	_piste_panel.add_child(pr)
-	pr.add_child(_icon)
-	var pv := UiKit.vbox(-4)
-	pr.add_child(pv)
-	pv.add_child(_piste)
-	pv.add_child(_piste_sub)
-	_piste_panel.modulate.a = 0.0
+	_map.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT, Control.PRESET_MODE_KEEP_SIZE)
+	layer.add_child(_map)
 
-	_clock.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
-	_clock.grow_horizontal = Control.GROW_DIRECTION_BEGIN
-	_clock.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	layer.add_child(_clock)
+	_plate(_slalom, layer, Control.PRESET_CENTER_TOP)
+	_slalom.add_child(_slalom_text)
+	_slalom.visible = false
 
-	_slalom.set_anchors_and_offsets_preset(Control.PRESET_CENTER_TOP)
-	_slalom.grow_horizontal = Control.GROW_DIRECTION_BOTH
-	layer.add_child(_slalom)
-
-	# Action possible, en bas au centre
-	_prompt_panel.add_theme_stylebox_override("panel", UiKit.flat(Color(UiKit.CREAM, 0.96), 20, Vector2(16, 11)))
-	_prompt_panel.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM)
-	_prompt_panel.grow_horizontal = Control.GROW_DIRECTION_BOTH
-	_prompt_panel.grow_vertical = Control.GROW_DIRECTION_BEGIN
-	layer.add_child(_prompt_panel)
-	var hb := UiKit.hbox(14)
-	_prompt_panel.add_child(hb)
-	var cap := PanelContainer.new()
-	cap.add_theme_stylebox_override("panel", UiKit.flat(UiKit.INK, 10, Vector2(14, 4)))
-	cap.add_child(_prompt_key)
-	hb.add_child(cap)
-	hb.add_child(_prompt)
-	_prompt_panel.visible = false
+	_plate(_prompt, layer, Control.PRESET_CENTER_BOTTOM)
+	var ph := UiKit.hbox(UiKit.S3)
+	_prompt.add_child(ph)
+	ph.add_child(_prompt_keys)
+	ph.add_child(_prompt_text)
+	_prompt.visible = false
 
 	_toasts.set_anchors_and_offsets_preset(Control.PRESET_CENTER_RIGHT)
 	_toasts.grow_horizontal = Control.GROW_DIRECTION_BEGIN
@@ -95,109 +126,169 @@ func _ready() -> void:
 	_toasts.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	layer.add_child(_toasts)
 
-	_help.add_theme_stylebox_override("panel", UiKit.flat(Color(UiKit.CREAM, 0.94), 20, Vector2(24, 18)))
-	_help.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT)
-	_help.grow_horizontal = Control.GROW_DIRECTION_BEGIN
-	_help.grow_vertical = Control.GROW_DIRECTION_BEGIN
-	_help.add_child(_help_box)
-	layer.add_child(_help)
-	for l: Label in [_speed, unit, _alt, _clock, _slalom, _mode]:
-		l.add_theme_color_override("font_outline_color", Color(UiKit.INK, 0.72))
-		l.add_theme_constant_override("outline_size", 10)
-	show_help(Save.settings.map_help, false)
+
+func _plate(p: PanelContainer, layer: Control, where: Control.LayoutPreset) -> void:
+	p.add_theme_stylebox_override("panel", UiKit.flat(UiKit.PLATE, UiKit.RADIUS, Vector2(UiKit.S4, UiKit.S3)))
+	p.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	p.set_anchors_and_offsets_preset(where)
+	p.grow_horizontal = Control.GROW_DIRECTION_BOTH if where in [Control.PRESET_CENTER_TOP, Control.PRESET_CENTER_BOTTOM] else Control.GROW_DIRECTION_BEGIN
+	p.grow_vertical = Control.GROW_DIRECTION_BEGIN if where == Control.PRESET_CENTER_BOTTOM else Control.GROW_DIRECTION_END
+	layer.add_child(p)
 
 
-func show_help(on: bool, pad: bool) -> void:
+## Clavier ou manette : les touches affichées suivent l'appareil utilisé.
+func set_pad(pad: bool) -> void:
 	_pad = pad
-	_help.visible = on
-	for c in _help_box.get_children():
-		c.queue_free()
-	var moves := "Stick gauche" if pad else "%s / %s" % [UiKit.key_name("steer_left", false), UiKit.key_name("steer_right", false)]
-	var rows := [
-		[moves, "Tourner"],
-		["RT" if pad else UiKit.key_name("tuck", false), "Pousser, prendre de la vitesse"],
-		["LT" if pad else UiKit.key_name("brake", false), "Freiner"],
-		[UiKit.key_name("jump", pad), "Sauter (garder pour plus haut)"],
-		[UiKit.key_name("skins", pad), "Peaux de phoque, pour remonter"],
-		[UiKit.key_name("map", pad), "Carte et téléportation"],
-		[UiKit.key_name("photo", pad), "Mode photo"],
-		[UiKit.key_name("respawn", pad), "Revenir sur la piste"],
-		[UiKit.key_name("help", pad), "Masquer cette aide"],
-	]
-	for r: Array in rows:
-		var h := UiKit.hbox(14)
-		var k := UiKit.text(r[0], 19, 900)
-		k.custom_minimum_size.x = 118
-		h.add_child(k)
-		h.add_child(UiKit.text(r[1], 19, 600, UiKit.INK_SOFT))
-		_help_box.add_child(h)
+	_prompt_shown = ""
+
+
+## Tout réafficher à la demande, indices compris.
+func recall() -> void:
+	_awake = SHOW * 2.0
+	_skipped.clear()
+	Save.settings.hints = {}
+	_hint = -1
+	_hint_wait = 0.0
 
 
 func refresh(s: Skier, act: Activities, sky: SkyCycle, station: StationData, riding: Lift) -> void:
-	_speed.text = str(roundi((riding.speed if riding else s.speed()) * 3.6))
-	_alt.text = "%d m" % roundi(station.real_altitude(s.pos.y))
-	_clock.text = "%s   %s" % [sky.clock(), sky.label()]
+	var delta := get_process_delta_time()
+	var pace := riding.speed if riding else s.speed()
+	_speed.text = str(roundi(pace * 3.6))
+	_alt.text = UiKit.metres(station.real_altitude(s.pos.y))
+	_clock.text = sky.clock()
+	_sky_icon.put("lune" if sky.is_night() and sky.weather == 0 else WEATHER_ICONS[sky.weather])
 	_mode.text = "Peaux de phoque" if s.mode == Skier.Mode.PEAUX and riding == null else ""
-	var run := act.current_run
-	var name_: String = riding.title() if riding else (run.get("name", "") if not run.is_empty() else ("Hors-piste" if not s.on_piste else ""))
-	if name_ != _shown_run:
-		_shown_run = name_
-		if name_ != "":
-			_piste.text = name_
-			if riding:
-				_icon.visible = false
-				_piste_sub.text = "%d m, dénivelé %d m" % [int(riding.info.length_m), int(riding.info.vertical_m)]
-			elif run.is_empty():
-				_icon.visible = false
-				_piste_sub.text = "Neige naturelle"
-			else:
-				_icon.visible = true
-				_icon.difficulty = run.difficulty
-				_icon.queue_redraw()
-				_piste_sub.text = "%s, %s" % [StationData.DIFF_LABELS[run.difficulty], length_text(run.info.length_m)]
-			_piste_panel.reset_size()
-		var tw := create_tween()
-		tw.tween_property(_piste_panel, "modulate:a", 1.0 if name_ != "" else 0.0, 0.25)
-	if act.slalom >= 0:
-		_slalom.text = "Porte %d / %d" % [act.slalom_gate + 1, (station.doc.slaloms[act.slalom].gates as Array).size()]
+	_mode.visible = _mode.text != ""
+	_show_run(s, act.current_run, riding)
+	_slalom.visible = act.slalom >= 0
+	if _slalom.visible:
+		_slalom_text.text = "Porte %d sur %d" % [act.slalom_gate + 1, (station.doc.slaloms[act.slalom].gates as Array).size()]
+
+	if riding or s.airborne:
+		Trail.cut()
 	else:
-		_slalom.text = ""
+		Trail.add(station.id, s.pos)
+	_map.show_station(station)
+	_map.follow(s.pos, s.yaw)
+	_trace_wait -= delta
+	if _trace_wait <= 0.0:
+		_trace_wait = 0.25
+		_map.trace(station.id)
+
+	if pace < MOVING and riding == null:
+		_awake = SHOW
+	_awake -= delta
+	var mode := int(Save.settings.hud_mode)
+	var full := 1.0 if mode == Mode.TOUJOURS or (mode == Mode.AUTO and _awake > 0.0) else 0.0
+	var rate := delta / UiKit.time(UiKit.D_LONG)
+	_run.modulate.a = move_toward(_run.modulate.a, full if _shown != "" else 0.0, rate)
+	_sky.modulate.a = move_toward(_sky.modulate.a, full, rate)
+	var some := 0.0 if mode == Mode.RIEN else 1.0
+	_speed.get_parent().modulate.a = some
+	_map.visible = some > 0.0
+	_step_hint(delta, pace, riding != null)
+	_show_prompt()
 
 
-static func length_text(m: float) -> String:
-	return ("%.1f km" % (m / 1000.0)).replace(".", ",") if m >= 1000.0 else "%d m" % int(m)
+func _show_run(s: Skier, run: Dictionary, riding: Lift) -> void:
+	var name_: String = riding.title() if riding else (run.get("name", "") if not run.is_empty() else ("Hors-piste" if not s.on_piste else ""))
+	if name_ == _shown:
+		return
+	_shown = name_
+	if name_ == "":
+		return
+	_awake = SHOW
+	_run_icon.visible = riding == null and not run.is_empty()
+	_lift_icon.visible = riding != null
+	_run_name.text = name_
+	if riding:
+		_lift_icon.put(riding.kind)
+		_run_sub.text = "%s, %s de dénivelé" % [UiKit.length_text(riding.info.length_m), UiKit.metres(riding.info.vertical_m)]
+	elif run.is_empty():
+		_run_sub.text = "Neige naturelle"
+	else:
+		_run_icon.set_difficulty(run.difficulty)
+		_run_sub.text = "%s, %s" % [UiKit.run_label(run.difficulty), UiKit.length_text(run.info.length_m)]
+	_run.reset_size()
 
+
+# ---------------------------------------------------------------- indices et actions
 
 func prompt(action: String, content: String) -> void:
-	_prompt_panel.visible = content != ""
-	if content != "" and _prompt.text != content:
-		_prompt.text = content
-		_prompt_panel.reset_size()
-	if action != "":
-		_prompt_key.text = UiKit.key_name(action, _pad)
+	_action = action
+	_action_text = content
+
+
+func _step_hint(delta: float, pace: float, riding: bool) -> void:
+	var known: Dictionary = Save.settings.hints
+	for h: Array in HINTS:
+		var other: String = "steer_right" if h[0] == "steer_left" else h[0]
+		if (h[0] != "tuck" or not riding) and (Input.is_action_pressed(h[0]) or Input.is_action_pressed(other)):
+			if not known.has(h[0]):
+				known[h[0]] = true
+				if _hint >= 0 and HINTS[_hint][0] == h[0]:
+					_hint = -1
+					_hint_wait = 3.0
+	if _hint >= 0:
+		_hint_time -= delta
+		if _hint_time <= 0.0:
+			_skipped[_hint] = true
+			_hint = -1
+			_hint_wait = 6.0
+		return
+	_hint_wait -= delta
+	if _hint_wait > 0.0 or riding:
+		return
+	for i in HINTS.size():
+		var h: Array = HINTS[i]
+		if not known.has(h[0]) and not _skipped.has(i) and pace >= h[2] and pace <= h[3]:
+			_hint = i
+			_hint_time = HINT_TIME
+			return
+
+
+func _show_prompt() -> void:
+	var action := _action
+	var content := _action_text
+	if content == "" and _hint >= 0:
+		action = HINTS[_hint][0]
+		content = HINTS[_hint][1]
+	_prompt.visible = content != ""
+	if not _prompt.visible or _prompt_shown == action + content:
+		return
+	_prompt_shown = action + content
+	_prompt_text.text = content
+	for c in _prompt_keys.get_children():
+		_prompt_keys.remove_child(c)
+		c.queue_free()
+	for a: String in (["steer_left", "steer_right"] if action == "steer_left" and not _pad else [action]):
+		_prompt_keys.add_child(UiKit.KeyCap.new(UiKit.key_name(a, _pad), _pad))
+	_prompt.reset_size()
 
 
 func toast(title: String, content: String, color: Color) -> void:
 	var p := PanelContainer.new()
-	p.add_theme_stylebox_override("panel", UiKit.flat(Color(UiKit.CREAM, 0.97), 18, Vector2(20, 13)))
+	p.add_theme_stylebox_override("panel", UiKit.flat(UiKit.PLATE, UiKit.RADIUS, Vector2(UiKit.S4, UiKit.S3)))
+	p.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	p.size_flags_horizontal = Control.SIZE_SHRINK_END
-	var h := UiKit.hbox(16)
+	var h := UiKit.hbox(UiKit.S3)
 	p.add_child(h)
-	var dot := Panel.new()
-	dot.custom_minimum_size = Vector2(18, 18)
-	dot.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	dot.add_theme_stylebox_override("panel", UiKit.flat(color, 9, Vector2.ZERO))
-	h.add_child(dot)
-	var v := UiKit.vbox(-2)
+	var run := ""
+	for d: String in StationData.DIFF_COLORS:
+		if StationData.DIFF_COLORS[d] == color:
+			run = d
+	h.add_child(UiKit.DiffIcon.new(run, 34.0) if run != "" else UiKit.Icon.new("fait" if color != UiKit.ACCENT else "neige", 28.0))
+	var v := UiKit.vbox(-6)
 	h.add_child(v)
-	v.add_child(UiKit.text(title, 24, 900))
-	v.add_child(UiKit.text(content, 20, 600, UiKit.INK_SOFT))
+	v.add_child(UiKit.title(title, 32))
+	v.add_child(UiKit.soft(content))
 	_toasts.add_child(p)
-	if _toasts.get_child_count() > 4:
+	if _toasts.get_child_count() > 3:
 		_toasts.get_child(0).queue_free()
 	p.modulate.a = 0.0
 	var tw := p.create_tween()
-	tw.tween_property(p, "modulate:a", 1.0, 0.2)
-	tw.tween_interval(4.2)
-	tw.tween_property(p, "modulate:a", 0.0, 0.4)
+	tw.tween_property(p, "modulate:a", 1.0, UiKit.time(UiKit.D_SHORT))
+	tw.tween_interval(3.6)
+	tw.tween_property(p, "modulate:a", 0.0, UiKit.time(UiKit.D_LONG))
 	tw.tween_callback(p.queue_free)

@@ -193,3 +193,56 @@ func _v_journal() -> void:
 func _v_credits() -> void:
 	_play()
 	main.open_credits()
+
+## Écrans d'interface : états que les vues ci-dessus ne montrent pas.
+func _v_carte_piste() -> void:
+	await _v_carte()
+	main.map.focus_run(main.world.activities.runs[0].name)
+	await frames(8)
+
+func _v_carte_large() -> void:
+	await _v_carte()
+	main.map._fly_to(main.map._plan.home())
+	await frames(8)
+
+func _v_montee() -> void:
+	_play()
+	main.map.instant = false
+	main.open_map()
+	main.map._t = 0.42
+	await frames(2)
+	main.map.set_process(false)
+
+func _v_montee_fin() -> void:
+	main.map.set_process(true)
+	main.map._t = 1.0
+	main.map.instant = true
+	await frames(8)
+
+func _v_attente() -> void:
+	main.menu._loading = true
+	main.menu._began = Time.get_ticks_msec() - 2000
+	main.menu._want_play()
+	await frames(8)
+
+func _v_reglages_touches() -> void:
+	await _tab(2)
+
+func _v_reglages_confort() -> void:
+	await _tab(3)
+
+func _tab(i: int) -> void:
+	_play()
+	main.open_settings()
+	for c in main._stack[-1].find_children("*", "HBoxContainer", true, false):
+		if c is Screens.Tabs:
+			c.pick(i)
+	await frames(8)
+
+func _v_carnet_piste() -> void:
+	_v_journal()
+	await frames(4)
+	for c in main._stack[-1].find_children("*", "Button", true, false):
+		if c is Screens.RunRow:
+			c.grab_focus()
+			return
