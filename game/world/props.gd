@@ -63,7 +63,7 @@ func _place(kit: MeshKit, reach: float, pos := Vector3.ZERO, yaw := 0.0) -> Mesh
 
 func _piste(p: Dictionary) -> void:
 	var color: Color = StationData.DIFF_COLORS[p.difficulty]
-	var width := {"verte": 15.0, "bleue": 16.0, "rouge": 17.0, "noire": 15.0}.get(p.difficulty, 0.0) as float
+	var width := {"verte": 15.0, "bleue": 16.0, "rouge": 17.0, "noire": 15.0, "inconnue": 16.0}.get(p.difficulty, 0.0) as float
 	if width > 0.0 and p.tracked:
 		var spots: Array[Transform3D] = []
 		var box := AABB()

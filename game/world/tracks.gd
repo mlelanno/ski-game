@@ -31,6 +31,7 @@ var _live := MeshInstance2D.new()
 var _points: Array = []                      ## [centre, axe latéral, écart, demi-largeur, creux, bourrelet, côté, total]
 var _last := Vector3.INF
 var _dirty := false
+var _age := 999                              ## images depuis le dernier dessin de la grande carte
 
 
 func setup(data: StationData) -> void:
@@ -62,6 +63,7 @@ func setup(data: StationData) -> void:
 func set_quality(q: int) -> void:
 	near.size = Vector2i.ONE * (NEAR_SIZE if q > 0 else NEAR_SIZE / 2)
 	far.size = Vector2i.ONE * (FAR_SIZE if q > 1 else FAR_SIZE / 2)
+	_age = 999
 
 
 ## Tracés de la partie, du plus ancien au plus récent, en mètres (x, z). Lecture seule.
@@ -176,11 +178,18 @@ func _build(m: ArrayMesh, points: Array) -> void:
 
 ## Recentre les deux cartes sur le point suivi, au pixel près pour ne pas trembler.
 func advance(focus: Vector3) -> void:
-	if _dirty and _points.size() > 1:
+	var changed := _dirty and _points.size() > 1
+	if changed:
 		_build(_live.mesh as ArrayMesh, _points)
 		_dirty = false
 	near_rect = _aim(near, NEAR_METERS, focus)
+	var old := far_rect
 	far_rect = _aim(far, FAR_METERS, focus)
+	# La grande carte n'est redessinée que si elle change ; la neige qui tombe la recouvre par à-coups invisibles.
+	_age += 1
+	if changed or old != far_rect or _age > 30:
+		_age = 0
+		far.render_target_update_mode = SubViewport.UPDATE_ONCE
 
 
 func _aim(v: SubViewport, meters: float, focus: Vector3) -> Vector3:

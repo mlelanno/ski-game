@@ -41,8 +41,7 @@ game/tests/            tests du jeu et captures automatiques
 6. Valider dénivelé, longueur et pente max contre les valeurs officielles.
 7. Exporter le JSON et la heightmap.
 
-L'exagération du relief est appliquée après la validation, sinon les chiffres
-comparés seraient faux.
+Le relief reste à l'échelle 1 : rien n'est étiré, la configuration le refuse.
 
 ## Choix retenus
 

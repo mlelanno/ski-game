@@ -1,16 +1,18 @@
 class_name StationData
 extends RefCounted
 ## Données d'une station générées par le pipeline Python.
-## Repère : x = est, z = sud, y = altitude de jeu (exagérée). Origine au centre.
+## Repère : x = est, z = sud, y = altitude au-dessus de base_alt, échelle 1. Origine au centre.
 
 const ROOT := "res://data/stations"
 const DIFF_COLORS := {
 	"verte": Color("3aa66a"), "bleue": Color("3b7fd9"), "rouge": Color("e0503f"),
 	"noire": Color("2b2f3a"), "itineraire": Color("f2963a"), "liaison": Color("9aa7b8"),
+	"inconnue": Color("6f7f92"),
 }
 const DIFF_LABELS := {
 	"verte": "Verte", "bleue": "Bleue", "rouge": "Rouge", "noire": "Noire",
 	"itineraire": "Itinéraire non damé", "liaison": "Liaison",
+	"inconnue": "Difficulté non renseignée",
 }
 
 var id := ""
@@ -55,7 +57,13 @@ static func list_ids() -> Array[String]:
 static func read_header(station_id: String) -> Dictionary:
 	var text := FileAccess.get_file_as_string("%s/%s/station.json" % [ROOT, station_id])
 	var parsed: Variant = JSON.parse_string(text) if text != "" else null
-	return parsed if parsed is Dictionary else {}
+	if not parsed is Dictionary:
+		return {}
+	# Sans niveau dans OpenStreetMap, le fichier dit « bleue » par défaut : le jeu ne l'affirme pas.
+	for p: Dictionary in parsed.get("pistes", []):
+		if p.get("difficulty_unknown", false):
+			p.difficulty = "inconnue"
+	return parsed
 
 
 static func load_station(station_id: String) -> StationData:
@@ -132,7 +140,7 @@ func normal_at(x: float, z: float, step := 1.2) -> Vector3:
 		height_at(x, z - step) - height_at(x, z + step)).normalized()
 
 
-## Altitude réelle affichée au joueur (sans l'exagération).
+## Altitude réelle affichée au joueur (au-dessus de la mer).
 func real_altitude(y: float) -> float:
 	return y / float(doc.exaggeration) + float(doc.base_alt)
 

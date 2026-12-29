@@ -21,7 +21,7 @@ uniform float tree_far = 5000.0;
 uniform float detail = 1.0;            // 0 = qualité basse, 1 = tout le détail
 uniform float treeline = 2000.0;
 uniform vec3 to_sun = vec3(0.3, 0.5, 0.3);
-uniform vec3 groomed_col : source_color = vec3(0.965, 0.962, 0.968);
+uniform vec3 groomed_col : source_color = vec3(0.945, 0.965, 0.965);
 uniform vec3 ice_col : source_color = vec3(0.62, 0.80, 0.90);
 uniform vec3 shade_col : source_color = vec3(0.50, 0.59, 0.85);
 
@@ -134,7 +134,7 @@ void fragment() {
 		float need = 0.265 + hollow * 0.075 - (big.r - 0.5) * 0.17 - (br.r - 0.5) * 0.05;
 		need += clamp(loose - 0.25, -0.2, 0.6) * 0.10 - base_n.z * -0.03;
 		need -= smoothstep(treeline, treeline + 900.0, wpos.y) * 0.02;
-		rock = smoothstep(need - 0.012, need + 0.012, slope) * (1.0 - smoothstep(-3.0, 1.0, sdf)) * (1.0 - lake);
+		rock = smoothstep(need - 0.012, need + 0.012, slope) * (1.0 - max(smoothstep(-3.0, 1.0, sdf), smoothstep(0.35, 0.6, det.a + (br.r - 0.5) * 0.3))) * (1.0 - lake);
 		if (rock > 0.0) {
 			h1 = hachure(p, down, cam_dist);
 			// Vires : la neige reste là où une facette s'aplatit.
@@ -167,6 +167,11 @@ void fragment() {
 	vec2 rg = vec2(texture(relief_tex, (w + vec2(2.5, 0.0)) / 330.0).r - roll, texture(relief_tex, (w + vec2(0.0, 2.5)) / 330.0).r - roll) / 2.5;
 	rg = vec2(rg.x * wind_axis.x - rg.y * wind_axis.y, rg.x * wind_axis.y + rg.y * wind_axis.x);
 	grad += rg * (1.6 + 2.2 * smoothstep(0.0, 0.35, length(drift))) * open;
+	// Congères et bosses choisissent elles aussi la valeur : leur dessin est appuyé, comme au pinceau.
+	vec3 slope_n = n;
+	broad = normalize(vec3(n.x - grad.x * 1.8 * n.y, n.y, n.z - grad.y * 1.8 * n.y));
+	n = broad;
+	grad = vec2(0.0);
 
 	float close = (1.0 - smoothstep(9.0, 34.0, cam_dist)) * detail;
 	if (cam_dist < 230.0) {
@@ -187,7 +192,7 @@ void fragment() {
 		}
 		stir = clamp(t.b, 0.0, 1.0);
 		dig = t.r;
-		grad = grad * (1.0 - stir * 0.8) + clamp(tg, vec2(-1.6), vec2(1.6));
+		grad = clamp(tg, vec2(-1.6), vec2(1.6));
 	}
 
 	// ---- Couleurs de la neige
@@ -226,16 +231,16 @@ void fragment() {
 		float lane = across / 5.2 + hash21(vec2(ang, 3.0)) * 7.0;
 		float side = step(0.5, fract(lane * 0.5));
 		float seam = 1.0 - smoothstep(0.0, 0.016 + edge_px * 0.05, abs(fract(lane) - 0.5) - 0.484 + 0.016);
-		float mid = 1.0 - smoothstep(250.0, 1100.0, cam_dist);
-		col *= mix(1.0, mix(0.955, 1.015, side), groomed * mid);
+		float mid = 1.0 - smoothstep(120.0, 480.0, cam_dist);
+		col *= mix(1.0, mix(0.970, 1.008, side), groomed * mid);
 		seam = smoothstep(0.482 - edge_px * 0.02, 0.494, abs(fract(lane) - 0.5)) * mid;
-		col *= 1.0 - seam * 0.06 * groomed;
-		float cord = across * 6.28318 / 0.27;
-		float ribs = groomed * (1.0 - stir) * (1.0 - smoothstep(7.0, 30.0, cam_dist)) * (0.65 + 0.35 * side);
-		grad += vec2(-sin(ang), cos(ang)) * cos(cord) * mix(0.07, 0.24, smoothstep(0.08, 0.40, to_sun.y)) * ribs;
+		col *= 1.0 - seam * 0.035 * groomed;
+		float cord = across * 6.28318 / 0.12;
+		float ribs = groomed * (1.0 - stir) * (1.0 - smoothstep(4.0, 15.0, cam_dist)) * (0.65 + 0.35 * side);
+		grad += vec2(-sin(ang), cos(ang)) * cos(cord) * mix(0.05, 0.14, smoothstep(0.08, 0.40, to_sun.y)) * ribs;
 		col *= 1.0 - ribs * 0.05 * (0.5 - 0.5 * sin(cord));
 		// Plaques gelées sur les pistes passées et regelées.
-		float ic = smoothstep(0.62, 0.74, br.b * 0.5 + texture(relief_tex, p / 71.0).r * 0.5 + glaze * 0.32) * smoothstep(0.05, 0.4, glaze);
+		float ic = smoothstep(0.71, 0.79, br.b * 0.5 + texture(relief_tex, p / 71.0).r * 0.5 + glaze * 0.32) * smoothstep(0.05, 0.4, glaze);
 		col = mix(col, ice_col, ic * 0.55 * on);
 	}
 	float rim = smoothstep(1.5 + edge_px, 0.0, abs(sdf + 0.5)) * (1.0 - smoothstep(500.0, 2500.0, cam_dist));
@@ -263,7 +268,7 @@ void fragment() {
 
 	// Modelé sous le ciel : même à l'ombre, le creux et le bourrelet se lisent.
 	vec3 key = normalize(vec3(to_sun.x, 0.55, to_sun.z));
-	col *= 1.0 + clamp(dot(n - broad, key) * 0.55, -0.30, 0.10);
+	col *= 1.0 + clamp(dot(n - broad, key) * 0.80, -0.38, 0.14);
 
 	// ---- Roche par-dessus
 	if (rock > 0.0) {
@@ -303,6 +308,17 @@ void fragment() {
 	}
 	g_sun = smoothstep(0.30, 0.62, texture(shade_map, whole).r + (br.r - 0.5) * 0.35);
 	g_sun = mix(1.0, g_sun, has_maps);
+	// Trois valeurs dans l'ombre aussi : creux profond, cobalt, reflet du ciel.
+	float dim = 1.0 - g_sun * smoothstep(0.16, 0.32, dot(broad, to_sun) / max(to_sun.y, 0.13));
+	{
+		float tone = 0.5 + dot(broad - slope_n, key) * 2.4 + (roll - 0.5) * mix(0.45, 0.8, open) + (br.b - 0.5) * 0.30;
+		vec3 wash = mix(vec3(0.76, 0.83, 0.95), vec3(1.0), smoothstep(0.38, 0.43, tone));
+		wash = mix(wash, vec3(1.16, 1.13, 1.05), smoothstep(0.59, 0.64, tone));
+		// Au soleil, le même lavis en plus clair : creux bleutés, dos de congère ivoire.
+		vec3 sunny = mix(vec3(0.90, 0.94, 1.0), vec3(1.02, 1.01, 1.0), smoothstep(0.30, 0.42, tone));
+		sunny = mix(sunny, vec3(1.05, 1.03, 1.0), smoothstep(0.58, 0.66, tone));
+		col *= mix(vec3(1.0), mix(sunny, wash, dim), (1.0 - rock) * (1.0 - wood * far_wood));
+	}
 	g_brush = br.r * 0.7 + br.b * 0.3;
 	g_dry = mix(mix(0.05, 0.30, smoothstep(25.0, 400.0, cam_dist)), 0.34, rock);
 	g_gain = mix(snow_gain(to_sun.y), vec3(1.0), max(rock, wood * far_wood));

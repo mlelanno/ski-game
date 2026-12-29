@@ -1,5 +1,10 @@
 # Crédits V2
 
+## Neige, terrain et météo
+
+Aucune ressource extérieure. `game/data/neige/relief.bin` est fabriqué par
+`outils/neige.py` (calcul, sans image source). Les nuages, la brume, les flocons
+et les panaches sont dessinés par les shaders du projet.
 
 ## Interface et carte
 
@@ -25,4 +30,3 @@ Mentions à afficher dans le jeu. Les données ont été transformées (grille, 
 | [FABDEM V1-2](https://doi.org/10.5523/bris.s5hqmjcdj8yo2ibzi9b4ew3sn) | Poiana Brașov | **CC BY-NC-SA 4.0, non commercial** | Neal et Hawker (2023), FABDEM V1-2 |
 | [Copernicus DEM GLO-30](https://dataspace.copernicus.eu/explore-data/data-collections/copernicus-contributing-missions/collections-description/COP-DEM) | horizon de toutes | licence Copernicus WorldDEM-30 | mention complète dans le README |
 | [ESA WorldCover 2021](https://esa-worldcover.org/en/data-access) | toutes | CC BY 4.0 | © ESA WorldCover project 2021 / Contains modified Copernicus Sentinel data (2021) processed by ESA WorldCover consortium |
-

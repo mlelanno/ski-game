@@ -531,6 +531,7 @@ func apply_settings() -> void:
 			DisplayServer.window_set_mode(mode)
 	if world:
 		world.sky.speed = Save.settings.day_speed
+		world.sky.update_blur()
 	Save.store()
 
 

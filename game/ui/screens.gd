@@ -6,15 +6,17 @@ extends RefCounted
 const DISCLAIMER := "Relief, pistes et remontées viennent de données réelles, à l'échelle 1. Ce jeu n'est ni un plan officiel, ni un guide de montagne ou de hors-piste."
 
 const DATA_CREDITS := [
-	["Pistes, remontées, bâtiments, lieux et eaux", "© les contributeurs d'OpenStreetMap, licence ODbL, en partie via OpenSkiMap. openstreetmap.org/copyright, openskimap.org"],
-	["Forêts, lacs et glaciers vus du ciel", "© ESA WorldCover project 2021, contains modified Copernicus Sentinel data (2021), licence CC BY 4.0. esa-worldcover.org"],
+	["Pistes, remontées, bâtiments, lieux et eaux", "© les contributeurs d'OpenStreetMap, ODbL 1.0. openstreetmap.org/copyright"],
+	["Forêts, lacs et glaciers vus du ciel", "© ESA WorldCover project 2021 / Contains modified Copernicus Sentinel data (2021) processed by ESA WorldCover consortium, CC BY 4.0. esa-worldcover.org"],
 ]
 const COPERNICUS := "Produced using Copernicus WorldDEM-30 © DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018, provided under COPERNICUS by the European Union and ESA; all rights reserved."
 const RELIEF := {
-	"rge_alti": "RGE ALTI, © IGN, Licence Ouverte Etalab 2.0",
-	"swissalti3d": "swissALTI3D, © swisstopo",
-	"usgs_3dep": "3DEP, U.S. Geological Survey, domaine public",
-	"copernicus": "Copernicus WorldDEM-30",
+	"lidar_hd": "IGN, MNT LiDAR HD, Licence Ouverte 2.0",
+	"swissalti3d": "© swisstopo, swissALTI3D",
+	"mapterhorn": "Regione Autonoma Valle d'Aosta, via Mapterhorn, CC BY 4.0",
+	"usgs_3dep": "U.S. Geological Survey, 3DEP, domaine public",
+	"gsi": "地理院タイル（標高タイル）を加工して作成 / Created by editing GSI Tiles (elevation tiles), PDL 1.0. maps.gsi.go.jp",
+	"fabdem": "Neal et Hawker (2023), FABDEM V1-2, CC BY-NC-SA 4.0, usage non commercial. doi.org/10.5523/bris.s5hqmjcdj8yo2ibzi9b4ew3sn",
 }
 const GAME_CREDITS := [
 	["Moteur", "Godot Engine, licence MIT. godotengine.org"],
@@ -458,11 +460,17 @@ static func credits(main: Node) -> Control:
 	var extra := {}
 	for id in PlanData.ids():
 		var d := PlanData.header(id)
-		var source: String = str(d.get("relief_source", ""))
-		_credit(v, d.name, RELIEF.get(source, source))
+		var sources := PackedStringArray()
+		for source: String in d.get("relief_sources", {d.get("relief_source", ""): 1.0}):
+			var key := "gsi" if source.begins_with("gsi_") else source
+			var text: String = RELIEF.get(key, key)
+			if not text in sources:
+				sources.append(text)
+		_credit(v, d.name, "\n".join(sources))
 		for c: Variant in d.get("credits", []):
 			extra[str(c.get("text", c.get("name", ""))) if c is Dictionary else str(c)] = true
 	_credit(v, "Horizons et versants voisins", COPERNICUS)
+	v.add_child(UiKit.soft("Données transformées pour le jeu : grille, découpage, damage léger."))
 	_group(v, "Terrain")
 	for c: Array in DATA_CREDITS:
 		_credit(v, c[0], c[1])
