@@ -11,7 +11,7 @@ var node: Node3D
 var busy := false
 var out_arrays := {}
 var _dirs := PackedVector2Array()
-var _tops := PackedVector2Array()
+var _tops := PackedVector3Array()
 var _keep := PackedByteArray()
 
 
@@ -35,7 +35,7 @@ func prepare(water: Water) -> void:
 		if lake.sample(pts[i].x + d.x * 3.0, pts[i].y + d.y * 3.0).x > lake.sample(pts[i].x - d.x * 3.0, pts[i].y - d.y * 3.0).x:
 			d = -d
 		_dirs[i] = d
-		_tops[i] = Vector2(water.snow_top(pts[i]), water.snow_top(pts[i] + d * 1.9))
+		_tops[i] = Vector3(water.snow_top(pts[i]), water.snow_top(pts[i] + d * 1.9), water.snow_top(pts[i] + d * 1.05))
 		var s := lake.sample(pts[i].x, pts[i].y)
 		_keep[i] = int(s.z < 0.4 and absf(s.x) < lake.px * 1.5)   # ni sous une piste, ni sur un fond à sec
 
@@ -44,7 +44,7 @@ func build() -> void:
 	var foot := PackedFloat32Array()
 	foot.resize(pts.size())
 	foot.fill(lake.level)
-	var a := WaterMesh.bank(pts, _dirs, _tops, foot, false, 0.85, seed_, true)
+	var a := WaterMesh.bank(pts, _dirs, _tops, foot, false, 0.6, seed_, true)
 	var idx: PackedInt32Array = a[Mesh.ARRAY_INDEX]
 	var kept := PackedInt32Array()
 	for k in range(0, idx.size(), 3):

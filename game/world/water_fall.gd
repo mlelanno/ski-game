@@ -84,7 +84,7 @@ func build() -> void:
 	var y0 := _line[-1].y
 	_ledges = PackedFloat32Array([y1])
 	while _ledges[-1] - y0 > 3.0:
-		_ledges.append(maxf(_ledges[-1] - rng.randf_range(1.6, 6.8), y0))
+		_ledges.append(maxf(_ledges[-1] - rng.randf_range(2.4, 7.5), y0))
 	if _ledges.size() < 2:
 		_ledges.append(y0)
 	_ledges[-1] = y0
@@ -112,7 +112,7 @@ func build() -> void:
 ## Hauteur de la vire k : jamais de niveau d'un bord à l'autre.
 func _ledge(k: int, x: float) -> float:
 	var free := 0.0 if k == 0 or k == _ledges.size() - 1 else 1.0
-	return _ledges[k] + (WaterMesh.noise(x / 1.9 + k * 7.3, seed_ + 31) - 0.5) * 1.5 * free
+	return _ledges[k] + (WaterMesh.noise(x / 1.9 + k * 7.3, seed_ + 31) - 0.5) * 2.3 * free
 
 
 ## Distance du rocher au point (x, t) du ressaut k ; t va de la vire du haut (0) à celle du bas (1).
@@ -121,7 +121,11 @@ func _rock(x: float, k: int, t: float) -> float:
 	var g := _ground(h, x)
 	var step := minf(_ground(_ledge(k + 1, x), x) - g, 1.7) * (1.0 - smoothstep(0.55, 1.0, absf(x) / _span))
 	var chip := (WaterMesh.noise(x / 0.8 + k * 3.1, seed_ + 41) - 0.5) * 0.5 + (WaterMesh.noise(h / 0.9 + floorf(x / 0.9) * 5.0, seed_ + 42) - 0.5) * 0.35
-	return g + smoothstep(0.0, 0.10, t) * (step * 0.85 + chip) + 0.05
+	# Les côtés rentrent dans la pente, en bord déchiré.
+	var u := absf(x) / _span
+	var torn := (WaterMesh.noise(k * 3.0 + t * 3.0 + (90.0 if x > 0.0 else 0.0), seed_ + 61) - 0.5) * 0.55
+	var sunk := smoothstep(0.55, 0.92, u + torn) * 1.5 + smoothstep(0.72, 0.98, u) * 1.5
+	return g + smoothstep(0.0, 0.10, t) * (step * 0.85 + chip) + 0.05 - sunk
 
 
 ## Épaisseur de la glace : la plus saillante des colonnes ; négative là où le rocher reste nu.
@@ -169,7 +173,6 @@ func _sheet(step: float, half: float, rock: bool) -> Array:
 				var x := lerpf(half, -half, i / float(m - 1))
 				var lift := 0.0
 				if rock:
-					lift = -smoothstep(0.50, 0.95, absf(x) / half + (WaterMesh.noise(k * 3.0 + t * 3.0 + (90.0 if x > 0.0 else 0.0), seed_ + 61) - 0.5) * 0.75) * 1.6
 					cols.append(Color(0.42, 0.37, 0.43, 1.0))
 				else:
 					lift = _thick(x, k, t)

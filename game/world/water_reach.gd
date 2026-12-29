@@ -23,8 +23,8 @@ var dir := PackedVector2Array()
 var y := PackedFloat32Array()        ## niveau de l'eau
 var speed := PackedFloat32Array()
 var foam := PackedFloat32Array()
-var _tops_l := PackedVector2Array()
-var _tops_r := PackedVector2Array()
+var _tops_l := PackedVector3Array()
+var _tops_r := PackedVector3Array()
 var _rocks: Array[Transform3D] = []
 var _blocks: Array[Transform3D] = []
 var _icicles: Array[Transform3D] = []
@@ -102,8 +102,8 @@ func prepare(water: Water) -> void:
 		var side := Vector2(dir[i].y, -dir[i].x)
 		var a := axis[i] + side * left[i]
 		var b := axis[i] - side * right[i]
-		_tops_l[i] = Vector2(water.snow_top(a), water.snow_top(a + side * 1.9))
-		_tops_r[i] = Vector2(water.snow_top(b), water.snow_top(b - side * 1.9))
+		_tops_l[i] = Vector3(water.snow_top(a), water.snow_top(a + side * 1.9), water.snow_top(a + side * 1.05))
+		_tops_r[i] = Vector3(water.snow_top(b), water.snow_top(b - side * 1.9), water.snow_top(b - side * 1.05))
 
 
 func build() -> void:
@@ -114,7 +114,7 @@ func build() -> void:
 	# Berge : une seule boucle, rive gauche à l'aller, rive droite au retour.
 	var edge := PackedVector2Array()
 	var out_dir := PackedVector2Array()
-	var tops := PackedVector2Array()
+	var tops := PackedVector3Array()
 	var foot := PackedFloat32Array()
 	for i in n:
 		var side := Vector2(dir[i].y, -dir[i].x)
@@ -128,7 +128,9 @@ func build() -> void:
 		out_dir.append((-side - dir[i] * _end(i)).normalized())
 		tops.append(_tops_r[i])
 		foot.append(y[i])
-	out_arrays = {"bank": WaterMesh.bank(edge, out_dir, tops, foot, true, 1.25 if river else 1.0, seed_), "water": _water()}
+	var bank := WaterMesh.bank(edge, out_dir, tops, foot, true, 0.95 if river else 0.5, seed_)
+	_hang(bank[Mesh.ARRAY_VERTEX], rng)
+	out_arrays = {"bank": bank, "water": _water()}
 
 
 ## +1 à l'amont, -1 à l'aval : les bouts de la fenêtre regardent vers la terre.
@@ -173,7 +175,6 @@ func _water() -> Array:
 func _scatter(rng: RandomNumberGenerator) -> void:
 	_rocks.clear()
 	_blocks.clear()
-	_icicles.clear()
 	var n := axis.size()
 	var i := 1.0
 	while i < n - 1:
@@ -193,19 +194,26 @@ func _scatter(rng: RandomNumberGenerator) -> void:
 				var q := axis[k] + side * signf(-u) * half * 0.86
 				_blocks.append(Transform3D(Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3.ONE * rng.randf_range(0.25, 0.55)), Vector3(q.x, y[k] + 0.03, q.y)))
 		i += rng.randf_range(0.7, 2.4) if river else rng.randf_range(1.2, 3.6)
-	# Glaçons pendus sous les corniches.
+
+
+## Glaçons pendus sous les corniches, au creux exact du surplomb.
+func _hang(bank: PackedVector3Array, rng: RandomNumberGenerator) -> void:
+	_icicles.clear()
+	var n := axis.size()
 	for j in range(2, n - 2):
 		for s: float in [1.0, -1.0]:
 			if rng.randf() > 0.72:
 				continue
-			var side := Vector2(dir[j].y, -dir[j].x) * s
-			var top := _tops_l[j].x if s > 0.0 else _tops_r[j].x
-			var tall := top - y[j]
-			if tall < 0.45:
+			var o := (j if s > 0.0 else 2 * n - 2 - j) * WaterMesh.BANK_ROWS
+			var nose := bank[o + 4]
+			var under := bank[o + 5]
+			var wall := bank[o + 6]
+			var tall := under.y - y[j]
+			if tall < 0.35 or Vector2(nose.x - wall.x, nose.z - wall.z).length() < 0.14:
 				continue
-			var p := axis[j] + side * ((left[j] if s > 0.0 else right[j]) - 0.10)
-			var size := minf(tall * 0.62, 0.75) * rng.randf_range(0.4, 1.0)
-			_icicles.append(Transform3D(Basis(Vector3.UP, atan2(side.x, side.y)).scaled(Vector3(size, size, size)), Vector3(p.x, top + 0.04, p.y)))
+			var side := Vector2(dir[j].y, -dir[j].x) * s
+			var size := minf(tall * 0.7, 0.75) * rng.randf_range(0.4, 1.0)
+			_icicles.append(Transform3D(Basis(Vector3.UP, atan2(side.x, side.y)).scaled(Vector3.ONE * size), under.lerp(nose, 0.35) + Vector3.UP * 0.03))
 
 
 func finish(water: Water) -> void:

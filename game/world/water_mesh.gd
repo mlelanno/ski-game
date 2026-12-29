@@ -57,8 +57,8 @@ static func resample(line: PackedVector2Array, step: float) -> PackedVector2Arra
 
 
 ## Berge de neige : bourrelet, corniche en surplomb, creux à l'ombre, puis pied de glace dans l'eau.
-## `out_dir` : normale vers la terre. `top` : hauteur du sol au bord et à 1,9 m (x, y). `foot` : niveau de l'eau.
-static func bank(edge: PackedVector2Array, out_dir: PackedVector2Array, top: PackedVector2Array, foot: PackedFloat32Array, closed: bool, puff: float, seed_: int, talus := false) -> Array:
+## `out_dir` : normale vers la terre. `top` : hauteur de la neige au bord, à 1,9 m et à 1,05 m (x, y, z). `foot` : niveau de l'eau.
+static func bank(edge: PackedVector2Array, out_dir: PackedVector2Array, top: PackedVector3Array, foot: PackedFloat32Array, closed: bool, puff: float, seed_: int, talus := false) -> Array:
 	var n := edge.size()
 	var verts := PackedVector3Array()
 	var cols := PackedColorArray()
@@ -74,15 +74,14 @@ static func bank(edge: PackedVector2Array, out_dir: PackedVector2Array, top: Pac
 		var b := noise(along / 4.3, seed_ + 7)
 		var w := foot[i]
 		var t := maxf(top[i].x, w + 0.22)
-		var far_ := maxf(top[i].y, w + 0.18)
 		var tall := t - w
 		var p := puff * (0.45 + b * 0.9)
 		var lip := minf((0.10 + 0.42 * a * b) * puff, tall * 0.7)
-		var mid := lerpf(far_, t, 0.5)
+		var mid := maxf(top[i].z, w + 0.18)
 		var rows := [
-			[1.9, maxf(top[i].y, w - 4.0) - 0.30, Color(0, 0, 0)],
-			[1.05, mid + 0.13 * p, Color(0, 0, 0)],
-			[0.42, lerpf(mid, t, 0.6) + 0.27 * p, Color(0, 0, 0)],
+			[1.9, maxf(top[i].y, w - 4.0) - 0.12, Color(0, 0, 0)],
+			[1.05, mid + 0.05 * p, Color(0, 0, 0)],
+			[0.42, lerpf(mid, t, 0.6) + 0.17 * p, Color(0, 0, 0)],
 			[-lip * 0.55, t + 0.22 * p, Color(0.05, 0, 0)],
 			[-lip, t + 0.05 * p, Color(0.45, 0, 0)],
 			[-lip * 0.62, t - minf(0.15, tall * 0.35), Color(1, 0, 0.35)],

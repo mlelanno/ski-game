@@ -101,7 +101,7 @@ void fragment() {
 	}
 	float top = texture(glace_tex, p / 26.0).r;
 	float fine = texture(glace_tex, p.yx / 34.0 + 0.3).g * 0.7;
-	vec2 bend = (texture(brush_tex, p * 0.021).rb - 0.5) * 9.0 + (texture(brush_tex, p.yx * 0.093).rb - 0.5) * 1.6;
+	vec2 bend = (vec2(texture(glace_tex, p / 210.0).a, texture(glace_tex, p.yx / 170.0 + 0.4).a) - 0.5) * 14.0;
 	float puff = texture(brush_tex, (q + bend) * vec2(0.075, 0.15)).b * 0.6 + texture(brush_tex, (q.yx + bend) * 0.31).r * 0.4;
 	ice = mix(ice, foam_col, clamp(smoothstep(0.42, 0.75, top) * 0.75 + fine * 0.42, 0.0, 0.9) * mix(0.35, 1.0, near) * detail_far);
 	// Givre et poudre traînée par le vent.
