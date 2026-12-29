@@ -147,6 +147,8 @@ func set_quality(q: int) -> void:
 	env.ssao_intensity = 1.3
 	_sun.directional_shadow_max_distance = [120.0, 220.0, 340.0, 480.0][q]
 	_sun.shadow_enabled = true
+	# la gouache durcit la pénombre : un filtre trop léger y laisse des pointillés
+	RenderingServer.directional_soft_shadow_filter_set_quality([1, 2, 4, 4][q])
 	update_blur()
 	_flakes.set_quality(q)
 
