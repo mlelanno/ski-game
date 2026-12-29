@@ -5,6 +5,7 @@ extends RefCounted
 ## calculé par pipeline/nature.py (pistes, câbles, bâtiments, itinéraires), ni sur l'eau.
 
 const CELL := 64.0
+const STREET := 34.0         ## entre deux bâtiments moins écartés que cela : rue ou cour, sans sous-bois
 const ROCK := {
 	"tignes_val_disere": ["schiste"], "zermatt": ["schiste", "gneiss"], "jackson_hole": ["gneiss", "calcaire"],
 	"poiana_brasov": ["calcaire"], "niseko": ["andesite"], "markstein": ["grauwacke"],
@@ -53,6 +54,7 @@ var _large: Array = []
 var _small: Array = []
 var _limit := 0.0            ## limite des arbres, en hauteur de jeu
 var _banks := {}             ## Vector2i -> [Vector3(x, z, demi-largeur), direction] le long des cours d'eau
+var _houses := {}            ## Vector2i -> bâtiments [x, z, longueur, largeur, angle…] à portée de la cellule
 var _noise := FastNoiseLite.new()
 
 
@@ -82,6 +84,17 @@ func setup(data: StationData) -> void:
 	_noise.frequency = 1.0 / 26.0
 	_noise.fractal_octaves = 2
 	_read_streams("%s/%s/water.json" % [StationData.ROOT, data.id])
+	for b: Array in data.doc.buildings:
+		var reach := Vector2.ONE * (Vector2(b[2], b[3]).length() * 0.5 + STREET)
+		var at := Vector2(b[0], b[1]) + data.half
+		var lo := Vector2i(((at - reach) / CELL).floor())
+		var hi := Vector2i(((at + reach) / CELL).floor())
+		for j in range(lo.y, hi.y + 1):
+			for i in range(lo.x, hi.x + 1):
+				var key := Vector2i(i, j)
+				if not _houses.has(key):
+					_houses[key] = []
+				_houses[key].append(b)
 
 
 func _read_streams(path: String) -> void:
@@ -134,7 +147,7 @@ func _scenes(key: Vector2i) -> Array:
 		var luck := rng.randf()
 		var choice := rng.randf()
 		var free := station.free_at(p.x, p.y)
-		if free < 3.6 or _wet(p, 5.0):
+		if free < 3.6 or _wet(p, 5.0) or _in_street(p):
 			continue
 		var y := station.height_at(p.x, p.y)
 		var steep := station.normal_at(p.x, p.y, 3.0).y
@@ -165,7 +178,7 @@ func _scenes(key: Vector2i) -> Array:
 
 ## Les pièces longues sont vérifiées sur toute leur longueur.
 func _room(role: String, at: Vector2, cap: float, size: float, bulk: float) -> bool:
-	if station.free_at(at.x, at.y) < bulk * 0.8 + 0.8:
+	if station.free_at(at.x, at.y) < bulk * 0.8 + 0.8 or _in_street(at):
 		return false
 	var reach := {"chablis": 9.5, "tronc": 7.5}.get(role, 0.0) as float
 	for s: float in [0.5, 1.0]:
@@ -174,6 +187,21 @@ func _room(role: String, at: Vector2, cap: float, size: float, bulk: float) -> b
 			if station.free_at(q.x, q.y) < 1.6:
 				return false
 	return true
+
+
+## Entre deux bâtiments proches. Les données n'ont pas les rues : on les déduit de l'écart entre les murs.
+func _in_street(p: Vector2) -> bool:
+	var first := 1e9
+	var second := 1e9
+	for b: Array in _houses.get(Vector2i(((p + station.half) / CELL).floor()), []):
+		var d := (p - Vector2(b[0], b[1])).rotated(-float(b[4])).abs() - Vector2(b[2], b[3]) * 0.5
+		var gap := d.max(Vector2.ZERO).length()
+		if gap < first:
+			second = first
+			first = gap
+		elif gap < second:
+			second = gap
+	return first + second < STREET
 
 
 func _wet(p: Vector2, reach: float) -> bool:
@@ -252,7 +280,7 @@ func _grow(out: Dictionary, role: String, at: Vector2, rng: RandomNumberGenerato
 	var model: String = pool[rng.randi() % pool.size()]
 	var turn := rng.randf() * TAU
 	var size := rng.randf_range(0.75, 1.35)
-	if station.free_at(at.x, at.y) < 1.6 or station.is_water(at.x, at.y):
+	if station.free_at(at.x, at.y) < 1.6 or station.is_water(at.x, at.y) or _in_street(at):
 		return
 	_put(out, _small, model, at, turn, size, 0.7 if role in ["roc", "branche"] else 0.35)
 

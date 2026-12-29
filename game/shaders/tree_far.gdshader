@@ -35,7 +35,7 @@ void vertex() {
 			bool shadow = in_shadow_pass(PROJECTION_MATRIX);
 			v_fade = fade_at(distance(foot, eye));
 			if (shadow) {
-				v_fade.x = smoothstep(cast_from - 6.0, cast_from, distance(foot, eye));
+				v_fade.x = step(cast_from, distance(foot, eye));
 			}
 			if (v_fade.x > 0.0 && v_fade.y > 0.0) {
 				int c = int(d.z + 0.5);

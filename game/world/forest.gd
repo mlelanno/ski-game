@@ -155,7 +155,7 @@ func set_quality(q: int) -> float:
 	var far: float = FAR[q]
 	var end: float = HORIZON[q]
 	_far[0].set_shader_parameter("band", Vector4(mid * 0.86, mid, far * 0.85, far))
-	_far[0].set_shader_parameter("cast_from", SHADE[q])
+	_far[0].set_shader_parameter("cast_from", SHADE[q] - 3.0)
 	_far[1].set_shader_parameter("band", Vector4(far * 0.85, far, end * 0.85, end))
 	var margin := float(station.nature.block) * 1.5
 	for lod in 2:

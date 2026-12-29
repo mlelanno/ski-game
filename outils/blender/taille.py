@@ -103,11 +103,11 @@ class Taille:
                 self.tri(path[-1], rings[-1][j], rings[-1][(j + 1) % sides], hexa("c99a63") * rng.uniform(0.85, 1.08), 1.0, facing=UP)
         return rings
 
-    def spike(self, a, b, r, col, flex=(0.4, 1.0), catch=0.3) -> None:
-        """Rameau fin : lame à deux faces croisées, très économe."""
+    def spike(self, a, b, r, col, flex=(0.4, 1.0), catch=0.3, blade=None) -> None:
+        """Rameau fin : deux lames croisées, ou une seule (0 à plat, 1 debout)."""
         d = unit(b - a)
         s = unit(np.cross(d, UP if abs(d[1]) < 0.9 else v3(1, 0, 0))) * r
-        for w in (s, np.cross(d, s)):
+        for w in (s, np.cross(d, s)) if blade is None else ((s, np.cross(d, s))[blade],):
             face = unit(np.cross(w, d))
             face = face if face[1] + 0.3 * face[0] >= 0 else -face
             self.tri(a - w, a + w, b, col, catch, normal=unit(face + UP * 0.35), flex=(flex[0], flex[0], flex[1]), facing=face)
