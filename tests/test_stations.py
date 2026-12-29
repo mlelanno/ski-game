@@ -10,12 +10,13 @@ import numpy as np
 import pytest
 from shapely.geometry import LineString, Point
 
-from pipeline.build import GROOM_MAX_M, along, pick_run
+from pipeline.build import GROOM_MAX_M, along, passes_under, pick_run
 from pipeline.config import OUTPUT, STATIONS, Station, all_ids, load_station, sample
 from pipeline.network import GONE_NAME, clean_name, difficulty, gone_reason, run_names, supports
 from pipeline.validate import MAX_SLOPE, REFERENCE, check, gap, heights, lift_shape, load, piste_shape, smooth_ground
 
 IDS = all_ids()
+EDGE_M = 85.0  # le jeu repousse le skieur dans les 90 derniers mètres de la carte
 TRACE_M = 1.0  # écart horizontal admis avec OSM (simplification 0,4 m + arrondi)
 MAX_FILE = 50e6
 # Doubles voies et boucles de croisement : le jeu garde une voie, l'autre est à quelques mètres.
@@ -155,6 +156,13 @@ def test_runs_go_down_and_stay_inside(doc):
         assert a >= b - 1, f"{p['name']} remonte"
 
 
+def test_whole_runs_stay_off_the_edge(doc):
+    half = np.array(doc["size"]) / 2
+    for p in doc["pistes"]:
+        room = min(float((half - np.abs(np.array(l))).min()) for l in p["lines"])
+        assert room > EDGE_M or room < 5, f"{p['name']} finit trop près du bord"  # moins de 5 m : coupée par la carte
+
+
 def test_lifts_stay_above_ground(doc):
     h, st = heights(doc) - doc["base_alt"], load_station(doc["id"])
     for lift in doc["lifts"]:
@@ -179,6 +187,11 @@ def test_closed_runs_are_seen():
     assert gone_reason({"name": "Grenzpiste (stillgelegt)"}) and gone_reason({"abandoned": "yes"}) and gone_reason({"razed": "2019"})
     # Le nom d'un itinéraire peut évoquer d'anciens téléskis sans que l'itinéraire soit fermé.
     assert not gone_reason({"name": "Anciens téléskis de Grande Balme"}) and not gone_reason({"disused": "no", "note": "Often closed"})
+
+
+def test_roofs_and_bridges_are_not_walls():
+    assert passes_under({"building": "roof"}) and passes_under({"building": "yes", "wall": "no"})
+    assert not passes_under({"building": "yes"})
 
 
 def test_names():
