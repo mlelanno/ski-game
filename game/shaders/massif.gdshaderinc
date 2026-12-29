@@ -58,7 +58,7 @@ vec2 facet_seed(vec2 p, float size) {
 
 // La neige est presque blanche : au soleil haut on retient la lumière pour garder pigment et modelé.
 vec3 snow_gain(float sun_y) {
-	return mix(vec3(1.0), vec3(0.72, 0.775, 0.80), smoothstep(0.10, 0.38, sun_y));
+	return mix(vec3(0.84, 1.0, 1.0), vec3(0.71, 0.785, 0.82), smoothstep(0.10, 0.38, sun_y));
 }
 
 // Trois valeurs franches pour les versants : la référence est la clarté d'un sol plat à la même heure,

@@ -7,6 +7,12 @@
 - Texture `glace.png` (fissures, bulles, congères) : originale, produite par `outils/glace.py`.
 - Aucune ressource d'un jeu du commerce.
 
+## Neige, terrain et météo
+
+Aucune ressource extérieure. `game/data/neige/relief.bin` est fabriqué par
+`outils/neige.py` (calcul, sans image source). Les nuages, la brume, les flocons
+et les panaches sont dessinés par les shaders du projet.
+
 ## Interface et carte
 
 | Élément | Auteur | Licence | Source |

@@ -4,7 +4,7 @@ extends Node3D
 
 const FLAKES := 6000
 const CURTAIN := 5000
-const PLUMES := 220               ## bouffées réparties sur les crêtes les plus proches
+const PLUMES := 360               ## bouffées réparties sur les crêtes les plus proches
 const FALL := Vector3(0, -1.5, 0)
 
 var _near: MeshInstance3D
@@ -96,7 +96,11 @@ func _find_ridges(d: StationData, axis: Vector2) -> void:
 			var k := r * d.cols + c
 			var h := d.heights[k]
 			var lee := h - d.heights[k + az * d.cols + ax]
-			if lee > 13.0 and h - d.heights[k - az * d.cols - ax] > 1.0:
+			if lee < 13.0 or h - d.heights[k - az * d.cols - ax] < 5.0:
+				continue
+			# Une nervure en pleine paroi monte encore le long de son fil : ce n'est pas une crête.
+			var up := maxf(d.heights[k + ax * d.cols - az], d.heights[k - ax * d.cols + az]) - h
+			if up < side * d.cell * 0.6:
 				_ridges.append(Vector3(c * d.cell - d.half.x, h, r * d.cell - d.half.y))
 
 
@@ -111,8 +115,8 @@ func _place(cam: Vector3) -> void:
 		return
 	near.sort_custom(func(a: Array, b: Array) -> bool: return a[0] < b[0])
 	for i in PLUMES:
-		# Une bouffée sur trois au plus près, le reste réparti jusqu'au fond.
-		var j := i % near.size() if i % 3 == 0 else (i * 7) % near.size()
+		# Quatre bouffées par point d'arête sur les plus proches : une vraie traîne, pas des flocons isolés.
+		var j := (i / 4) % near.size()
 		var p: Vector3 = near[j][1]
 		var jit := Vector3(fmod(i * 7.13, 18.0) - 9.0, 0, fmod(i * 11.7, 18.0) - 9.0)
 		_plumes.set_instance_transform(i, Transform3D(Basis.IDENTITY, p + jit))
