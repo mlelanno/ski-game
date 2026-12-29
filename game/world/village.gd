@@ -10,6 +10,7 @@ const PORTEE := 150.0       ## au-delà, la silhouette ; entre les deux, les mod
 ## Pièces qui portent ombre de près ; murs, toits et cheminées passent par les silhouettes.
 const PORTENT := ["_balcon", "lucarne", "_porte", "hall", "vitrine", "zer_pilotis"]
 const BOUFFEES := 7
+const PASSAGE := 3.0        ## place laissée de chaque côté de l'axe d'une piste
 
 var _station: StationData
 var _cells := {}      ## Vector2i(64 m) -> bâtiments, pour les collisions
@@ -25,6 +26,8 @@ var _ici := Vector2.INF
 
 func setup(data: StationData) -> void:
 	_station = data
+	var quais := _quais(data)
+	data.doc.buildings = _degager(data.doc, quais)
 	_archi = Architecture.new(data)
 	var g := Architecture.gammes(data.id)
 	_pres = Modeles.matiere(g[0], g[1], Vector2(-1.0, FIN))
@@ -35,7 +38,6 @@ func setup(data: StationData) -> void:
 	for m: ShaderMaterial in [_pres, _moyen, _loin]:
 		m.set_shader_parameter("sky_col", Palette.station(data.id).haze)
 	var lots := {}
-	var quais := _quais(data)
 	for b: Array in data.doc.buildings:
 		var p := Vector2(b[0], b[1])
 		if quais.any(func(q: Vector2) -> bool: return _contient(b, q)):
@@ -54,6 +56,80 @@ func setup(data: StationData) -> void:
 		for n: GeometryInstance3D in node.get_children():
 			n.visibility_range_end = 7000.0
 	_fumees()
+
+
+## Les emprises sont des rectangles autour des vrais contours : quand l'axe d'une piste en traverse un,
+## la piste a raison et le bâtiment s'arrête au bord du passage.
+func _degager(doc: Dictionary, quais: Array[Vector2]) -> Array:
+	var axes := {}  # case de 64 m -> points de piste, tous les 2 m
+	for p: Dictionary in doc.pistes:
+		for l: Array in p.lines:
+			for i in l.size() - 1:
+				var a := Vector2(l[i][0], l[i][1])
+				var b := Vector2(l[i + 1][0], l[i + 1][1])
+				var n := ceili(a.distance_to(b) / 2.0)
+				for k in n + 1:
+					var q := a.lerp(b, float(k) / maxi(n, 1))
+					_ranger(axes, Vector2i((q / 64.0).floor()), q)
+	var r := []
+	for b: Array in doc.buildings:
+		if quais.any(func(q: Vector2) -> bool: return _contient(b, q)):
+			r.append(b)  # gare : sculptée à part
+		else:
+			r.append_array(_tailler(b, axes, 2))
+	return r
+
+
+## Garde les morceaux du bâtiment situés de part et d'autre du passage, selon la coupe qui en laisse le plus.
+func _tailler(b: Array, axes: Dictionary, reste: int) -> Array:
+	var demi := Vector2(b[2], b[3]) * 0.5
+	var bas := Vector2.INF
+	var haut := -Vector2.INF
+	var c := Vector2i(floori(float(b[0]) / 64.0), floori(float(b[1]) / 64.0))
+	var tour := ceili((demi.length() + PASSAGE) / 64.0)
+	for i in range(-tour, tour + 1):
+		for j in range(-tour, tour + 1):
+			for q: Vector2 in axes.get(c + Vector2i(i, j), []):
+				var v := (q - Vector2(b[0], b[1])).rotated(-float(b[4]))
+				if absf(v.x) < demi.x + PASSAGE and absf(v.y) < demi.y + PASSAGE:
+					bas = bas.min(v)
+					haut = haut.max(v)
+	if bas == Vector2.INF:
+		return [b]
+	var mieux := []
+	var aire := 0.0
+	for axe in 2:
+		var morceaux := []
+		var garde := 0.0
+		for bout: Vector2 in [Vector2(-demi[axe], bas[axe] - PASSAGE), Vector2(haut[axe] + PASSAGE, demi[axe])]:
+			if bout.y - bout.x < 4.0:
+				continue
+			var d := Vector2.ZERO
+			d[axe] = (bout.x + bout.y) * 0.5
+			d = d.rotated(b[4])
+			var m := b.duplicate()
+			m[0] = float(b[0]) + d.x
+			m[1] = float(b[1]) + d.y
+			m[2 + axe] = bout.y - bout.x
+			morceaux.append(m)
+			garde += bout.y - bout.x
+		garde /= demi[axe] * 2.0
+		if garde > aire:
+			aire = garde
+			mieux = morceaux
+	if mieux.is_empty() and reste > 0 and maxf(demi.x, demi.y) > 8.0:
+		# Traversée en biais : on coupe en deux dans la longueur et chaque moitié s'adapte.
+		var axe := 0 if demi.x > demi.y else 1
+		for s: float in [-0.5, 0.5]:
+			var d := Vector2.ZERO
+			d[axe] = demi[axe] * s
+			d = d.rotated(b[4])
+			var m := b.duplicate()
+			m[0] = float(b[0]) + d.x
+			m[1] = float(b[1]) + d.y
+			m[2 + axe] = demi[axe]
+			mieux.append_array(_tailler(m, axes, reste - 1))
+	return mieux
 
 
 ## Points occupés par les gares : le bout du câble et l'axe de la halle.
@@ -75,7 +151,7 @@ func _contient(b: Array, q: Vector2) -> bool:
 	return absf(e.x) < float(b[2]) * 0.5 + 1.0 and absf(e.y) < float(b[3]) * 0.5 + 1.0 and float(b[2]) * float(b[3]) < 2500.0
 
 
-func _ranger(d: Dictionary, c: Vector2i, b: Array) -> void:
+func _ranger(d: Dictionary, c: Vector2i, b: Variant) -> void:
 	if not d.has(c):
 		d[c] = []
 	d[c].append(b)

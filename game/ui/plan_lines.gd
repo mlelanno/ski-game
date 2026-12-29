@@ -2,7 +2,7 @@ class_name PlanLines
 extends Control
 ## Une couche d'encre du plan. Le maillage est commun aux deux couches et ne change qu'avec la station.
 
-const KINDS := ["verte", "bleue", "rouge", "noire", "", "", "itineraire", "liaison"]
+const KINDS := ["verte", "bleue", "rouge", "noire", "inconnue", "", "itineraire", "liaison"]
 const STREAM := 8.0
 const RIVER := 9.0
 

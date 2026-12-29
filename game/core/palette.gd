@@ -24,6 +24,7 @@ const STEEL := Color("6f7f92")
 const RUNS := {
 	"verte": Color("2c9a5b"), "bleue": Color("1f63c6"), "rouge": Color("d8322a"),
 	"noire": Color("1a1c26"), "itineraire": Color("e08a1e"),
+	"inconnue": STEEL,
 }
 
 ## Une roche et une lumière par station : on doit les distinguer sur une vignette.

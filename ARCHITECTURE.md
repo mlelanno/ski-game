@@ -34,25 +34,24 @@ game/tests/            tests du jeu et captures automatiques
 ## Étapes du pipeline
 
 1. Lire la config : nom, pays, bbox, sources, POI manuels, secrets.
-2. Télécharger OpenSkiMap, OSM et le relief, avec cache local.
+2. Télécharger les données OSM et le relief, avec cache local.
 3. Nettoyer : fusionner les tronçons d'une même piste, normaliser les tags.
 4. Projeter en mètres dans un repère local propre à la station.
 5. Rééchantillonner et lisser le relief, puis l'aplanir le long des pistes damées.
 6. Valider dénivelé, longueur et pente max contre les valeurs officielles.
 7. Exporter le JSON et la heightmap.
 
-L'exagération du relief est appliquée après la validation, sinon les chiffres
-comparés seraient faux.
+Le relief reste à l'échelle 1 : rien n'est étiré, la configuration le refuse.
 
 ## Choix retenus
 
 | Sujet | Choix | Raison |
 |---|---|---|
-| Pistes et remontées | extraits OpenSkiMap (données OSM) | Overpass trop instable ; Overpass ne sert plus qu'aux bâtiments et aux lieux |
+| Pistes et remontées | données OSM brutes, lues par Overpass | chaque tronçon de piste est gardé et comparable à OSM |
 | Glisse | physique écrite dans `skier.gd`, sans moteur physique | testable sans affichage, même résultat à 30 ou 120 images/s |
 | Pannes Overpass | liste de serveurs, essayés dans l'ordre | 3 serveurs sur 4 en erreur à l'étape 0 |
 | Reproductibilité | date des données OSM et sources notées dans chaque sortie | résultats figés et comparables |
-| Relief en France | RGE ALTI plutôt que Copernicus | terrain nu à 1 ou 5 m, contre une surface à 30 m qui inclut arbres et bâtiments |
+| Relief en France | LiDAR HD de l'IGN plutôt que Copernicus | terrain nu mesuré au laser, contre une surface à 30 m qui inclut arbres et bâtiments |
 | Noms de pistes | OSM, corrigés au besoin dans la config | pas de copie du plan officiel |
 
 ## Performance

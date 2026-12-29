@@ -24,6 +24,7 @@ var ink_alpha := 1.0
 var ink_reveal := 1.0             ## part des tracés déjà posés (chargement)
 var show_names := true
 var names_max := 70
+var wide_span := 0.0             ## vue d'ouverture : autour d'elle, moins de noms et plus d'air
 var keep_out: Array[Rect2] = []   ## zones prises par l'interface : aucun nom dessous
 var hover := -1                   ## piste survolée
 var hover_lift := -1
@@ -101,6 +102,10 @@ static func take(owner_: Control) -> PlanScene:
 	shared.show_names = true
 	shared.ink_alpha = 1.0
 	shared.ink_reveal = 1.0
+	shared.wide_span = 0.0
+	for l in shared._labels:
+		l.on = false
+		l.alpha = 0.0
 	shared.refresh()
 	return shared
 
@@ -263,7 +268,8 @@ func camera_transform() -> Transform3D:
 
 
 ## Vue d'ensemble : regarder vers l'amont, comme les vrais plans, quand la montagne a un côté net.
-func home(margin := 1.04) -> Dictionary:
+## `core` laisse les itinéraires non damés hors du cadre s'ils en débordent.
+func home(margin := 1.04, core := false) -> Dictionary:
 	var up := Vector2.ZERO
 	var total := 0.0
 	for l in data.lifts:
@@ -284,17 +290,19 @@ func home(margin := 1.04) -> Dictionary:
 	var deep := box.size.x * s + box.size.z * k
 	var need := maxf(deep * sin(PITCH) + box.size.y * cos(PITCH), wide * size.y / maxf(size.x, 1.0)) * margin
 	var out := {"target": Vector3(c.x, data.height(c.x, c.z), c.z), "span": need, "yaw": turn, "pitch": PITCH, "fov": FOV}
-	return _fit(out, margin)
+	return _fit(out, margin, core)
 
 
 ## Resserre et recentre une vue sur ce que les pistes et remontées occupent vraiment à l'écran.
-func _fit(p: Dictionary, margin: float) -> Dictionary:
+func _fit(p: Dictionary, margin: float, core: bool) -> Dictionary:
 	var before := pose()
 	for i in 3:
 		put_pose(p)
 		_aim()
 		var box := Rect2(to_screen(p.target), Vector2.ZERO)
 		for r in data.runs:
+			if core and r.difficulty == "itineraire":
+				continue
 			for line: PackedVector3Array in r.lod[2]:
 				for q in _flat(line):
 					box = box.expand(q)
@@ -337,9 +345,14 @@ func _process(delta: float) -> void:
 		if _label_wait <= 0.0:
 			_label_wait = LABEL_TICK
 			_place_labels()
+		var fresh := 4             # dessiner cinquante noms neufs d'un coup se verrait
 		for l in _labels:
 			var goal := 1.0 if l.on else 0.0
 			if l.alpha != goal:
+				if l.alpha == 0.0:
+					if fresh == 0:
+						continue
+					fresh -= 1
 				l.alpha = move_toward(l.alpha, goal, delta / UiKit.time(0.16))
 				_ink.queue_redraw()
 
@@ -411,6 +424,11 @@ func _seen(box: AABB, zone := Rect2(Vector2.ZERO, size)) -> bool:
 	var r := box.size.length() * 0.5 * k + 20.0
 	var p := size * 0.5 + Vector2(c.x, -c.y) * k
 	return zone.grow(r).has_point(p)
+
+
+## Pictogrammes des remontées : pas dès la vue d'ouverture, déjà chargée.
+func _badges() -> bool:
+	return span < (minf(BADGES, wide_span * 0.8) if wide_span > 0.0 else BADGES)
 
 
 func _near() -> float:
@@ -564,7 +582,7 @@ func _paint_lifts(c: Control, near: float, dim: bool) -> void:
 		for q: Vector2 in [p[0], p[-1]]:
 			c.draw_rect(Rect2(q - Vector2.ONE * (r + 1.5), Vector2.ONE * (r + 1.5) * 2.0), Color(UiKit.SNOW, a))
 			c.draw_rect(Rect2(q - Vector2.ONE * r, Vector2.ONE * r * 2.0), col)
-		if span < BADGES:
+		if _badges():
 			var m := to_screen((l.points[0] as Vector3).lerp(l.points[-1], 0.5))
 			var half := 14.0
 			c.draw_rect(Rect2(m - Vector2.ONE * half, Vector2.ONE * half * 2.0), Color(UiKit.INK, a))
@@ -666,10 +684,15 @@ static func _along(line: PackedVector3Array, t: float) -> Vector3:
 
 ## Pose les noms du plus important au moins important ; un nom qui en toucherait un autre attend.
 func _place_labels() -> void:
-	var used: Array[Rect2] = keep_out.duplicate()
+	var airy := clampf(inverse_lerp(0.45, 0.85, span / wide_span), 0.0, 1.0) if wide_span > 0.0 else 0.0
+	var most := roundi(lerpf(names_max, 28.0, airy))
+	var air := lerpf(5.0, 18.0, airy)
+	var used: Array[Rect2] = []
+	for k in keep_out:
+		used.append(k.grow(8.0))
 	if player != Vector3.INF:
 		used.append(Rect2(to_screen(player), Vector2.ZERO).grow(22.0))
-	if span < BADGES:
+	if _badges():
 		for l in data.lifts:
 			used.append(Rect2(to_screen((l.points[0] as Vector3).lerp(l.points[-1], 0.5)), Vector2.ZERO).grow(15.0))
 	var area := Rect2(Vector2.ZERO, size).grow(-10.0)
@@ -678,7 +701,7 @@ func _place_labels() -> void:
 		var was: bool = l.on
 		var chosen: bool = (hover >= 0 and l.more.get("run", -1) == hover) or (hover_lift >= 0 and l.more.get("lift", -1) == hover_lift)
 		l.on = false
-		if placed >= names_max or span > float(l.far) or chosen:
+		if placed >= most or span > float(l.far) or chosen:
 			continue                   # le nom choisi est déjà dans la fiche
 		var slots: Array[Vector2i] = []
 		if was:
@@ -698,7 +721,7 @@ func _place_labels() -> void:
 			l.slot = s
 			l.anchor = l.at[s.x]
 			l.off = box.position - p
-			used.append(box.grow(5.0))
+			used.append(box.grow(air))
 			if icon:
 				used.append(Rect2(p, Vector2.ZERO).grow(11.0))
 			placed += 1

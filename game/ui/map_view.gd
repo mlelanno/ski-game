@@ -83,7 +83,7 @@ func _ready() -> void:
 	_strip.add_child(row)
 	row.add_child(_legend)
 	row.add_child(_keys)
-	for d: String in ["verte", "bleue", "rouge", "noire", "itineraire"]:
+	for d: String in ["verte", "bleue", "rouge", "noire", "itineraire", "inconnue"]:
 		var has := false
 		for r in station.doc.pistes:
 			has = has or r.difficulty == d
@@ -122,6 +122,7 @@ func open(p: Vector3, yaw: float) -> void:
 	_home_fov = cam.fov
 	_from = PlanScene.pose_of(cam)
 	_to = _overview_near(p)
+	_plan.wide_span = _to.span
 	_moved = true
 	_start(Step.RISING)
 
@@ -198,6 +199,8 @@ func _advance(delta: float) -> void:
 	_plan.modulate.a = paint
 	_plan.visible = paint > 0.0
 	_plan.ink_alpha = smoothstep(0.5, 1.0, paint)
+	if _step == Step.RISING:
+		_plan.show_names = _t > 0.85   # inutile de poser des noms qui bougent encore
 	_frame.modulate.a = clampf((_t - 0.7) / 0.3, 0.0, 1.0) if _step == Step.RISING else clampf(1.0 - _t * 5.0, 0.0, 1.0)
 	var cam := _cam()
 	get_viewport().disable_3d = paint >= 1.0
@@ -236,7 +239,10 @@ func _exit_tree() -> void:
 
 ## Première vue : le domaine entier s'il tient bien, sinon le secteur du joueur, sans bord vide.
 func _overview_near(p: Vector3) -> Dictionary:
-	var h := _plan.home(1.14)
+	var h := _plan.home(1.1, true)
+	var bar := _strip.size.y              # le bandeau du bas ne doit rien cacher
+	h.span *= size.y / maxf(size.y - bar, 1.0)
+	h.target += Vector3(sin(h.yaw), 0.0, cos(h.yaw)) * bar * 0.5 * h.span / size.y / sin(h.pitch)
 	if h.span > 6800.0:
 		h.span = 6800.0
 		h.target = p.lerp(h.target, 0.5)

@@ -11,8 +11,8 @@ Remontées : les écarts de 3 à 6 m sont la seconde voie des funiculaires et t�
 
 | Station | Tronçons de piste OSM repris | Km | Écart horizontal max | Remontées OSM reprises | Écart horizontal max | Grille : écart p95 / max | Sol joué : médiane / p95 / max | Sommets OSM : écart médian (nombre) |
 |---|---|---|---|---|---|---|---|---|
-| Tignes Val d'Isère | 430/430 | 249.6 | 0.45 m | 84/84 | 5.82 m | 0.07 / 0.92 m | 0.03 / 0.21 / 1.58 m | -1.2 m (59) |
-| Zermatt | 362/362 | 206.9 | 0.43 m | 58/58 | 4.15 m | 0.08 / 0.47 m | 0.03 / 0.19 / 1.27 m | -1.8 m (53) |
+| Tignes Val d'Isère | 430/430 | 249.6 | 0.45 m | 84/84 | 5.82 m | 0.07 / 0.75 m | 0.03 / 0.21 / 2.20 m | -1.0 m (59) |
+| Zermatt | 381/381 | 218.1 | 0.43 m | 59/59 | 4.15 m | 0.07 / 0.57 m | 0.03 / 0.19 / 1.05 m | -1.7 m (62) |
 | Jackson Hole | 200/200 | 114.8 | 0.43 m | 17/17 | 0.08 m | 0.06 / 0.50 m | 0.02 / 0.15 / 1.35 m | -0.1 m (7) |
 | Poiana Brașov | 41/41 | 18.4 | 0.42 m | 8/8 | 0.06 m | 0.01 / 0.03 m | 0.01 / 0.04 / 0.09 m | -6.0 m (7) |
 | Niseko | 193/193 | 74.5 | 0.42 m | 33/33 | 0.46 m | 0.05 / 0.50 m | 0.02 / 0.11 / 0.88 m | -0.2 m (2) |
@@ -23,15 +23,58 @@ Remontées : les écarts de 3 à 6 m sont la seconde voie des funiculaires et t�
 | Station | Pistes | Sans nom | dont nom local seul | Sans difficulté | Damage inconnu | Largeur : surface / balise / estimée | Pylônes : relevés / partiels / estimés | Remontées coupées au bord |
 |---|---|---|---|---|---|---|---|---|
 | Tignes Val d'Isère | 301 | 104 | 0 | 7 | 229 | 83 / 0 / 218 | 54 / 0 / 11 | 0 |
-| Zermatt | 224 | 88 | 0 | 0 | 149 | 43 / 0 / 181 | 39 / 2 / 4 | 3 |
+| Zermatt | 239 | 93 | 0 | 0 | 162 | 57 / 0 / 182 | 40 / 2 / 4 | 1 |
 | Jackson Hole | 179 | 34 | 0 | 0 | 131 | 0 / 0 / 179 | 14 / 0 / 0 | 0 |
 | Poiana Brașov | 24 | 13 | 0 | 1 | 24 | 0 / 0 / 24 | 5 / 0 / 3 | 0 |
 | Niseko | 168 | 74 | 0 | 1 | 143 | 21 / 0 / 147 | 30 / 1 / 0 | 0 |
 | Le Markstein | 20 | 5 | 0 | 5 | 6 | 0 / 0 / 20 | 8 / 0 / 0 | 0 |
 
+## Pistes et remontées écartées
+
+Fermées définitivement, démontées ou pas encore construites selon les balises ou le nom dans OSM. Longueur à plat dans la zone.
+Une fermeture qu'OSM n'indique pas ne peut pas être vue ici.
+
+### Tignes Val d'Isère
+
+- Remontée Panoramic, 268 m ([OSM 47420189](https://www.openstreetmap.org/way/47420189)) : disused=yes
+- Remontée Rosolin II, 943 m ([OSM 1390571591](https://www.openstreetmap.org/way/1390571591)) : removed=yes
+- Remontée Rosolin I, 944 m ([OSM 1390571592](https://www.openstreetmap.org/way/1390571592)) : removed=yes
+- Remontée Champagny, 958 m ([OSM 1390573923](https://www.openstreetmap.org/way/1390573923)) : removed=yes
+
+### Zermatt
+
+- Piste Stockhorn, 236 m ([OSM 54880045](https://www.openstreetmap.org/way/54880045)) : abandoned=yes
+- Piste Grenzpiste (stillgelegt), 1114 m ([OSM 1305881375](https://www.openstreetmap.org/way/1305881375)) : nom « Grenzpiste (stillgelegt) »
+- Piste sans nom, 106 m ([OSM 1396690337](https://www.openstreetmap.org/way/1396690337)) : abandoned=yes
+- Piste sans nom, 22 m ([OSM 1396690338](https://www.openstreetmap.org/way/1396690338)) : abandoned=yes
+- Piste sans nom, 33 m ([OSM 1396697208](https://www.openstreetmap.org/way/1396697208)) : abandoned=yes
+- Piste sans nom, 32 m ([OSM 1396697209](https://www.openstreetmap.org/way/1396697209)) : abandoned=yes
+- Remontée Triftji (stillgelegt), 1430 m ([OSM 148112999](https://www.openstreetmap.org/way/148112999)) : abandoned=yes
+- Remontée Testa, 1248 m ([OSM 161430202](https://www.openstreetmap.org/way/161430202)) : disused=yes, abandoned=yes
+- Remontée Grenzlift (stillgelegt), 1268 m ([OSM 1396690336](https://www.openstreetmap.org/way/1396690336)) : abandoned=yes
+- Remontée Breitboden - Rosenritz, 1405 m ([OSM 1418030825](https://www.openstreetmap.org/way/1418030825)) : planned=yes, construction=yes
+
+### Jackson Hole
+
+Aucune.
+
+### Poiana Brașov
+
+- Remontée Kanzel, 273 m ([OSM 151628776](https://www.openstreetmap.org/way/151628776)) : disused=yes
+- Remontée Subteleferic, 451 m ([OSM 244807624](https://www.openstreetmap.org/way/244807624)) : disused=yes
+- Remontée Slalom, 259 m ([OSM 1410891732](https://www.openstreetmap.org/way/1410891732)) : abandoned=yes
+
+### Niseko
+
+- Remontée sans nom, 790 m ([OSM 22650078](https://www.openstreetmap.org/way/22650078)) : abandoned=yes
+
+### Le Markstein
+
+Aucune.
+
 ## Tignes – Val d'Isère
 
-Relief : [LiDAR HD, MNT (IGN)](https://geoservices.ign.fr/lidarhd) 96.96%, [MNT laser 2 m de la Vallée d'Aoste (via Mapterhorn)](https://mapterhorn.com/attribution) 3.04%. Maille 6 m. Chiffres de référence : [www.tignes.net](https://www.tignes.net/ski/domaine-skiable).
+Relief : [LiDAR HD, MNT (IGN)](https://geoservices.ign.fr/lidarhd) 96.94%, [MNT laser 2 m de la Vallée d'Aoste (via Mapterhorn)](https://mapterhorn.com/attribution) 3.06%. Maille 6 m. Chiffres de référence : [www.tignes.net](https://www.tignes.net/ski/domaine-skiable).
 
 | Mesure | Jeu | Publié | Écart | État |
 |---|---|---|---|---|
@@ -46,24 +89,24 @@ Pente de plus de 120 % sur 50 m : Couloir de la Table d'orientation (121 %), Cou
 | Repère publié | Longueur jeu / publiée | Total du nom dans OSM (à plat) | Haut jeu / publié | Bas jeu / publié | Dénivelé jeu / publié | Source |
 |---|---|---|---|---|---|---|
 | Face de Bellevarde (piste) | 2697 / 2988 | 2807 | 2667 / 2807 | 1838 / 1848 | 829 / 959 | [www.worldcup-valdisere.com](https://www.worldcup-valdisere.com/les-pistes/) |
-| Olympique (remontée) | 2155 / 2078 | – | 2687 / 2774 | 1833 / 1851 | 854 / 923 | [www.remontees-mecaniques.net](https://www.remontees-mecaniques.net/bdd/reportage-3s-de-l-olympique-doppelmayr-6752.html) |
+| Olympique (remontée) | 2155 / 2078 | – | 2687 / 2774 | 1834 / 1851 | 853 / 923 | [www.remontees-mecaniques.net](https://www.remontees-mecaniques.net/bdd/reportage-3s-de-l-olympique-doppelmayr-6752.html) |
 
 - Face de Bellevarde : Le tracé de course part du sommet du rocher ; la piste OSM part de la gare de l'Olympique.
 - Olympique : Ces altitudes ne concordent pas avec le laser IGN : la source elle-même est à vérifier.
 
 ## Zermatt – Cervinia
 
-Relief : [swissALTI3D 2 m (swisstopo)](https://www.swisstopo.admin.ch/fr/modele-altimetrique-swissalti3d) 80.36%, [MNT laser 2 m de la Vallée d'Aoste (via Mapterhorn)](https://mapterhorn.com/attribution) 19.64%. Maille 6 m. Chiffres de référence : [zermatt.a.bigcontent.io](https://zermatt.a.bigcontent.io/v1/static/Infrastruktur_Destination-EN), [www.skiresort.com](https://www.skiresort.com/en/ski-resort/zermatt-breuil-cervinia-valtournenche-matterhorn/).
+Relief : [swissALTI3D 2 m (swisstopo)](https://www.swisstopo.admin.ch/fr/modele-altimetrique-swissalti3d) 77.50%, [MNT laser 2 m de la Vallée d'Aoste (via Mapterhorn)](https://mapterhorn.com/attribution) 22.50%. Maille 6 m. Chiffres de référence : [zermatt.a.bigcontent.io](https://zermatt.a.bigcontent.io/v1/static/Infrastruktur_Destination-EN), [www.skiresort.com](https://www.skiresort.com/en/ski-resort/zermatt-breuil-cervinia-valtournenche-matterhorn/).
 
 | Mesure | Jeu | Publié | Écart | État |
 |---|---|---|---|---|
 | Dénivelé (m) | 2292 | 2279 | +0.6% | OK |
 | Point haut (m) | 3897 | 3899 | -0.1% | OK |
 | Point bas (m) | 1605 | 1620 | -0.9% | OK |
-| Pistes nommées | 130 | 147 | -11.6% | OK |
-| Remontées | 58 | 51 | +13.7% | OK |
+| Pistes nommées | 141 | 147 | -4.1% | OK |
+| Remontées | 59 | 51 | +15.7% | OK |
 
-La zone s'arrête avant Valtournenche : trois remontées et quelques pistes de ce secteur sont coupées au bord sud ou est, et le bas de Valtournenche manque.
+La zone s'arrête avant Valtournenche : le télésiège Motta et quelques pistes de ce secteur (Motta, Rientro 1, Reine Bianche, Chateau, Crot) sont coupés au bord sud, et le bas de Valtournenche manque.
 
 Pente de plus de 120 % sur 50 m : aucune piste.
 

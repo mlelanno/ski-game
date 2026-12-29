@@ -17,8 +17,8 @@ const NOIRE := 3
 const ORANGE := 4
 const VERMILLON := 5
 const JAUNE := 6
-const SAPIN := 7
-const RANG := {"verte": VERTE, "bleue": BLEUE, "rouge": ROUGE, "noire": NOIRE, "itineraire": ORANGE}
+const INCONNUE := 7
+const RANG := {"verte": VERTE, "bleue": BLEUE, "rouge": ROUGE, "noire": NOIRE, "itineraire": ORANGE, "inconnue": INCONNUE}
 
 const CELLULE := 200.0
 const PORTEES := {"petit": 170.0, "moyen": 330.0, "grand": 900.0}
@@ -44,7 +44,7 @@ func setup(data: StationData) -> void:
 	station = data
 	_r.seed = hash(data.id)
 	_mat = Modeles.matiere([Palette.WOOD_NEW], [Palette.RUNS.verte, Palette.RUNS.bleue, Palette.RUNS.rouge, Palette.RUNS.noire, Palette.RUNS.itineraire,
-		Palette.VERMILION, Palette.YELLOW, Palette.SPRUCE_LIT])
+		Palette.VERMILION, Palette.YELLOW, Palette.RUNS.inconnue])
 	_poil = Modeles.matiere([Palette.WOOD_NEW], [Palette.WOOD_NEW], Vector2(-1.0, 1e9), "faune")
 	for b: Array in data.doc.buildings:
 		_mur(b)
@@ -281,7 +281,7 @@ func _enneigeur(q: Vector2, vers: Vector2) -> void:
 		return
 	_prendre(q.x, q.y, 2.0)
 	var canon: bool = _r.randf() < {"zermatt": 0.2, "jackson_hole": 0.7, "markstein": 0.8}.get(station.id, 0.45)
-	_pose("enneigeur_canon" if canon else "enneigeur_perche", _droit(q.x, q.y, vers), [JAUNE, VERMILLON, SAPIN, BLEUE][hash(station.id) % 4], "moyen")
+	_pose("enneigeur_canon" if canon else "enneigeur_perche", _droit(q.x, q.y, vers), [JAUNE, VERMILLON, VERTE, BLEUE][hash(station.id) % 4], "moyen")
 	solids.append([q.x, q.y, 1.0, 1.0, 0.0, 3.5])
 
 
@@ -425,7 +425,7 @@ func _lieu(p: Dictionary) -> void:
 		"cascade", "glacier":
 			signal_ = BLEUE
 		"chapelle":
-			signal_ = SAPIN
+			signal_ = VERTE
 			var q := _place(p.x, p.z, 1.4, 8.0, 24.0)
 			if q != Vector2.INF:
 				_pose("oratoire", _droit(q.x, q.y, ou - q), 0, "moyen")
@@ -489,7 +489,7 @@ func _terrasse(ou: Vector2) -> void:
 		_mobilier(ou, ["table_bancs", "ardoise", "tonneau"])
 		return
 	_prendre(mieux.origin.x, mieux.origin.z, 4.2)
-	var toile: int = [VERMILLON, JAUNE, SAPIN, BLEUE][_r.randi() % 4]
+	var toile: int = [VERMILLON, JAUNE, VERTE, BLEUE][_r.randi() % 4]
 	_pose("deck", mieux, 0, "moyen")
 	_pose("deck_rambarde", mieux.translated_local(Vector3(0, 0, DECK.y * 0.5 - 0.1)), 0, "moyen")
 	var sol := mieux.translated_local(Vector3(0, 0.29, 0))
@@ -579,7 +579,7 @@ func _seul_noeud(nom: String, teinte: int, portee: float, mat: ShaderMaterial) -
 
 
 func _bonhomme(s: Array, i: int) -> Node3D:
-	var n := _seul_noeud("bonhomme_" + "abc"[i % 3], [VERMILLON, JAUNE, BLEUE, SAPIN][i % 4], 500.0, _mat)
+	var n := _seul_noeud("bonhomme_" + "abc"[i % 3], [VERMILLON, JAUNE, BLEUE, VERTE][i % 4], 500.0, _mat)
 	n.position = station.ground(s[0], s[1])
 	n.rotation.y = i * 1.7
 	return n
