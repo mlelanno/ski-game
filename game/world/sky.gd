@@ -252,7 +252,9 @@ func advance(delta: float, focus: Vector3) -> void:
 	var goal: Array = WEATHER[weather]
 	for i in _now.size():
 		var tau := 7.0 if i in [WIND, GUST] else 13.0
-		_now[i] = lerpf(_now[i], goal[i], 1.0 - exp(-delta / tau))
+		var k := 1.0 - exp(-delta / tau)
+		# La brume va du simple au centuple : elle monte en proportion, sinon les sommets s'effacent d'un coup.
+		_now[i] = _now[i] * pow(float(goal[i]) / _now[i], k) if i == HAZE else lerpf(_now[i], goal[i], k)
 	var h := delta * hours_per_second()
 	fresh_cm += snow_rate() * h
 	temperature = temperature_at(focus.y)
@@ -297,7 +299,7 @@ func apply() -> void:
 	var day := smoothstep(0.05, 0.45, h)
 	var night := smoothstep(0.02, -0.2, h)
 	# Lumière propre à la station ; le matin tire vers le rose, le soir vers l'orange.
-	sun = sun.lerp(sun * (_station_colors.sun as Color) * 1.12, day * 0.3)
+	sun = sun.lerp(sun * (_station_colors.sun as Color).lerp(Color("fff1e6"), 0.6) * 1.06, day * 0.3)
 	shade = shade.lerp(_station_colors.shade, day * 0.55).lerp(Palette.SNOW_SHADE, 0.4 * (1.0 - night))   # cobalt, jamais lilas
 	horizon = horizon.lerp(_station_colors.haze, day * 0.26)
 	if hour < 12.0:

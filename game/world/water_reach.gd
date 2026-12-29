@@ -213,7 +213,13 @@ func _hang(bank: PackedVector3Array, rng: RandomNumberGenerator) -> void:
 				continue
 			var side := Vector2(dir[j].y, -dir[j].x) * s
 			var size := minf(tall * 0.7, 0.75) * rng.randf_range(0.4, 1.0)
-			_icicles.append(Transform3D(Basis(Vector3.UP, atan2(side.x, side.y)).scaled(Vector3.ONE * size), under.lerp(nose, 0.35) + Vector3.UP * 0.03))
+			var x := Vector3(side.y, 0.0, -side.x)   # le long de la corniche, incliné avec elle
+			var run := bank[o + 5 + WaterMesh.BANK_ROWS] - bank[o + 5 - WaterMesh.BANK_ROWS]
+			var flat := run.dot(x)
+			if absf(flat) < 0.2:
+				continue
+			x.y = clampf(run.y / flat, -1.0, 1.0)
+			_icicles.append(Transform3D(Basis(x * size, Vector3.UP * size, Vector3(side.x, 0.0, side.y) * size), under.lerp(nose, 0.35) + Vector3.UP * 0.03))
 
 
 func finish(water: Water) -> void:
@@ -225,7 +231,7 @@ func finish(water: Water) -> void:
 	_multi(_rocks.slice(0, half), "rocher_%d" % (1 + seed_ % 5), water.mat_rock)
 	_multi(_rocks.slice(half), "rocher_%d" % (1 + (seed_ / 5 + 2 + seed_) % 5), water.mat_rock)
 	_multi(_blocks, "bloc_%d" % (1 + seed_ % 2), water.mat_ice)
-	_multi(_icicles, "stalactites_%d" % (1 + seed_ % 3), water.mat_ice)
+	_multi(_icicles, "stalactites_%d" % (1 + seed_ % 2), water.mat_ice)
 
 
 func _multi(xf: Array[Transform3D], model: String, material: Material) -> void:
