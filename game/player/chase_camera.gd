@@ -149,6 +149,14 @@ func follow(target: Vector3, yaw: float, speed: float, delta: float) -> void:
 			at.x = t.x + away.x
 			at.z = t.y + away.y
 	at.y = maxf(at.y, _floor(at.x, at.z) + 0.4)
+	# S'écarter d'un tronc ou du sol a pu mener dans un mur : on revient vers le skieur.
+	if _near_walls:
+		var seat := at
+		for i in range(1, 9):
+			if not _hits(at, 0.2):
+				break
+			at = seat.lerp(pivot, i * 0.11)
+			at.y = maxf(at.y, _floor(at.x, at.z) + 0.4)
 
 	# Regard : la position future, pente et virage compris.
 	var ahead := Vector3.ZERO
