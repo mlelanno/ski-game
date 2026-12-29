@@ -27,6 +27,7 @@ func _ready() -> void:
 		var n := 0
 		var whole := 0
 		var of := 0
+		var skins := PackedStringArray()
 		for run in w.activities.runs:
 			if trace and not run.key in only:
 				continue
@@ -40,6 +41,8 @@ func _ready() -> void:
 			var end: bool = _next >= run.points.size() or run.points.size() < 2
 			gates += run.points.size()
 			lost += _missed
+			if _climbs > 0:
+				skins.append("%s ×%d" % [run.name, _climbs])
 			if run.points.size() < 2:
 				print("TROP COURTE, validée sans descente : %s | %s" % [id, run.key])
 			n += int(ok)
@@ -61,6 +64,7 @@ func _ready() -> void:
 		good += n
 		ended += whole
 		print("BILAN %s : %d validées, %d jusqu'au bout, sur %d ; portes manquées %d sur %d" % [id, n, whole, of, lost, gates])
+		print("  avec les peaux : ", ", ".join(skins))
 		w.queue_free()
 		await get_tree().process_frame
 		await get_tree().process_frame

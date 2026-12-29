@@ -183,12 +183,8 @@ func quit_game() -> void:
 
 func place(p: Vector3, heading: Vector3) -> void:
 	world.tracks.cut()
+	p = cam.clear_spot(p, heading)  # ni bâtiment ni gare sur le skieur ou la caméra
 	skier.place(p.x, p.z, heading)
-	for i in 6:  # jamais à l'intérieur d'un bâtiment
-		var push := world.village.push_out(skier.pos, 1.5)
-		if push == Vector3.ZERO:
-			break
-		skier.place(skier.pos.x + push.x, skier.pos.z + push.z, heading)
 	model.pose_from(skier, Skier.Controls.new(), 1.0)
 	cam.snap(skier.pos, skier.yaw)
 

@@ -392,7 +392,7 @@ func _walls(w: World, s: Skier) -> void:
 		var out := Vector3(-sin(float(b[4])), 0, cos(float(b[4]))) * (1.0 if rng.randf() < 0.5 else -1.0)
 		var wall := Vector3(b[0], 0, b[1]) + out * (float(b[3]) * 0.5 + Skier.RADIUS)
 		var along := Vector3(-out.z, 0, out.x)
-		var clear := w.station.normal_at(wall.x, wall.z).y > 0.93 and (s.water == null or s.water.surface_at(wall.x, wall.z) == null)
+		var clear := w.station.normal_at(wall.x, wall.z).y > 0.93 and (s.water == null or int(s.water.surface_at(wall.x, wall.z).kind) == 0)
 		for k in range(-8, 9):    # rien d'autre autour : ni voisin, ni arbre
 			for far: float in [0.1, 3.0, 6.0, 9.0]:
 				var q := wall + along * k + out * far
@@ -434,6 +434,7 @@ func _walls(w: World, s: Skier) -> void:
 				front += int(fell[0] > 0)
 	s.crashed.disconnect(count)
 	print("%s : %d murs, repart en poussant %d, en tournant %d ; rasant sans chute %d, vitesse gardée %d ; frontal avec chute %d" % [w.station.id, tried, pushed, steered, graze, kept, front])
+	check(tried >= 5, "%s : assez de murs essayés (%d)" % [w.station.id, tried])
 	check(pushed == tried and steered == tried, w.station.id + " : on repart toujours d'un mur")
 	check(graze == tried and kept >= tried * 0.9, w.station.id + " : un choc rasant glisse le long du mur")
 	check(front == tried, w.station.id + " : un choc frontal rapide fait tomber")
