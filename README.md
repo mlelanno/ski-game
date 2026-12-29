@@ -58,7 +58,7 @@ python -m pipeline.build markstein     # régénère une station
 python -m pipeline.validate            # compare aux chiffres officiels
 python -m pytest tests                 # tests des données
 godot --headless --path game res://tests/run_tests.tscn   # tests du jeu
-bash outils/paquet.sh                  # fabrique le zip Windows
+powershell -File outils/paquet.ps1 -Godot <godot>  # fabrique le zip Windows
 ```
 
 Ajouter une station revient à ajouter un fichier dans `stations/`.
