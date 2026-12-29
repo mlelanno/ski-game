@@ -8,10 +8,12 @@ import math
 
 import numpy as np
 import pytest
+from scipy.spatial import cKDTree
 from shapely.geometry import LineString, Point
 
 from pipeline.build import GROOM_MAX_M, along, passes_under, pick_run
 from pipeline.config import OUTPUT, STATIONS, Station, all_ids, load_station, sample
+from pipeline.nature import densify, fingerprint
 from pipeline.network import GONE_NAME, clean_name, difficulty, gone_reason, run_names, supports
 from pipeline.validate import MAX_SLOPE, REFERENCE, check, gap, heights, lift_shape, load, piste_shape, smooth_ground
 
@@ -136,13 +138,31 @@ def test_grids_have_the_announced_size(doc):
     assert all(p.stat().st_size < MAX_FILE for p in (OUTPUT / doc["id"]).iterdir())
 
 
-def test_trees_match_their_chunks(doc):
-    total = len(raw(doc, "trees.bin")) // 4
-    end = 0
-    for cx, cz, start, count, *kinds in doc["tree_chunks"]:
-        assert start == end and sum(kinds) == count
+def forest(doc):
+    """Positions (x, z) de tous les arbres et en-tête de nature.json."""
+    head = json.loads((OUTPUT / doc["id"] / "nature.json").read_text(encoding="utf-8"))
+    d = np.frombuffer(raw(doc, "nature.bin"), np.uint8).reshape(-1, 4)
+    end, places = 0, []
+    for bx, bz, start, count in head["blocks"]:
+        assert start == end and count > 0
         end = start + count
-    assert end == total
+        places.append(d[start:end, :2] + np.array([bx, bz]) * head["block"] - np.array(doc["size"]) / 2)
+    assert (d[end:] == 0).all(), "bourrage de fin de texture"
+    return head, np.vstack(places)
+
+
+def test_forest_leaves_everything_open(doc):
+    head, p = forest(doc)
+    assert head["source"] == fingerprint(OUTPUT / doc["id"], doc), "relancer python -m pipeline.nature"
+    assert len(p) > 100_000
+    tree = cKDTree(p)
+    nearest = lambda lines: tree.query(np.vstack([densify(l, 2.0) for l in lines]))[0].min()
+    assert nearest([l for r in doc["pistes"] for l in r["lines"]]) > 4, "arbre sur une piste"
+    assert nearest([np.array(l["points"])[:, [0, 2]] for l in doc["lifts"]]) > 5, "arbre sous un câble"
+    for x, z, length, width, angle, *_ in doc["buildings"]:
+        q = p[tree.query_ball_point([x, z], math.hypot(length, width) / 2 + 1)] - [x, z]
+        u, v = q @ [math.cos(angle), math.sin(angle)], q @ [-math.sin(angle), math.cos(angle)]
+        assert not ((abs(u) < length / 2) & (abs(v) < width / 2)).any(), "arbre dans un bâtiment"
 
 
 def test_runs_go_down_and_stay_inside(doc):
