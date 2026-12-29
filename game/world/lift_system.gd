@@ -9,9 +9,13 @@ const LOIN := 2600.0
 const PAS := 2048            ## échantillons d'un tour de ligne
 const FENETRE := 18          ## véhicules détaillés de chaque côté
 
+const REGARD := 6.0       ## en mètres : poids du regard quand plusieurs remontées sont à portée
+
 var lifts: Array[Lift] = []
 var station: StationData
 var _solids: Array[Dictionary] = []   ## volumes des gares, pour que la caméra n'y entre pas
+var _cases := {}      ## les mêmes au sol, pour le skieur : case de 64 m -> volumes au format de Village
+var traversees := 0   ## gares laissées ouvertes parce qu'une vraie piste passe dedans
 var _loops := {}      ## Lift -> {pres, loin, noeud, nombre}
 var _shuttles := {}   ## Lift -> Array[Node3D]
 var _mats: Array[ShaderMaterial] = []
@@ -242,13 +246,15 @@ func _gares(l: Lift, pres: Dictionary, loin: Dictionary) -> void:
 		var g := l.index * 7.3 + bout
 		var recul := 0.0
 		var enseigne := Vector3(5.6, 0, -8.5)
+		var cabane := Vector3.INF
 		match l.kind:
 			"telesiege":
 				_pose(lp, ll, "gare_siege" if l.detachable else "gare_fixe", Transform3D(b, p), g, _teinte(l, 0 if l.detachable else 1, 0 if l.detachable else 2))
 				_solide(Transform3D(b, sol), Vector2(1.2, 1.2) if not l.detachable else Vector2(4.4, 8.0), 3.2, 8.0)
 				if bout == 0:
 					_au_sol(lp, "portillons", b, sol, Vector3(6.2, 0, -4.0), -PI / 2, g, _teinte(l))
-				_au_sol(lp, "cabane", b, sol, Vector3(-6.8, 0, -3.0), -PI / 2, g, _teinte(l, 1 + bout * 2, 2))
+				cabane = Vector3(-6.8, 0, -3.0)
+				_au_sol(lp, "cabane", b, sol, cabane, -PI / 2, g, _teinte(l, 1 + bout * 2, 2))
 				enseigne = Vector3(7.4, 0, -11.5)
 			"telecabine":
 				var double := _quais.keys().any(func(e: Vector3) -> bool: return _quais[e] != l and e.distance_to(sol) < 34.0)
@@ -267,13 +273,15 @@ func _gares(l: Lift, pres: Dictionary, loin: Dictionary) -> void:
 				enseigne = Vector3(12.0, 0, -4.0)
 			"teleski":
 				lp.pose("gare_teleski" if bout == 0 else "retour_teleski", Transform3D(b, p), Vector2(p.x, p.z), g, _teinte(l, 1, 2))
-				_au_sol(lp, "cabane", b, sol, Vector3(-4.4, 0, -1.0), -PI / 2, g, _teinte(l, 1 + bout * 2, 2))
+				cabane = Vector3(-4.4, 0, -1.0)
+				_au_sol(lp, "cabane", b, sol, cabane, -PI / 2, g, _teinte(l, 1 + bout * 2, 2))
 				_solide(Transform3D(b, sol), Vector2(0.6, 0.6), -1.0, 5.6)
 				enseigne = Vector3(4.6, 0, -2.0)
 			"tapis":
 				_au_sol(lp, "tapis_bout", b, sol, Vector3(0, 0, 0.6), 0.0, g, _teinte(l))
 				if bout == 0:
-					_au_sol(lp, "cabane", b, sol, Vector3(-3.6, 0, 1.0), -PI / 2, g, _teinte(l, 1, 2))
+					cabane = Vector3(-3.6, 0, 1.0)
+					_au_sol(lp, "cabane", b, sol, cabane, -PI / 2, g, _teinte(l, 1, 2))
 				enseigne = Vector3(3.6, 0, 1.0)
 			"funiculaire":
 				var r := _sur_rail(l, 0.0 if bout == 0 else l.length)
@@ -288,7 +296,9 @@ func _gares(l: Lift, pres: Dictionary, loin: Dictionary) -> void:
 			var pied := _au_sol(lp, "panneau_gare", b, sol, enseigne, PI, g, _teinte(l))
 			_nom(l, pied.translated_local(Vector3(0, 3.0, -0.07)), 4.2, 0.62)
 			_nom(l, pied.translated_local(Vector3(0, 3.0, 0.07)).rotated_local(Vector3.UP, PI), 4.2, 0.62)
-		_solide(Transform3D(b, station.ground((sol + b * Vector3(-6.8, 0, -3.0)).x, (sol + b * Vector3(-6.8, 0, -3.0)).z)), Vector2(1.6, 1.6), -1.0, 3.6)
+		if cabane != Vector3.INF:
+			var o := sol + b * cabane
+			_solide(Transform3D(b, station.ground(o.x, o.z)), Vector2(1.6, 1.6), -1.0, 3.6)
 
 
 func _au_sol(lot: Modeles.Lot, nom: String, b: Basis, sol: Vector3, ecart: Vector3, tour: float, graine: float, t: float) -> Transform3D:
@@ -300,6 +310,49 @@ func _au_sol(lot: Modeles.Lot, nom: String, b: Basis, sol: Vector3, ecart: Vecto
 
 func _solide(xf: Transform3D, demi: Vector2, bas: float, haut: float) -> void:
 	_solids.append({"at": xf.affine_inverse(), "half": demi, "low": bas, "top": haut})
+	if bas > 0.0 or demi.x < 1.0:
+		return   # gare sur poteaux ou simple mât : on passe dessous
+	if _traverse(xf.affine_inverse(), demi):
+		traversees += 1
+		return
+	var v := [xf.origin.x, xf.origin.z, demi.x * 2.0, demi.y * 2.0, -atan2(-xf.basis.x.z, xf.basis.x.x), haut]
+	var c := Vector2i(floori(xf.origin.x / 64.0), floori(xf.origin.z / 64.0))
+	if not _cases.has(c):
+		_cases[c] = []
+	_cases[c].append(v)
+
+
+## Vrai si l'axe d'une piste entre dans le volume et en ressort. Une piste qui y naît ou y finit ne compte pas.
+func _traverse(vers: Transform3D, demi: Vector2) -> bool:
+	var o := vers.affine_inverse().origin
+	for p: Dictionary in station.doc.pistes:
+		for l: Array in p.lines:
+			var dehors := false
+			var dedans := false
+			for i in l.size() - 1:
+				var a := Vector2(l[i][0], l[i][1])
+				var z := Vector2(l[i + 1][0], l[i + 1][1])
+				if Geometry2D.get_closest_point_to_segment(Vector2(o.x, o.z), a, z).distance_to(Vector2(o.x, o.z)) > demi.length() + 2.0:
+					dehors = true
+					if dedans:
+						return true
+					continue
+				var pas := ceili(a.distance_to(z))
+				for k in pas + 1:
+					var m := a.lerp(z, float(k) / maxi(pas, 1))
+					var q := vers * Vector3(m.x, o.y, m.y)
+					if absf(q.x) < demi.x + 1.0 and absf(q.z) < demi.y + 1.0:
+						dedans = dehors
+					elif dedans:
+						return true
+					else:
+						dehors = true
+	return false
+
+
+## Pousse un point hors des gares fermées et des cabanes. Vector3.ZERO si aucun contact.
+func push_out(p: Vector3, radius := 0.6) -> Vector3:
+	return Village.repousse(_cases, p, radius)
 
 
 ## Nom peint, lisible depuis -z ; la taille s'adapte à la largeur de la plaque.
@@ -483,15 +536,21 @@ func ride(l: Lift, d: float, side: float) -> Transform3D:
 	return l.at(d, side)
 
 
-## Gare la plus proche : {lift, end} ou vide.
-func nearest_station(p: Vector3, radius := 17.0) -> Dictionary:
+## Gare la plus proche : {lift, end} ou vide. Quand deux tronçons partagent une gare,
+## `regard` départage : on prend celui vers lequel le skieur est tourné.
+func nearest_station(p: Vector3, regard := Vector3.ZERO, radius := 17.0) -> Dictionary:
 	var best := {}
-	var best_d := radius
+	var best_d := INF
+	var r := Vector2(regard.x, regard.z).normalized()
 	for l in lifts:
-		for end in 2:
+		for end in (2 if l.kind in ["telecabine", "telepherique", "funiculaire"] else 1):
 			var s := l.bottom if end == 0 else l.top
 			var d := Vector2(p.x - s.x, p.z - s.z).length()
-			if d < best_d and (end == 0 or l.kind in ["telecabine", "telepherique", "funiculaire"]):
+			if d >= radius:
+				continue
+			var q := l.pts[1] if end == 0 else l.pts[-2]
+			d -= REGARD * Vector2(q.x - s.x, q.z - s.z).normalized().dot(r)
+			if d < best_d:
 				best_d = d
 				best = {"lift": l, "end": end}
 	return best

@@ -9,6 +9,7 @@ func _station(id: String) -> void:
 	var s := Skier.new()
 	s.setup(w.station, w.snow, w.sky)
 	s.village = w.village
+	s.lifts = w.lifts
 	s.props = w.props
 	s.water = w.get("water")
 	var cam := ChaseCamera.new()

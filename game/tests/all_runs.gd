@@ -53,7 +53,7 @@ func _ready() -> void:
 				print("PAS AU BOUT %s | %s : porte %d/%d, en (%.0f, %.0f)" % [id, run.key, _next, run.points.size(), _last.pos.x, _last.pos.z])
 				continue
 			var p := _last.pos
-			var wall := w.village.push_out(p, 1.5) != Vector3.ZERO
+			var wall := w.village.push_out(p, 1.5) != Vector3.ZERO or w.lifts.push_out(p, 1.5) != Vector3.ZERO
 			var trunk := 99.0
 			for t: Vector3 in w.station.trees_near(p.x, p.z):
 				trunk = minf(trunk, Vector2(p.x - t.x, p.z - t.y).length() - t.z)
@@ -132,7 +132,7 @@ func _path(w: World, near: Dictionary, pts: Array, radius: float) -> bool:
 
 
 func _open(w: World, c: Vector2i, radius: float) -> bool:
-	if w.village.push_out(Vector3(c.x, 0, c.y), radius) != Vector3.ZERO:
+	if w.village.push_out(Vector3(c.x, 0, c.y), radius) != Vector3.ZERO or w.lifts.push_out(Vector3(c.x, 0, c.y), radius) != Vector3.ZERO:
 		return false
 	for t: Vector3 in w.station.trees_near(c.x, c.y):
 		if Vector2(c.x - t.x, c.y - t.y).length() < t.z + radius:

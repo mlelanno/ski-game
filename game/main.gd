@@ -105,6 +105,7 @@ func _poll_load() -> void:
 	world.activities.toast.connect(hud.toast)
 	skier.setup(world.station, world.snow, world.sky)
 	skier.village = world.village
+	skier.lifts = world.lifts
 	skier.water = world.get("water")
 	skier.props = world.props
 	cam.setup(world.station)
@@ -331,7 +332,7 @@ func _update_prompt() -> void:
 	if riding:
 		hud.prompt("interact", "Arriver tout de suite")
 		return
-	var near := world.lifts.nearest_station(skier.pos)
+	var near := world.lifts.nearest_station(skier.pos, skier.forward())
 	if near.is_empty() or skier.speed() > 9.0 or skier.airborne:
 		hud.prompt("", "")
 		return
@@ -344,7 +345,7 @@ func _interact() -> void:
 		_flash(0.5)
 		_arrive(riding, ride_side)
 		return
-	var near := world.lifts.nearest_station(skier.pos)
+	var near := world.lifts.nearest_station(skier.pos, skier.forward())
 	if not near.is_empty() and skier.speed() <= 9.0 and not skier.airborne:
 		board_lift(near.lift, near.end)
 

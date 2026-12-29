@@ -244,10 +244,15 @@ func add_solids(liste: Array) -> void:
 
 ## Pousse un point hors des murs. Renvoie Vector3.ZERO si aucun contact.
 func push_out(p: Vector3, radius := 0.6) -> Vector3:
+	return repousse(_cells, p, radius)
+
+
+## `cases` : cases de 64 m -> volumes [x, z, longueur, largeur, angle, hauteur].
+static func repousse(cases: Dictionary, p: Vector3, radius: float) -> Vector3:
 	var c := Vector2i(floori(p.x / 64.0), floori(p.z / 64.0))
 	for i in range(-1, 2):
 		for j in range(-1, 2):
-			for b: Array in _cells.get(c + Vector2i(i, j), []):
+			for b: Array in cases.get(c + Vector2i(i, j), []):
 				var dx := p.x - float(b[0])
 				var dz := p.z - float(b[1])
 				var ca := cos(float(b[4]))

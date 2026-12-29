@@ -136,6 +136,7 @@ func _skier(w: World) -> Skier:
 	var s := Skier.new()
 	s.setup(w.station)
 	s.village = w.village
+	s.lifts = w.lifts
 	s.props = w.props
 	return s
 
@@ -284,9 +285,9 @@ func _hurdle(w: World, q: Vector2) -> float:
 		return _hurdles[cell]
 	var p := Vector3(q.x, 0, q.y)
 	var out := 0.0
-	if not w.station.inside(q.x, q.y, 1.0) or w.village.push_out(p, 0.9) != Vector3.ZERO:
+	if not w.station.inside(q.x, q.y, 1.0) or w.village.push_out(p, 0.9) != Vector3.ZERO or w.lifts.push_out(p, 0.9) != Vector3.ZERO:
 		out = 4000.0
-	elif w.village.push_out(p, 2.5) != Vector3.ZERO:
+	elif w.village.push_out(p, 2.5) != Vector3.ZERO or w.lifts.push_out(p, 2.5) != Vector3.ZERO:
 		out = 60.0
 	for t: Vector3 in w.station.trees_near(q.x, q.y):
 		var gap := Vector2(q.x - t.x, q.y - t.y).length() - t.z

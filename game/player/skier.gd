@@ -28,6 +28,7 @@ var station: StationData
 var snow: SnowField
 var sky: SkyCycle
 var village: Village
+var lifts: LiftSystem
 var props: Props
 var water: Object        ## world.water s'il existe (contrat : DIRECTION.md, chapitre 8)
 
@@ -620,6 +621,8 @@ func _collide() -> void:
 				_bump(Vector3(dx, 0, dz) / d if d > 0.01 else -forward(), r - d, "Un arbre")
 	if village and high < 9.0 and _ticks % 2 == 0:
 		var push := village.push_out(pos, RADIUS)
+		if push == Vector3.ZERO and lifts:
+			push = lifts.push_out(pos, RADIUS)
 		if push != Vector3.ZERO:
 			_bump(push.normalized(), push.length(), "Un mur")
 

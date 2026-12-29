@@ -388,7 +388,7 @@ func _walls(w: World, s: Skier) -> void:
 	var homes := []            # chaque façade, une seule fois
 	for b: Array in w.station.doc.buildings:
 		homes.append_array([[b, 1.0], [b, -1.0]])
-	var stops := 0             # gares de remontée : bâties par LiftSystem, sans mur pour le skieur
+	var stops := 0             # gares de remontée : bâties par LiftSystem, essayées par _gares
 	for i in 3000:
 		if tried >= 40 or homes.is_empty():
 			break
@@ -407,6 +407,7 @@ func _walls(w: World, s: Skier) -> void:
 			for far: float in [0.1, 3.0, 6.0, 9.0]:
 				var q := wall + along * k + out * far
 				clear = clear and w.village.push_out(q, Skier.RADIUS) == Vector3.ZERO or (clear and absf(k) > float(b[2]) * 0.5)
+				clear = clear and w.lifts.push_out(q, Skier.RADIUS) == Vector3.ZERO
 				for t: Vector3 in w.station.trees_near(q.x, q.z):
 					clear = clear and Vector2(q.x - t.x, q.z - t.y).length() > t.z + 0.8
 		if not clear:
@@ -459,15 +460,74 @@ func _walls(w: World, s: Skier) -> void:
 	check(front == tried, w.station.id + " : un choc frontal rapide fait tomber")
 
 
+## Gares fermées : on n'y entre pas, on en repart, et l'on peut toujours embarquer et arriver.
+func _gares(w: World, s: Skier) -> void:
+	var c := Skier.Controls.new()
+	var volumes := []
+	for l: Array in w.lifts._cases.values():
+		volumes.append_array(l)
+	var entres := 0
+	var retenus := 0
+	for b: Array in volumes:
+		var o := Vector3(b[0], 0, b[1])
+		for k in 4:
+			var d := Vector3(cos(float(b[4]) + k * PI / 2), 0, sin(float(b[4]) + k * PI / 2))
+			var p := o + d * (float(b[2 + k % 2]) * 0.5 + 3.0)
+			if w.village.push_out(p, 0.6) != Vector3.ZERO or w.lifts.push_out(p, 0.6) != Vector3.ZERO:
+				continue
+			s.place(p.x, p.z, -d)
+			s.vel = -d * 8.0
+			c.tuck = 1.0
+			for f in 60:
+				s.step(1.0 / 60.0, c)
+			entres += int(w.lifts.push_out(s.pos, 0.0) != Vector3.ZERO)
+			s.place(p.x - d.x * 2.3, p.z - d.z * 2.3, -d)
+			var de := s.pos
+			var loin := 0.0
+			for f in 60 * 15:
+				s.step(1.0 / 60.0, c)
+				loin = maxf(loin, s.pos.distance_to(de))
+			if loin <= 3.0:
+				retenus += 1
+				print("  retenu à la gare (%.0f, %.0f), côté %d : %.1f m, pente %.2f" % [p.x, p.z, k, loin, s.normal.y])
+	var fermees := PackedStringArray()
+	for l: Lift in w.lifts.lifts:
+		for bout in (2 if l.kind in ["telecabine", "telepherique", "funiculaire"] else 1):
+			var q := l.bottom if bout == 0 else l.top
+			var libre := false
+			var avant := false     # la même chose sans les murs des gares
+			var voisin := ""
+			for r: float in [2.0, 5.0, 8.0, 11.0, 14.0, 16.0]:
+				for k in 16:
+					var m := q + Vector3(cos(k * TAU / 16), 0, sin(k * TAU / 16)) * r
+					var autre := l.pts[1] if bout == 0 else l.pts[-2]
+					var pres := w.lifts.nearest_station(m, autre - q)   # tourné vers son câble
+					if pres.is_empty() or w.village.push_out(m, 0.6) != Vector3.ZERO:
+						continue
+					if pres.lift != l:
+						voisin = pres.lift.title()
+						continue
+					avant = true
+					libre = libre or w.lifts.push_out(m, 0.6) == Vector3.ZERO
+			if not libre:
+				fermees.append("%s (%s, sans les murs %s, voisine %s)" % [l.title(), "bas" if bout == 0 else "haut", avant, voisin])
+	print("%s : %d gares et cabanes pleines, %d laissées ouvertes à une piste" % [w.station.id, volumes.size(), w.lifts.traversees])
+	check(entres == 0, "%s : on n'entre dans aucune gare (%d)" % [w.station.id, entres])
+	check(retenus == 0, "%s : on repart de toutes les gares (%d)" % [w.station.id, retenus])
+	check(fermees.is_empty(), "%s : embarquement possible partout : %s" % [w.station.id, ", ".join(fermees)])
+
+
 func _station(id: String) -> void:
 	var w := World.build(id)
 	add_child(w)
 	var s := Skier.new()
 	s.setup(w.station, w.snow, w.sky)
 	s.village = w.village
+	s.lifts = w.lifts
 	s.props = w.props
 	s.water = w.get("water")
 	_walls(w, s)
+	_gares(w, s)
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 11
 	var fine := true
