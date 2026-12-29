@@ -27,7 +27,7 @@ void fragment() {
 	n = dot(n, VIEW) < 0.0 ? -n : n;
 	vec3 nw = (INV_VIEW_MATRIX * vec4(n, 0.0)).xyz;
 	vec4 b = brush_at(v_world, nw, 0.21);
-	g_brush = mix(0.5, b.r, v_kind.x == NEIGE ? 0.12 : 0.4);  // bord de lumière plus net que sur le terrain
+	g_brush = mix(0.5, b.r, 0.12);  // faces planes : plus de bruit tacherait les murs en lumière rasante
 	vec3 lueur;
 	ALBEDO = matiere(COLOR, nw, (INV_VIEW_MATRIX * vec4(VIEW, 0.0)).xyz, b, lueur);
 	EMISSION = lueur;

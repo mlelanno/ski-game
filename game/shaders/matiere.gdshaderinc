@@ -137,7 +137,9 @@ vec3 matiere(vec4 brut, vec3 n_world, vec3 view_world, vec4 b, out vec3 lueur) {
 	}
 	if (k != NEIGE) {
 		col = pigment(col, b, k == VITRE ? 0.10 : 0.34);
-		if (k != LAMPE) col = mix(col, snow_col, snow_on(n_world, seche, b.r));
+		// toit : un pan est enneigé ou nu d'un seul tenant, sinon la tôle perce en taches sur les pentes raides
+		float bord = k == TOLE || k == LAUZE ? 0.5 : b.r;
+		if (k != LAMPE) col = mix(col, snow_col, snow_on(n_world, seche, bord));
 	}
 	// grain fin du papier et légère variation propre à chaque objet
 	float grain = texture(brush_tex, (p + v_local.zy * 0.31) * 0.9).g - 0.5;
