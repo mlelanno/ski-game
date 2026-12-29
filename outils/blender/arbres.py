@@ -107,11 +107,11 @@ def frond(t: Taille, root: np.ndarray, az: float, length: float, p: dict, g, lod
                 if g.random() < 0.34:
                     continue
                 reach *= g.choice([0.35, 0.6, 1.0, 1.55]) * g.uniform(0.8, 1.2)
-            tip = mid + side * sg * reach + out * length * (0.62 / n + 0.05) * (g.uniform(-0.6, 2.6) if bare else 1) - UP * reach * p["fold"] * g.uniform(0.7, 1.5)
+            tip = mid + side * sg * reach + out * length * (0.62 / n + 0.05) * (g.uniform(-0.6, 2.6) if bare else 1) - UP * reach * p["fold"] * (g.uniform(-0.35, 0.75) if bare else g.uniform(0.7, 1.5))
             c0 = mix(DEEP if not p.get("bare") else dark, dark, 0.35 + 0.6 * s)
             c1 = mix(dark, lit, min(max(0.35 + 0.65 * s + tone + g.uniform(-0.1, 0.1), 0), 1))
             f = side * sg
-            back2 = mix(back, end, p.get("thin", 0.0))
+            back2 = mix(back, end, 0.94 if bare and lod == 0 else p.get("thin", 0.0))
             t.tri(back2, end, tip, [c0, mix(c0, c1, 0.4), c1], 0.8, normal=[vol(0, f * 0.2), vol(0, f * 0.2), vol(0, f)],
                   flex=(0.2 + 0.5 * s, 0.3 + 0.6 * s, 0.6 + 0.4 * s), facing=UP)
     tip0, tip1 = at(0.74), at(1.06)
@@ -123,6 +123,9 @@ def frond(t: Taille, root: np.ndarray, az: float, length: float, p: dict, g, lod
     snow = p["snow"] * g.uniform(0.6, 1.35)
     if g.random() < p["snowy"] and length > 0.35:
         pts = (0.28, 0.58, 0.90) if lod == 0 else (0.34, 0.92)
+        if bare:  # bois nu : la neige ne tient que par paquets courts
+            s0 = g.uniform(0.05, 0.5)
+            pts = tuple(s0 + f * (0.30 if lod == 0 else 0.34) for f in ((0, 0.5, 1) if lod == 0 else (0, 1)))
         k = 0.34 if not p.get("bare") else 0.05
         ws = [wide * k * f for f in ((0.55, 1.0, 0.55) if lod == 0 else (0.8, 0.7))]
         pad(t, [at(s) + UP * 0.02 for s in pts], ws, min(0.06 + snow * length * 0.17, 0.42) * (0.55 if p.get("bare") else 1.0), out, g, lod)

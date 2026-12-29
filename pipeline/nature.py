@@ -68,6 +68,14 @@ def densify(line: np.ndarray, step: float) -> np.ndarray:
     return np.vstack(out)
 
 
+def shortcut(line: np.ndarray, step: float = 55.0) -> np.ndarray:
+    """Corde entre les points de contrôle (même pas que CHECK dans activities.gd)."""
+    s = np.append(0, np.cumsum(np.hypot(*np.diff(line, axis=0).T)))
+    at = np.append(np.arange(0, s[-1], step / 2), s[-1])
+    q = np.stack([np.interp(at, s, line[:, k]) for k in (0, 1)], 1)
+    return np.vstack([densify(q[k::2], 2.0) for k in (0, 1) if len(q[k::2])])
+
+
 class Grid:
     def __init__(self, doc: dict) -> None:
         self.cols, self.rows, self.cell = int(doc["cols"]), int(doc["rows"]), float(doc["cell"])
@@ -118,6 +126,9 @@ def free_space(doc: dict, g: Grid, surface: np.ndarray) -> tuple[np.ndarray, np.
               for l in r["lines"]]
     route = near(routes, gx, gz)
     free = np.minimum(free, route - 7)
+    # le jeu pose un point de contrôle tous les 55 m : couper droit de l'un à l'autre doit rester possible
+    cuts = [shortcut(densify(l, 3.0)) for r in doc["pistes"] for l in r["lines"] if len(l) > 1]
+    free = np.minimum(free, near(cuts, gx, gz) - 5)
     return free, route
 
 

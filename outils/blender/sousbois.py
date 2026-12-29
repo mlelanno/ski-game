@@ -148,22 +148,37 @@ def ragged(t: Taille, c: np.ndarray, axis: np.ndarray, r: float, g, n: int, leng
         t.spike(q - axis * 0.12, q + axis * length * g.uniform(0.3, 1.2), r * 0.42, mix(hexa("c39563"), hexa("7c5a4a"), g.random()), (0, 0), 0.4)
 
 
-def rings(t: Taille, c: np.ndarray, axis: np.ndarray, r: float, g, n: int, wood=hexa("d3a56c")) -> None:
-    """Coupe franche : aubier clair, cerne sombre, coeur."""
-    u = unit(np.cross(axis, v3(0.3, 0.2, 0.9)))
-    w = np.cross(axis, u)
-    loop = lambda k, d: [c + axis * d + (u * math.cos(math.tau * i / n) + w * math.sin(math.tau * i / n)) * r * k for i in range(n)]
-    bands = [(loop(1.0, 0), wood * 0.72), (loop(0.80, 0.012), wood), (loop(0.50, 0.018), wood * 0.80), (loop(0.42, 0.02), wood * 1.05)]
-    for (lo, _), (hi, col) in zip(bands, bands[1:]):
+def rings(t: Taille, rim: list[np.ndarray], axis: np.ndarray, g, wood=hexa("d3a56c")) -> None:
+    """Coupe franche posée sur le bord du fût : aubier clair, cerne sombre, coeur."""
+    n, c = len(rim), sum(rim) / len(rim)
+    loops = [[mix(c, q, k) + axis * d for q in rim] for k, d in ((1.0, 0.0), (0.84, 0.012), (0.52, 0.016), (0.42, 0.018))]
+    for lo, hi, col in zip(loops, loops[1:], (wood * 0.70, wood, wood * 0.78)):
         for i in range(n):
             j = (i + 1) % n
             t.quad(lo[i], lo[j], hi[j], hi[i], col * g.uniform(0.92, 1.06), catch=0.4, facing=axis)
-    core = bands[-1][0]
     for i in range(n):
-        t.tri(core[i], core[(i + 1) % n], c + axis * 0.02, wood * g.uniform(0.86, 0.98), 0.4, facing=axis)
+        t.tri(loops[-1][i], loops[-1][(i + 1) % n], c + axis * 0.02, wood * g.uniform(0.92, 1.05), 0.4, facing=axis)
 
 
-def barked(t: Taille, path: list[np.ndarray], radii: list[float], sides: int, bark: np.ndarray, g, wood=hexa("b98656"), bald: float = 0.10) -> None:
+def torn(t: Taille, rim: list[np.ndarray], axis: np.ndarray, g, length: float, bark: np.ndarray, wood=hexa("cf9d68")) -> None:
+    """Bois rompu : la paroi se prolonge en esquilles, hautes d'un côté, presque rien de l'autre."""
+    n, c = len(rim), sum(rim) / len(rim)
+    high = g.uniform(0, math.tau)
+    tops = [length * (0.10 + 0.90 * max(math.cos(math.tau * i / n - high), 0) ** 1.6) * g.uniform(0.55, 1.2) for i in range(n)]
+    for i in range(n):
+        a, b = rim[i], rim[(i + 1) % n]
+        out = (a + b) / 2 - c
+        tip = mix(a, b, g.uniform(0.2, 0.8)) + axis * tops[i] - out * 0.12
+        heart = c - axis * 0.06
+        t.tri(a, b, tip, [bark, bark, mix(bark, wood, 0.6)], 0.2, facing=out)
+        t.tri(a - out * 0.10, b - out * 0.10, tip - out * 0.05, wood * g.uniform(0.85, 1.05), 0.2, facing=-out)
+        t.tri(a, b, heart, wood * g.uniform(0.6, 0.8), 0.4, facing=axis)
+        if i % 3 == 0:
+            q = mix(c, (a + b) / 2, 0.45)
+            t.spike(q - axis * 0.08, q + axis * tops[i] * 0.8, math.sqrt(float(out @ out)) * 0.2, wood * g.uniform(0.8, 1.0), (0, 0), 0.2)
+
+
+def barked(t: Taille, path: list[np.ndarray], radii: list[float], sides: int, bark: np.ndarray, g, wood=hexa("a87a55"), bald: float = 0.06) -> list[list[np.ndarray]]:
     """Fût à l'écorce en lanières : crêtes claires, sillons sombres, plaques arrachées sur le bois."""
     ribs = g.uniform(0.0, 1.0, sides)
 
@@ -172,7 +187,7 @@ def barked(t: Taille, path: list[np.ndarray], radii: list[float], sides: int, ba
             return wood * k.uniform(0.8, 1.05)
         return mix(bark * 0.62, bark * 1.45 + 0.05, float(np.clip(0.75 * ribs[j] + 0.35 * k.random(), 0, 1)))
 
-    t.tube(path, radii, sides, bark, g, catch=0.12, rough=0.13, paint=paint)
+    return t.tube(path, radii, sides, bark, g, catch=0.12, rough=0.13, paint=paint)
 
 
 def stump(seed: int, lod: int, h=0.7, r=0.36, cut=True, snow=1.0, bark=hexa("74554a")) -> Taille:
@@ -182,20 +197,19 @@ def stump(seed: int, lod: int, h=0.7, r=0.36, cut=True, snow=1.0, bark=hexa("745
     n = 11 if lod == 0 else 6
     lean = v3(g.uniform(-0.06, 0.06), 0, g.uniform(-0.06, 0.06))
     path = [v3(0, -0.25, 0), v3(0, 0.10, 0), lean * 0.5 + UP * h * 0.45, lean + UP * h]
-    barked(t, path, [r * 1.75, r * 1.28, r * 1.0, r * 0.94], n, bark, g)
+    rim = barked(t, path, [r * 1.75, r * 1.28, r * 1.0, r * 0.94], n, bark, g)[-1]
     for k in range(6 if lod == 0 else 3):
         a = k * math.tau / 6 + g.uniform(-0.35, 0.35)
         ln = r * g.uniform(2.2, 3.6)
         barked(t, [around(a) * r * 0.62 + UP * h * 0.34, around(a) * ln * 0.55 + UP * 0.10, around(a + g.uniform(-0.4, 0.4)) * ln - UP * 0.22],
                [r * 0.42, r * 0.28, r * 0.06], 5 if lod == 0 else 3, bark, g, bald=0.04)
     if cut:
-        axis = unit(UP + v3(g.uniform(-0.12, 0.12), 0, g.uniform(-0.12, 0.12)))
-        rings(t, path[-1], axis, r * 0.95, g, n)
+        rings(t, rim, UP, g)
     else:
-        ragged(t, path[-1], UP, r, g, 11 if lod == 0 else 4, h * 0.36)
+        torn(t, rim, UP, g, h * 0.55, bark)
     if snow:
         side = around(g.uniform(0, 6.3))
-        snow_block(t, path[-1] + side * r * 0.22 + UP * 0.02, r * 0.78 * snow, r * 0.34, g, 8 if lod == 0 else 5, 0)
+        snow_block(t, path[-1] + side * r * 0.24 - UP * 0.03, r * (0.72 if cut else 0.5) * min(snow, 1.0), r * 0.34, g, 8 if lod == 0 else 5, 0)
         for k in range(3 if lod == 0 else 1):
             snow_block(t, around(g.uniform(0, 6.3)) * r * 1.55 + UP * 0.05, r * g.uniform(0.35, 0.6), r * 0.26, g, 6, 0)
     return t
@@ -297,11 +311,11 @@ def log(seed: int, lod: int, length=5.0, r=0.27, roots=False, branches=5, bark=h
     bow, lift = g.uniform(0.25, 0.5) * g.choice([-1, 1]), g.uniform(0.02, 0.10)
     path = [v3(length * (i / n - 0.5), r * 0.62 + lift * length * (i / n) ** 2 + 0.05 * r * math.sin(i * 1.7 + seed), bow * math.sin(math.pi * i / n) + g.normal(0, 0.03)) for i in range(n + 1)]
     radii = [r * (1.28 - 0.86 * (i / n) ** 0.85) * g.uniform(0.94, 1.08) for i in range(n + 1)]
-    barked(t, path, radii, 10 if lod == 0 else 6, bark, g)
+    ends = barked(t, path, radii, 10 if lod == 0 else 6, bark, g)
     back = v3(-1, 0.05, 0)
     if not roots:
-        rings(t, path[0], back, radii[0] * 0.98, g, 10 if lod == 0 else 6)
-    ragged(t, path[-1], unit(v3(1, 0.12, 0)), radii[-1], g, 7 if lod == 0 else 3, 0.5)
+        rings(t, ends[0], back, g)
+    torn(t, ends[-1], unit(v3(1, 0.12, 0)), g, 0.6, bark)
     spans = [(0, 3), (3, 5), (6, 8)] if lod == 0 else [(0, 2), (2, 4)]
     for a, b in spans:  # la neige laisse voir le bois entre deux plaques
         idx = range(a, b + 1)

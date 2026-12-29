@@ -1,188 +1,188 @@
 {
  "epicea_jeune": {
   "tile": 0,
-  "half": 1.774,
-  "tall": 5.681,
+  "half": 1.734,
+  "tall": 5.674,
   "trunk": 0.1
  },
  "epicea_adulte": {
   "tile": 4,
-  "half": 3.354,
-  "tall": 16.377,
+  "half": 3.255,
+  "tall": 16.361,
   "trunk": 0.3
  },
  "epicea_elance": {
   "tile": 8,
-  "half": 3.351,
-  "tall": 19.947,
+  "half": 3.263,
+  "tall": 19.932,
   "trunk": 0.28
  },
  "epicea_vieux": {
   "tile": 12,
-  "half": 4.479,
-  "tall": 22.178,
+  "half": 4.467,
+  "tall": 22.176,
   "trunk": 0.42
  },
  "epicea_penche": {
   "tile": 16,
-  "half": 3.855,
-  "tall": 14.932,
+  "half": 3.826,
+  "tall": 14.927,
   "trunk": 0.3
  },
  "epicea_casse": {
   "tile": 20,
-  "half": 4.033,
-  "tall": 12.719,
+  "half": 3.995,
+  "tall": 12.713,
   "trunk": 0.3
  },
  "epicea_charge": {
   "tile": 24,
-  "half": 2.447,
-  "tall": 15.204,
+  "half": 2.382,
+  "tall": 15.193,
   "trunk": 0.3
  },
  "sapin_jeune": {
   "tile": 28,
-  "half": 1.537,
-  "tall": 5.079,
+  "half": 1.545,
+  "tall": 5.08,
   "trunk": 0.1
  },
  "sapin_adulte": {
   "tile": 32,
-  "half": 3.399,
-  "tall": 15.98,
+  "half": 3.287,
+  "tall": 15.963,
   "trunk": 0.3
  },
  "sapin_vieux": {
   "tile": 36,
-  "half": 4.369,
-  "tall": 21.567,
+  "half": 4.243,
+  "tall": 21.545,
   "trunk": 0.44
  },
  "sapin_charge": {
   "tile": 40,
-  "half": 2.726,
-  "tall": 13.85,
+  "half": 2.643,
+  "tall": 13.897,
   "trunk": 0.3
  },
  "sapin_penche": {
   "tile": 44,
-  "half": 4.171,
-  "tall": 14.476,
+  "half": 4.116,
+  "tall": 14.466,
   "trunk": 0.3
  },
  "subalpin_jeune": {
   "tile": 48,
-  "half": 1.108,
-  "tall": 5.287,
+  "half": 1.077,
+  "tall": 5.282,
   "trunk": 0.09
  },
  "subalpin_fleche": {
   "tile": 52,
-  "half": 1.951,
-  "tall": 15.63,
+  "half": 1.806,
+  "tall": 15.605,
   "trunk": 0.2
  },
  "subalpin_large": {
   "tile": 56,
-  "half": 2.509,
-  "tall": 17.255,
+  "half": 2.217,
+  "tall": 17.205,
   "trunk": 0.2
  },
  "subalpin_vieux": {
   "tile": 60,
-  "half": 2.679,
-  "tall": 19.323,
+  "half": 2.596,
+  "tall": 19.309,
   "trunk": 0.2
  },
  "subalpin_charge": {
   "tile": 64,
-  "half": 1.825,
-  "tall": 13.569,
+  "half": 1.738,
+  "tall": 13.554,
   "trunk": 0.2
  },
  "subalpin_penche": {
   "tile": 68,
-  "half": 2.057,
-  "tall": 13.098,
+  "half": 1.994,
+  "tall": 13.087,
   "trunk": 0.2
  },
  "carpates_jeune": {
   "tile": 72,
-  "half": 1.48,
-  "tall": 6.456,
+  "half": 1.473,
+  "tall": 6.454,
   "trunk": 0.11
  },
  "carpates_colonne": {
   "tile": 76,
-  "half": 2.68,
-  "tall": 19.833,
+  "half": 2.568,
+  "tall": 19.815,
   "trunk": 0.29
  },
  "carpates_haut": {
   "tile": 80,
-  "half": 3.01,
-  "tall": 23.969,
+  "half": 2.88,
+  "tall": 23.947,
   "trunk": 0.29
  },
  "carpates_vieux": {
   "tile": 84,
-  "half": 3.725,
-  "tall": 23.07,
+  "half": 3.603,
+  "tall": 23.05,
   "trunk": 0.4
  },
  "carpates_casse": {
   "tile": 88,
-  "half": 3.042,
-  "tall": 15.663,
+  "half": 2.969,
+  "tall": 15.65,
   "trunk": 0.29
  },
  "carpates_charge": {
   "tile": 92,
-  "half": 2.253,
-  "tall": 17.721,
+  "half": 2.163,
+  "tall": 17.706,
   "trunk": 0.29
  },
  "meleze_jeune": {
   "tile": 96,
-  "half": 2.288,
-  "tall": 6.826,
+  "half": 2.975,
+  "tall": 6.967,
   "trunk": 0.1
  },
  "meleze_adulte": {
   "tile": 100,
-  "half": 4.155,
-  "tall": 16.991,
+  "half": 4.697,
+  "tall": 17.083,
   "trunk": 0.28
  },
  "meleze_elance": {
   "tile": 104,
-  "half": 3.451,
-  "tall": 20.944,
+  "half": 4.193,
+  "tall": 21.069,
   "trunk": 0.32
  },
  "meleze_vieux": {
   "tile": 108,
-  "half": 6.797,
-  "tall": 19.92,
+  "half": 6.92,
+  "tall": 19.916,
   "trunk": 0.52
  },
  "meleze_penche": {
   "tile": 112,
-  "half": 4.143,
-  "tall": 13.935,
+  "half": 4.875,
+  "tall": 14.125,
   "trunk": 0.28
  },
  "meleze_drapeau": {
   "tile": 116,
-  "half": 3.677,
-  "tall": 10.293,
+  "half": 4.478,
+  "tall": 10.433,
   "trunk": 0.3
  },
  "meleze_casse": {
   "tile": 120,
-  "half": 5.139,
-  "tall": 12.456,
+  "half": 5.855,
+  "tall": 12.578,
   "trunk": 0.38
  },
  "arolle_jeune": {

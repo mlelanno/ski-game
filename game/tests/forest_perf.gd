@@ -1,6 +1,6 @@
 extends "res://tests/forest_shots.gd"
 ## Fluidité en forêt : godot res://tests/forest_perf.tscn -- <station> <qualité> [sans]
-## Descend 12 s la piste la plus boisée ; « sans » masque la végétation pour connaître son coût.
+## Descend 12 s la piste la plus boisée ; « sans » masque la végétation, « detail » décompose les triangles.
 
 
 func _ready() -> void:
@@ -45,4 +45,20 @@ func _ready() -> void:
 		Performance.get_monitor(Performance.RENDER_TOTAL_PRIMITIVES_IN_FRAME),
 		Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME), main.world.forest.trees.count,
 		Performance.get_monitor(Performance.RENDER_VIDEO_MEM_USED) / 1048576.0])
+	if "detail" in a:
+		var f: Forest = main.world.forest
+		var parts := {"arbres": [f.trees], "petit sous-bois": [f.small], "grand sous-bois": [f.large], "imposteurs": f._far_nodes[0] + f._far_nodes[1]}
+		for part: String in parts:
+			await _count("sans " + part, parts[part])
+		await _count("sans forêt", [f])
 	get_tree().quit()
+
+
+func _count(title: String, nodes: Array) -> void:
+	for n: Node3D in nodes:
+		n.visible = false
+	for i in 6:
+		await get_tree().process_frame
+	print("   %s : %d primitives, %d appels" % [title, Performance.get_monitor(Performance.RENDER_TOTAL_PRIMITIVES_IN_FRAME), Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME)])
+	for n: Node3D in nodes:
+		n.visible = true

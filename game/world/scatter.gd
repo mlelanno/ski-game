@@ -19,6 +19,7 @@ var _source: Callable                       ## (Vector2i) -> Dictionary {modèle
 var _nodes: Array[Array] = [[], [], []]   ## près, loin par quart d'horizon, ombres seules
 var _cells := {}
 var _task := -1
+var _step := 3                              ## niveau à poser à la prochaine image, 3 = tout est posé
 var _result: Array = []
 var _built := Vector3(1e9, 0, 0)
 var _stamp := -1
@@ -65,7 +66,12 @@ func update_view(cam: Vector3) -> void:
 			return
 		WorkerThreadPool.wait_for_task_completion(_task)
 		_task = -1
-		_apply()
+		_step = 0
+		count = 0
+	if _step < 3:  # un niveau par image : pas d'à-coup
+		_apply(_step)
+		_step += 1
+		return
 	if Vector2(cam.x - _built.x, cam.z - _built.z).length() > 8.0:
 		_built = cam
 		_task = WorkerThreadPool.add_task(_gather.bind(cam), true, "végétation proche")
@@ -100,10 +106,10 @@ func _gather(cam: Vector3) -> void:
 			var content: Dictionary = _cells[key][1]
 			for m: int in content:
 				if gap < near + SLACK:
-					_within(content[m], cam, near + SLACK, out[0][m])
-				_within(content[m], cam, far + SLACK, out[1][m * 4 + quarter])
+					_within(content[m], cam, 0.0, near + SLACK, out[0][m])
+				_within(content[m], cam, near * 0.7 - SLACK, far + SLACK, out[1][m * 4 + quarter])
 				if shade > 0.0 and gap < shade + SLACK:
-					_within(content[m], cam, shade + SLACK, out[2][m])
+					_within(content[m], cam, 0.0, shade + SLACK, out[2][m])
 	if _cells.size() > 400:
 		for key: Vector2i in _cells.keys():
 			if _stamp - int(_cells[key][0]) > 20:
@@ -111,46 +117,46 @@ func _gather(cam: Vector3) -> void:
 	_result = [out, cam]
 
 
-func _within(items: PackedFloat32Array, cam: Vector3, reach: float, to: PackedFloat32Array) -> void:
+func _within(items: PackedFloat32Array, cam: Vector3, from: float, reach: float, to: PackedFloat32Array) -> void:
 	var limit := reach * reach
+	var least := maxf(from, 0.0) ** 2
 	for i in range(0, items.size(), STRIDE):
 		var dx := items[i + 3] - cam.x
 		var dy := items[i + 7] - cam.y
 		var dz := items[i + 11] - cam.z
-		if dx * dx + dy * dy + dz * dz < limit:
+		var d := dx * dx + dy * dy + dz * dz
+		if d < limit and d >= least:
 			to.append_array(items.slice(i, i + STRIDE))
 
 
-func _apply() -> void:
+func _apply(lod: int) -> void:
 	var out: Array = _result[0]
 	var cam: Vector3 = _result[1]
 	var eye := Vector2(cam.x, cam.z)
 	var home := ((eye - origin) / CELL).floor() * CELL + origin
-	count = 0
-	for lod in 3:
-		var reach := [near, far, shade][lod] as float + SLACK + 12.0
-		for i in _nodes[lod].size():
-			var node: MultiMeshInstance3D = _nodes[lod][i]
-			var buffer: PackedFloat32Array = out[lod][i]
-			var n := buffer.size() / STRIDE
-			node.visible = n > 0
-			if n == 0:
-				continue
-			var box := AABB(Vector3(eye.x - reach, cam.y - reach, eye.y - reach), Vector3(2 * reach, 2 * reach, 2 * reach))
-			if lod == 1:  # quart d'horizon : l'arrière de la caméra n'est pas dessiné
-				var x0 := home.x - 12.0 if i % 2 == 1 else eye.x - reach
-				var x1 := eye.x + reach if i % 2 == 1 else home.x + 12.0
-				var z0 := home.y - 12.0 if i % 4 >= 2 else eye.y - reach
-				var z1 := eye.y + reach if i % 4 >= 2 else home.y + 12.0
-				box = AABB(Vector3(x0, cam.y - reach, z0), Vector3(x1 - x0, 2 * reach, z1 - z0))
-				count += n
-			var mm := node.multimesh
-			mm.custom_aabb = box
-			if mm.instance_count < n or mm.instance_count > n * 3 + 64:
-				mm.instance_count = n + n / 4 + 8
-			buffer.resize(mm.instance_count * STRIDE)
-			mm.buffer = buffer
-			mm.visible_instance_count = n
+	var reach := [near, far, shade][lod] as float + SLACK + 12.0
+	for i in _nodes[lod].size():
+		var node: MultiMeshInstance3D = _nodes[lod][i]
+		var buffer: PackedFloat32Array = out[lod][i]
+		var n := buffer.size() / STRIDE
+		node.visible = n > 0
+		if n == 0:
+			continue
+		var box := AABB(Vector3(eye.x - reach, cam.y - reach, eye.y - reach), Vector3(2 * reach, 2 * reach, 2 * reach))
+		if lod == 1:  # quart d'horizon : l'arrière de la caméra n'est pas dessiné
+			var x0 := home.x - 12.0 if i % 2 == 1 else eye.x - reach
+			var x1 := eye.x + reach if i % 2 == 1 else home.x + 12.0
+			var z0 := home.y - 12.0 if i % 4 >= 2 else eye.y - reach
+			var z1 := eye.y + reach if i % 4 >= 2 else home.y + 12.0
+			box = AABB(Vector3(x0, cam.y - reach, z0), Vector3(x1 - x0, 2 * reach, z1 - z0))
+			count += n
+		var mm := node.multimesh
+		mm.custom_aabb = box
+		if mm.instance_count < n or mm.instance_count > n * 3 + 64:
+			mm.instance_count = n + n / 4 + 8
+		buffer.resize(mm.instance_count * STRIDE)
+		mm.buffer = buffer
+		mm.visible_instance_count = n
 
 
 ## Ajoute un exemplaire à un tableau au format MultiMesh.

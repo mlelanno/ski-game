@@ -76,8 +76,8 @@ class Taille:
         self.tri(a, c, d, col, **kw)
 
     def tube(self, path: list[np.ndarray], radii: list[float], sides: int, col, rng, catch=0.35, rough=0.12,
-             flex=(0.0, 0.0), paint=None, cap=False) -> None:
-        """Tronc ou branche : anneaux irréguliers, facettes teintées une à une."""
+             flex=(0.0, 0.0), paint=None, cap=False) -> list[list[np.ndarray]]:
+        """Tronc ou branche : anneaux irréguliers, facettes teintées une à une. Rend les anneaux."""
         rings, ref = [], None
         for i, p in enumerate(path):
             d = unit(path[min(i + 1, len(path) - 1)] - path[max(i - 1, 0)])
@@ -101,6 +101,7 @@ class Taille:
         if cap:
             for j in range(sides):
                 self.tri(path[-1], rings[-1][j], rings[-1][(j + 1) % sides], hexa("c99a63") * rng.uniform(0.85, 1.08), 1.0, facing=UP)
+        return rings
 
     def spike(self, a, b, r, col, flex=(0.4, 1.0), catch=0.3) -> None:
         """Rameau fin : lame à deux faces croisées, très économe."""
