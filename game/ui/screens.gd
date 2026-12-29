@@ -136,7 +136,17 @@ static func gear(main: Node) -> Control:
 				s.choose(s == o)
 			main.set_gear(Save.settings.gear, i))
 		v.add_child(o)
-	(m[2] as Container).add_child(UiKit.button("Retour", main.back, true))
+	var out := UiKit.button("Retour", main.back, true)
+	(m[2] as Container).add_child(out)
+	# Page de lecture : les flèches et la croix font défiler le texte, le focus reste sur Retour.
+	out.gui_input.connect(func(e: InputEvent) -> void:
+		var way := int(e.is_action_pressed("ui_down", true)) - int(e.is_action_pressed("ui_up", true))
+		if way != 0:
+			var p := v.get_parent()
+			while not p is ScrollContainer:
+				p = p.get_parent()
+			(p as ScrollContainer).scroll_vertical += way * 90
+			out.accept_event())
 	return m[0]
 
 
@@ -462,7 +472,17 @@ static func credits(main: Node) -> Control:
 	_group(v, "Jeu")
 	for c: Array in GAME_CREDITS:
 		_credit(v, c[0], c[1])
-	(m[2] as Container).add_child(UiKit.button("Retour", main.back, true))
+	var out := UiKit.button("Retour", main.back, true)
+	(m[2] as Container).add_child(out)
+	# Page de lecture : les flèches et la croix font défiler le texte, le focus reste sur Retour.
+	out.gui_input.connect(func(e: InputEvent) -> void:
+		var way := int(e.is_action_pressed("ui_down", true)) - int(e.is_action_pressed("ui_up", true))
+		if way != 0:
+			var p := v.get_parent()
+			while not p is ScrollContainer:
+				p = p.get_parent()
+			(p as ScrollContainer).scroll_vertical += way * 90
+			out.accept_event())
 	return m[0]
 
 
