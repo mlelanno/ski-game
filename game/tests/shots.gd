@@ -233,20 +233,61 @@ func _v_village() -> void:
 		if (cells[c] as Array).size() > score:
 			score = cells[c].size()
 			best = Vector2(c) * 64.0 + Vector2(32, 32)
-	main.place(Vector3(best.x, 0, best.y), Vector3(-best.x, 0, -best.y).normalized())
-	main.cam.preset = 2
+	# La rue la mieux bordée où le skieur et la caméra tiennent.
+	var v := main.world.village
+	var st := main.world.station
+	var ou := Vector3(best.x, 0, best.y)
+	var cap := Vector3(0, 0, -1)
+	var note := -1.0
+	for i in 1225:
+		var p := Vector3(best.x + (i % 35 - 17) * 5.0, 0, best.y + (i / 35 - 17) * 5.0)
+		p.y = st.height_at(p.x, p.z) + 1.0
+		for k in 12:
+			var d := Vector3(sin(k * TAU / 12.0), 0, cos(k * TAU / 12.0))
+			var n := 0.0
+			if range(-13, 15, 3).any(func(m: int) -> bool: return v.push_out(p + d * m, 1.2) != Vector3.ZERO or _arbre(p + d * m, 3.2)):
+				continue
+			for m in range(8, 50, 7):
+				for cote: float in [-1.0, 1.0]:
+					for large: float in [6.0, 11.0]:
+						n += 1.0 if v.push_out(p + d * m + d.cross(Vector3.UP) * cote * large, 1.0) != Vector3.ZERO else 0.0
+			n += minf(st.normal_at(p.x, p.z, 4.0).y - 0.96, 0.0) * 60.0
+			if n > note:
+				note = n
+				ou = p
+				cap = d
+	main.place(ou, cap)
 	await frames(30)
-	main.cam.preset = 1
+
+func _arbre(p: Vector3, rayon: float) -> bool:
+	return main.world.station.trees_near(p.x, p.z).any(func(t: Vector3) -> bool: return Vector2(t.x - p.x, t.y - p.z).length() < rayon)
+
+
+## Primitives de chaque partie du monde depuis la vue courante.
+func _v_cout() -> void:
+	for n: Node3D in [main.world.village, main.world.lifts, main.world.props, main.world.forest]:
+		n.visible = false
+		await frames(8)
+		print("  sans %s : %d primitives, %d appels" % [n.get_script().get_global_name(), Performance.get_monitor(Performance.RENDER_TOTAL_PRIMITIVES_IN_FRAME), Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME)])
+		n.visible = true
+	await frames(8)
 
 func _v_siege() -> void:
 	_play()
+	var choix: Lift = null  # à défaut de télésiège, la plus longue remontée
 	for l in main.world.lifts.lifts:
 		if l.kind == "telesiege" and l.length > 600.0:
-			main.board_lift(l, 0)
-			main.ride_d = l.length * 0.45
+			choix = l
 			break
+		if choix == null or l.length > choix.length:
+			choix = l
+	main.board_lift(choix, 0)
+	main.ride_d = choix.length * 0.45
+	main.hud.visible = true
 	main.cam.preset = 0
-	await frames(40)
+	await frames(4)
+	main.cam.snap(main.skier.pos, main.skier.yaw)
+	await frames(8)
 
 ## Vues de contrôle des remontées : `cote` et `haut` autour du bout de ligne, en mètres.
 func _remontee(kind: String, bout: int, ecart: Vector3, rang := 0) -> void:
@@ -389,7 +430,7 @@ func _bati(hauteur: float, recul: float, vise := 3.0) -> void:
 		var p := but + Vector3(cos(a), 0, sin(a)) * r
 		p.y = st.height_at(p.x, p.z) + hauteur
 		var d := 0.0
-		while d < r and not main.world.village.blocks(p.lerp(but, d / r), 1.5):
+		while d < r and not main.world.village.blocks(p.lerp(but, d / r), 1.5) and not (hauteur < 10.0 and _arbre(p.lerp(but, d / r), 3.0)):
 			d += 1.0
 		if d > libre + 2.0:
 			libre = d

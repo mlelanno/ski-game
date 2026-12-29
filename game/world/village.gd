@@ -20,6 +20,7 @@ var _archi: Architecture
 var _pres: ShaderMaterial
 var _moyen: ShaderMaterial
 var _loin: ShaderMaterial
+var _ici := Vector2.INF
 
 
 func setup(data: StationData) -> void:
@@ -109,6 +110,8 @@ func _process(_delta: float) -> void:
 	for m: ShaderMaterial in [_pres, _moyen, _loin]:
 		m.set_shader_parameter("cam_pos", p)
 	var ici := Vector2(p.x, p.z)
+	var saut := ici.distance_to(_ici) > 60.0  # arrivée ailleurs : tout doit être là dès la première image
+	_ici = ici
 	var c0 := Vector2i((ici / QUARTIER).floor())
 	for i in range(-4, 5):
 		for j in range(-4, 5):
@@ -117,16 +120,19 @@ func _process(_delta: float) -> void:
 				continue
 			for niveau in [2, 1]:
 				var cle := Vector3i(c.x, c.y, niveau)
-				if _taches.size() < 6 and not _montes.has(cle) and not _taches.has(cle) and _ecart(c, ici) < (FIN if niveau == 2 else PORTEE) + 70.0:
-					var node := Node3D.new()
-					_taches[cle] = {"node": node, "id": WorkerThreadPool.add_task(_composer.bind(cle, node))}
+				if (saut or _taches.size() < 6) and not _montes.has(cle) and not _taches.has(cle) and _ecart(c, ici) < (FIN if niveau == 2 else PORTEE) + 70.0:
+					var lot := Modeles.Lot.new()
+					_taches[cle] = {"lot": lot, "id": WorkerThreadPool.add_task(_composer.bind(cle, lot))}
 	for cle: Vector3i in _taches.keys():
-		if WorkerThreadPool.is_task_completed(_taches[cle].id):
+		if saut or WorkerThreadPool.is_task_completed(_taches[cle].id):
 			WorkerThreadPool.wait_for_task_completion(_taches[cle].id)
-			_montes[cle] = _taches[cle].node
-			add_child(_montes[cle])
+			var node := Node3D.new()
+			(_taches[cle].lot as Modeles.Lot).noeuds(node, _pres if cle.z == 2 else _moyen, 14.0, GeometryInstance3D.SHADOW_CASTING_SETTING_OFF, PORTENT if cle.z == 2 else [])
+			add_child(node)
+			_montes[cle] = node
 			_taches.erase(cle)
-			break  # un quartier par image
+			if not saut:
+				break  # un quartier par image
 	for cle: Vector3i in _montes.keys():
 		var d := _ecart(Vector2i(cle.x, cle.y), ici)
 		var portee := FIN if cle.z == 2 else PORTEE
@@ -136,11 +142,10 @@ func _process(_delta: float) -> void:
 			_montes.erase(cle)
 
 
-func _composer(cle: Vector3i, node: Node3D) -> void:
-	var lot := Modeles.Lot.new()
+## En tâche de fond : des données seulement, jamais d'objet graphique (sinon attente croisée avec le fil principal).
+func _composer(cle: Vector3i, lot: Modeles.Lot) -> void:
 	for b: Array in _quartiers[Vector2i(cle.x, cle.y)]:
 		_archi.construire(lot, b, cle.z)
-	lot.noeuds(node, _pres if cle.z == 2 else _moyen, 14.0, GeometryInstance3D.SHADOW_CASTING_SETTING_OFF, PORTENT if cle.z == 2 else [])
 
 
 ## Distance d'un point au carré d'un quartier.
@@ -152,7 +157,6 @@ func _ecart(c: Vector2i, p: Vector2) -> float:
 func _exit_tree() -> void:
 	for t: Dictionary in _taches.values():
 		WorkerThreadPool.wait_for_task_completion(t.id)
-		t.node.free()
 	_taches.clear()
 
 

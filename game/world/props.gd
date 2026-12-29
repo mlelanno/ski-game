@@ -162,7 +162,12 @@ func _prendre(x: float, z: float, rayon: float) -> void:
 func _libre(x: float, z: float, rayon: float, bord := 0.0) -> bool:
 	if not station.inside(x, z, 40.0) or station.is_water(x, z) or _bord(x, z) > bord - rayon:
 		return false
-	return _seul(x, z, rayon) and _batiment(x, z, rayon + 0.6).is_empty()
+	return _seul(x, z, rayon) and _batiment(x, z, rayon + 0.6).is_empty() and (rayon < 1.2 or _degage(x, z, rayon))
+
+
+## Vrai si aucun arbre ne pousse dans ce rayon.
+func _degage(x: float, z: float, rayon: float) -> bool:
+	return station.trees_near(x, z).all(func(t: Vector3) -> bool: return Vector2(t.x - x, t.y - z).length() > rayon + 1.4)
 
 
 func _seul(x: float, z: float, rayon: float) -> bool:
@@ -210,7 +215,7 @@ func _piste(p: Dictionary) -> void:
 	var demi := float(p.get("width_m", 24.0)) * 0.5
 	var ouest := station.id in ["jackson_hole", "niseko"]
 	var sure: bool = p.get("width_source", "") != "estimee"
-	var equipee: bool = teinte != NOIRE and demi > 10.0 and p.get("groomed", true) == true and station.id != "niseko"
+	var equipee: bool = teinte != NOIRE and demi > 10.0 and p.get("groomed") != false and station.id != "niseko"
 	var compte := 0
 	for ligne: Array in p.lines:
 		if (ligne.size() > 1 and station.height_at(ligne[0][0], ligne[0][1]) < station.height_at(ligne[-1][0], ligne[-1][1])):
@@ -272,7 +277,7 @@ func _filets(q: Vector2, d: Vector2, n: Vector2) -> void:
 
 
 func _enneigeur(q: Vector2, vers: Vector2) -> void:
-	if not _libre(q.x, q.y, 1.0) or not station.trees_near(q.x, q.y).all(func(t: Vector3) -> bool: return Vector2(t.x, t.y).distance_to(q) > 2.5):
+	if not _libre(q.x, q.y, 1.0) or not _degage(q.x, q.y, 1.1):
 		return
 	_prendre(q.x, q.y, 2.0)
 	var canon: bool = _r.randf() < {"zermatt": 0.2, "jackson_hole": 0.7, "markstein": 0.8}.get(station.id, 0.45)
@@ -297,7 +302,7 @@ func _panneau(p: Dictionary, teinte: int, demi: float, ouest: bool) -> void:
 		if q == Vector2.INF:
 			continue
 		q += n * 0.8
-		if not _libre(q.x, q.y, 1.0) or not _seul(q.x, q.y, 1.6):
+		if not _libre(q.x, q.y, 1.0) or not _seul(q.x, q.y, 1.6) or not _degage(q.x, q.y, 1.2):
 			continue
 		_prendre(q.x, q.y, 1.6)
 		var xf := _droit(q.x, q.y, -d - n * 0.35)
@@ -307,14 +312,14 @@ func _panneau(p: Dictionary, teinte: int, demi: float, ouest: bool) -> void:
 			_pose("panneau_b", xf, 0, "moyen")
 			_pose({"noire": "signe_losange", "bleue": "signe_carre"}.get(p.difficulty, "signe_rond") if station.id == "jackson_hole" else "signe_rond", xf.translated_local(Vector3(-1.02, 2.2, 0.06)), teinte)
 			_texte(nom, xf.translated_local(Vector3(0.18, 2.2, 0.056)), 1.95, 0.40)
-			_texte(detail, xf.translated_local(Vector3(0.45, 1.66, 0.042)), 1.3, 0.17)
+			_texte(detail, xf.translated_local(Vector3(0.45, 1.66, 0.042)), 1.3, 0.24)
 		elif station.id in ["poiana_brasov", "markstein"]:
 			_pose("panneau_c", xf, teinte, "moyen")
 			_texte(nom, xf.translated_local(Vector3(-0.05, 2.2, 0.195)), 1.9, 0.38)
 		else:
 			_pose("panneau_a", xf, teinte, "moyen")
 			_texte(nom, xf.translated_local(Vector3(0, 2.24, 0.112)), 2.4, 0.46)
-			_texte(detail, xf.translated_local(Vector3(0, 1.70, 0.076)), 2.0, 0.17, Palette.INK)
+			_texte(detail, xf.translated_local(Vector3(0, 1.70, 0.076)), 2.0, 0.27)
 		return
 
 
@@ -431,7 +436,7 @@ func _lieu(p: Dictionary) -> void:
 	var xf := _droit(pied.x, pied.y, vers, 1.15)
 	_pose("poteau_lieu", xf, signal_, "moyen")
 	xf.basis = xf.basis.orthonormalized()
-	_texte(p.name, xf.translated_local(Vector3(0.60, 2.59, 0.157)), 1.5, 0.30, Palette.PAPER, 80.0)
+	_texte(p.name, xf.translated_local(Vector3(0.66, 2.59, 0.157)), 1.22, 0.30, Palette.PAPER, 80.0)
 
 
 ## Croix dans les massifs où c'est l'usage, cairn ailleurs et sur les sommets secondaires.
@@ -468,7 +473,7 @@ func _terrasse(ou: Vector2) -> void:
 		var c := Vector2(b[0], b[1]) + n * (float(b[2 + k % 2]) * 0.5 + DECK.y * 0.5 + 0.5)
 		var bas := 1e9
 		var haut := -1e9
-		var ok := _seul(c.x, c.y, 3.0)
+		var ok := _seul(c.x, c.y, 3.0) and _degage(c.x, c.y, 3.6)
 		for i in 9:
 			var q := c + n * (i / 3 - 1) * DECK.y * 0.5 + n.orthogonal() * (i % 3 - 1) * DECK.x * 0.5
 			var h := station.height_at(q.x, q.y)
@@ -488,18 +493,24 @@ func _terrasse(ou: Vector2) -> void:
 	_pose("deck", mieux, 0, "moyen")
 	_pose("deck_rambarde", mieux.translated_local(Vector3(0, 0, DECK.y * 0.5 - 0.1)), 0, "moyen")
 	var sol := mieux.translated_local(Vector3(0, 0.29, 0))
+	var cote := 1.0 if _r.randf() < 0.5 else -1.0  # chaque terrasse a son désordre
+	var tables := ["table_ronde", "table_bancs", "table_ronde"] if _r.randf() < 0.6 else ["table_bancs", "table_ronde", "table_bancs"]
 	for k in 3:
-		var o := Vector3(-1.95 + k * 1.95, 0, 1.0 if k % 2 == 0 else -0.6)
-		_pose("table_ronde" if (k + _r.randi()) % 3 != 0 else "table_bancs", sol.translated_local(o).rotated_local(Vector3.UP, _r.randf_range(-0.5, 0.5)))
+		var o := Vector3((-1.95 + k * 1.95) * cote, 0, _r.randf_range(0.7, 1.1) if k % 2 == 0 else -0.6)
+		if k == 2 and _r.randf() < 0.3:
+			_pose("tonneau", sol.translated_local(o))
+			continue
+		_pose(tables[k], sol.translated_local(o).rotated_local(Vector3.UP, _r.randf_range(-0.5, 0.5)))
 		if k != 1:
 			_pose("parasol_ouvert" if _r.randf() < 0.45 else "parasol_ferme", sol.translated_local(o + Vector3(0.75, 0, -0.75)), toile, "moyen")
-	_pose("tonneau", sol.translated_local(Vector3(2.55, 0, -1.9)))
-	_pose("brasero", sol.translated_local(Vector3(0.55, 0, 1.55)))
-	_pose("ardoise", _au_pied(mieux, Vector3(-3.7, 0, 1.6)))
-	_pose("lampadaire", _au_pied(mieux, Vector3(3.5, 0, 2.2)), 0, "moyen")
-	_pose("porte_skis", _au_pied(mieux, Vector3(0.6, 0, 3.9)), VERMILLON)
-	for k in 2:
-		_pose("transat", _au_pied(mieux, Vector3(-2.4 + k * 1.1, 0, 4.0 + k * 0.2)), toile)
+	_pose("tonneau", sol.translated_local(Vector3(2.55 * cote, 0, -1.9)))
+	if _r.randf() < 0.6:
+		_pose("brasero", sol.translated_local(Vector3(0.55 * cote, 0, 1.55)))
+	_pose("ardoise", _au_pied(mieux, Vector3(-3.7 * cote, 0, 1.6)))
+	_pose("lampadaire", _au_pied(mieux, Vector3(3.5 * cote, 0, 2.2)), 0, "moyen")
+	_pose("porte_skis", _au_pied(mieux, Vector3(_r.randf_range(0.2, 1.4) * cote, 0, 3.9)).rotated_local(Vector3.UP, _r.randf_range(-0.2, 0.2)), VERMILLON)
+	for k in _r.randi_range(0, 3):
+		_pose("transat", _au_pied(mieux, Vector3((-1.7 - k * 1.1) * cote, 0, 4.0 + k * 0.25)).rotated_local(Vector3.UP, _r.randf_range(-0.3, 0.3)), toile)
 
 
 func _au_pied(repere: Transform3D, ecart: Vector3) -> Transform3D:
