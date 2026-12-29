@@ -5,6 +5,9 @@ extends Node
 var failed := 0
 var passed := 0
 var _top := 0.0
+var _last: Skier       ## fin de la dernière descente, pour all_runs
+var _next := 0
+var _falls := 0
 
 
 func check(ok: bool, what: String) -> void:
@@ -101,6 +104,9 @@ func _skier(w: World) -> Skier:
 ## Pilote automatique : suit la piste point par point et vérifie qu'elle est validée.
 func _descend(w: World, run: Dictionary) -> bool:
 	var s := _skier(w)
+	_last = s
+	_falls = 0
+	s.crashed.connect(func(_why: String) -> void: _falls += 1)
 	var c := Skier.Controls.new()
 	var line: Array = run.info.lines[0]
 	var from := Vector2(line[0][0], line[0][1])
@@ -116,6 +122,7 @@ func _descend(w: World, run: Dictionary) -> bool:
 		var here := Vector2(s.pos.x, s.pos.z)
 		while next < pts.size() and here.distance_to(pts[next]) < 18.0:
 			next += 1
+		_next = next
 		if next >= pts.size():
 			break
 		var to: Vector2 = pts[next] - here
