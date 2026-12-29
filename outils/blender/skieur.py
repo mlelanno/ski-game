@@ -2,425 +2,1034 @@
 
 blender --background --factory-startup --python outils/blender/skieur.py
 
-Repère du jeu : x à droite, y en haut, -z devant. Le corps est une seule peau
-attachée à des os sans parenté : le jeu place chaque os lui-même (cinématique inverse).
+Repère du jeu : x à droite, y en haut, -z devant. Chaque vêtement est une pièce à part (veste,
+pantalon, chaussures, gants, tête, casque, masque, tour de cou, sac), attachée à des os sans
+parenté : le jeu place chaque os lui-même. Une pièce se cache ou se remplace sans toucher aux autres.
 UV.x = numéro de teinte (voir SLOTS), couleur de sommet = ombre peinte, alpha = neige.
+
+Méthode : un vêtement est une surface P(u, v) avec ses plis ; coutures, poches, fermetures et
+sangles sont posées dessus par `panneau` et `ruban`, elles suivent donc le tissu et ses os.
+Sortent `skieur.glb` (joueur) et `skieur_leger.glb` (même squelette, pour les personnages lointains).
 """
 import math
-import random
 from pathlib import Path
 
 import bpy
 import numpy as np
+from mathutils import Vector
+from mathutils.bvhtree import BVHTree
 
 OUT = Path(__file__).resolve().parents[2] / "game" / "assets" / "models" / "skieur"
 SLOTS = ["veste", "empiecement", "pantalon", "genou", "casque", "monture", "ecran", "peau",
-         "chaussure", "gant", "ski", "decor", "metal", "sac", "foulard", "encre"]
+         "chaussure", "gant", "ski", "decor", "metal", "sac", "foulard", "encre",
+         "levres", "cheveux", "mousse", "boucle", "semelle", "fixation"]   # même ordre dans skier_model.gd
 S = {n: i for i, n in enumerate(SLOTS)}
-rnd = random.Random(7)
 V = np.array
+TAU = math.tau
+Q = 1.0            # finesse du maillage ; la version légère la réduit
 
 # Articulations au repos : les noms sont lus par skier_model.gd.
-JOINTS = {
-    "bassin": (0, .92, 0), "taille": (0, 1.02, 0), "buste": (0, 1.20, 0), "cou": (0, 1.43, .005), "tete": (0, 1.52, 0),
-    "foulard1": (.07, 1.43, .115), "foulard2": (.09, 1.35, .19), "foulard3": (.10, 1.24, .235),
-}
+JOINTS = {"bassin": (0, .92, 0), "taille": (0, 1.02, 0), "buste": (0, 1.20, 0), "cou": (0, 1.42, .008), "tete": (0, 1.50, .006)}
 for s, k in (("g", -1), ("d", 1)):
-    JOINTS |= {f"epaule_{s}": (k * .195, 1.345, .005), f"coude_{s}": (k * .375, 1.145, .02), f"main_{s}": (k * .535, .965, .0),
+    JOINTS |= {f"epaule_{s}": (k * .186, 1.338, .005), f"coude_{s}": (k * .386, 1.123, .02), f"main_{s}": (k * .564, .943, .0),
                f"hanche_{s}": (k * .098, .90, 0), f"genou_{s}": (k * .112, .515, -.02), f"pied_{s}": (k * .118, .16, .02)}
 
 
-class Piece:
-    """Surface fermée : sommets, poids d'os et faces teintées."""
+# ------------------------------------------------------------------ outils
 
-    def __init__(self):
-        self.v, self.w, self.f = [], [], []
-
-    def add(self, p, w):
-        self.v.append(V(p, float))
-        self.w.append(w)
-        return len(self.v) - 1
-
-    def face(self, idx, slot, shade=1.0, snow=0.6):
-        self.f.append((list(idx), S[slot], shade * rnd.uniform(.95, 1.04), snow))
-
-    def loft(self, rings, weights, slot, caps=(True, True), shade=None, snow=.6):
-        """rings : listes de points ; weights(i, p) -> poids ; slot(i, j) -> teinte."""
-        ids = [[self.add(p, weights(i, p)) for p in r] for i, r in enumerate(rings)]
-        n = len(rings[0])
-        for i in range(len(ids) - 1):
-            for j in range(n):
-                k = (j + 1) % n
-                self.face([ids[i][j], ids[i][k], ids[i + 1][k], ids[i + 1][j]], slot(i, j) if callable(slot) else slot,
-                          shade(i, j) if shade else 1.0, snow)
-        for end, row in ((0, ids[0]), (1, ids[-1])):
-            if caps[end]:
-                c = self.add(np.mean([self.v[i] for i in row], 0), weights(0 if end == 0 else len(rings) - 1, self.v[row[0]]))
-                for j in range(n):
-                    self.face([row[j], row[(j + 1) % n], c], slot(0 if end == 0 else len(rings) - 2, j) if callable(slot) else slot, .8 if end == 0 else 1.0, snow)
-        return ids
-
-    def box(self, center, size, w, slot, basis=np.eye(3), taper=(1, 1), shade=1.0, snow=.6):
-        """Pavé taillé : le dessus est réduit par `taper`, les arêtes ne sont jamais parfaites."""
-        h = V(size) / 2
-        pts = []
-        for y in (-1, 1):
-            t = taper if y > 0 else (1, 1)
-            for x, z in ((-1, -1), (1, -1), (1, 1), (-1, 1)):
-                pts.append(self.add(V(center) + basis @ V([x * h[0] * t[0], y * h[1], z * h[2] * t[1]]), w))
-        a = pts
-        for q, sh in (((a[4], a[5], a[6], a[7]), 1.06), ((a[3], a[2], a[1], a[0]), .72), ((a[0], a[1], a[5], a[4]), 1), ((a[1], a[2], a[6], a[5]), .93),
-                      ((a[2], a[3], a[7], a[6]), .97), ((a[3], a[0], a[4], a[7]), .93)):
-            self.face(q, slot, sh * shade, snow)
-
-
-def ring(c, rx, rz, n=10, power=2.3, twist=0.0, jitter=.0, basis=None):
-    """Ellipse carrée : plus souple qu'une boîte, plus taillée qu'un cylindre."""
-    out = []
-    for j in range(n):
-        a = math.tau * (j + .5) / n + twist
-        ca, sa = math.cos(a), math.sin(a)
-        k = (abs(ca) ** power + abs(sa) ** power) ** (-1 / power)
-        p = V([ca * k * rx, 0, sa * k * rz]) * (1 + rnd.uniform(-jitter, jitter))
-        out.append(V(c, float) + (basis @ p if basis is not None else p))
-    return out
-
-
-def frame(direction, front=(0, 0, -1)):
-    """Base dont y suit `direction` et -z regarde vers `front`."""
-    y = V(direction, float) / np.linalg.norm(direction)
-    z = -V(front, float)
-    z -= y * z.dot(y)
-    z /= np.linalg.norm(z)
-    return np.stack([np.cross(y, z), y, z], 1)
-
-
-def mixw(a, b, t):
-    t = float(np.clip(t, 0, 1))
-    return {k: v for k, v in ((a, 1 - t), (b, t)) if v > .01}
-
-
-def smooth(a, b, x):
-    t = np.clip((x - a) / (b - a), 0, 1)
+def lisse(a, b, x):
+    t = min(max((x - a) / (b - a), 0.0), 1.0)
     return t * t * (3 - 2 * t)
 
 
-# ------------------------------------------------------------------ corps
+def cloche(x, c, l):
+    return math.exp(-((x - c) / l) ** 2)
 
-def torso(p):
-    prof = [  # y, demi-largeur, demi-épaisseur, avancée
-        (.800, .188, .152, .004), (.815, .206, .168, .004), (.875, .200, .163, .002), (.900, .184, .150, 0), (.960, .196, .160, -.002),
-        (1.005, .176, .142, 0), (1.060, .200, .160, -.004), (1.105, .188, .148, -.004), (1.165, .216, .170, -.006), (1.210, .204, .158, -.004),
-        (1.270, .232, .172, -.002), (1.320, .220, .158, .002), (1.372, .190, .138, .006), (1.412, .125, .108, .006), (1.440, .104, .098, .004),
-        (1.500, .112, .108, .000), (1.512, .098, .094, .000)]
-    n = 14
-    rings = [ring((0, y, z), rx, rz, n, 2.5, 0, .012) for y, rx, rz, z in prof]
 
-    def w(i, q):
-        y = q[1]
-        if y < 1.02:
-            return mixw("bassin", "taille", smooth(.86, 1.02, y))
-        if y < 1.22:
-            return mixw("taille", "buste", smooth(1.02, 1.20, y))
-        return mixw("buste", "cou", smooth(1.40, 1.50, y))
+def unit(v):
+    return v / max(np.linalg.norm(v), 1e-9)
 
-    def slot(i, j):
-        a = (j + 1) % n
-        if a in (10, 11) and 1 <= i < 15:      # patte de fermeture, devant
-            return "empiecement" if a == 11 else "veste"
-        if i >= 9:
-            return "empiecement"
-        return "veste"
-    pinch = {0, 3, 5, 7, 9, 11}
-    p.loft(rings, w, slot, (True, True), lambda i, j: (.86 if i in pinch else 1.05) * (1 if i > 1 else .82))
-    # Fermeture éclair, poches, tirette
-    p.box((.012, 1.13, -.166), (.012, .54, .014), {"taille": .4, "buste": .6}, "metal", snow=0)
+
+def courbe(table):
+    """Courbe douce par les points (x, a, b, ...)."""
+    t = V(table, float)
+    x, y = t[:, 0], t[:, 1:]
+    m = np.gradient(y, x, axis=0)
+
+    def f(q):
+        q = min(max(q, x[0]), x[-1])
+        i = min(max(int(np.searchsorted(x, q)) - 1, 0), len(x) - 2)
+        h = x[i + 1] - x[i]
+        s = (q - x[i]) / h
+        return (2 * s ** 3 - 3 * s * s + 1) * y[i] + (s ** 3 - 2 * s * s + s) * h * m[i] + (3 * s * s - 2 * s ** 3) * y[i + 1] + (s ** 3 - s * s) * h * m[i + 1]
+    return f
+
+
+def tour(u, a, b, p=2.3):
+    """Point d'une ellipse carrée : u = 0 devant (-z), 0,25 vers +x, 0,5 derrière."""
+    s, c = math.sin(TAU * u), -math.cos(TAU * u)
+    k = (abs(s) ** p + abs(c) ** p) ** (-1 / p)
+    return a * k * s, b * k * c
+
+
+def repere(direction, front=(0, 0, -1)):
+    """Base dont y suit `direction` et -z regarde vers `front`."""
+    y = unit(V(direction, float))
+    z = -V(front, float)
+    z = unit(z - y * z.dot(y))
+    return np.stack([np.cross(y, z), y, z], 1)
+
+
+def melange(*paires):
+    w = {}
+    for os, k in paires:
+        if k > .01:
+            w[os] = w.get(os, 0) + k
+    t = sum(w.values())
+    return {o: k / t for o, k in w.items()}
+
+
+def entre(a, b, t):
+    return melange((a, 1 - t), (b, t))
+
+
+def pas(a, b, n):
+    return list(np.linspace(a, b, max(int(round(n * Q)), 2) + 1))
+
+
+class Surf:
+    """Surface P(u, v) avec ses os ; `centre(v)` dit de quel côté est le dehors."""
+
+    def __init__(self, p, w, centre):
+        self.p, self.w, self.c = p, w, centre
+
+    def n(self, u, v):
+        e = 2e-3
+        n = np.cross(self.p(u + e, v) - self.p(u - e, v), self.p(u, v + e) - self.p(u, v - e))
+        return unit(n) * (1 if n.dot(self.p(u, v) - self.c(v)) > 0 else -1)
+
+    def at(self, u, v, h=0.0):
+        return self.p(u, v) + (self.n(u, v) * h if h else 0)
+
+
+class Piece:
+    """Sommets (point, os, ombre) et faces (indices, teinte, neige)."""
+
+    def __init__(self):
+        self.v, self.w, self.o, self.f = [], [], [], []
+
+    def add(self, p, w, ombre=1.0):
+        self.v.append(V(p, float))
+        self.w.append(w)
+        self.o.append(ombre)
+        return len(self.v) - 1
+
+    def _pose(self, faces, dehors=None):
+        """Range les faces dans le bon sens : volume positif, ou normale vers `dehors`."""
+        som = 0.0
+        for idx, *_ in faces:
+            a, b, c = (self.v[i] for i in idx[:3])
+            n = np.cross(b - a, c - a)
+            som += n.dot(a - faces_centre(self, faces)) if dehors is None else n.dot(dehors)
+        for idx, slot, neige in faces:
+            self.f.append((idx if som > 0 else idx[::-1], S[slot], neige))
+
+    def nappe(self, surf, us, vs, slot, h=0.0, ombre=None, neige=.6, boucle=True, fonds=(None, None), relief=None):
+        """Maille la surface. `fonds` : (profondeur, teinte) pour rentrer le bord vers l'intérieur."""
+        ids = []
+        for v in vs:
+            ids.append([self.add(surf.at(u, v, h + (relief(u, v) if relief else 0)), surf.w(u, v), ombre(u, v) if ombre else 1.0) for u in us])
+        n = len(us)
+        faces = []
+        for i in range(len(vs) - 1):
+            for j in range(n if boucle else n - 1):
+                k = (j + 1) % n
+                s = slot((us[j] + (us[k] if k else us[j])) / 2, (vs[i] + vs[i + 1]) / 2) if callable(slot) else slot
+                faces.append(([ids[i][j], ids[i][k], ids[i + 1][k], ids[i + 1][j]], s, neige))
+        # le sens se lit sur une face du milieu
+        i, j = (len(vs) - 1) // 2, n // 3
+        a, b, c = (self.v[q] for q in faces[i * (n if boucle else n - 1) + j][0][:3])
+        bon = np.cross(b - a, c - a).dot(surf.n(us[j], vs[i])) > 0
+        for bout, fond in ((0, fonds[0]), (-1, fonds[1])):
+            if not fond:
+                continue
+            prof, teinte = fond
+            row, v = ids[bout], vs[bout]
+            c = surf.c(v)
+            dans = [self.add(self.v[q] + (c - self.v[q]) * prof, self.w[q], .45) for q in row]
+            coeur = self.add(np.mean([self.v[q] for q in dans], 0) + (V(surf.c(vs[1 if bout == 0 else -2])) - c) * .8, surf.w(us[0], v), .35)
+            for j in range(n):
+                k = (j + 1) % n
+                q = [row[k], row[j], dans[j], dans[k]] if bout == 0 else [row[j], row[k], dans[k], dans[j]]
+                t = [dans[k], dans[j], coeur] if bout == 0 else [dans[j], dans[k], coeur]
+                faces += [(q, teinte, 0), (t, teinte, 0)]
+        for idx, s, ne in faces:
+            self.f.append((idx if bon else idx[::-1], S[s], ne))
+        return ids
+
+    def panneau(self, surf, u0, u1, v0, v1, h, slot, nu=6, nv=6, rond=.35, biseau=.004, ombre=1.0, neige=.6, bord=None, penche=0.0):
+        """Pièce cousue sur le tissu : coins arrondis, tranche biseautée. `penche` décale u avec v."""
+        nu, nv = max(int(nu * Q), 1), max(int(nv * Q), 1)
+        cu, cv, du, dv = (u0 + u1) / 2, (v0 + v1) / 2, (u1 - u0) / 2, (v1 - v0) / 2
+
+        def uv(s, t, e=1.0):
+            a, b = s * math.sqrt(1 - rond * t * t / 2), t * math.sqrt(1 - rond * s * s / 2)
+            return cu + a * du * e + penche * b, cv + b * dv * e
+        g = [[self.add(surf.at(*uv(-1 + 2 * i / nu, -1 + 2 * j / nv), h), surf.w(*uv(-1 + 2 * i / nu, -1 + 2 * j / nv)), ombre) for i in range(nu + 1)] for j in range(nv + 1)]
+        faces = [([g[j][i], g[j][i + 1], g[j + 1][i + 1], g[j + 1][i]], slot, neige) for j in range(nv) for i in range(nu)]
+        tour_ = [(i, 0) for i in range(nu)] + [(nu, j) for j in range(nv)] + [(i, nv) for i in range(nu, 0, -1)] + [(0, j) for j in range(nv, 0, -1)]
+        c = surf.at(cu, cv)
+        bas = []
+        for i, j in tour_:
+            q = uv(-1 + 2 * i / nu, -1 + 2 * j / nv)
+            p = surf.at(*q, -.0025)
+            bas.append(self.add(p + unit(p - c) * biseau, surf.w(*q), ombre * .72))
+        for a in range(len(tour_)):
+            b = (a + 1) % len(tour_)
+            (i, j), (i2, j2) = tour_[a], tour_[b]
+            faces.append(([bas[a], bas[b], g[j2][i2], g[j][i]], bord or slot, neige * .5))
+        a, b, c3 = (self.v[q] for q in faces[len(faces) // 4 if nu * nv > 1 else 0][0][:3])
+        bon = np.cross(b - a, c3 - a).dot(surf.n(cu, cv)) > 0
+        for idx, s, ne in faces:
+            self.f.append((idx if bon else idx[::-1], S[s], ne))
+
+    def ruban(self, surf, chemin, largeur, h, slot, ombre=1.0, neige=.4, pas_=.03, ferme=False, h0=-.002):
+        """Bande qui suit la surface par les points (u, v) : couture, passepoil, fermeture, sangle."""
+        pts = []
+        c = [V(q, float) for q in chemin]
+        for a, b in zip(c, c[1:]):
+            n = max(int(np.linalg.norm(surf.p(*b) - surf.p(*a)) / pas_ * Q), 1)
+            pts += [a + (b - a) * i / n for i in range(n)]
+        if not ferme:
+            pts.append(c[-1])
+        P = [surf.p(*q) for q in pts]
+        rangs = []
+        for i, q in enumerate(pts):
+            av, ap = (P[i - 1] if i or ferme else P[i]), (P[(i + 1) % len(P)] if i + 1 < len(P) or ferme else P[i])
+            n = surf.n(*q)
+            cote = unit(np.cross(n, ap - av)) * largeur / 2
+            w = surf.w(*q)
+            rangs.append([self.add(P[i] + cote * x + n * y, w, ombre * o) for x, y, o in ((-1, h0, .7), (-.72, h, 1), (.72, h, 1), (1, h0, .7))])
+        faces = []
+        for i in range(len(rangs) if ferme else len(rangs) - 1):
+            r, t = rangs[i], rangs[(i + 1) % len(rangs)]
+            for j in range(3):
+                faces.append(([r[j], t[j], t[j + 1], r[j + 1]], slot, neige))
+        a, b, c3 = (self.v[q] for q in faces[1][0][:3])
+        bon = np.cross(b - a, c3 - a).dot(surf.n(*pts[0])) > 0
+        for idx, s, ne in faces:
+            self.f.append((idx if bon else idx[::-1], S[s], ne))
+
+    def rangs(self, anneaux, w, slot, neige=.5, ombre=None, bouts=(True, True)):
+        """Relie des anneaux de points en un volume fermé."""
+        ids = [[self.add(p, w(i) if callable(w) else w, ombre(i) if ombre else 1.0) for p in r] for i, r in enumerate(anneaux)]
+        n = len(ids[0])
+        faces = []
+        for i in range(len(ids) - 1):
+            for j in range(n):
+                k = (j + 1) % n
+                faces.append(([ids[i][j], ids[i][k], ids[i + 1][k], ids[i + 1][j]], slot(i, j) if callable(slot) else slot, neige))
+        for bout, row in ((0, ids[0]), (1, ids[-1])):
+            if bouts[bout]:
+                c = self.add(np.mean([self.v[q] for q in row], 0), self.w[row[0]], self.o[row[0]])
+                s = slot(0 if bout == 0 else len(ids) - 2, 0) if callable(slot) else slot
+                for j in range(n):
+                    k = (j + 1) % n
+                    faces.append(([row[k], row[j], c] if bout == 0 else [row[j], row[k], c], s, neige))
+        self._pose(faces)
+
+    def tube(self, pts, r, slot, w, n=6, neige=.3, ombre=None, plat=1.0, front=(0, .3, -1)):
+        """Tuyau le long d'une ligne ; `r` et `w` peuvent varier par point, `plat` écrase la section."""
+        pts = [V(p, float) for p in pts]
+        an = []
+        for i, p in enumerate(pts):
+            b = repere(pts[min(i + 1, len(pts) - 1)] - pts[max(i - 1, 0)], front)
+            ri = r if np.isscalar(r) else r[i]
+            m = max(int(n * max(Q, .6)), 4)
+            an.append([p + b @ V([math.cos(TAU * j / m) * ri, 0, math.sin(TAU * j / m) * ri * plat]) for j in range(m)])
+        self.rangs(an, w, slot, neige, ombre)
+
+    def bloc(self, centre, taille, slot, w, base=None, ch=.003, haut=(1, 1), neige=.4, ombre=1.0):
+        """Pavé aux arêtes abattues ; `haut` resserre le dessus."""
+        b = np.eye(3) if base is None else base
+        h = V(taille, float) / 2
+        ch = min(ch, h.min() * .8)
+
+        def anneau(y, r, t):
+            x, z = h[0] * t[0] - r, h[2] * t[1] - r
+            return [V(centre, float) + b @ V([px, y, pz]) for px, pz in ((-x + ch, -z), (x - ch, -z), (x, -z + ch), (x, z - ch), (x - ch, z), (-x + ch, z), (-x, z - ch), (-x, -z + ch))]
+        if Q < .6:
+            self.rangs([[V(centre, float) + b @ V([sx * h[0] * t[0], y, sz * h[2] * t[1]]) for sx, sz in ((-1, -1), (1, -1), (1, 1), (-1, 1))] for y, t in ((-h[1], (1, 1)), (h[1], haut))], w, slot, neige)
+            return
+        self.rangs([anneau(-h[1], ch, (1, 1)), anneau(-h[1] + ch, 0, (1, 1)), anneau(h[1] - ch, 0, haut), anneau(h[1], ch, haut)], w, slot, neige, lambda i: ombre * (.8, .92, 1.0, 1.06)[i])
+
+    def double(self):
+        """Ajoute l'autre côté du corps, en miroir."""
+        n = len(self.v)
+        autre = lambda o: o[:-1] + ("g" if o[-1] == "d" else "d") if o[-2:] in ("_g", "_d") else o
+        self.v += [V([-q[0], q[1], q[2]]) for q in self.v]
+        self.w += [{autre(o): k for o, k in w.items()} for w in self.w]
+        self.o += list(self.o)
+        self.f += [([i + n for i in idx[::-1]], s, ne) for idx, s, ne in self.f]
+        return self
+
+
+def faces_centre(p, faces):
+    return p.v[faces[0][0][0]]
+
+
+# ------------------------------------------------------------------ veste
+
+TORSE = courbe([  # y, demi-largeur, demi-épaisseur, recul
+    (.770, .196, .152, .010), (.800, .199, .154, .009), (.860, .194, .150, .006), (.930, .179, .139, .002), (1.000, .165, .127, -.002), (1.060, .166, .127, -.005),
+    (1.140, .184, .138, -.008), (1.230, .203, .146, -.007), (1.300, .203, .140, -.002), (1.350, .183, .124, .004), (1.385, .148, .108, .009), (1.415, .108, .095, .011), (1.450, .086, .086, .010)])
+
+
+def torse_p(u, y):
+    a, b, z = TORSE(y)
+    px, pz = tour(u, a, b, 2.45)
+    x = px / a
+    d = .0085 * cloche(y, 1.015, .065) * (abs(math.sin(y * 46 + 1.3 * math.sin(TAU * u * 2 + .6) + .9 * math.sin(TAU * u * 3 + 2))) - .6)      # taille serrée
+    d += .0070 * lisse(.98, .80, y) * (abs(math.sin(math.pi * u * 9 + y * 9)) - .6)                                                          # tombé du bas
+    d += .0050 * cloche(y, 1.23, .09) * (abs(math.sin(math.pi * u * 7 + y * 26 * (1 if u < .5 else -1))) - .6) * abs(x)                        # traction sous les bras
+    k = 1 + d / math.hypot(px, pz)
+    return V([px * k, y, z + pz * k])
+
+
+def torse_w(u, y):
+    if y < 1.02:
+        w = {"bassin": 1 - lisse(.88, 1.02, y), "taille": lisse(.88, 1.02, y)}
+        k = .46 * lisse(.95, .80, y) * (.55 + .45 * math.cos(TAU * u))           # le bas suit les cuisses, surtout devant
+        d = lisse(-.7, .7, math.sin(TAU * u))
+        return melange(("bassin", w["bassin"] * (1 - k)), ("taille", w["taille"] * (1 - k)), ("hanche_d", k * d), ("hanche_g", k * (1 - d)))
+    if y < 1.22:
+        return entre("taille", "buste", lisse(1.02, 1.20, y))
+    return entre("buste", "cou", .7 * lisse(1.39, 1.45, y))
+
+
+TORSO = Surf(torse_p, torse_w, lambda y: V([0, y, TORSE(y)[2]]))
+
+
+def veste():
+    p = Piece()
+    empi = lambda u: 1.262 + .022 * math.cos(TAU * u * 2)          # bas de l'empiècement, en vague
+
+    def ombre(u, y):
+        return .93 + .10 * lisse(.8, 1.35, y)
+    vs = pas(.785, .97, 7) + pas(.97, 1.06, 9)[1:] + pas(1.06, 1.36, 15)[1:] + pas(1.36, 1.45, 6)[1:]
+    us = [(i + .5) / max(int(44 * Q), 12) for i in range(max(int(44 * Q), 12))]
+    p.nappe(TORSO, us, vs, lambda u, y: "empiecement" if y > empi(u) else "veste", ombre=ombre, neige=.8, fonds=((.12, "encre"), None))
+    # Ourlet, coutures, passepoil de l'empiècement
+    p.ruban(TORSO, [(i / 12, .792) for i in range(12)] + [(1, .792)], .020, .0035, "empiecement", ferme=True, pas_=.035)
+    p.ruban(TORSO, [(i / 24, empi(i / 24)) for i in range(25)], .009, .0040, "decor", ferme=True, pas_=.03)
+    if Q > .6:
+        for x in (.25, .75):
+            p.ruban(TORSO, [(x, .81), (x, 1.25)], .005, .0022, "veste", .72)
+        for x in (.39, .61):
+            p.ruban(TORSO, [(x, .81), (x + (.5 - x) * .2, 1.0), (x, 1.25)], .005, .0022, "veste", .72)
+    # Rabat de fermeture, zip, tirette
+    p.ruban(TORSO, [(.010, .80), (.010, 1.40)], .042, .0060, "veste", 1.03, pas_=.035)
+    p.ruban(TORSO, [(-.012, .80), (-.012, 1.41)], .012, .0055, "encre", neige=0)
+    p.ruban(TORSO, [(-.012, .81), (-.012, 1.41)], .0045, .0075, "metal", neige=0)
+    p.bloc(TORSO.at(-.012, 1.365, .010), (.008, .030, .005), "decor", torse_w(0, 1.365), ch=.002, neige=0)
     for k in (-1, 1):
-        b = frame((k * .35, 1, 0), (k * .25, 0, -1))
-        p.box((k * .105, .935, -.158), (.012, .085, .016), {"bassin": .7, "taille": .3}, "encre", b, snow=0)
-        p.box((k * .108, 1.255, -.166), (.075, .012, .012), {"buste": 1}, "encre", b, snow=0)
-    # Capuche roulée derrière le cou
-    hood = []
-    for t in np.linspace(0, 1, 7):
-        a = math.pi * (.04 + .92 * t)
-        c = V([math.cos(a) * .135, 1.405 + .03 * math.sin(a), .035 + math.sin(a) * .105])
-        r = .022 + .034 * math.sin(a)
-        hood.append(ring(c, r, r * 1.15, 6, 2, basis=frame((-math.sin(a), 0, math.cos(a) * .8), (0, 1, .2))))
-    p.loft(hood, lambda i, q: {"buste": .8, "cou": .2}, "veste", snow=1)
+        # Poches basses à rabat, poche de poitrine zippée
+        p.panneau(TORSO, k * .165 - .062, k * .165 + .062, .835, .955, .0055, "veste", 7, 5, .25, .004, .97)
+        p.panneau(TORSO, k * .165 - .066, k * .165 + .066, .925, .965, .0100, "empiecement", 7, 2, .2, .003)
+        p.bloc(TORSO.at(k * .165, .936, .012), (.012, .012, .005), "metal", torse_w(k * .165, .936), repere((0, 1, 0), TORSO.n(k * .165, .936)), .002)
+        a, b = (k * .075, 1.225), (k * .115, 1.105)
+        p.ruban(TORSO, [a, b], .016, .0042, "empiecement", neige=.2)
+        p.ruban(TORSO, [a, b], .0060, .0056, "encre", neige=0)
+        p.bloc(TORSO.at(*b, .008), (.006, .026, .004), "decor", torse_w(*b), ch=.0015, neige=0)
+    # Marque inventée : trois crêtes
+    if Q > .6:
+        for i in range(3):
+            u = .088 + .017 * i
+            p.ruban(TORSO, [(u - .011, 1.300), (u, 1.318 + .005 * (i == 1)), (u + .011, 1.300)], .006, .0035, "decor", neige=0, h0=0)
+    # Col montant, ouvert devant
+    COL = courbe([(0, .098, .095, 1.400), (.5, .092, .092, 1.455), (1, .097, .097, 1.500)])
+
+    def col_p(u, v):
+        a, b, y = COL(v)
+        x, z = tour(u, a, b, 2.1)
+        f = cloche(((u + .5) % 1) - .5, 0, .10)
+        return V([x, y - .032 * f * v + .012 * v * (1 - math.cos(TAU * u)) / 2, z + .008 - .012 * f * v])
+    col = Surf(col_p, lambda u, v: melange(("buste", .55 * (1 - v)), ("cou", .45 + .4 * v), ("tete", .15 * v)), lambda v: V([0, 1.40 + .1 * v, .008]))
+    us = [i / max(int(30 * Q), 10) for i in range(max(int(30 * Q), 10))]
+    p.nappe(col, us, pas(0, 1, 5), "empiecement", ombre=lambda u, v: .86 + .16 * v, neige=.4)
+    dedans = Surf(col_p, col.w, lambda v: col.c(v) * 2 - V([0, 0, .008]) + V([0, 0, 100]) * 0)
+    ids = [[p.add(col_p(u, v) + (col.c(v) - col_p(u, v)) * e, col.w(u, v), o) for u in us] for v, e, o in ((1, 0, 1.05), (1.0, .10, .95), (.45, .12, .5))]
+    for a, b in zip(ids, ids[1:]):
+        for j in range(len(us)):
+            k = (j + 1) % len(us)
+            p.f.append(([a[j], a[k], b[k], b[j]][::-1], S["mousse"], 0))
+    p.ruban(col, [(i / 12, .93) for i in range(13)], .007, .003, "decor", ferme=True)
+    capuche(p)
+    manches = Piece()
+    manche(manches)
+    manches.double()
+    n = len(p.v)
+    p.v += manches.v
+    p.w += manches.w
+    p.o += manches.o
+    p.f += [([i + n for i in idx], s, ne) for idx, s, ne in manches.f]
+    return p
 
 
-def sac(p):
-    w = {"buste": .85, "taille": .15}
-    prof = [(.985, .112, .052, .195), (1.02, .136, .072, .208), (1.12, .142, .084, .218), (1.24, .138, .080, .214), (1.33, .122, .064, .202), (1.365, .09, .04, .19)]
-    p.loft([ring((0, y, z), rx, rz, 8, 3.2, math.pi / 8 * 0, .02) for y, rx, rz, z in prof], lambda i, q: w,
-           lambda i, j: "decor" if i == 3 else "sac", shade=lambda i, j: .85 if i in (0, 4) else 1.03, snow=1)
-    p.box((0, 1.13, .296), (.17, .125, .045), w, "sac", taper=(.85, .7), shade=.88)
-    p.box((0, 1.195, .30), (.175, .018, .05), w, "decor", snow=1)
-    # Manche de pelle et sangles : un vrai sac de hors-piste
-    p.box((.098, 1.32, .285), (.022, .30, .022), w, "metal", frame((.05, 1, -.1)))
-    p.box((.105, 1.475, .272), (.085, .022, .026), w, "encre")
+def capuche(p):
+    """Capuche rabattue : un bourrelet de tissu qui fait le tour de la nuque, creux au milieu."""
+    def f(u, v):          # v : d'une épaule à l'autre ; u : autour du bourrelet
+        a = math.pi * (-.04 + 1.08 * v)
+        g = math.sin(math.pi * v) ** .7
+        c = V([math.cos(a) * .122, 1.388 + .026 * g, .012 + math.sin(a) * .098])
+        dehors = V([math.cos(a), 0, math.sin(a) * 1.0])
+        r = .016 + .034 * g
+        ca, sa = math.cos(TAU * u), math.sin(TAU * u)
+        pli = 1 + .10 * (abs(math.sin(v * 17 + u * 6)) - .6)
+        # section en goutte : tombe dans le dos, s'enroule vers le cou
+        return c + dehors * ca * r * pli + V([0, 1, 0]) * (sa * r * .95 - .016 * g * (ca + 1) / 2) * pli
+    s = Surf(f, lambda u, v: {"buste": .75, "cou": .25}, lambda v: V([math.cos(math.pi * (-.04 + 1.08 * v)) * .122, 1.388 + .026 * math.sin(math.pi * min(max(v, 0), 1)) ** .7, .012 + math.sin(math.pi * (-.04 + 1.08 * v)) * .098]))
+    us = [i / max(int(14 * Q), 6) for i in range(max(int(14 * Q), 6))]
+    p.nappe(s, us, pas(.0, 1, 22), "veste", neige=1, ombre=lambda u, v: .82 + .22 * max(math.sin(TAU * u), 0))
+    p.ruban(s, [(.13, v) for v in np.linspace(.12, .88, 9)], .008, .003, "decor", neige=.5)
+
+
+# Manche droite : d est la distance depuis l'épaule ; u = 0 devant, 0,25 vers le corps, 0,75 dehors.
+A, B, C = (V(JOINTS[n]) for n in ("epaule_d", "coude_d", "main_d"))
+LA, LB = np.linalg.norm(B - A), np.linalg.norm(C - B)
+MANCHE = courbe([(-.060, .052, .060), (-.02, .070, .078), (.03, .0755, .083), (.10, .070, .078), (.18, .064, .070), (LA - .02, .059, .065), (LA + .06, .0605, .064), (LA + .14, .057, .059), (LA + LB - .06, .050, .051), (LA + LB - .02, .053, .054)])
+N1, N2 = repere(B - A), repere(C - B)
+
+
+def axe(a, b, c, la, n1, n2, d, large=.06):
+    o = a + (b - a) / la * d if d < la else b + unit(c - b) * (d - la)
+    t = lisse(la - large, la + large, d)
+    m = n1 * (1 - t) + n2 * t
+    # le coin est arrondi : le tissu ne fait pas d'angle vif
+    o = o - (unit(b - a) - unit(c - b)) * .25 * large * max(0, 1 - ((d - la) / large) ** 2) * .5
+    return o, m
+
+
+def manche_p(u, d):
+    o, m = axe(A, B, C, LA, N1, N2, d)
+    rx, rz = MANCHE(d)
+    x, z = tour(u, rx, rz, 2.15)
+    devant = .5 + .5 * math.cos(TAU * u)
+    pli = .0100 * cloche(d, LA, .055) * (.25 + .75 * devant) * (abs(math.sin(d * 62 + .9 * math.cos(TAU * u))) - .55)
+    pli += .0065 * cloche(d, LA + LB - .075, .05) * (abs(math.sin(d * 78 + 1.4 * math.sin(TAU * u))) - .55)
+    pli += .0055 * cloche(d, .13, .08) * (abs(math.sin(math.pi * u * 5 + d * 30)) - .55)
+    k = 1 + pli / math.hypot(x, z)
+    return o + m @ V([x * k, 0, z * k])
+
+
+def manche_w(u, d):
+    if d < .06:
+        return entre("buste", "epaule_d", .30 + .70 * lisse(-.055, .05, d))
+    return entre("epaule_d", "coude_d", lisse(LA - .05, LA + .05, d))
+
+
+BRAS = Surf(manche_p, manche_w, lambda d: axe(A, B, C, LA, N1, N2, d)[0])
+
+
+def manche(p):
+    fin = LA + LB - .018
+    vs = pas(-.055, .04, 5) + pas(.04, LA - .07, 8)[1:] + pas(LA - .07, LA + .07, 12)[1:] + pas(LA + .07, fin, 10)[1:]
+    us = [(i + .5) / max(int(22 * Q), 8) for i in range(max(int(22 * Q), 8))]
+    lim = lambda u: .062 + .030 * math.cos(TAU * (u - .75))
+    p.nappe(BRAS, us, vs, lambda u, d: "empiecement" if d < lim(u) else "veste", neige=.8, fonds=((.2, "veste"), (.30, "encre")), ombre=lambda u, d: 1.0)
+    p.ruban(BRAS, [(i / 16, lim(i / 16)) for i in range(17)], .008, .0035, "decor", ferme=True)
+    p.ruban(BRAS, [(i / 10, fin - .012) for i in range(11)], .026, .0045, "empiecement", ferme=True)
+    p.panneau(BRAS, .60, .86, fin - .026, fin + .002, .0085, "encre", 4, 1, .2, .002, neige=.2)
+    if Q > .6:
+        p.ruban(BRAS, [(.5, .06), (.5, fin - .03)], .005, .0022, "veste", .72)
+        p.ruban(BRAS, [(.88, .10), (.84, .19)], .012, .0040, "empiecement", neige=0)
+        p.ruban(BRAS, [(.88, .10), (.84, .19)], .0045, .0055, "encre", neige=0)
+    p.panneau(BRAS, .37, .63, LA - .055, LA + .065, .0040, "empiecement", 5, 5, .45, .003, .95)        # renfort de coude
+    p.panneau(BRAS, .70, .80, .165, .205, .0040, "decor", 2, 2, .5, .002, neige=0)                       # écusson
+
+
+# ------------------------------------------------------------------ gants
+
+PRISE = V([.016, .086, 0])       # axe de la poignée dans le repère de la main ; repris par skier_model.gd
+
+
+def gants():
+    p = Piece()
+    b = repere(C - B)
+    at = lambda x, y, z: C + b @ V([x, y, z], float)
+    w = {"main_d": 1}
+    PAUME = courbe([(-.050, .035, .038, 0), (-.015, .031, .035, 0), (.010, .029, .040, -.003), (.040, .027, .047, -.008), (.070, .023, .048, -.017), (.095, .017, .044, -.022), (.106, .008, .036, -.022)])
+
+    def f(u, y):
+        a, c, x = PAUME(y)
+        q = tour(u, a, c, 2.5)
+        return at(x + q[0], y, q[1])
+    s = Surf(f, lambda u, y: entre("coude_d", "main_d", lisse(-.06, -.005, y)), lambda y: at(PAUME(y)[2], y, 0))
+    us = [i / max(int(18 * Q), 8) for i in range(max(int(18 * Q), 8))]
+    p.nappe(s, us, pas(-.048, .106, 12), "gant", neige=.4, fonds=((.3, "encre"), (.9, "gant")), ombre=lambda u, y: .85 + .2 * lisse(-.02, .03, y))
+    p.ruban(s, [(i / 8, -.004) for i in range(9)], .018, .004, "encre", ferme=True, neige=.1)
+    p.panneau(s, .66, .84, -.012, .006, .0075, "decor", 3, 1, .3, .002, neige=.1)
+    p.panneau(s, .61, .89, .026, .078, .0060, "decor", 4, 4, .5, .004, neige=.4)                      # protège-dos
+    p.panneau(s, .56, .94, .084, .100, .0055, "encre", 5, 1, .4, .003, neige=.3)                      # jointures
+    for i in range(4):
+        z = -.0365 + .0245 * i
+        r = (.0130, .0135, .0130, .0115)[i]
+        arc = [PRISE + V([math.cos(t) * .0290, math.sin(t) * .0290, z]) for t in np.radians((176, 138, 100, 62, 24, -14, -48))]
+        p.tube([at(*q) for q in arc], [r * k for k in (.92, 1.02, 1.0, 1.03, .98, .96, .72)], "gant", w, 8, .3, lambda j: (.8, .95, 1.05, .9, 1.03, .95, .85)[j], front=b @ V([0, 0, -1.0]))
+    pouce = [(-.004, .020, -.030), (.018, .040, -.046), (.036, .060, -.046), (.047, .082, -.034), (.042, .098, -.018)]
+    p.tube([at(*q) for q in pouce], [.018, .0165, .0150, .0145, .010], "gant", w, 8, .3, lambda j: (.8, .95, 1.05, 1.0, .9)[j])
+    return p.double()
+
+
+# ------------------------------------------------------------------ pantalon
+
+HA, KN, PI_ = (V(JOINTS[n]) for n in ("hanche_d", "genou_d", "pied_d"))
+L1, L2 = np.linalg.norm(KN - HA), np.linalg.norm(PI_ - KN)
+JAMBE = courbe([  # d, demi-largeur, demi-épaisseur, décalage avant-arrière
+    (-.075, .070, .092, .010), (-.03, .091, .113, .008), (.03, .096, .117, .006), (.10, .093, .111, .002), (.20, .083, .098, -.004), (.30, .074, .087, -.010), (L1, .070, .082, -.012),
+    (L1 + .06, .070, .083, -.004), (L1 + .14, .076, .092, .006), (L1 + .20, .080, .098, .004), (L1 + .245, .083, .102, -.002)])
+M1, M2 = repere(KN - HA), repere(PI_ - KN)
+
+
+def jambe_p(u, d):
+    o, m = axe(HA, KN, PI_, L1, M1, M2, d, .07)
+    rx, rz, av = JAMBE(d)
+    x, z = tour(u, rx, rz, 2.2)
+    arriere = .5 - .5 * math.cos(TAU * u)
+    pli = .0105 * cloche(d, L1 + .005, .065) * (.15 + .85 * arriere) * (abs(math.sin(d * 58 + 1.0 * math.cos(TAU * u))) - .55)
+    pli += .0095 * lisse(L1 + .09, L1 + .20, d) * (abs(math.sin(d * 52 + 1.6 * math.sin(TAU * u) + .8 * math.sin(TAU * u * 2))) - .55)
+    pli += .0065 * cloche(d, .10, .09) * (abs(math.sin(math.pi * u * 5 - d * 24)) - .55)
+    k = 1 + pli / math.hypot(x, z)
+    return o + V([0, 0, av]) + m @ V([x * k, 0, z * k])
+
+
+def jambe_w(u, d):
+    if d < .06:
+        return entre("bassin", "hanche_d", lisse(-.09, .07, d))
+    return entre("hanche_d", "genou_d", lisse(L1 - .06, L1 + .06, d))
+
+
+CUISSE = Surf(jambe_p, jambe_w, lambda d: axe(HA, KN, PI_, L1, M1, M2, d, .07)[0] + V([0, 0, JAMBE(d)[2]]))
+
+
+def pantalon():
+    p = Piece()
+    fin = L1 + .245
+    vs = pas(-.07, .05, 5) + pas(.05, L1 - .08, 9)[1:] + pas(L1 - .08, L1 + .08, 13)[1:] + pas(L1 + .08, fin, 13)[1:]
+    us = [(i + .5) / max(int(24 * Q), 8) for i in range(max(int(24 * Q), 8))]
+    p.nappe(CUISSE, us, vs, "pantalon", neige=.8, fonds=((.2, "pantalon"), (.22, "encre")), ombre=lambda u, d: .92 + .1 * lisse(0, .2, d))
+    p.panneau(CUISSE, -.17, .17, L1 - .085, L1 + .115, .0060, "genou", 8, 9, .5, .005, 1.0)          # genouillère
+    if Q > .6:
+        for d in (-.028, .010, .048):
+            p.ruban(CUISSE, [(-.13, L1 + d), (0, L1 + d + .010), (.13, L1 + d)], .006, .0070, "genou", .70, h0=.004)
+    p.ruban(CUISSE, [(i / 10, fin - .012) for i in range(11)], .024, .0045, "genou", ferme=True)
+    p.panneau(CUISSE, .13, .37, fin - .105, fin - .004, .0060, "encre", 5, 5, .3, .003, 1.1)            # renfort contre les carres
+    p.ruban(CUISSE, [(.75, .02), (.75, .13)], .010, .0040, "encre", neige=0)                            # aération zippée
+    p.panneau(CUISSE, .655, .845, .150, .275, .0090, "pantalon", 5, 5, .22, .005, 1.03)                 # poche cargo
+    p.panneau(CUISSE, .645, .855, .145, .183, .0140, "genou", 5, 2, .2, .003)
+    p.bloc(CUISSE.at(.75, .174, .016), (.012, .012, .005), "metal", {"hanche_d": 1}, repere((0, 1, 0), CUISSE.n(.75, .174)), .002)
+    if Q > .6:
+        p.ruban(CUISSE, [(.75, .29), (.75, fin - .02)], .006, .0025, "pantalon", .7)
+        p.ruban(CUISSE, [(.25, .03), (.25, fin - .11)], .005, .0022, "pantalon", .74)
+        p.ruban(CUISSE, [(.50, .10), (.50, L1 - .09)], .005, .0022, "pantalon", .74)
+    p.double()
+    prof = courbe([(.770, .045, .060), (.80, .120, .112), (.86, .168, .138), (.93, .168, .134), (1.0, .150, .118)])
+    s = Surf(lambda u, y: V([tour(u, *prof(y))[0], y, tour(u, *prof(y))[1] + .004]), lambda u, y: {"bassin": 1}, lambda y: V([0, y, .004]))
+    us = [i / max(int(20 * Q), 8) for i in range(max(int(20 * Q), 8))]
+    p.nappe(s, us, pas(.775, 1.0, 6), "pantalon", ombre=lambda u, y: .85, fonds=((.9, "pantalon"), None))
+    return p
+
+
+# ------------------------------------------------------------------ chaussures
+
+def chaussures():
+    p = Piece()
+    x0 = .118
+    pied, tibia = {"pied_d": 1}, {"genou_d": .8, "pied_d": .2}
+    # Coque basse : anneaux du bout de pied au talon
+    BAS = courbe([(-.186, .026, .018, .058), (-.176, .038, .027, .062), (-.150, .047, .036, .068), (-.110, .051, .041, .073), (-.060, .051, .050, .082), (-.010, .050, .062, .094), (.040, .050, .070, .102), (.085, .047, .066, .098), (.108, .038, .054, .088), (.116, .028, .044, .080)])
+
+    def bas_p(u, z):
+        a, b, y = BAS(z)
+        sx, sy = tour(u, a, b, 2.9)           # u = 0 dessous, 0,5 dessus
+        return V([x0 + sx * (1 + .06 * lisse(-.02, -.14, z)), y + sy, z])
+    coque = Surf(bas_p, lambda u, z: pied, lambda z: V([x0, BAS(z)[2], z]))
+    us = [i / max(int(20 * Q), 8) for i in range(max(int(20 * Q), 8))]
+    p.nappe(coque, us, pas(-.186, .116, 16), "chaussure", neige=.9, fonds=((.9, "chaussure"), (.9, "chaussure")))
+    # Semelle : débords plats devant et derrière, où mord la fixation ; crampons
+    contour = [(-.200, .024), (-.192, .032), (-.165, .035), (-.12, .046), (-.05, .044), (.02, .037), (.085, .036), (.118, .034), (.128, .026)]
+    for (y0, y1, e, t) in ((.021, .031, -.002, "encre"), (.031, .041, 0, "semelle")):
+        an = [[V([x0 + k * (l + e), y, z]) for k, y in ((-1, y0), (1, y0), (1, y1), (-1, y1))] for z, l in contour]
+        p.rangs(an, pied, t, .3)
+    # Collier : deux coques qui se croisent devant, inclinées vers l'avant
+    COL = courbe([(.085, .043, .062, .030), (.12, .049, .068, .026), (.17, .0530, .070, .014), (.23, .0545, .070, .004), (.29, .0555, .070, -.004), (.335, .056, .070, -.010)])
+
+    def col_p(u, y):
+        a, b, z = COL(y)
+        sx, sz = tour(u, a, b, 2.5)
+        return V([x0 + sx, y, z + sz])
+    col = Surf(col_p, lambda u, y: entre("pied_d", "genou_d", .25 + .65 * lisse(.10, .20, y)), lambda y: V([x0, y, COL(y)[2]]))
+    bord = lambda u: 0
+    vs = pas(.090, .335, 10)
+    p.nappe(col, us, vs, "chaussure", ombre=lambda u, y: 1.0, neige=.5, fonds=(None, (.25, "mousse")))
+    p.panneau(col, .22, .78, .115, .30, .0055, "semelle", 8, 6, .35, .004)                            # spoiler
+    p.panneau(col, -.13, .15, .125, .32, .0050, "chaussure", 6, 7, .2, .004, 1.10)                    # recouvrement
+    p.ruban(col, [(.13, .118), (.16, .18), (.15, .32)], .006, .0085, "decor", neige=0)
+    p.ruban(col, [(i / 12, .118 - .016 * math.cos(TAU * i / 12)) for i in range(13)], .010, .0050, "semelle", ferme=True, neige=.2)
+    p.ruban(col, [(i / 12, .308) for i in range(13)], .036, .0085, "encre", ferme=True, neige=.2)      # sangle du haut
+    p.bloc(col.at(.5, .165, .012), (.022, .060, .010), "boucle", tibia, ch=.003, neige=.2)               # levier marche et ski
     for k in (-1, 1):
-        for a, b_ in (((k * .115, 1.30, .14), (k * .128, 1.385, .02)), ((k * .128, 1.385, .02), (k * .12, 1.30, -.148)), ((k * .12, 1.30, -.148), (k * .155, 1.09, -.145)), ((k * .155, 1.09, -.145), (k * .185, 1.03, .02))):
-            a, b_ = V(a), V(b_)
-            d = b_ - a
-            p.box((a + b_) / 2, (.036, np.linalg.norm(d) + .012, .016), w, "sac", frame(d, (0, .6 if abs(a[2]) < .1 else .1, -1 if a[2] < .1 else 1)), shade=.9)
-    p.box((0, 1.235, -.176), (.20, .016, .012), w, "sac", snow=0)
-    p.box((0, 1.235, -.182), (.035, .026, .014), w, "metal", snow=0)
+        p.bloc(col.at(k * .25, .118, .004), (.010, .022, .022), "metal", pied, ch=.004)                 # rivets de cheville
+    # Quatre crochets : bande crantée par-dessus, levier du côté extérieur
+    for surf, pts, w in ((coque, [(.62, -.108), (.50, -.104), (.33, -.100)], pied), (coque, [(.62, -.052), (.50, -.048), (.33, -.044)], pied),
+                         (col, [(-.13, .172), (0, .176), (.16, .172)], tibia), (col, [(-.13, .235), (0, .238), (.16, .235)], tibia)):
+        p.ruban(surf, pts, .013, .0100, "metal", neige=.1, pas_=.012)
+        a, m = pts[-1], ((pts[-1][0] + pts[1][0]) / 2, (pts[-1][1] + pts[1][1]) / 2)
+        n, d = surf.n(*m), unit(surf.p(*pts[1]) - surf.p(*a))
+        p.bloc(surf.at(*m, .0165), (.017, .052, .006), "boucle", w, repere(d, n), .002, (.8, 1), .2)
+        p.bloc(surf.at(*a, .010), (.020, .014, .012), "metal", w, repere(d, surf.n(*a)), .003, neige=.1)
+        if Q > .6:
+            for t in (.55, .68, .81):
+                q = tuple(V(pts[0]) + (V(pts[1]) - V(pts[0])) * t)
+                p.bloc(surf.at(*q, .0115), (.012, .0035, .004), "encre", w, repere(d, surf.n(*q)), .001, neige=0)
+    return p.double()
 
 
-def tete(p):
-    w = {"tete": 1}
-    prof = [(1.505, .062, .066, .0), (1.53, .088, .098, -.006), (1.58, .106, .122, -.008), (1.64, .112, .128, -.004), (1.70, .11, .125, 0)]
-    p.loft([ring((0, y, z), rx, rz, 10, 2.2) for y, rx, rz, z in prof], lambda i, q: w if q[1] > 1.52 else {"tete": .5, "cou": .5}, "peau", snow=0)
-    p.box((0, 1.592, -.142), (.034, .046, .044), w, "peau", frame((0, 1, .35)), (.55, .5), snow=0)
-    p.box((0, 1.548, -.120), (.05, .010, .012), w, "encre", snow=0, shade=1.3)
-    # Tour de cou remonté sur le menton
-    p.loft([ring((0, 1.425, .002), .118, .118, 10, 2.1), ring((0, 1.46, -.002), .128, .130, 10, 2.1, .1, .03), ring((0, 1.505, -.006), .112, .124, 10, 2.1, 0, .03), ring((0, 1.535, -.010), .099, .116, 10, 2.1, .1, .02)],
-           lambda i, q: mixw("cou", "tete", (q[1] - 1.44) / .09), "foulard", shade=lambda i, j: (.88, 1.05, .95)[i], snow=.4)
-    # Casque : calotte à arêtes, visière, aérations, oreillettes
-    n = 14
-    prof = [(1.612, .142, .160, .018), (1.640, .149, .170, .014), (1.700, .150, .172, .010), (1.755, .138, .158, .010), (1.800, .108, .124, .012), (1.828, .062, .072, .014)]
-    p.loft([ring((0, y, z), rx, rz, n, 2.15) for y, rx, rz, z in prof], lambda i, q: w, lambda i, j: "decor" if i == 0 else "casque", (True, True), lambda i, j: (.9, .95, 1.02, 1.05, 1.08)[i], snow=1)
-    p.box((0, 1.822, .012), (.05, .035, .20), w, "decor", taper=(.55, .7), snow=1)
+# ------------------------------------------------------------------ tête, casque, masque, tour de cou
+
+TETE = {"tete": 1}
+
+
+def tete():
+    p = Piece()
+    F = courbe([(1.505, .046, .058, -.016), (1.516, .055, .076, -.018), (1.532, .064, .088, -.018), (1.556, .0715, .0935, -.014), (1.585, .077, .0955, -.012), (1.62, .081, .097, -.010), (1.67, .083, .099, -.006), (1.71, .078, .096, 0)])
+
+    def f(u, y):
+        a, b, z = F(y)
+        x, zz = tour(u, a, b, 2.15)
+        q = ((u + .5) % 1) - .5
+        lx = math.sin(TAU * q) * a
+        d = 0.0
+        if abs(q) < .22:
+            d += .0275 * math.exp(-(lx / .0115) ** 2) * (cloche(y, 1.606, .014) if y < 1.606 else math.exp(-((y - 1.606) / .042) ** 2))      # nez
+            d += .0070 * (math.exp(-((lx - .013) / .007) ** 2) + math.exp(-((lx + .013) / .007) ** 2)) * cloche(y, 1.601, .009)               # ailes
+            d += .0062 * math.exp(-(lx / .021) ** 4) * (cloche(y, 1.5715, .0048) + 1.1 * cloche(y, 1.5605, .0055))                           # lèvres
+            d -= .0040 * math.exp(-(lx / .024) ** 4) * cloche(y, 1.5660, .0024)
+            d -= .0035 * math.exp(-(lx / .018) ** 2) * cloche(y, 1.5480, .006)
+            d += .0070 * math.exp(-(lx / .020) ** 2) * cloche(y, 1.5310, .010)                                                              # menton
+            d += .0050 * (math.exp(-((lx - .043) / .018) ** 2) + math.exp(-((lx + .043) / .018) ** 2)) * cloche(y, 1.598, .018)               # pommettes
+            d -= .0035 * (math.exp(-((lx - .031) / .008) ** 2) + math.exp(-((lx + .031) / .008) ** 2)) * cloche(y, 1.575, .016)
+        r = math.hypot(x, zz)
+        k = 1 + d / r
+        return V([x * k, y, z + zz * k])
+    s = Surf(f, lambda u, y: entre("cou", "tete", lisse(1.495, 1.52, y)), lambda y: V([0, y, F(y)[2]]))
+    avant = [i / 128 for i in range(-14, 15)] if Q > .6 else [i / 40 for i in range(-4, 5)]
+    us = avant + [avant[-1] + (1 - 2 * avant[-1]) * i / (14 if Q > .6 else 5) for i in range(1, 14 if Q > .6 else 5)]
+    vs = (list(np.linspace(1.505, 1.545, 7)) + list(np.linspace(1.5495, 1.578, 13)) + list(np.linspace(1.583, 1.625, 11)) + [1.64, 1.67, 1.71]) if Q > .6 else [1.505, 1.53, 1.556, 1.566, 1.575, 1.60, 1.625, 1.71]
+
+    def teinte(u, y):
+        q = ((u + .5) % 1) - .5
+        x = abs(math.sin(TAU * q)) * .08
+        return "levres" if abs(q) < .1 and x < .0215 * math.sqrt(max(1 - ((y - 1.566) / .013) ** 2, 0)) and abs(y - 1.566) < .0105 else "peau"
+
+    def ombre(u, y):
+        q = ((u + .5) % 1) - .5
+        x = math.sin(TAU * q) * .078
+        o = 1 - .22 * math.exp(-(x / .021) ** 4) * cloche(y, 1.566, .0022) - .14 * cloche(y, 1.590, .005) * math.exp(-(x / .016) ** 2)
+        return o * (.86 + .14 * lisse(1.51, 1.56, y))
+    p.nappe(s, us, vs, teinte, ombre=ombre, neige=.05)
+    # Cou, cheveux courts sous le casque
+    p.tube([(0, 1.39, .012), (0, 1.45, .010), (0, 1.53, .008)], .058, "peau", lambda i: ({"cou": 1}, {"cou": .7, "tete": .3}, {"tete": 1})[i], 14, 0)
+    H = courbe([(1.520, .067, .080, .026), (1.55, .078, .092, .020), (1.60, .088, .102, .014), (1.66, .090, .106, .012)])
+    nuque = Surf(lambda u, y: V([tour(u, *H(y)[:2])[0], y, tour(u, *H(y)[:2])[1] + H(y)[2]]) * V([1, 1, 1]) + V([0, .006 * math.sin(u * 60), 0]), lambda u, y: TETE, lambda y: V([0, y, H(y)[2]]))
+    p.nappe(nuque, pas(.285, .715, 22), pas(1.522, 1.66, 5), "cheveux", boucle=False, neige=.2, ombre=lambda u, y: .85 + .22 * abs(math.sin(u * 95)), relief=lambda u, y: .003 * abs(math.sin(u * 95)))
+    return p
+
+
+CC = V([0, 1.652, .012])
+CR = V([.122, .124, .150])
+
+
+def calotte(b, a, h=0.0):
+    """Point du casque : `a` suit le milieu, de l'avant (0) à l'arrière (pi) ; `b` part de côté."""
+    d = V([math.sin(b), math.cos(b) * math.sin(a), -math.cos(b) * math.cos(a)])
+    k = (abs(d[0]) ** 2.2 + abs(d[1]) ** 2.2 + abs(d[2]) ** 2.2) ** (-1 / 2.2)
+    return CC + d * k * (CR + h)
+
+
+BORD = courbe([(0, 1.703), (.10, 1.702), (.17, 1.672), (.23, 1.612), (.30, 1.578), (.40, 1.576), (.50, 1.580)])      # bas de la coque, de l'avant à la nuque
+
+
+def casque():
+    p = Piece()
+
+    def f(u, v):
+        q = abs(((u + .5) % 1) - .5)
+        y0 = BORD(q)[0]
+        lo = math.asin(max(min((y0 - CC[1]) / CR[1], .99), -.99))
+        phi = lo + (math.pi / 2 - .02 - lo) * v
+        c = max(math.cos(phi), 0) if phi > 0 else 1 - .10 * (phi / .8) ** 2
+        c, s = c ** .92, math.sin(phi)
+        x, z = tour(u, CR[0] * c, CR[2] * c, 2.15)
+        return V([x, CC[1] + CR[1] * s, CC[2] + z])
+    s = Surf(f, lambda u, v: TETE, lambda v: CC + V([0, .06 * v, 0]))
+    n = max(int(36 * Q), 14)
+    us = [i / n for i in range(n)]
+    ids = p.nappe(s, us, pas(0, 1, 13), "casque", neige=1, ombre=lambda u, v: .95 + .08 * v)
+    c = p.add(f(0, 1) * V([0, 1, 0]) + V([0, .0005, CC[2]]), TETE)
+    for j in range(n):
+        q = [ids[-1][j], ids[-1][(j + 1) % n], c]
+        a, b_, c_ = (p.v[i] for i in q)
+        p.f.append((q if np.cross(b_ - a, c_ - a)[1] > 0 else q[::-1], S["casque"], 1))
+    # Tranche de la coque, puis doublure en mousse
+    rent = []
+    for e, o, dy in ((.0, 1, 0), (.045, .9, -.006), (.12, .6, 0)):
+        rent.append([p.add(f(u, 0) + (CC - f(u, 0)) * V([1, 0, 1]) * e + V([0, dy, 0]), TETE, o) for u in us])
+    for r, (a, b_) in enumerate(zip(rent, rent[1:])):
+        for j in range(n):
+            k = (j + 1) % n
+            q = [a[j], a[k], b_[k], b_[j]]
+            A_, B_, C_ = (p.v[i] for i in q[:3])
+            bas = np.cross(B_ - A_, C_ - A_)[1] < 0
+            p.f.append((q if bas else q[::-1], S["encre" if r == 0 else "mousse"], 0))
+    p.ruban(s, [(i / 36, .025) for i in range(37)], .008, .0030, "encre", ferme=True, neige=.3, pas_=.02)
+    # Coque du dessus, relevée, et ouïes d'aération de chaque côté
+    dessus = Surf(lambda b, a: calotte(b, a), lambda b, a: TETE, lambda a: CC)
+    p.panneau(dessus, -.30, .30, .62, 2.62, .0065, "decor", 6, 16, .30, .006, 1.0, 1)
+    p.ruban(dessus, [(0, a) for a in np.linspace(.72, 2.5, 10)], .012, .0085, "casque", neige=1, h0=.004)
     for k in (-1, 1):
-        for z, l in ((-.055, .062), (.035, .07), (.115, .045)):
-            p.box((k * .068, 1.802 - abs(z - .02) * .18, z), (.020, .022, l), w, "encre", frame((k * .45, 1, 0)), snow=0)
-        p.loft([ring((k * .128, y, .022), .026, r, 7, 2.2) for y, r in ((1.535, .030), (1.56, .056), (1.62, .066), (1.65, .055))], lambda i, q: w, "casque", shade=lambda i, j: .8, snow=0)
-        p.box((k * .098, 1.515, -.012), (.012, .10, .020), w, "encre", frame((k * .4, 1, .28)), snow=0)
-    p.box((0, 1.728, -.176), (.190, .018, .060), w, "casque", frame((0, 1, -.25)), (.8, .6), .9, 1)
-    # Masque : écran bombé dans une monture épaisse
-    angles = np.linspace(-1.12, 1.12, 9)
-    def arc(y, r, squash=1.0):
-        return [V([math.sin(a) * r * .98, y - .012 * math.cos(a * 1.4) * squash, -math.cos(a) * r * 1.12 + .006]) for a in angles]
-    def strip(lo, hi, slot, shade, snow=0):
-        a, b = [p.add(q, w) for q in lo], [p.add(q, w) for q in hi]
-        for j in range(len(a) - 1):
-            p.face([a[j], a[j + 1], b[j + 1], b[j]], slot, shade(j), snow)
-    lo, m1, m2, hi = arc(1.605, .148, -1), arc(1.622, .158, -1), arc(1.690, .160, 0), arc(1.710, .150, 0)
-    strip(arc(1.598, .126, -1), lo, "monture", lambda j: .7)
-    strip(lo, m1, "monture", lambda j: 1.0)
-    mid = [(a + b) / 2 * V([1.035, 1, 1.035]) for a, b in zip(m1, m2)]
-    strip(m1, mid, "ecran", lambda j: .72 + .05 * j)
-    strip(mid, m2, "ecran", lambda j: 1.0 + .06 * j)
-    strip(m2, hi, "monture", lambda j: 1.0)
-    strip(hi, arc(1.716, .128, 0), "monture", lambda j: 1.1)
-    # Sangle autour du casque
-    st = [[V([math.sin(a) * .1575, y, -math.cos(a) * .181 + .012]) for a in np.linspace(1.1, math.tau - 1.1, 11)] for y in (1.636, 1.674)]
-    strip(st[1], st[0], "decor", lambda j: .85 + .03 * (j % 2))
+        for a0, a1 in ((.72, 1.08), (1.20, 1.62), (1.74, 2.12)):
+            p.panneau(dessus, k * .475 - .070, k * .475 + .070, a0, a1, .0042, "casque", 3, 4, .55, .005, 1.03, 1)
+            p.panneau(dessus, k * .475 - .042, k * .475 + .042, a0 + .045, a1 - .045, .0052, "encre", 2, 3, .6, .001, neige=0)
+        p.ruban(dessus, [(k * .70, .80), (k * .74, 1.4), (k * .68, 2.1)], .006, .0030, "decor", neige=.5)
+        # Oreillette matelassée
+        O = courbe([(-1, .012, .020, .004), (-.6, .022, .038, .004), (0, .025, .046, .006), (.6, .023, .046, .006), (1, .018, .040, .006)])
+
+        def orei(u, t, k=k):
+            a, b, z = O(t)
+            x, zz = tour(u, a, b, 2.4)
+            return V([k * (.094 + .006 * t) + x, 1.582 + .050 * t, .014 + z + zz])
+        o = Surf(orei, lambda u, t: TETE, lambda t, k=k: V([k * (.094 + .006 * t), 1.582 + .05 * t, .02]))
+        m = max(int(16 * Q), 7)
+        p.nappe(o, [i / m for i in range(m)], pas(-1, 1, 7), "mousse", neige=.2, fonds=((.9, "mousse"), None), ombre=lambda u, t: .85 + .12 * t)
+        cu = .25 * k
+        p.panneau(o, cu - .10, cu + .10, -.45, .35, .0045, "encre", 3, 3, .8, .003, neige=.1)
+        # Jugulaire
+        p.tube([(k * .090, 1.545, .010), (k * .078, 1.522, -.030), (k * .046, 1.507, -.074), (0, 1.502, -.094)], .0075, "encre", TETE, 5, 0, plat=.35)
+    p.bloc((.034, 1.506, -.088), (.030, .014, .012), "boucle", TETE, repere((0, 1, 0), (.45, 0, -1)), .003, neige=0)
+    p.bloc((0, 1.604, .163), (.050, .032, .010), "encre", TETE, ch=.004)                                # molette de réglage
+    p.bloc((0, 1.604, .169), (.020, .020, .008), "boucle", TETE, ch=.004)
+    return p
 
 
-def foulard(p):
-    pts = [V(JOINTS[f"foulard{i}"]) for i in (1, 2, 3)] + [V((.105, 1.10, .255))]
-    side = V([1, .1, -.1])
-    rings = []
-    for i, (c, wd) in enumerate(((pts[0], .034), ((pts[0] + pts[1]) / 2, .046), (pts[1], .050), ((pts[1] + pts[2]) / 2, .053), (pts[2], .055), ((pts[2] + pts[3]) / 2, .060), (pts[3], .062))):
-        d = V([0, -.6, .8])
-        k = .010
-        rings.append([c - side * wd + d * k, c + side * wd * .1 + d * k * 2.0, c + side * wd + d * k, c + side * wd - d * k, c - side * wd - d * k])
-    names = ["foulard1", "foulard2", "foulard3"]
-    p.loft(rings, lambda i, q: {("buste"): 1} if i == 0 else mixw(names[max((i - 1) // 2 - (1 if i % 2 == 0 and i > 1 else 0), 0)], names[min((i - 1) // 2 + (0), 2)], .5 if i % 2 == 0 else 1),
-           lambda i, j: "decor" if i == 4 else "foulard", snow=.2)
+def masque():
+    p = Piece()
+
+    def f(s, t):
+        a = s * 1.04
+        bas = .5 - .5 * t
+        y = 1.6535 + t * .0465 * (1 - .22 * s ** 4) + .0175 * math.exp(-(s / .17) ** 2) * bas ** 1.5
+        r = 1 + .055 * (1 - t * t)
+        return V([math.sin(a) * .1135 * r, y, -.004 - math.cos(a) * .1165 * r + .006 * t])
+    s = Surf(f, lambda s, t: TETE, lambda t: V([0, 1.65, 0]))
+    rond = .62
+    uv = lambda a, b: (a * math.sqrt(1 - rond * b * b / 2), b * math.sqrt(1 - rond * a * a / 2))
+    nx, ny = (24, 8) if Q > .6 else (8, 2)
+    g = [[p.add(s.at(*uv(-1 + 2 * i / nx, -1 + 2 * j / ny), .010), TETE, .92 + .16 * j / ny) for i in range(nx + 1)] for j in range(ny + 1)]
+    for j in range(ny):
+        for i in range(nx):
+            q = [g[j][i], g[j][i + 1], g[j + 1][i + 1], g[j + 1][i]]
+            p.f.append((q, S["ecran"], .1))
+    bord = [(i, 0) for i in range(nx)] + [(nx, j) for j in range(ny)] + [(i, ny) for i in range(nx, 0, -1)] + [(0, j) for j in range(ny, 0, -1)]
+    # Monture : cadre bombé autour de l'écran, puis mousse contre le visage
+    coupe = [(0, .010, "monture"), (.0015, .0145, "monture"), (.0065, .0135, "monture"), (.0085, .004, "monture"), (.0065, -.006, "monture"), (.002, -.022, "mousse")]
+    rangs = []
+    for ecart, h, _ in coupe:
+        r = []
+        for i, j in bord:
+            q = uv(-1 + 2 * i / nx, -1 + 2 * j / ny)
+            c = s.at(q[0] * .8, q[1] * .55)
+            b = s.at(*q)
+            n = s.n(*q)
+            d = b - c
+            d = unit(d - n * d.dot(n))
+            r.append(p.add(b + d * ecart + n * h, TETE, (1, 1.1, 1.0, .9, .75, .5)[len(rangs)]))
+        rangs.append(r)
+    for k, (a, b) in enumerate(zip(rangs, rangs[1:])):
+        for j in range(len(bord)):
+            i = (j + 1) % len(bord)
+            p.f.append(([b[j], b[i], a[i], a[j]], S[coupe[k + 1][2]], .1))
+    # Le sens commun se lit au milieu de l'écran
+    a, b, c = (p.v[i] for i in p.f[(ny // 2) * nx + nx // 2][0][:3])
+    if np.cross(b - a, c - a)[2] > 0:
+        p.f = [(q[::-1], t, ne) for q, t, ne in p.f]
+    # Sangle par-dessus le casque, avec passants et réglage
+    def st(u, v):
+        x, z = tour(u, .1295, .1575, 2.15)
+        return V([x, 1.652 + v * .0195 - .010 * (1 - math.cos(TAU * u)) / 2, .012 + z])
+    sg = Surf(st, lambda u, v: TETE, lambda v: V([0, 1.65, .012]))
+    us = pas(.178, .822, 34)
+    p.nappe(sg, us, [-1, -.45, .45, 1], lambda u, v: "encre" if abs(v) > .45 else "decor", boucle=False, neige=.2)
+    p.nappe(sg, us, [-1, 1], "encre", h=-.004, boucle=False, neige=0)
+    for sens in (1, -1):
+        for i in range(len(us) - 1):
+            e = [p.add(sg.at(us[i + d], sens, h), TETE, .8) for d, h in ((0, 0), (1, 0), (1, -.006), (0, -.006))]
+            A_, B_, C_ = (p.v[q] for q in e[:3])
+            p.f.append((e if np.cross(B_ - A_, C_ - A_)[1] * sens > 0 else e[::-1], S["encre"], .3))
+    for u in (.185, .815):
+        p.bloc(sg.at(u, 0, .002), (.012, .046, .034), "monture", TETE, repere((0, 1, 0), sg.n(u, 0) @ np.array([[0, 0, 1], [0, 1, 0], [-1, 0, 0]])), .004)
+    p.bloc(sg.at(.56, 0, .003), (.026, .044, .008), "boucle", TETE, repere((0, 1, 0), sg.n(.56, 0)), .002, neige=.1)
+    return p
 
 
-def bras(p, s, k):
-    a, b, c = (V(JOINTS[f"{n}_{s}"]) for n in ("epaule", "coude", "main"))
-    la, lb = np.linalg.norm(b - a), np.linalg.norm(c - b)
-    prof = [(-.045, .066), (-.01, .084), (.055, .086), (.085, .074), (.140, .083), (.180, .070), (.235, .078), (la, .068), (la + .045, .074), (la + .085, .063), (la + .135, .070), (la + .175, .058), (la + .205, .060)]
-    n1, n2 = frame(b - a), frame(c - b)
-    rings = []
-    for d, r in prof:
-        o = a + (b - a) / la * d if d < la else b + (c - b) / lb * (d - la)
-        t = smooth(la - .06, la + .06, d)
-        bs = n1 * (1 - t) + n2 * t
-        rings.append(ring(o, r, r * 1.04, 9, 2.2, 0, .025, bs))
-    def w(i, q):
-        d = prof[i][0]
-        if d < .03:
-            return mixw("buste", f"epaule_{s}", .45 + .55 * smooth(-.045, .05, d))
-        return mixw(f"epaule_{s}", f"coude_{s}", smooth(la - .055, la + .055, d))
-    p.loft(rings, w, lambda i, j: "empiecement" if i < 3 or i == 8 else "veste", shade=lambda i, j: .86 if i in (2, 4, 6, 8, 10) else 1.04)
-    # Gant : manchette, paume, doigts repliés sur la poignée, pouce
-    h = {f"main_{s}": 1}
-    d = (c - b) / lb
-    bs = frame(d, (0, 0, -1))
-    at = lambda x, y, z: c + bs @ V([x, y, z])
-    p.loft([ring(at(0, y, 0), r, r * .95, 8, 2.4, 0, .02, bs) for y, r in ((-.052, .058), (-.040, .070), (.000, .062), (.018, .044))], lambda i, q: h if i > 0 else {f"main_{s}": .6, f"coude_{s}": .4},
-           lambda i, j: "decor" if i == 0 else "gant", snow=.5)
-    p.loft([ring(at(0, y, z), rx, rz, 8, 3.0, 0, .02, bs) for y, rx, rz, z in ((.012, .036, .044, 0), (.045, .044, .054, -.004), (.085, .044, .056, -.008), (.105, .034, .044, -.010))], lambda i, q: h, "gant", snow=.5)
-    for j in range(4):
-        z = -.046 + .0285 * j
-        p.box(at(-k * .038, .078 - .004 * abs(j - 1.4), z), (.052, .050, .025), h, "gant", bs @ frame((k * .35, 1, 0)), (.8, .9), .92 + .05 * (j % 2), snow=.3)
-    p.box(at(-k * .030, .042, -.052), (.030, .066, .030), h, "gant", bs @ frame((-k * .5, 1, -.5)), (.75, .8), 1.05)
+def tour_de_cou():
+    p = Piece()
+    T = courbe([(0, .094, .092, .010), (.18, .099, .098, .006), (.38, .088, .092, .002), (.55, .090, .097, -.002), (.78, .080, .096, -.008), (1, .0735, .0945, -.010)])
+
+    def f(u, v):
+        a, b, z = T(v)
+        x, zz = tour(u, a, b, 2.1)
+        y = 1.415 + .112 * v + .020 * v * (1 - math.cos(TAU * u)) / 2 - .004 * v * math.cos(TAU * u * 2)
+        d = .0065 * (abs(math.sin(v * 7.2 + 1.1 * math.sin(TAU * u) + .7 * math.sin(TAU * u * 2 + 1))) - .55)
+        k = 1 + d / math.hypot(x, zz)
+        return V([x * k, y, z + zz * k])
+    s = Surf(f, lambda u, v: melange(("buste", .35 * (1 - v) ** 2), ("cou", 1 - lisse(.35, 1, v)), ("tete", lisse(.35, 1, v))), lambda v: V([0, 1.415 + .115 * v, T(v)[2]]))
+    n = max(int(30 * Q), 10)
+    p.nappe(s, [i / n for i in range(n)], pas(0, 1, 14), "foulard", neige=.4, ombre=lambda u, v: .9 + .15 * v, fonds=(None, (.14, "foulard")))
+    if Q > .6:
+        p.ruban(s, [(i / 24, .965) for i in range(25)], .006, .0025, "decor", ferme=True, neige=.1)
+    return p
 
 
-def jambe(p, s, k):
-    a, b, c = (V(JOINTS[f"{n}_{s}"]) for n in ("hanche", "genou", "pied"))
-    la, lb = np.linalg.norm(b - a), np.linalg.norm(c - b)
-    # d, demi-largeur, demi-épaisseur, avancée du tissu
-    prof = [(-.055, .078, .104, .0), (.0, .096, .118, .004), (.075, .098, .118, .0), (.150, .092, .108, -.002), (.245, .084, .100, -.004), (.320, .082, .098, -.012), (la, .080, .100, -.018),
-            (la + .060, .076, .094, -.012), (la + .115, .080, .098, .004), (la + .170, .086, .104, .006), (la + .215, .092, .112, .0), (la + .245, .097, .120, -.006), (la + .250, .080, .100, -.006)]
-    n1, n2 = frame(b - a), frame(c - b)
-    rings = []
-    for d, rx, rz, z in prof:
-        o = a + (b - a) / la * d if d < la else b + (c - b) / lb * (d - la)
-        t = smooth(la - .07, la + .07, d)
-        bs = n1 * (1 - t) + n2 * t
-        rings.append(ring(o + V([0, 0, z]), rx, rz, 10, 2.3, 0, .022, bs))
-    def w(i, q):
-        d = prof[i][0]
-        if d < .05:
-            return mixw("bassin", f"hanche_{s}", smooth(-.08, .07, d))
-        return mixw(f"hanche_{s}", f"genou_{s}", smooth(la - .065, la + .065, d))
-    def slot(i, j):
-        front = rings[i][j][2] < rings[i].__getitem__(0)[2] * 0 + np.mean([q[2] for q in rings[i]]) - .03
-        return "genou" if (4 <= i <= 7 and front) or i in (10,) else "pantalon"
-    p.loft(rings, w, slot, shade=lambda i, j: (.8, .95, 1.03, .98, 1.03, 1.06, .93, .97, 1.03, .92, .88, .8)[i], snow=.8)
-    side = k * .096
-    p.box(a + V([side, -.17, .0]), (.022, .125, .095), {f"hanche_{s}": 1}, "pantalon", taper=(.8, .85), shade=.9)
-    p.box(a + V([side * 1.05, -.105, .0]), (.026, .030, .102), {f"hanche_{s}": 1}, "genou", shade=.95)
-    # Chaussure : coque, collier, languette, crochets
-    foot, shin = {f"pied_{s}": 1}, {f"genou_{s}": 1}
-    x = c[0]
-    bz = frame((0, 0, -1), (0, 1, 0))
-    prof = [(.140, .040, .034, .070), (.115, .056, .060, .092), (.050, .062, .072, .104), (-.030, .062, .066, .098), (-.100, .064, .050, .082), (-.150, .060, .042, .073), (-.178, .044, .030, .063)]
-    p.loft([ring((x, y, z), rx, ry, 8, 3.2, math.pi / 8 * 0, .0, bz) for z, rx, ry, y in prof], lambda i, q: foot, "chaussure", shade=lambda i, j: .97 + .03 * (i % 2), snow=.9)
-    p.box((x, .034, -.012), (.106, .026, .312), foot, "encre", snow=0)
-    tilt = frame((0, 1, -.22))
-    p.loft([ring(V([x, .13, .035]) + tilt @ V([0, y, 0]), rx, rz, 8, 2.7, 0, .0, tilt) for y, rx, rz in ((-.030, .058, .076), (.02, .064, .086), (.10, .066, .088), (.165, .064, .086), (.185, .054, .074))],
-           lambda i, q: mixw(f"pied_{s}", f"genou_{s}", .3 + .35 * i), lambda i, j: "decor" if i == 2 else "chaussure", shade=lambda i, j: (.85, 1.0, 1.06, .95)[i], snow=.3)
-    for y, z in ((.085, -.098), (.072, -.040), (.165, -.075), (.225, -.090)):
-        p.box((x + k * .020, y + (.028 if y < .1 else 0), z + (.014 if y < .1 else -.0)), (.088, .013, .020), foot if y < .1 else shin, "metal", snow=0)
-        p.box((x + k * .066, y + (.02 if y < .1 else 0), z + .03), (.012, .020, .046), foot if y < .1 else shin, "metal", snow=0)
+# ------------------------------------------------------------------ sac à dos
 
+def sac():
+    p = Piece()
+    w0 = lambda y: melange(("buste", .55 + .45 * lisse(1.0, 1.25, y)), ("taille", .45 * (1 - lisse(1.0, 1.25, y))))
+    F = courbe([(.955, .085, .030, .196), (.965, .112, .048, .198), (1.00, .128, .062, .203), (1.10, .134, .068, .206), (1.22, .131, .066, .203), (1.31, .120, .056, .192), (1.36, .105, .042, .180), (1.382, .085, .026, .172)])
 
-def bassin(p):
-    prof = [(.775, .070, .088), (.81, .135, .125), (.87, .165, .140), (.95, .160, .132)]
-    p.loft([ring((0, y, 0), rx, rz, 10, 2.4) for y, rx, rz in prof], lambda i, q: {"bassin": 1}, "pantalon", shade=lambda i, j: .85)
+    def f(u, y):
+        a, b, z = F(y)
+        x, zz = tour(u, a, b, 3.0)
+        d = .0035 * (abs(math.sin(y * 34 + 1.2 * math.sin(TAU * u * 2))) - .5) * cloche(y, 1.13, .12)
+        k = 1 + d / math.hypot(x, zz)
+        return V([x * k, y, z + zz * k])
+    s = Surf(f, lambda u, y: w0(y), lambda y: V([0, y, F(y)[2]]))
+    n = max(int(28 * Q), 10)
+    p.nappe(s, [(i + .5) / n for i in range(n)], pas(.957, 1.382, 16), "sac", neige=1, fonds=((.9, "encre"), (.9, "sac")), ombre=lambda u, y: .9 + .12 * lisse(.96, 1.3, y))
+    # Rabat du haut, poche, fermetures
+    p.panneau(s, .30, .70, 1.275, 1.372, .0100, "decor", 9, 4, .18, .005, neige=1)
+    p.panneau(s, .345, .655, .985, 1.175, .0200, "sac", 7, 6, .22, .010, 1.05)
+    p.ruban(s, [(.352, 1.125), (.42, 1.165), (.58, 1.165), (.648, 1.125)], .007, .0245, "encre", neige=0, h0=.018, pas_=.02)
+    p.bloc(s.at(.63, 1.128, .024), (.007, .030, .005), "decor", w0(1.13), ch=.0015, neige=0)
+    for u in (.40, .60):                                                                             # sangles du rabat
+        p.ruban(s, [(u, 1.36), (u, 1.285), (u, 1.215)], .020, .0135, "encre", neige=.4, h0=.0, pas_=.025)
+        p.bloc(s.at(u, 1.232, .017), (.030, .026, .009), "boucle", w0(1.23), ch=.003, neige=.2)
+    for y in (1.05, 1.20):                                                                           # compression sur les côtés
+        for a, b in ((.14, .335), (.86, .665)):
+            p.ruban(s, [(a, y), (b, y - .012)], .014, .0045, "encre", neige=.2, pas_=.025)
+    # Pelle rangée dans son passant : manche et poignée
+    if Q > .6:
+        man = [s.at(.305, 1.02, .013), s.at(.305, 1.20, .013), s.at(.305, 1.35, .017) + V([0, .02, 0])]
+        p.tube(man, .0115, "boucle", w0(1.2), 8, .2)
+        h = man[-1]
+        p.tube([h + V([-.036, .012, 0]), h + V([0, .016, 0]), h + V([.036, .012, 0])], .0105, "encre", w0(1.3), 7, .4)
+        p.ruban(s, [(.255, 1.13), (.305, 1.13), (.345, 1.13)], .016, .026, "encre", neige=.1, h0=.0, pas_=.012)
+    p.tube([(-.030, 1.378, .150), (-.026, 1.412, .152), (.026, 1.412, .152), (.030, 1.378, .150)], .0060, "encre", w0(1.4), 6, .5)
+    p.panneau(s, .47, .53, 1.045, 1.075, .0245, "decor", 2, 2, .8, .002, neige=0)
+    # Bretelles et ceinture : posées sur la veste
+    for k in (-1, 1):
+        q = lambda u: u if k > 0 else 1 - u
+        ch = [(.415, 1.315), (.385, 1.36), (.33, 1.392), (.25, 1.405), (.165, 1.388), (.125, 1.34), (.105, 1.27), (.105, 1.19), (.125, 1.10), (.17, 1.04)]
+        p.ruban(TORSO, [(q(u), y) for u, y in ch], .044, .0135, "sac", .95, .8, .028)
+        p.ruban(TORSO, [(q(u), y) for u, y in ch[4:]], .016, .0165, "encre", neige=.3, h0=.010)
+        p.ruban(TORSO, [(q(.17), 1.045), (q(.235), 1.02), (q(.33), 1.015)], .016, .0080, "encre", neige=.2)
+        p.bloc(TORSO.at(q(.122), 1.115, .017), (.026, .024, .008), "boucle", torse_w(q(.12), 1.115), repere((0, 1, 0), TORSO.n(q(.122), 1.115)), .002, neige=.1)
+        p.ruban(TORSO, [(q(.36), .995), (q(.25), .985), (q(.17), .985)], .052, .0140, "sac", .92, .5)
+        p.ruban(TORSO, [(q(.17), .985), (q(.09), .985), (q(.0), .985)], .020, .0110, "encre", neige=.2)
+        p.ruban(TORSO, [(q(.108), 1.235), (q(.05), 1.238), (q(.0), 1.238)], .013, .0145, "encre", neige=.1, h0=.004)
+    p.bloc(TORSO.at(0, .985, .016), (.046, .030, .011), "boucle", torse_w(0, .985), ch=.004, neige=.1)
+    p.bloc(TORSO.at(0, 1.238, .019), (.030, .019, .008), "boucle", torse_w(0, 1.238), ch=.003, neige=.1)
+    return p
 
 
 # ------------------------------------------------------------------ matériel
 
-NONE = {}
+RIEN = {}
 
 
-def planche(p, half, width, tip, tail, thick, camber, slot_top, slot_deco, nose=.17, rows=22):
-    """Lame à spatule relevée : semelle, chants d'acier, dessus décoré."""
-    rings = []
-    zs = np.linspace(-half, half, rows)
+def planche(p, demi, patin, spatule, talon, ep, cambre, nez, rang=40, releve=(.36, .12), bout=2.6):
+    """Ski ou snowboard : taille de guêpe, spatule arrondie et relevée, carres d'acier, chants, dessus bombé."""
+    n = max(int(rang * Q), 12)
+    t = np.linspace(-1, 1, n + 1)
+    zs = demi * np.sign(t) * (1 - (1 - np.abs(t)) ** 1.45)            # plus de rangs aux deux bouts
+    an = []
     for z in zs:
-        t = abs(z) / half
-        wide = (width + ((tip if z < 0 else tail) - width) * t ** 2.1) / 2
-        end = max(0, (abs(z) - (half - nose)) / nose)
-        wide *= math.sqrt(max(1 - end ** 2.4, .012))
-        rise = (nose * .62 if z < 0 else nose * .30) * end ** 1.8 + camber * (1 - t * t)
-        th = thick * (1 - .55 * t)
-        rings.append([V([-wide, rise + .006, z]), V([-wide * .97, rise, z]), V([wide * .97, rise, z]), V([wide, rise + .006, z]),
-                      V([wide * .93, rise + .006 + th * .55, z]), V([wide * .60, rise + .006 + th, z]), V([-wide * .60, rise + .006 + th, z]), V([-wide * .93, rise + .006 + th * .55, z])])
-    def slot(i, j):
-        if j in (0, 2):
-            return "metal"
-        if j == 1:
-            return "encre"
-        u = i / rows
-        if j in (4, 6):
-            return slot_deco if .12 < u < .9 else slot_top
-        return slot_deco if u < .10 or .22 < u < .27 or .80 < u < .84 else slot_top
-    p.loft(rings, lambda i, q: NONE, slot, shade=lambda i, j: .94 + .06 * (i % 2) if j == 5 else .9, snow=.5)
+        q = abs(z) / demi
+        large = (patin + ((spatule if z < 0 else talon) - patin) * min(q / (1 - nez[z > 0] / demi * .8), 1) ** 2) / 2
+        lg = nez[int(z > 0)]
+        fin = max(0, (abs(z) - (demi - lg)) / lg)
+        large *= max(1 - fin ** bout, .0012) ** (1 / 2.0)
+        y = lg * releve[int(z > 0)] * fin ** 1.7 + cambre * (1 - (z / demi) ** 2)
+        e = ep * (1 - .50 * q ** 1.5)
+        b = min(.010, large * .3)
+        an.append([V(c, float) for c in ((-large, y + .0028, z), (-large + .0025, y, z), (large - .0025, y, z), (large, y + .0028, z), (large - .001, y + e * .62, z), (large - b, y + e, z),
+                                         (0, y + e * 1.05, z), (-large + b, y + e, z), (-large + .001, y + e * .62, z))])
+    teintes = ["metal", "encre", "metal", "decor", "encre", "ski", "ski", "encre", "decor"]
+    p.rangs(an, RIEN, lambda i, j: teintes[j], .5)
+    return an
 
 
 def ski():
     p = Piece()
-    planche(p, .87, .092, .142, .126, .020, .004, "ski", "decor")
-    p.box((0, .036, -.02), (.070, .016, .40), NONE, "encre", taper=(.9, .97), snow=.2)
-    p.box((0, .062, -.175), (.082, .042, .080), NONE, "metal", taper=(.7, .6), snow=.4)      # butée
-    p.box((0, .070, -.140), (.058, .030, .030), NONE, "encre", snow=0)
-    p.box((0, .066, .185), (.078, .052, .100), NONE, "metal", taper=(.75, .6), snow=.4)      # talonnière
-    p.box((0, .108, .222), (.040, .024, .080), NONE, "decor", frame((0, 1, .5)), (.8, .8), snow=.4)
+    planche(p, .87, .094, .138, .122, .020, .005, (.20, .10))
+    # Fixation : plaque, butée avant à mors, talonnière à levier, stop-skis
+    p.bloc((0, .0265, -.165), (.066, .012, .120), "encre", RIEN, ch=.003, neige=.2)
+    p.bloc((0, .0265, .150), (.066, .012, .150), "encre", RIEN, ch=.003, neige=.2)
+    p.bloc((0, .032, -.155), (.056, .004, .050), "metal", RIEN, ch=.001, neige=0)
+    p.bloc((0, .050, -.232), (.058, .038, .050), "fixation", RIEN, ch=.007, haut=(.72, .62), neige=.4)
+    p.bloc((0, .072, -.226), (.026, .010, .026), "boucle", RIEN, ch=.003, neige=.3)
     for k in (-1, 1):
-        p.box((k * .056, .045, .165), (.010, .010, .13), NONE, "encre", frame((0, 1, .3)), snow=0)  # stop-skis
+        p.bloc((k * .031, .050, -.196), (.014, .024, .034), "fixation", RIEN, repere((0, 1, 0), (k * .45, 0, -1)), .004, neige=.2)
+        p.tube([(k * .038, .034, .100), (k * .054, .040, .135), (k * .056, .030, .190), (k * .056, .012, .232)], .0042, "metal", RIEN, 6, 0)
+        p.bloc((k * .056, .010, .240), (.010, .012, .034), "encre", RIEN, ch=.003, neige=.1)
+    p.bloc((0, .052, .168), (.054, .042, .066), "fixation", RIEN, ch=.007, haut=(.8, .7), neige=.4)
+    p.bloc((0, .044, .134), (.048, .014, .020), "metal", RIEN, ch=.003, neige=.1)
+    p.bloc((0, .086, .196), (.034, .012, .076), "boucle", RIEN, repere((0, 1, .42)), .004, (.85, .9), .3)
     return p
 
 
 def baton():
     p = Piece()
-    straight = lambda y, r, n=7: ring((0, y, 0), r, r, n, 2)
-    p.loft([straight(.085, .012), straight(.080, .021), straight(.055, .019), straight(.030, .014), straight(-.005, .017), straight(-.040, .015), straight(-.050, .020), straight(-.060, .012)], lambda i, q: NONE, "encre", snow=.3)
-    p.loft([straight(-.055, .0105, 6), straight(-.40, .0100, 6), straight(-.42, .0100, 6), straight(-.62, .0095, 6), straight(-.64, .0095, 6), straight(-1.02, .0075, 6)],
-           lambda i, q: NONE, lambda i, j: "decor" if i in (1, 3) else "metal", snow=0)
-    p.loft([straight(-1.00, .012, 6), straight(-1.055, .0035, 6)], lambda i, q: NONE, "encre", snow=0)
-    star = [[V([math.cos(a) * r * (1 if j % 2 else .72), y, math.sin(a) * r * (1 if j % 2 else .72)]) for j, a in enumerate(np.linspace(0, math.tau, 12, endpoint=False))] for y, r in ((-.952, .018), (-.962, .050), (-.970, .048), (-.972, .016))]
-    p.loft(star, lambda i, q: NONE, "decor", snow=1)
-    loop = [ring((.0, .055 - .085 * (1 - math.cos(a)) / 2 * 1.2, .020 + .032 * math.sin(a)), .010, .003, 5, 2, basis=frame((0, -math.sin(a), math.cos(a) + .01), (1, 0, 0))) for a in np.linspace(.1, math.tau - .1, 9)]
-    p.loft(loop, lambda i, q: NONE, "sac", snow=0)
+    m = max(int(9 * Q), 5)
+    rond = lambda y, r, z=0.0, e=1.0: [V([math.cos(TAU * j / m) * r, y, z + math.sin(TAU * j / m) * r * e]) for j in range(m)]
+    # Poignée : pommeau, creux des doigts, collerette
+    p.rangs([rond(.074, .008), rond(.072, .0175, -.002, 1.15), rond(.064, .0205, -.003, 1.2), rond(.054, .0175, -.001, 1.1), rond(.034, .0145), rond(.022, .0160), rond(.010, .0140), rond(-.004, .0160), rond(-.018, .0140), rond(-.032, .0160),
+             rond(-.046, .0150), rond(-.052, .0195), rond(-.060, .0195), rond(-.066, .0110)], RIEN, "encre", .3)
+    p.bloc((0, .0745, 0), (.014, .005, .018), "decor", RIEN, ch=.002, neige=0)
+    # Tube conique, bagues de couleur
+    fut = [(-.062, .0092), (-.20, .0090), (-.205, .0092), (-.30, .0089), (-.305, .0088), (-.66, .0080), (-.665, .0081), (-.70, .0080), (-.705, .0079), (-1.00, .0064)]
+    p.rangs([rond(y, r) for y, r in fut], RIEN, lambda i, j: ("metal", "decor", "decor", "metal", "metal", "decor", "decor", "metal", "metal")[i], 0)
+    # Rondelle : moyeu, couronne ajourée, quatre bras
+    p.rangs([rond(-.945, .009), rond(-.950, .014), rond(-.972, .014), rond(-.978, .009)], RIEN, "decor", .3)
+    k = 16 if Q > .6 else 8
+    c = [V([math.cos(a) * .044, -.962 + .004 * math.cos(4 * a), math.sin(a) * .044]) for a in np.linspace(0, TAU, k + 1)]
+    p.tube(c, .0045, "decor", RIEN, 5, 1, front=(0, 1, 0))
+    for a in range(4):
+        d = V([math.cos(a * TAU / 4), 0, math.sin(a * TAU / 4)])
+        p.tube([d * .012 + V([0, -.960, 0]), d * .043 + V([0, -.960, 0])], .0055, "decor", RIEN, 5, 1, plat=.6, front=(0, 1, 0))
+    p.rangs([rond(-1.000, .0072), rond(-1.024, .0055), rond(-1.042, .0018)], RIEN, "metal", 0)
+    # Dragonne : passe autour du poignet, côté paume
+    boucle = [V([.018 * math.sin(a), .058 - .064 * (1 - math.cos(a)) / 2, .014 + .070 * (1 - math.cos(a)) / 2]) for a in np.linspace(.15, TAU - .15, 13)]
+    p.tube(boucle, .0085, "sac", RIEN, 5, 0, plat=.28, front=(1, .2, 0))
     return p
 
 
 def snowboard():
     p = Piece()
-    planche(p, .79, .262, .312, .306, .018, .004, "ski", "decor", .21, 22)
+    planche(p, .79, .254, .300, .296, .016, .003, (.21, .20), releve=(.26, .24), bout=2.3)
     for z, a in ((-.26, .26), (.26, -.10)):
         c, s = math.cos(a), math.sin(a)
         b = V([[c, 0, s], [0, 1, 0], [-s, 0, c]])
         at = lambda x, y, zz: V([0, 0, z]) + b @ V([x, y, zz])
-        p.box(at(0, .036, 0), (.27, .018, .115), NONE, "encre", b, (.95, .9))
-        p.box(at(-.145, .135, 0), (.030, .19, .105), NONE, "metal", b @ frame((.18, 1, 0)), (.8, .75))
-        for x, y in ((.075, .10), (-.03, .165)):
-            p.box(at(x, y, 0), (.045, .014, .135), NONE, "decor", b @ frame((.55, 1, 0)))
-            for k in (-1, 1):
-                p.box(at(x - .01, y * .62, k * .064), (.038, y * .75, .010), NONE, "encre", b, snow=0)
+        p.bloc(at(0, .025, 0), (.250, .014, .105), "encre", RIEN, b, .005)
+        p.bloc(at(-.128, .150, 0), (.016, .200, .092), "fixation", RIEN, b @ repere((.20, 1, 0)), .006, (1, .72))
+        for k in (-1, 1):
+            p.bloc(at(-.045, .055, k * .057), (.150, .055, .008), "fixation", RIEN, b, .003, (.7, 1))
+        for x, y in ((.085, .092), (-.020, .160)):
+            arc = [at(x - .012 * (1 - abs(t)), y * (1 - .62 * abs(t) ** 2.5), t * .060) for t in np.linspace(-1, 1, 9)]
+            p.tube(arc, .017, "decor", RIEN, 6, .4, plat=.28, front=b @ V([.6, 1, 0]))
+            p.bloc(at(x, y * .72, -.058), (.036, .022, .012), "boucle", RIEN, b, .003)
     return p
 
 
 # ------------------------------------------------------------------ export
 
-to_b = lambda q: (q[0], -q[2], q[1])
+vers_b = lambda q: (q[0], -q[2], q[1])
 
 
-def build(name, p, arm=None):
-    me = bpy.data.meshes.new(name)
-    me.from_pydata([to_b(q) for q in p.v], [], [f[0] for f in p.f])
+def rayons(n):
+    d = []
+    for i in range(n):
+        y = 1 - 2 * (i + .5) / n
+        a = i * 2.399963
+        r = math.sqrt(1 - y * y)
+        d.append(V([r * math.cos(a), y, r * math.sin(a)]))
+    return d
+
+
+RAYONS = rayons(48)
+
+
+def ombres(pieces, portee=.22):
+    """Ombre de contact par sommet : part du ciel bouchée par le corps lui-même."""
+    pts, faces = [], []
+    for p in pieces:
+        n = len(pts)
+        pts += [tuple(q) for q in p.v]
+        faces += [tuple(i + n for i in f[0]) for f in p.f]
+    arbre = BVHTree.FromPolygons(pts, faces)
+    for p in pieces:
+        nor = [np.zeros(3) for _ in p.v]
+        for idx, *_ in p.f:
+            a, b, c = (p.v[i] for i in idx[:3])
+            n = np.cross(b - a, c - a)
+            for i in idx:
+                nor[i] += n
+        ao = []
+        for q, n in zip(p.v, nor):
+            n = unit(n)
+            o = Vector(q + n * .004)
+            libre = tot = 0.0
+            for d in RAYONS:
+                c = d.dot(n)
+                if c < .1:
+                    continue
+                k = c * (1.25 if d[1] > 0 else .75)
+                tot += k
+                h = arbre.ray_cast(o, Vector(d), portee)
+                libre += k * (1 if h[0] is None else (h[3] / portee) ** .7)
+            ao.append(libre / max(tot, 1e-6))
+        p.ao = ao
+
+
+def construire(nom, p, arm=None, facette=.22):
+    me = bpy.data.meshes.new(nom)
+    me.from_pydata([vers_b(q) for q in p.v], [], [f[0] for f in p.f])
     me.update()
-    import bmesh
-    bm = bmesh.new()
-    bm.from_mesh(me)
-    closed = [f for f in bm.faces]
-    bmesh.ops.recalc_face_normals(bm, faces=closed)
-    bm.to_mesh(me)
-    bm.free()
     uv = me.uv_layers.new(name="Teinte").data
     col = me.color_attributes.new("Ombre", "FLOAT_COLOR", "CORNER").data
-    base = min(q[1] for q in p.v)
-    for poly, (_, slot, shade, snow) in zip(me.polygons, p.f):
+    for poly, (_, slot, neige) in zip(me.polygons, p.f):
         for li in poly.loop_indices:
-            y = p.v[me.loops[li].vertex_index][1]
-            v = min(shade * (.90 + .10 * min((y - base) / .9, 1)), 1.4) / 1.5
-            uv[li].uv = ((slot + .5) / 16, .5)
+            i = me.loops[li].vertex_index
+            v = min(p.o[i] * (.50 + .55 * p.ao[i]), 1.4) / 1.5
+            uv[li].uv = ((slot + .5) / 32, p.ao[i])
             lin = v / 12.92 if v <= .04045 else ((v + .055) / 1.055) ** 2.4
-            col[li].color = (lin, lin, lin, snow)
-    # Entre facette et lissé : l'arête se lit, sans l'aspect plastique ni l'aspect cristal.
+            col[li].color = (lin, lin, lin, neige)
+    # Entre facette et lissé : l'arête se lit, sans l'aspect plastique.
     for poly in me.polygons:
         poly.use_smooth = True
-    me.set_sharp_from_angle(angle=math.radians(62))
-    corner = np.array([tuple(n.vector) for n in me.corner_normals])
-    out = np.zeros_like(corner)
+    me.set_sharp_from_angle(angle=math.radians(48))
+    coin = np.array([tuple(n.vector) for n in me.corner_normals])
+    out = np.zeros_like(coin)
     for poly in me.polygons:
         fn = np.array(poly.normal)
         for li in poly.loop_indices:
-            m = corner[li] * .5 + fn * .5
-            out[li] = m / max(np.linalg.norm(m), 1e-6)
+            out[li] = unit(coin[li] * (1 - facette) + fn * facette)
     me.normals_split_custom_set(out.tolist())
-    ob = bpy.data.objects.new(name, me)
+    ob = bpy.data.objects.new(nom, me)
     bpy.context.scene.collection.objects.link(ob)
     if arm:
-        for bone in JOINTS:
-            ob.vertex_groups.new(name=bone)
+        for os in JOINTS:
+            ob.vertex_groups.new(name=os)
         for i, w in enumerate(p.w):
-            for bone, k in w.items():
-                ob.vertex_groups[bone].add([i], k, "REPLACE")
+            for os, k in w.items():
+                ob.vertex_groups[os].add([i], k, "REPLACE")
         ob.parent = arm
         ob.modifiers.new("Os", "ARMATURE").object = arm
-    print(name, sum(len(f[0]) - 2 for f in p.f), "triangles")
-    return ob
+    n = sum(len(f[0]) - 2 for f in p.f)
+    print(f"  {nom:12s} {n:6d} triangles")
+    return n
 
 
 def armature():
@@ -429,35 +1038,32 @@ def armature():
     bpy.context.scene.collection.objects.link(ob)
     bpy.context.view_layer.objects.active = ob
     bpy.ops.object.mode_set(mode="EDIT")
-    for name, q in JOINTS.items():
-        b = data.edit_bones.new(name)
-        b.head = to_b(q)
-        b.tail = to_b(V(q) + V([0, .05, 0]))
+    for nom, q in JOINTS.items():
+        b = data.edit_bones.new(nom)
+        b.head = vers_b(q)
+        b.tail = vers_b(V(q) + V([0, .05, 0]))
     bpy.ops.object.mode_set(mode="OBJECT")
     return ob
 
 
-def main():
-    for ob in list(bpy.data.objects):
-        bpy.data.objects.remove(ob)
+def exporter(fichier, finesse):
+    global Q
+    Q = finesse
+    bpy.ops.wm.read_factory_settings(use_empty=True)
     arm = armature()
-    body = Piece()
-    bassin(body)
-    torso(body)
-    sac(body)
-    tete(body)
-    foulard(body)
-    for s, k in (("g", -1), ("d", 1)):
-        bras(body, s, k)
-        jambe(body, s, k)
-    build("Corps", body, arm)
-    build("Ski", ski())
-    build("Baton", baton())
-    build("Planche", snowboard())
+    corps = {"Veste": veste(), "Pantalon": pantalon(), "Chaussures": chaussures(), "Gants": gants(), "Tete": tete(), "Casque": casque(), "Masque": masque(), "TourDeCou": tour_de_cou(), "Sac": sac()}
+    ombres(list(corps.values()))
+    total = sum(construire(n, p, arm) for n, p in corps.items())
+    for nom, p in (("Ski", ski()), ("Baton", baton()), ("Planche", snowboard())):
+        ombres([p], .10)
+        total += construire(nom, p, None, .35) * (2 if nom in ("Ski", "Baton") else 0)
+    print(f"{fichier} : {total} triangles pour un skieur équipé")
     OUT.mkdir(parents=True, exist_ok=True)
-    bpy.ops.export_scene.gltf(filepath=str(OUT / "skieur.glb"), export_format="GLB", export_yup=True, export_materials="NONE",
+    bpy.ops.export_scene.gltf(filepath=str(OUT / fichier), export_format="GLB", export_yup=True, export_materials="NONE",
                               export_vertex_color="ACTIVE", export_all_vertex_colors=True, export_texcoords=True, export_normals=True,
                               export_animations=False, export_skins=True, export_def_bones=False, export_morph=False)
 
 
-main()
+if __name__ == "__main__":
+    exporter("skieur.glb", 1.0)
+    exporter("skieur_leger.glb", .38)
