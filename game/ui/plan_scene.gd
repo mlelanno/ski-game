@@ -9,6 +9,7 @@ static var shared: PlanScene       ## une seule peinture en mémoire, prêtée a
 const FOV := 24.0
 const PITCH := 0.96               ## 55° : les montagnes se dressent, les pistes restent lisibles
 const LABEL_TICK := 0.14
+const BADGES := 5200.0            ## en dessous, chaque remontée porte son pictogramme
 const RUN_PRIORITY := {"rouge": 0.2, "noire": 0.25, "bleue": 0.2, "verte": 0.2, "itineraire": 0.0, "liaison": -1.0}
 
 var data: PlanData
@@ -38,6 +39,9 @@ var _relief := MeshInstance3D.new()
 var _far := MeshInstance3D.new()
 var _houses := MultiMeshInstance3D.new()
 var _rect := TextureRect.new()
+var _under := PlanLines.new(true)
+var _over := PlanLines.new(false)
+var _wires := Control.new()
 var _ink := Control.new()
 var _dirty := true
 var _labels: Array[Dictionary] = []
@@ -65,6 +69,11 @@ func _init() -> void:
 	_rect.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	_rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(UiKit.full(_rect))
+	add_child(UiKit.full(_under))
+	_wires.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_wires.draw.connect(_paint_wires)
+	add_child(UiKit.full(_wires))
+	add_child(UiKit.full(_over))
 	_ink.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_ink.draw.connect(_paint_ink)
 	add_child(UiKit.full(_ink))
@@ -116,6 +125,9 @@ func show_station(p: PlanData) -> void:
 	_far.material_override = m
 	_far.custom_aabb = AABB(Vector3(-far_half.x, -4000, -far_half.y), Vector3(far_half.x * 2.0, 12000, far_half.y * 2.0))
 	_build_houses(tone)
+	var lines := PlanLines.build(p)
+	_under.show_meshes(lines)
+	_over.show_meshes(lines)
 	_collect_labels()
 	refresh()
 
@@ -271,7 +283,36 @@ func home(margin := 1.04) -> Dictionary:
 	var wide := box.size.x * k + box.size.z * s
 	var deep := box.size.x * s + box.size.z * k
 	var need := maxf(deep * sin(PITCH) + box.size.y * cos(PITCH), wide * size.y / maxf(size.x, 1.0)) * margin
-	return {"target": Vector3(c.x, data.height(c.x, c.z), c.z), "span": need, "yaw": turn, "pitch": PITCH, "fov": FOV}
+	var out := {"target": Vector3(c.x, data.height(c.x, c.z), c.z), "span": need, "yaw": turn, "pitch": PITCH, "fov": FOV}
+	return _fit(out, margin)
+
+
+## Resserre et recentre une vue sur ce que les pistes et remontées occupent vraiment à l'écran.
+func _fit(p: Dictionary, margin: float) -> Dictionary:
+	var before := pose()
+	for i in 3:
+		put_pose(p)
+		_aim()
+		var box := Rect2(to_screen(p.target), Vector2.ZERO)
+		for r in data.runs:
+			for line: PackedVector3Array in r.lod[2]:
+				for q in _flat(line):
+					box = box.expand(q)
+		for l in data.lifts:
+			for q in _flat(PackedVector3Array([l.points[0], l.points[-1]])):
+				box = box.expand(q)
+		var off := (box.get_center() - size * 0.5) * float(p.span) / size.y
+		var t: Vector3 = p.target + Vector3(cos(yaw), 0, -sin(yaw)) * off.x + Vector3(sin(yaw), 0, cos(yaw)) * off.y / sin(pitch)
+		p.target = Vector3(t.x, data.height(t.x, t.z), t.z)
+		p.span *= maxf(box.size.y / size.y, box.size.x / size.x) * margin
+	put_pose(before)
+	_aim()
+	return p
+
+
+func _aim() -> void:
+	_view = camera_transform().affine_inverse()
+	_focal = size.y * 0.5 / tan(deg_to_rad(fov) * 0.5)
 
 
 func whole(margin := 1.04) -> float:
@@ -289,6 +330,8 @@ func _process(delta: float) -> void:
 	if _dirty:
 		_dirty = false
 		_apply()
+		_place_lines()
+		_wires.queue_redraw()
 		_ink.queue_redraw()
 	if show_names and ink_alpha > 0.4:
 		if _label_wait <= 0.0:
@@ -314,8 +357,7 @@ func _apply() -> void:
 	_cam.fov = fov
 	_cam.near = clampf(d * 0.02, 0.1, 400.0)
 	_cam.far = 140000.0
-	_view = xf.affine_inverse()
-	_focal = size.y * 0.5 / tan(deg_to_rad(fov) * 0.5)
+	_aim()
 	for n: MeshInstance3D in [_relief, _far]:
 		var m := n.material_override as ShaderMaterial
 		m.set_shader_parameter("up_dir", Vector2(-sin(yaw), -cos(yaw)))
@@ -361,14 +403,45 @@ func _flat(line: PackedVector3Array) -> PackedVector2Array:
 	return out
 
 
-func _seen(box: AABB) -> bool:
+func _seen(box: AABB, zone := Rect2(Vector2.ZERO, size)) -> bool:
 	var c := _view * box.get_center()
 	if c.z > -1.0:
 		return false
 	var k := _focal / -c.z
 	var r := box.size.length() * 0.5 * k + 20.0
 	var p := size * 0.5 + Vector2(c.x, -c.y) * k
-	return p.x > -r and p.y > -r and p.x < size.x + r and p.y < size.y + r
+	return zone.grow(r).has_point(p)
+
+
+func _near() -> float:
+	return clampf(inverse_lerp(9000.0, 1500.0, span), 0.0, 1.0)
+
+
+func _run_width() -> float:
+	return lerpf(2.4, 7.0, _near())
+
+
+func _place_lines() -> void:
+	var dim := hover >= 0
+	var values := {
+		"view": Projection(_view), "screen": size, "focal": _focal, "width": _run_width(), "reveal": ink_reveal,
+		# Par paliers, pour que les tirets ne glissent pas pendant le zoom.
+		"metres_px": pow(2.0, roundf(log(span / maxf(size.y, 1.0)) / log(2.0) * 2.0) * 0.5),
+		"streams": 2.0 if span < 4500.0 else (1.0 if span < 9000.0 else 0.0),
+		"ink": 0.7 if dim else 1.0, "halo": Color(UiKit.SNOW, 0.9),
+	}
+	for l: PlanLines in [_under, _over]:
+		l.visible = ink_alpha > 0.01
+		l.modulate.a = ink_alpha
+		l.lod = 0 if span < 2600.0 else (1 if span < 7500.0 else 2)
+		l.put(values)
+
+
+func _paint_wires() -> void:
+	if data == null or ink_alpha <= 0.01:
+		return
+	_wires.modulate.a = ink_alpha
+	_paint_lifts(_wires, _near(), hover >= 0)
 
 
 func _paint_ink() -> void:
@@ -376,36 +449,13 @@ func _paint_ink() -> void:
 		return
 	var c := _ink
 	c.modulate.a = ink_alpha
-	var near := clampf(inverse_lerp(9000.0, 1500.0, span), 0.0, 1.0)
-	var w := lerpf(2.4, 7.0, near)
-	var lod := 0 if span < 2600.0 else (1 if span < 7500.0 else 2)
-	var dim := hover >= 0
-	var shapes := bool(Save.settings.get("color_shapes", false))
-	var count := ceili(data.runs.size() * ink_reveal)
-	var todo: Array = []
-	for i in count:
-		var r := data.runs[i]
-		if i != hover and _seen(r.box):
-			for line: PackedVector3Array in r.lod[lod]:
-				var p := _flat(line)
-				if p.size() > 1:
-					todo.append([p, r.difficulty])
-	if span < 9000.0:
-		for s in data.streams:
-			if (s.river or span < 4500.0) and _seen(s.box):
-				var p := _flat(s.points)
-				if p.size() > 1:
-					c.draw_polyline(p, UiKit.STREAM, lerpf(1.2, 3.0, near) * (1.6 if s.river else 1.0), true)
-	var paper := Color(UiKit.SNOW, 0.9 if not dim else 0.55)
-	for t: Array in todo:
-		if t[1] != "liaison":
-			c.draw_polyline(t[0], paper, w + 2.6, true)
-	_paint_lifts(c, near, dim)
-	for t: Array in todo:
-		_stroke(c, t[0], t[1], w, 0.42 if dim else 1.0)
-	if shapes:
-		for t: Array in todo:
-			_beads(c, t[0], t[1], lerpf(6.0, 9.0, near))
+	var w := _run_width()
+	if bool(Save.settings.get("color_shapes", false)):
+		for i in ceili(data.runs.size() * ink_reveal):
+			var r := data.runs[i]
+			if i != hover and _seen(r.box):
+				for line: PackedVector3Array in r.lod[2]:
+					_beads(c, _flat(line), r.difficulty, lerpf(6.0, 9.0, _near()))
 	if hover >= 0 and hover < data.runs.size():
 		var r := data.runs[hover]
 		for line: PackedVector3Array in r.lines:
@@ -497,7 +547,7 @@ func _arrows(c: Control, p: PackedVector2Array) -> void:
 
 func _paint_lifts(c: Control, near: float, dim: bool) -> void:
 	var count := ceili(data.lifts.size() * ink_reveal)
-	var a := 0.45 if dim else 1.0
+	var a := 0.7 if dim else 1.0
 	for i in count:
 		var l := data.lifts[i]
 		var p := _flat(l.points)
@@ -514,7 +564,7 @@ func _paint_lifts(c: Control, near: float, dim: bool) -> void:
 		for q: Vector2 in [p[0], p[-1]]:
 			c.draw_rect(Rect2(q - Vector2.ONE * (r + 1.5), Vector2.ONE * (r + 1.5) * 2.0), Color(UiKit.SNOW, a))
 			c.draw_rect(Rect2(q - Vector2.ONE * r, Vector2.ONE * r * 2.0), col)
-		if span < 5200.0:
+		if span < BADGES:
 			var m := to_screen((l.points[0] as Vector3).lerp(l.points[-1], 0.5))
 			var half := 14.0
 			c.draw_rect(Rect2(m - Vector2.ONE * half, Vector2.ONE * half * 2.0), Color(UiKit.INK, a))
@@ -619,6 +669,9 @@ func _place_labels() -> void:
 	var used: Array[Rect2] = keep_out.duplicate()
 	if player != Vector3.INF:
 		used.append(Rect2(to_screen(player), Vector2.ZERO).grow(22.0))
+	if span < BADGES:
+		for l in data.lifts:
+			used.append(Rect2(to_screen((l.points[0] as Vector3).lerp(l.points[-1], 0.5)), Vector2.ZERO).grow(15.0))
 	var area := Rect2(Vector2.ZERO, size).grow(-10.0)
 	var placed := 0
 	for l in _labels:
@@ -723,7 +776,7 @@ func pick(at: Vector2, reach := 16.0) -> Dictionary:
 			out = {"kind": "lift", "index": i, "end": 0 if at.distance_to(p[0]) < at.distance_to(p[-1]) else 1}
 	for i in data.runs.size():
 		var r := data.runs[i]
-		if r.difficulty == "liaison" or not _seen(r.box):
+		if r.difficulty == "liaison" or not _seen(r.box, Rect2(at, Vector2.ZERO)):
 			continue
 		for line: PackedVector3Array in r.lod[0 if span < 2600.0 else 1]:
 			var d := _line_distance(_flat(line), at) + (0.0 if r.name != "" else 4.0)

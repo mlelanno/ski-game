@@ -28,7 +28,7 @@ void fragment() {
 		discard;
 	}
 	float dist = length(VERTEX);
-	float mpp = 2.0 * -VERTEX.z / (PROJECTION_MATRIX[1][1] * view_size);
+	float mpp = 2.0 * -VERTEX.z / (abs(PROJECTION_MATRIX[1][1]) * view_size);
 	vec3 col = plan_color(v_xz, max(mpp, 0.05));
 	// au-delà du domaine, la peinture s'allège peu à peu : l'œil reste sur les pistes
 	float out_m = max(abs(v_xz.x) - hole.x, abs(v_xz.y) - hole.y);

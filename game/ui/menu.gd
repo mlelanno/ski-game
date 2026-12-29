@@ -207,7 +207,7 @@ func _frame_plan() -> void:
 	if _go_later or _resting:
 		free = Rect2(0 if _go_later else WIDE, 0, size.x - (0.0 if _go_later else WIDE), size.y)
 	_plan.size = free.size
-	var p := _plan.home(0.92)
+	var p := _plan.home(1.06)
 	_plan.size = size
 	p.span *= size.y / free.size.y
 	p.shift = Vector2(free.get_center().x / size.x - 0.5, 0.5 - free.get_center().y / size.y)

@@ -29,7 +29,7 @@ var _moved := false                 ## la caméra du jeu suit le vol
 var _picked := {}                   ## élément montré dans la fiche
 var _pinned := false                ## choisi d'un clic : le survol ne le remplace plus
 var _pad := false
-var _mouse_used := false
+var _aiming := false                ## le viseur central sert au clavier et à la manette
 var _drag := 0                      ## bouton tenu
 var _drag_len := 0.0
 var _idle := 0.0
@@ -151,7 +151,7 @@ func _bring(p: Vector3, yaw: float) -> void:
 	visible = true
 	_picked = {}
 	_pinned = false
-	_mouse_used = false
+	_aiming = _pad
 	_fly = {}
 	_drag = 0
 	_show_card()
@@ -236,9 +236,10 @@ func _exit_tree() -> void:
 
 ## Première vue : le domaine entier s'il tient bien, sinon le secteur du joueur, sans bord vide.
 func _overview_near(p: Vector3) -> Dictionary:
-	var h := _plan.home()
-	h.span = minf(h.span, 6800.0)
-	h.target = p.lerp(h.target, clampf(inverse_lerp(4000.0, 9000.0, h.span), 0.15, 0.6))
+	var h := _plan.home(1.14)
+	if h.span > 6800.0:
+		h.span = 6800.0
+		h.target = p.lerp(h.target, 0.5)
 	return _inside(h)
 
 
@@ -277,6 +278,7 @@ func _process(delta: float) -> void:
 	if _step != Step.OPEN:
 		_advance(minf(delta, 0.05))
 		return
+	_block_names()
 	if not _fly.is_empty():
 		_fly.t = minf(1.0, _fly.t + delta / UiKit.time(_fly.time))
 		_plan.put_pose(PlanScene.blend(_fly.from, _fly.to, smoothstep(0.0, 1.0, _fly.t)))
@@ -298,8 +300,8 @@ func _process(delta: float) -> void:
 		var r := Input.get_joy_axis(pad, JOY_AXIS_RIGHT_X)
 		turn += r if absf(r) > PAD_DEAD else 0.0
 	if move.length() > 0.1 or absf(zoom) > 0.1 or absf(turn) > 0.1:
-		if _mouse_used or _pinned:
-			_mouse_used = false
+		_aiming = true
+		if _pinned:
 			_pinned = false
 		_pan(-move.limit_length(1.0) * delta * size.y * 0.75)
 		_zoom(size * 0.5, exp(zoom * delta * 1.5))
@@ -390,12 +392,12 @@ func _gui_input(e: InputEvent) -> void:
 
 
 func _use_mouse() -> void:
-	_mouse_used = true
+	_aiming = false
 	_set_pad(false)
 
 
 func _set_pad(on: bool) -> void:
-	_reticle.visible = not _mouse_used and not _pinned
+	_reticle.visible = _aiming and not _pinned
 	if _pad != on:
 		_pad = on
 		_write_keys()
@@ -405,10 +407,9 @@ func _unhandled_input(e: InputEvent) -> void:
 	if _step != Step.OPEN:
 		return
 	if e is InputEventJoypadButton or (e is InputEventJoypadMotion and absf((e as InputEventJoypadMotion).axis_value) > 0.4):
-		_mouse_used = false
+		_aiming = true
 		_set_pad(true)
 	elif e is InputEventKey:
-		_mouse_used = false
 		_set_pad(false)
 	var used := true
 	if e.is_action_pressed("jump") or e.is_action_pressed("ui_accept"):
@@ -434,7 +435,7 @@ func _toggle_overview() -> void:
 # ---------------------------------------------------------------- choix et fiche
 
 func _repick() -> void:
-	if not _mouse_used and not _pinned:
+	if _aiming and not _pinned:
 		_pick_at(size * 0.5, 34.0)
 
 
@@ -450,7 +451,7 @@ func _show_card() -> void:
 	_plan.hover_lift = _picked.index if _picked.get("kind", "") == "lift" else -1
 	_plan.marker = Vector3.INF if _picked.is_empty() else (_goal().mark as Vector3)
 	_plan.refresh()
-	_reticle.visible = not _mouse_used and not _pinned
+	_reticle.visible = _aiming and not _pinned
 	for c in _card_box.get_children():
 		_card_box.remove_child(c)
 		c.queue_free()

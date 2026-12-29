@@ -150,8 +150,8 @@ vec4 tree_layer(vec2 xz, float size, float light) {
 
 vec3 plan_color(vec2 xz, float mpp) {
 	float y = h_smooth(xz);
-	vec4 b = brush_px(xz, mpp, 1000.0);
-	vec4 wash = brush_px(xz.yx, mpp, 2600.0);
+	vec4 b = brush_px(xz, mpp, 512.0);
+	vec4 wash = brush_px(xz.yx, mpp, 1600.0);
 	vec2 g_fine = grad(xz, max(cell * 0.9, mpp * 1.6));
 	vec2 g_big = grad_big(xz, max(cell * 5.0, mpp * 11.0));
 	vec2 g = mix(g_fine, g_big, 0.42);
@@ -185,10 +185,10 @@ vec3 plan_color(vec2 xz, float mpp) {
 		float a = floor(atan(g_big.y, g_big.x) / 0.5236 + 0.5) * 0.5236;
 		vec2 fall = vec2(cos(a), sin(a));
 		vec2 turned = vec2(dot(xz, vec2(-fall.y, fall.x)), dot(xz, fall));
-		float strokes = brush_px(turned, mpp, 620.0).a;
+		float strokes = brush_px(turned, mpp, 300.0).a;
 		vec3 rock = mix(rock_b, rock_a, smoothstep(0.35, 0.62, strokes + (1.0 - full) * 0.12));
 		rock = mix(rock * mix(vec3(1.0), shade_col * 1.15, 0.55), rock, mix(0.15, 1.0, max(full, mid * 0.6)));
-		rock = mix(rock, col, smoothstep(0.62, 0.78, brush_px(turned + 91.0, mpp, 850.0).r + (1.05 - steep) * 0.6));
+		rock = mix(rock, col, smoothstep(0.62, 0.78, brush_px(turned + 91.0, mpp, 420.0).r + (1.05 - steep) * 0.6));
 		col = mix(col, rock, bare);
 	}
 
@@ -199,14 +199,16 @@ vec3 plan_color(vec2 xz, float mpp) {
 	// forêt : fond sombre puis arbres, deux échelles fondues
 	float w = woods(xz);
 	if (w > 0.02 || mpp < 40.0) {
-		float size0 = max(13.0, exp2(floor(log2(mpp * 17.0))));
+		float size0 = max(13.0, exp2(floor(log2(mpp * 14.0))));
 		float size1 = max(13.0, size0 * 2.0);
-		float blend = size0 <= 13.0 ? 0.0 : smoothstep(0.55, 0.95, fract(log2(mpp * 17.0)));
+		float blend = size0 <= 13.0 ? 0.0 : smoothstep(0.55, 0.95, fract(log2(mpp * 14.0)));
 		float under = smoothstep(0.35, 0.65, w + (b.r - 0.5) * 0.2);
-		col = mix(col, mix(mix(pine_a, birch_a, birch * 0.7), shade_col, 0.35), under * mix(0.55, 0.25, birch));
+		float calm = smoothstep(1.5, 6.0, mpp);   // de loin, la forêt devient un aplat à peine ponctué
+		vec3 body = mix(mix(pine_a, pine_b, full * 0.55), mix(birch_a, birch_b, full * 0.55), birch * 0.7);
+		col = mix(col, mix(body, shade_col, 0.35 - calm * 0.17), under * mix(mix(0.55, 0.25, birch), 0.94, calm));
 		vec4 t0 = tree_layer(xz, size0, full);
 		vec4 t = blend > 0.01 ? mix(t0, tree_layer(xz, size1, full), blend) : t0;
-		col = mix(col, t.rgb / max(t.a, 0.001) * step(0.001, t.a), t.a);
+		col = mix(col, t.rgb / max(t.a, 0.001) * step(0.001, t.a), t.a * mix(1.0, 0.3, calm));
 	}
 	return clamp(col, 0.0, 1.0);
 }
