@@ -77,10 +77,12 @@ const CAM_VIEWS := [[5.6, 2.2], [8.5, 3.5], [17.0, 8.5]]   ## [recul, hauteur] d
 const CAM_SPEED_BACK := 0.11     ## recul par m/s
 const CAM_FOV := 56.0
 const CAM_FOV_FAST := 80.0       ## champ à 35 m/s
+const CAM_KEEP := 24.0         ## écart maximal, en degrés, entre le skieur et le centre de l'image
 const CAM_LEAD := 0.38           ## secondes de virage anticipées
 const CAM_SLOPE := 0.55          ## part de la pente suivie par le regard
 const CAM_ROLL := 0.10           ## inclinaison avec le skieur
 const CAM_SHAKE := 1.0           ## force générale des secousses (le réglage du joueur s'y ajoute)
+const LENS := 1.0                ## neige et givre sur l'objectif en tempête, 0 = jamais
 
 
 ## Valeur d'un trio [plume, damée, glace] selon la dureté de la neige (0..1).

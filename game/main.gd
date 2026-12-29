@@ -14,6 +14,7 @@ var controls := Skier.Controls.new()
 var model := SkierModel.new()
 var spray := Spray.new()
 var cam := ChaseCamera.new()
+var lens := Lens.new()
 var hud := Hud.new()
 var menu: Menu
 var map: MapView
@@ -37,6 +38,8 @@ func _ready() -> void:
 	add_child(model)
 	add_child(spray)
 	add_child(cam)
+	add_child(lens)
+	cam.skier = skier
 	cam.current = true
 	add_child(_ui)
 	_ui.add_child(hud)
@@ -157,7 +160,7 @@ func to_menu() -> void:
 	state = State.MENU
 	hud.visible = false
 	model.visible = false
-	spray.emitting = false
+	spray.stop()
 	menu.visible = true
 	menu.set_state(not loaded(), world.activities.percent())
 	Sfx.quiet()
@@ -214,7 +217,11 @@ func _process(delta: float) -> void:
 			_glide_step(delta)
 		world.advance(delta, skier.pos, riding)
 		if state != State.MENU:
-			cam.follow(skier.pos, skier.yaw, skier.speed() if riding == null else 0.0, delta)
+			if riding:
+				cam.follow(skier.pos, skier.yaw, 0.0, delta)
+			else:
+				cam.follow(skier.view_pos, skier.view_yaw, skier.speed(), delta)
+			lens.drive(cam, world.sky.snowfall(), skier.wind - skier.vel, delta)
 			world.activities.update(delta, skier, riding != null)
 			hud.refresh(skier, world.activities, world.sky, world.station, riding)
 			_update_prompt()
@@ -244,6 +251,7 @@ func _glide_step(delta: float) -> void:
 
 
 func _on_landed(impact: float, air: float, spin: float) -> void:
+	spray.burst(skier, clampf((impact - 1.2) / 9.0, 0.0, 1.0))
 	if impact > 2.0:
 		Sfx.play("land", clampf(impact / 10.0, 0.2, 1.0))
 		cam.shake(clampf(impact / 18.0, 0.0, 0.6))
@@ -253,6 +261,7 @@ func _on_landed(impact: float, air: float, spin: float) -> void:
 
 func _on_crashed(reason: String) -> void:
 	Sfx.play("crash")
+	spray.burst(skier, 0.9)
 	cam.shake(0.8)
 	hud.toast("Petite chute", reason, UiKit.ACCENT)
 
@@ -270,7 +279,7 @@ func board_lift(l: Lift, end: int) -> void:
 	ride_d = 0.0 if end == 0 else l.length
 	skier.vel = Vector3.ZERO
 	skier.mode = Skier.Mode.GLISSE
-	spray.emitting = false
+	spray.stop()
 	state = State.REMONTEE
 	Sfx.play("click")
 
