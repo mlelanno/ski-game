@@ -507,7 +507,7 @@ func _run_card(r: Dictionary) -> void:
 
 
 func _lift_card(l: Dictionary, end: int) -> void:
-	var kind: String = Lift.LABELS.get(l.kind, "Remontée")
+	var kind: String = Lift.type_label(l)
 	_card_head(UiKit.Icon.new(l.kind, 40), l.name if l.name != "" else kind, "%s, gare %s" % [kind, "de départ" if end == 0 else "d'arrivée"])
 	_figures([[UiKit.length_text(l.info.length_m), "longueur"], [UiKit.metres(l.info.vertical_m), "dénivelé"],
 		[UiKit.metres(l.info.bottom_m if end == 0 else l.info.top_m), "altitude ici"]])

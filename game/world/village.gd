@@ -156,6 +156,12 @@ func _exit_tree() -> void:
 	_taches.clear()
 
 
+## Engins et abris posés par Props : mêmes collisions que les murs.
+func add_solids(liste: Array) -> void:
+	for b: Array in liste:
+		_ranger(_cells, Vector2i((Vector2(b[0], b[1]) / 64.0).floor()), b)
+
+
 ## Pousse un point hors des murs. Renvoie Vector3.ZERO si aucun contact.
 func push_out(p: Vector3, radius := 0.6) -> Vector3:
 	var c := Vector2i(floori(p.x / 64.0), floori(p.z / 64.0))

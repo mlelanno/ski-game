@@ -7,6 +7,8 @@ const HANG := {"telesiege": 3.1, "telecabine": 3.3, "telepherique": 5.6}
 const GAP := {"telesiege": 24.0, "telecabine": 62.0, "teleski": 20.0}
 const LABELS := {"telesiege": "Télésiège", "telecabine": "Télécabine", "telepherique": "Téléphérique",
 	"teleski": "Téléski", "tapis": "Tapis", "funiculaire": "Funiculaire"}
+const OSM_LABELS := {"railway": "Train à crémaillère", "rope_tow": "Fil neige", "mixed_lift": "Télémix"}
+const TYPE_WORDS := ["gondola", "cableway", "funicular", "carpet", "bahn", "tram", "quad", "chair", "télési", "téléca", "télésk", "funi"]
 const EN_GARE := {"telesiege": 3.6, "telecabine": 4.5, "telepherique": 7.0}   ## hauteur du câble au quai
 const QUAI := 11.0      ## longueur de câble horizontal sous une gare
 const ATTENTE := 0.07   ## part du va-et-vient passée à quai
@@ -37,7 +39,7 @@ static func create(d: Dictionary, i: int, station: StationData) -> Lift:
 	l.index = i
 	l.info = d
 	l.kind = d.kind
-	l.name = d.name if d.name != "" else "%s %d" % [LABELS[d.kind], i + 1]
+	l.name = d.name if d.name != "" else "%s %d" % [type_label(d), i + 1]
 	l.speed = d.speed
 	l.detachable = l._debrayable()
 	for p: Array in d.points:
@@ -122,10 +124,19 @@ func key() -> String:
 	return "%s#%d" % [name, index]
 
 
+## Type exact d'après OSM : un train à crémaillère n'est pas un funiculaire.
+static func type_label(d: Dictionary) -> String:
+	return OSM_LABELS.get(d.get("osm", ""), LABELS.get(d.kind, "Remontée"))
+
+
+## Le type précède le nom, sauf si le nom le dit déjà, en français ou dans la langue du pays.
 func title() -> String:
-	if info.get("osm", "") == "railway":  # un train à crémaillère n'est pas un funiculaire
-		return name
-	return name if name.to_lower().begins_with(LABELS[kind].to_lower().left(5)) else "%s %s" % [LABELS[kind], name]
+	var bas := name.to_lower()
+	var genre := type_label(info)
+	for mot: String in [genre.to_lower().left(5)] + TYPE_WORDS:
+		if bas.contains(mot):
+			return name
+	return "%s %s" % [genre, name]
 
 
 ## Vitesse à la distance `d`, rapportée à la vitesse de ligne : on ralentit en gare.

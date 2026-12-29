@@ -341,3 +341,47 @@ func _v_carnet_piste() -> void:
 		if c is Screens.RunRow:
 			c.grab_focus()
 			return
+
+
+## Vues de contrôle du mobilier : le n-ième exemplaire d'un modèle, vu de `ecart` dans son repère.
+func _objet(nom: String, ecart: Vector3, vise := 1.2, rang := 0) -> void:
+	_play()
+	main.start_photo()
+	main._photo_hint.visible = false
+	var poses: Array[Transform3D] = []
+	for n in main.world.props.find_children("*", "MultiMeshInstance3D", true, false):
+		var mm: MultiMesh = n.multimesh
+		if mm.mesh == Modeles.mesh(StringName(nom)):
+			for i in mm.instance_count:
+				poses.append((n as Node3D).global_transform * mm.get_instance_transform(i))
+	print("%s : %d" % [nom, poses.size()])
+	if poses.is_empty():
+		return
+	var xf := poses[rang % poses.size()]
+	var but := xf.origin + Vector3.UP * vise
+	var pos := but + xf.basis.orthonormalized() * ecart
+	pos.y = maxf(pos.y, main.world.station.height_at(pos.x, pos.z) + 1.0)
+	main.cam.global_position = pos
+	main.cam.look_at(but)
+	await frames(30)
+
+func _v_o_panneau() -> void:
+	await _objet({"jackson_hole": "panneau_b", "niseko": "panneau_b", "poiana_brasov": "panneau_c", "markstein": "panneau_c"}.get(main.world.station.id, "panneau_a"), Vector3(1.5, 0.6, 6), 1.8, 3)
+func _v_o_balise() -> void:
+	await _objet("bambou" if main.world.station.id in ["jackson_hole", "niseko"] else "balise_d", Vector3(-7, 3, 12), 1.0, 40)
+func _v_o_filet() -> void:
+	await _objet("filet", Vector3(-9, 3, -9), 1.0, 9)
+func _v_o_neige() -> void:
+	await _objet("enneigeur_perche", Vector3(4, 1, 11), 3.0, 4)
+func _v_o_dameuse() -> void:
+	await _objet("dameuse", Vector3(8, 3, 9), 1.2)
+func _v_o_terrasse() -> void:
+	await _objet("deck", Vector3(5, 4, 11), 0.8, 1)
+func _v_o_plan() -> void:
+	await _objet("plan_pistes", Vector3(2, 0.6, 9), 1.8)
+func _v_o_lieu() -> void:
+	await _objet("poteau_lieu", Vector3(1.5, 0.5, 6), 1.8, 2)
+func _v_o_pont() -> void:
+	await _objet("pont_travee", Vector3(12, 5, 12), 0.0)
+func _v_o_porte() -> void:
+	await _objet("porte", Vector3(4, 3, 12), 1.0, 2)

@@ -2,7 +2,7 @@ extends Node3D
 ## Planches de contrôle : godot res://tests/planches.tscn -- <station> <dossier> <préfixe> [soir]
 ## Range côte à côte tous les modèles dont le nom commence par le préfixe.
 
-const TAILLES := {"toit_": Vector3(9, 2.4, 8), "corps": Vector3(8, 5.8, 7), "socle": Vector3(8, 1.2, 7), "pointe": Vector3(1, 2.4, 8), "terrasson": Vector3(9, 1, 8),
+const TAILLES := {"filet": Vector3(5, 1, 1), "fanions": Vector3(5, 1, 1), "pont_travee": Vector3(7, 1, 5), "pont_culee": Vector3(7, 3, 1), "toit_": Vector3(9, 2.4, 8), "corps": Vector3(8, 5.8, 7), "socle": Vector3(8, 1.2, 7), "pointe": Vector3(1, 2.4, 8), "terrasson": Vector3(9, 1, 8),
 	"zer_pilotis": Vector3(4.5, 1, 3.8), "balcon": Vector3(3, 1, 1), "loggia": Vector3(3, 1, 1), "couronne": Vector3(3, 1, 1), "congere": Vector3(3, 1, 1), "glacons": Vector3(3, 1, 1),
 	"jac_ferme": Vector3(1, 2.4, 7), "fut_treillis": Vector3(1, 26, 1), "fut": Vector3(1, 9, 1), "tapis_bout": Vector3.ONE, "tapis": Vector3(1, 1, 5), "voie": Vector3(1, 1, 5), "viaduc": Vector3(1, 5, 5), "pile": Vector3(1, 5, 1)}
 
