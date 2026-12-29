@@ -1,76 +1,39 @@
-"""Pistes et remontées (OpenSkiMap, dérivé d'OSM) + bâtiments et POI (Overpass)."""
+"""Données OpenStreetMap brutes, lues par Overpass et gardées en cache : ski, pylônes, eau, bâtiments, lieux."""
 from __future__ import annotations
 
 import json
 import time
-from typing import Any
 
 import requests
 
 from .config import CACHE, Station
 
 UA = {"User-Agent": "ski-game/1.0 (projet personnel, github.com/mlelanno)"}
-OPENSKIMAP = "https://tiles.openskimap.org/geojson/{kind}.geojson"
-# Les instances publiques tombent souvent : on les essaie dans l'ordre.
+# Les instances publiques tombent souvent : on les essaie à tour de rôle.
 OVERPASS = (
-    "https://overpass.private.coffee/api/interpreter",
     "https://overpass-api.de/api/interpreter",
-    "https://overpass.kumi.systems/api/interpreter",
+    "https://overpass.private.coffee/api/interpreter",
 )
+# {b} = zone de la station
+QUERIES = {
+    "osm_brut": '(way["piste:type"]{b};relation["piste:type"]{b};way["aerialway"]{b};'
+                'way["railway"~"^(funicular|rack|narrow_gauge)$"]{b};);out meta geom;',
+    "pylones": 'node["aerialway"]{b};out;',
+    "eau_brut": '(way["natural"="water"]{b};relation["natural"="water"]{b};'
+                'way["waterway"~"^(river|stream|canal|ditch|drain|riverbank)$"]{b};'
+                'nwr["waterway"="waterfall"]{b};way["landuse"="reservoir"]{b};);out geom;',
+    "batiments": '(way["building"]{b};relation["building"]["type"="multipolygon"]{b};);out geom;',
+    "lieux": '(node["natural"="peak"]["name"]{b};nwr["tourism"~"^(alpine_hut|wilderness_hut|viewpoint)$"]{b};'
+             'nwr["amenity"="restaurant"]["name"]{b};nwr["natural"="glacier"]["name"]{b};'
+             'nwr["waterway"="waterfall"]{b};nwr["amenity"="place_of_worship"]["name"]{b};);out tags center;',
+}
 
 
-def _download(url: str, path) -> None:
-    path.parent.mkdir(parents=True, exist_ok=True)
-    tmp = path.with_suffix(".part")
-    with requests.get(url, headers=UA, stream=True, timeout=120) as r:
-        r.raise_for_status()
-        with open(tmp, "wb") as f:
-            for chunk in r.iter_content(1 << 20):
-                f.write(chunk)
-    tmp.rename(path)
-
-
-def _first_point(coords: Any) -> list[float]:
-    while isinstance(coords[0], list):
-        coords = coords[0]
-    return coords
-
-
-def fetch_ski(st: Station) -> dict[str, list[dict]]:
-    """Extrait les pistes et remontées de la bbox. L'export mondial est mis en cache."""
-    cached = CACHE / st.id / "ski.json"
-    if cached.exists():
-        return json.loads(cached.read_text(encoding="utf-8"))
-    west, south, east, north = st.bounds_lonlat()
-    out: dict[str, list[dict]] = {}
-    for kind in ("runs", "lifts"):
-        world = CACHE / f"{kind}.geojson"
-        if not world.exists():
-            print(f"  téléchargement OpenSkiMap {kind}…")
-            _download(OPENSKIMAP.format(kind=kind), world)
-        found = []
-        with open(world, encoding="utf-8") as f:
-            for line in f:  # une entité par ligne : pas besoin de tout charger
-                line = line.strip().rstrip(",")
-                if not line.startswith('{"geometry"'):
-                    continue
-                feat = json.loads(line)
-                lon, lat = _first_point(feat["geometry"]["coordinates"])[:2]
-                if south <= lat <= north and west <= lon <= east:
-                    feat["properties"].pop("skiAreas", None)
-                    found.append(feat)
-        out[kind] = found
-    cached.parent.mkdir(parents=True, exist_ok=True)
-    cached.write_text(json.dumps(out), encoding="utf-8")
-    return out
-
-
-def overpass(query: str, attempts: int = 12) -> list[dict]:
+def overpass(query: str, attempts: int = 8) -> list[dict]:
     last = ""
     for i in range(attempts):
-        url = OVERPASS[i % len(OVERPASS)]
         try:
-            r = requests.post(url, data={"data": query}, headers=UA, timeout=100)
+            r = requests.post(OVERPASS[i % len(OVERPASS)], data={"data": query}, headers=UA, timeout=130)
             if r.status_code == 200:
                 data = r.json()
                 if "remark" not in data:
@@ -80,26 +43,18 @@ def overpass(query: str, attempts: int = 12) -> list[dict]:
                 last = f"HTTP {r.status_code}"
         except (requests.RequestException, ValueError) as err:
             last = type(err).__name__
-        time.sleep(4)
+        time.sleep(6 + 4 * i)
     raise RuntimeError(f"Overpass indisponible ({last})")
 
 
-def fetch_places(st: Station) -> dict[str, list[dict]]:
-    """Bâtiments, sommets, refuges, restaurants et points de vue."""
-    cached = CACHE / st.id / "places.json"
-    if cached.exists():
-        return json.loads(cached.read_text(encoding="utf-8"))
-    west, south, east, north = st.bounds_lonlat()
-    box = f"({south:.5f},{west:.5f},{north:.5f},{east:.5f})"
-    poi = overpass(
-        "[out:json][timeout:80];("
-        f'node["natural"="peak"]["name"]{box};nwr["tourism"~"^(alpine_hut|wilderness_hut|viewpoint)$"]{box};'
-        f'nwr["amenity"="restaurant"]["name"]{box};nwr["natural"="glacier"]["name"]{box};'
-        f'nwr["waterway"="waterfall"]{box};nwr["amenity"="place_of_worship"]["name"]{box};'
-        ");out tags center;"
-    )
-    buildings = overpass(f'[out:json][timeout:90];way["building"]{box};out tags geom;')
-    out = {"poi": poi, "buildings": buildings}
-    cached.parent.mkdir(parents=True, exist_ok=True)
-    cached.write_text(json.dumps(out), encoding="utf-8")
-    return out
+def fetch(st: Station, what: str) -> list[dict]:
+    """Un des jeux de `QUERIES` pour la zone de la station."""
+    cached = CACHE / st.id / f"{what}.json"
+    if not cached.exists():
+        west, south, east, north = st.bounds_lonlat()
+        box = f"({south:.5f},{west:.5f},{north:.5f},{east:.5f})"
+        data = overpass("[out:json][timeout:110];" + QUERIES[what].replace("{b}", box))
+        cached.parent.mkdir(parents=True, exist_ok=True)
+        cached.write_text(json.dumps(data), encoding="utf-8")
+        time.sleep(2)
+    return json.loads(cached.read_text(encoding="utf-8"))
