@@ -230,6 +230,18 @@ def along(line: LineString, d: float) -> tuple[float, float, float]:
     return p.x, p.y, math.atan2(b.y - a.y, b.x - a.x)
 
 
+def clear_start(line: LineString, lifts: list[dict], buildings: list) -> tuple[float, float, float]:
+    """Premier point de la piste dégagé des gares et des bâtiments, pour que la caméra voie le skieur."""
+    solids = [(p[0], p[2], 34.0) for l in lifts for p in (l["points"][0], l["points"][-1])]
+    solids += [(b[0], b[1], 20.0 + max(b[2], b[3]) / 2) for b in buildings]
+    end = min(line.length * 0.4, 240)
+    for d in range(12, max(13, int(end)), 6):
+        x, z, a = along(line, d)
+        if all(math.hypot(x - sx, z - sz) > r for sx, sz, r in solids):
+            return x, z, a
+    return along(line, 12)
+
+
 def build_slaloms(st: Station, runs: list[dict], real: np.ndarray) -> list[dict]:
     chosen = []
     first = pick_run(runs, st.raw.get("slalom_piste", []), 350)
@@ -360,7 +372,7 @@ def build(station_id: str) -> dict:
     fauna = scatter(st, 9, wild & (reach > 60) & (reach < 420), 500, rng)
 
     spawn_run = pick_run(runs, st.raw.get("spawn_piste", []))
-    sx, sz, sa = along(spawn_run["main"], 12) if spawn_run else (0.0, 0.0, 0.0)
+    sx, sz, sa = clear_start(spawn_run["main"], lifts, buildings) if spawn_run else (0.0, 0.0, 0.0)
 
     out = OUTPUT / st.id
     out.mkdir(parents=True, exist_ok=True)

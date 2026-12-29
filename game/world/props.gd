@@ -47,6 +47,7 @@ func label(text: String, pos: Vector3, size := 80, color := Color.WHITE, outline
 	l.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 	l.position = pos
 	l.visibility_range_end = reach
+	l.visibility_range_begin = 9.0
 	add_child(l)
 	return l
 

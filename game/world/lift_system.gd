@@ -92,6 +92,7 @@ func _static_parts(l: Lift) -> Node3D:
 		sign.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 		sign.position = p + Vector3(0, (13.0 if l.kind == "telepherique" else 9.5) if l.aerial() else 6.4, 0)
 		sign.visibility_range_end = 260.0
+		sign.visibility_range_begin = 22.0   # trop près, le texte remplirait l'écran
 		root.add_child(sign)
 	var shed_node := MeshKit.instance(sheds.mesh())
 	shed_node.visibility_range_end = 4000.0
@@ -120,6 +121,7 @@ func _shed(kit: MeshKit, l: Lift, p: Vector3, forward: Vector3, paint: Color) ->
 	kit.box(Transform3D(b, back + forward * 1.5 + Vector3(0, 5.3 * big + 0.95, 0)), Vector3(6.8 * big, 0.5, 9.4 * big), snow)
 	kit.box(Transform3D(b, back + forward * 1.5 + Vector3(0, 5.3 * big - 0.2, 0)), Vector3(7.5 * big, 0.35, 10.1 * big), Color(1, 0.96, 0.88))
 	var hut := back + b.x * (5.6 * big)
+	_solids.append({"at": Transform3D(b, hut).affine_inverse(), "half": Vector2(1.7, 1.9), "top": 3.4})
 	kit.box(Transform3D(b, hut + Vector3(0, 1.2, 0)), Vector3(2.6, 3.2, 3.0), Color(0.80, 0.60, 0.44))
 	kit.box(Transform3D(b, hut + Vector3(0, 1.6, 0) + forward * 1.52), Vector3(1.6, 1.0, 0.06), Color(0.36, 0.50, 0.62, 0.0))
 	kit.box(Transform3D(b, hut + Vector3(0, 3.0, 0)), Vector3(3.2, 0.5, 3.6), snow)
