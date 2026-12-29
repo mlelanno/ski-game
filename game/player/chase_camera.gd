@@ -208,9 +208,10 @@ func _seat(a: float, more: float, behind: Vector3) -> Vector3:
 	var tilt := clampf(atan2(high, _back.x) + orbit.y + more, -0.15, 1.45)
 	var reach := sqrt(_back.x * _back.x + high * high)
 	var want := _focus + behind * cos(tilt) * reach + Vector3(0, sin(tilt) * reach, 0)
-	want.y = maxf(want.y, _floor(want.x, want.z) + 1.3)
+	# Le fond suffit ici : la neige visible, 40 cm au plus, tient dans la marge.
+	want.y = maxf(want.y, station.height_at(want.x, want.z) + 1.5)
 	var mid := (_focus + want) * 0.5
-	want.y += maxf(_floor(mid.x, mid.z) + 0.8 - mid.y - 0.7, 0.0) * 2.0
+	want.y += maxf(station.height_at(mid.x, mid.z) + 1.0 - mid.y - 0.7, 0.0) * 2.0
 	return want
 
 

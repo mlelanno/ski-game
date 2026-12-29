@@ -290,10 +290,10 @@ func _solve(phase: float, climbing: bool, dt: float, v: float) -> void:
 		soles.append(Transform3D(foot, at + b.y * SOLE))
 
 	# --- bassin : au-dessus des pieds, incliné vers l'intérieur du virage
-	var height := 0.775 + breath + clampf(_leg, -0.36, 0.13) - 0.24 * _tuck - 0.07 * amount - 0.10 * absf(_skid) - 0.06 * _plow - 0.09 * thrust + 0.05 * recover - 0.12 * _air - 0.12 * _wild
+	var height := 0.775 + breath + clampf(_leg, -0.36, 0.13) - 0.055 * float(not climbing) - 0.24 * _tuck - 0.07 * amount - 0.10 * absf(_skid) - 0.06 * _plow - 0.09 * thrust + 0.05 * recover - 0.12 * _air - 0.12 * _wild
 	height = clampf(lerpf(height, 0.56, _lie), 0.40, 0.90)
 	var off := lean * 0.86
-	var back := 0.05 + 0.13 * _tuck + 0.16 * absf(_skid) + 0.05 * _plow + 0.05 * thrust + 0.05 * _air
+	var back := 0.05 + 0.03 * float(not climbing) + 0.13 * _tuck + 0.16 * absf(_skid) + 0.05 * _plow + 0.05 * thrust + 0.05 * _air
 	var hip := Vector3(sin(off) * height, cos(off) * height, back)
 	if board:
 		hip = Vector3(sin(off) * height - 0.10 * (1.0 - amount) - 0.10 * absf(_skid) * -signf(_skid), cos(off) * height, 0.0)

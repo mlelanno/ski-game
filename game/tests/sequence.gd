@@ -1,7 +1,7 @@
 extends Node
 ## Descente automatique filmée en planche contact, pour juger l'animation et la caméra.
 ## godot --fixed-fps 60 --path game res://tests/sequence.tscn -- <station> <dossier> <scène,scène…> [vue 0-2] [grand]
-## Scènes : virages, poudre, freinage, saut, chute, schuss, tempete, planche, glace, village.
+## Scènes : virages, poudre, freinage, saut, chute, schuss, tempete, planche, glace, village, lac, mince, torrent.
 
 const COLS := 4
 const ROWS := 3
@@ -58,6 +58,9 @@ func _film(n: String, id: String, out: String, view: int, big: bool) -> void:
 	_steepest(0.30 if n in ["freinage", "schuss", "chute"] else 0.22, n == "poudre")
 	if n == "village":
 		_street()
+	if n in ["lac", "mince", "torrent"] and not _shore(n):
+		print(n, " : introuvable ici")
+		return
 	if n in ["poudre", "glace", "lourde"]:
 		var field := Snow.new()
 		field.real = w.snow
@@ -70,12 +73,14 @@ func _film(n: String, id: String, out: String, view: int, big: bool) -> void:
 	var sheet := Image.create(cell.x * (2 if big else COLS), cell.y * (1 if big else ROWS), false, Image.FORMAT_RGB8)
 	var shots := 2 if big else COLS * ROWS
 	var every := 40 if big else 9
-	var warm: int = {"schuss": 400, "tempete": 900, "village": 60}.get(n, 130)
+	var warm: int = {"schuss": 400, "tempete": 900, "village": 60, "lac": 60, "mince": 20, "torrent": 66}.get(n, 130)
 	var shot := 0
 	var f := 0
+	var peak := -200.0
 	while shot < shots:
 		_drive(n, f, f - warm)
 		await get_tree().process_frame
+		peak = maxf(peak, AudioServer.get_bus_peak_volume_left_db(0, 0))
 		if f >= warm and (f - warm) % every == 0:
 			await RenderingServer.frame_post_draw
 			var img := get_viewport().get_texture().get_image()
@@ -84,8 +89,11 @@ func _film(n: String, id: String, out: String, view: int, big: bool) -> void:
 			sheet.blit_rect(img, Rect2i(Vector2i.ZERO, cell), Vector2i(shot % (2 if big else COLS), shot / COLS) * cell)
 			shot += 1
 		f += 1
+	if main.skier.snow != w.snow:
+		main.skier.snow.free()
+		main.skier.snow = w.snow
 	sheet.save_jpg("%s/seq_%s_%s.jpg" % [out, id, n], 0.9)
-	print("%s : %.0f km/h, %d ips" % [n, main.skier.speed() * 3.6, Engine.get_frames_per_second()])
+	print("%s : %.0f km/h, %d ips, son au plus fort %.1f dB" % [n, main.skier.speed() * 3.6, Engine.get_frames_per_second(), peak])
 
 
 func _drive(n: String, f: int, g: int) -> void:
@@ -108,6 +116,10 @@ func _drive(n: String, f: int, g: int) -> void:
 		"chute":
 			if g == 4:
 				main.skier._crash("Essai")
+		"torrent", "mince":
+			_c.steer = 0.0
+		"lac":
+			_c.steer = sin(t * 1.6) * 0.9
 		"village":
 			_c.steer = sin(t * 1.3) * 0.7
 			_c.tuck = 0.6
@@ -159,6 +171,36 @@ func _street() -> void:
 		if n.y < 0.995 and w.village.push_out(p + d * 12.0, 2.0) == Vector3.ZERO and w.village.push_out(p + d * 25.0, 2.0) == Vector3.ZERO:
 			main.place(p, d)
 			return
+
+
+## Se place à portée d'eau : lancé sur la glace, vers la glace mince ou face à un torrent.
+func _shore(n: String) -> bool:
+	var water: Object = main.world.get("water")
+	if water == null:
+		return false
+	var want: int = {"lac": 1, "mince": 2, "torrent": 3}[n]
+	for o: Object in water.get("reaches" if n == "torrent" else "lakes"):
+		var r: Rect2 = o.get("rect") if "rect" in o else Rect2(o.get("center"), Vector2.ZERO)
+		for i in 300:
+			var p := r.position + Vector2(randf(), randf()) * r.size
+			if "axis" in o:
+				var axis: PackedVector2Array = o.get("axis")
+				p = axis[randi() % axis.size()]
+			if int(water.call("surface_at", p.x, p.y).get("kind")) != want:
+				continue
+			if not main.world.station.inside(p.x, p.y, 400.0):
+				continue
+			var slope := main.world.station.normal_at(p.x, p.y)
+			var d := Vector2(slope.x, slope.z).normalized() if n == "torrent" else (r.get_center() - p).normalized()
+			if n == "mince":
+				d = -d
+			for turn in 8:
+				var q := p - d * 14.0
+				if int(water.call("surface_at", q.x, q.y).get("kind")) == (0 if n == "torrent" else 1):
+					main.place(Vector3(q.x, 0, q.y), Vector3(d.x, 0, d.y))
+					return true
+				d = d.rotated(PI / 4.0)
+	return false
 
 
 static func _flat(p: Variant) -> Vector2:

@@ -138,6 +138,11 @@ func place(x: float, z: float, heading: Vector3 = Vector3.ZERO) -> void:
 	wade = 0.0
 	strain = 0.0
 	rescue = 0.0
+	if water:   # posé sur un lac : debout sur la glace, pas sur le fond
+		var s: Object = water.call("surface_at", x, z)
+		if s and int(s.get("kind")) != Wet.NONE:
+			water_kind = int(s.get("kind")) as Wet
+			water_y = s.get("height")
 	pos = Vector3(x, ground(x, z), z)
 	vel = Vector3.ZERO
 	airborne = false
