@@ -16,6 +16,7 @@ const WIND_FEEL := 0.65          ## 0 = vent sans effet, 1 = physique
 const GLIDE := [0.045, 0.042, 0.022]       ## frottement de glisse (g)
 const GRIP := [0.84, 1.14, 0.44]           ## accroche sur la carre avant de décrocher (g)
 const SKID := [0.72, 0.74, 0.34]           ## accroche une fois en dérapage (g)
+const BENCH := [0.62, 0.72, 0.36]          ## part du poids portée par la marche taillée en travers
 const BRAKE := [0.95, 0.98, 0.62]          ## freinage en travers ou en chasse-neige (g)
 const BITE := [4.5, 13.0, 7.0]             ## vivacité de la carre (1/s) : bas = ça surfe
 const WET_GLIDE := 0.035         ## la neige mouillée colle : frottement ajouté (g)

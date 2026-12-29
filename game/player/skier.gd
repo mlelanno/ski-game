@@ -434,6 +434,8 @@ func _slide(dt: float, v: float, c: Controls) -> void:
 	# Accroche latérale : franche en coupe, puis limitée quand le ski décroche.
 	var loose := smoothstep(0.7, 3.2, absf(vs))
 	var grip := lerpf(hold, Tuning.by_hardness(Tuning.SKID, hardness) * slick, loose) * weight * (1.0 - 0.45 * c.brake)
+	# En travers d'une pente raide, la carre taille une marche qui porte une part du poids.
+	grip += slope_side * Tuning.by_hardness(Tuning.BENCH, hardness) * slick * clampf(load_, 0.0, 1.0)
 	if board:
 		grip *= 0.94
 	vs = move_toward(vs, 0.0, minf(absf(vs) * Tuning.by_hardness(Tuning.BITE, hardness) + slope_side, grip) * dt)

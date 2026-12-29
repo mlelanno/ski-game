@@ -367,6 +367,78 @@ func _water() -> void:
 
 
 ## Trois minutes de descente libre et brouillonne : rien ne casse, jamais sous la neige.
+## Face à de vrais bâtiments proches des pistes : on repart toujours, un choc rasant glisse, un choc
+## frontal rapide fait tomber.
+func _walls(w: World, s: Skier) -> void:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 5
+	var tried := 0
+	var pushed := 0
+	var steered := 0
+	var graze := 0
+	var kept := 0
+	var front := 0
+	var fell := [0]
+	var count := func(_why: String) -> void: fell[0] += 1
+	s.crashed.connect(count)
+	var c := Skier.Controls.new()
+	var homes: Array = w.station.doc.buildings
+	for i in 3000:
+		if tried >= 40 or homes.is_empty():
+			break
+		var b: Array = homes[rng.randi() % homes.size()]
+		if w.station.piste_distance(b[0], b[1]) < -20.0:
+			continue
+		var out := Vector3(-sin(float(b[4])), 0, cos(float(b[4]))) * (1.0 if rng.randf() < 0.5 else -1.0)
+		var wall := Vector3(b[0], 0, b[1]) + out * (float(b[3]) * 0.5 + Skier.RADIUS)
+		var along := Vector3(-out.z, 0, out.x)
+		var clear := w.station.normal_at(wall.x, wall.z).y > 0.93 and (s.water == null or s.water.surface_at(wall.x, wall.z) == null)
+		for k in range(-8, 9):    # rien d'autre autour : ni voisin, ni arbre
+			for far: float in [0.1, 3.0, 6.0, 9.0]:
+				var q := wall + along * k + out * far
+				clear = clear and w.village.push_out(q, Skier.RADIUS) == Vector3.ZERO or (clear and absf(k) > float(b[2]) * 0.5)
+				for t: Vector3 in w.station.trees_near(q.x, q.z):
+					clear = clear and Vector2(q.x - t.x, q.z - t.y).length() > t.z + 0.8
+		if not clear:
+			continue
+		tried += 1
+		var close := wall + out * 0.1
+		for turn: float in [0.0, 1.0]:
+			s.place(close.x, close.z, -out)
+			c.steer = turn
+			c.tuck = 1.0
+			var from := s.pos
+			var gone := 0.0
+			for f in 60 * (15 if turn == 0.0 else 8):
+				s.step(1.0 / 60.0, c)
+				gone = maxf(gone, s.pos.distance_to(from))
+			if turn == 0.0:
+				pushed += int(gone > 3.0)
+			else:
+				steered += int(gone > 3.0)
+		c.tuck = 0.0
+		c.steer = 0.0
+		# Rasant : 12 m/s à 15° du mur ; frontal : la même vitesse, de face.
+		for angle: float in [15.0, 90.0]:
+			var dir := along * cos(deg_to_rad(angle)) - out * sin(deg_to_rad(angle))
+			var start := wall + out * (0.5 if angle < 20.0 else 4.0) - along * (minf(float(b[2]) * 0.4, 6.0) if angle < 20.0 else 0.0)
+			s.place(start.x, start.z, dir)
+			s.vel = dir * 12.0
+			fell[0] = 0
+			for f in 40:
+				s.step(1.0 / 60.0, c)
+			if angle < 20.0:
+				graze += int(fell[0] == 0)
+				kept += int(s.speed() > 7.0)
+			else:
+				front += int(fell[0] > 0)
+	s.crashed.disconnect(count)
+	print("%s : %d murs, repart en poussant %d, en tournant %d ; rasant sans chute %d, vitesse gardée %d ; frontal avec chute %d" % [w.station.id, tried, pushed, steered, graze, kept, front])
+	check(pushed == tried and steered == tried, w.station.id + " : on repart toujours d'un mur")
+	check(graze == tried and kept >= tried * 0.9, w.station.id + " : un choc rasant glisse le long du mur")
+	check(front == tried, w.station.id + " : un choc frontal rapide fait tomber")
+
+
 func _station(id: String) -> void:
 	var w := World.build(id)
 	add_child(w)
@@ -375,6 +447,7 @@ func _station(id: String) -> void:
 	s.village = w.village
 	s.props = w.props
 	s.water = w.get("water")
+	_walls(w, s)
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 11
 	var fine := true

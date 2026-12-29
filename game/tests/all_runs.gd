@@ -21,6 +21,9 @@ func _ready() -> void:
 	for id in ids:
 		var w := World.build(id)
 		add_child(w)
+		_hurdles = {}
+		var gates := 0
+		var lost := 0
 		var n := 0
 		var whole := 0
 		var of := 0
@@ -34,7 +37,11 @@ func _ready() -> void:
 			if trace:
 				print("== ", run.key)
 			var ok := _descend(w, run)
-			var end: bool = _next >= run.points.size()
+			var end: bool = _next >= run.points.size() or run.points.size() < 2
+			gates += run.points.size()
+			lost += _missed
+			if run.points.size() < 2:
+				print("TROP COURTE, validée sans descente : %s | %s" % [id, run.key])
 			n += int(ok)
 			whole += int(end)
 			if ok and end:
@@ -53,7 +60,7 @@ func _ready() -> void:
 		all += of
 		good += n
 		ended += whole
-		print("BILAN %s : %d validées, %d jusqu'au bout, sur %d" % [id, n, whole, of])
+		print("BILAN %s : %d validées, %d jusqu'au bout, sur %d ; portes manquées %d sur %d" % [id, n, whole, of, lost, gates])
 		w.queue_free()
 		await get_tree().process_frame
 		await get_tree().process_frame
