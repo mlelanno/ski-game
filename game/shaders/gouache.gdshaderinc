@@ -39,3 +39,20 @@ vec3 pigment(vec3 col, vec4 b, float amount) {
 	vec3 shifted = col * (1.0 + v * amount);
 	return mix(shifted, shifted * vec3(0.97, 0.99, 1.05), clamp(-v * amount * 3.0, 0.0, 1.0));
 }
+
+// Grain fin type papier : évite l'aspect plastique. `amount` 1 = discret, 2 = marqué.
+// p et n en repère monde (ou objet pour un modèle qui bouge) ; à appeler dans fragment().
+vec3 paper_grain(vec3 col, vec3 p, vec3 n, float amount) {
+	vec3 a = abs(n);
+	vec2 uv = a.y > a.x && a.y > a.z ? p.xz : (a.x > a.z ? p.zy : p.xy);
+	float g = texture(brush_tex, uv * 0.83).g * 0.6 + texture(brush_tex, uv.yx * 0.29 + 0.17).g * 0.4;
+	return col * (1.0 + (g - 0.5) * 0.11 * amount);
+}
+
+// Mélange normale lissée / facette. `pos` et `smooth_n` dans le même repère (VERTEX et NORMAL
+// dans fragment()) ; `amount` 0 = lissé, 1 = facette franche. Bon départ : 0.6 bois et roche, 0.35 végétal.
+vec3 facet_mix(vec3 smooth_n, vec3 pos, float amount) {
+	vec3 f = normalize(cross(dFdy(pos), dFdx(pos)));
+	f *= sign(dot(f, smooth_n) + 1e-5);
+	return normalize(mix(smooth_n, f, amount));
+}

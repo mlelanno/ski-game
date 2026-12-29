@@ -64,3 +64,7 @@ snow_air={
 "type": "float",
 "value": 0.0
 }
+snow_total={
+"type": "float",
+"value": 0.0
+}
