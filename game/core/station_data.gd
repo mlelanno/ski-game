@@ -1,0 +1,182 @@
+class_name StationData
+extends RefCounted
+## Données d'une station générées par le pipeline Python.
+## Repère : x = est, z = sud, y = altitude de jeu (exagérée). Origine au centre.
+
+const ROOT := "res://data/stations"
+const DIFF_COLORS := {
+	"verte": Color("3aa66a"), "bleue": Color("3b7fd9"), "rouge": Color("e0503f"),
+	"noire": Color("2b2f3a"), "itineraire": Color("f2963a"), "liaison": Color("9aa7b8"),
+}
+const DIFF_LABELS := {
+	"verte": "Verte", "bleue": "Bleue", "rouge": "Rouge", "noire": "Noire",
+	"itineraire": "Itinéraire non damé", "liaison": "Liaison",
+}
+
+var id := ""
+var doc: Dictionary = {}
+var cols := 0
+var rows := 0
+var cell := 8.0
+var half := Vector2.ZERO            ## demi-taille en mètres (x, z)
+var heights := PackedFloat32Array()
+var surface := PackedByteArray()    ## RGBA : piste, forêt, eau, glace
+var trees := PackedByteArray()
+var block_bounds := PackedFloat32Array()
+var height_image: Image
+var normal_image: Image
+var surface_image: Image
+var detail_image: Image
+var tree_image: Image
+var horizon_image: Image
+
+var _tree_chunks := {}              ## Vector2i -> [début, nombre]
+var _tree_cells := {}               ## Vector2i(16 m) -> Array[Vector3(x, z, rayon)]
+var _tree_loaded := {}
+
+
+static func list_ids() -> Array[String]:
+	var found: Array[Dictionary] = []
+	for dir in DirAccess.get_directories_at(ROOT):
+		var head := read_header(dir)
+		if not head.is_empty():
+			found.append(head)
+	found.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return a.order < b.order)
+	var ids: Array[String] = []
+	for h in found:
+		ids.append(h.id)
+	return ids
+
+
+static func read_header(station_id: String) -> Dictionary:
+	var text := FileAccess.get_file_as_string("%s/%s/station.json" % [ROOT, station_id])
+	var parsed: Variant = JSON.parse_string(text) if text != "" else null
+	return parsed if parsed is Dictionary else {}
+
+
+static func load_station(station_id: String) -> StationData:
+	var s := StationData.new()
+	s.id = station_id
+	s.doc = read_header(station_id)
+	if s.doc.is_empty():
+		push_error("Station illisible : " + station_id)
+		return null
+	s.cols = int(s.doc.cols)
+	s.rows = int(s.doc.rows)
+	s.cell = s.doc.cell
+	s.half = Vector2(s.doc.size[0], s.doc.size[1]) * 0.5
+	var raw := s._gz("height.bin")
+	s.heights = raw.to_float32_array()
+	s.height_image = Image.create_from_data(s.cols, s.rows, false, Image.FORMAT_RF, raw)
+	s.normal_image = s.height_image.duplicate()
+	s.normal_image.bump_map_to_normal_map(1.0 / s.cell)
+	s.normal_image.generate_mipmaps()
+	s.surface = s._gz("surface.bin")
+	s.surface_image = Image.create_from_data(s.cols, s.rows, false, Image.FORMAT_RGBA8, s.surface)
+	s.surface_image.generate_mipmaps()
+	s.detail_image = Image.create_from_data(s.cols, s.rows, false, Image.FORMAT_RGBA8, s._gz("detail.bin"))
+	s.block_bounds = s._gz("bounds.bin").to_float32_array()
+	s.trees = s._gz("trees.bin")
+	var width := 2048
+	var lines := maxi(1, ceili(s.trees.size() / 4.0 / width))
+	var padded := s.trees.duplicate()
+	padded.resize(width * lines * 4)
+	s.tree_image = Image.create_from_data(width, lines, false, Image.FORMAT_RGBA8, padded)
+	var n := int(s.doc.horizon.n)
+	s.horizon_image = Image.create_from_data(n, n, false, Image.FORMAT_RF, s._gz("horizon.bin"))
+	for c: Array in s.doc.tree_chunks:
+		s._tree_chunks[Vector2i(int(c[0]), int(c[1]))] = [int(c[2]), int(c[3])]
+	return s
+
+
+func _gz(file: String) -> PackedByteArray:
+	return FileAccess.get_file_as_bytes("%s/%s/%s" % [ROOT, id, file]).decompress_dynamic(-1, FileAccess.COMPRESSION_GZIP)
+
+
+## Hauteur lissée (B-spline cubique), identique à celle du shader de terrain.
+func height_at(x: float, z: float) -> float:
+	var c := clampf((x + half.x) / cell, 1.0, cols - 3.001)
+	var r := clampf((z + half.y) / cell, 1.0, rows - 3.001)
+	var i := int(c)
+	var j := int(r)
+	var t := c - i
+	var u := r - j
+	var a0 := (1.0 - t) * (1.0 - t) * (1.0 - t) / 6.0
+	var a1 := (3.0 * t * t * t - 6.0 * t * t + 4.0) / 6.0
+	var a3 := t * t * t / 6.0
+	var a2 := 1.0 - a0 - a1 - a3
+	var b0 := (1.0 - u) * (1.0 - u) * (1.0 - u) / 6.0
+	var b1 := (3.0 * u * u * u - 6.0 * u * u + 4.0) / 6.0
+	var b3 := u * u * u / 6.0
+	var k := (j - 1) * cols + i
+	var h0 := heights[k - 1] * a0 + heights[k] * a1 + heights[k + 1] * a2 + heights[k + 2] * a3
+	k += cols
+	var h1 := heights[k - 1] * a0 + heights[k] * a1 + heights[k + 1] * a2 + heights[k + 2] * a3
+	k += cols
+	var h2 := heights[k - 1] * a0 + heights[k] * a1 + heights[k + 1] * a2 + heights[k + 2] * a3
+	k += cols
+	var h3 := heights[k - 1] * a0 + heights[k] * a1 + heights[k + 1] * a2 + heights[k + 2] * a3
+	return h0 * b0 + h1 * b1 + h2 * (1.0 - b0 - b1 - b3) + h3 * b3
+
+
+func ground(x: float, z: float) -> Vector3:
+	return Vector3(x, height_at(x, z), z)
+
+
+func normal_at(x: float, z: float, step := 1.2) -> Vector3:
+	return Vector3(
+		height_at(x - step, z) - height_at(x + step, z), 2.0 * step,
+		height_at(x, z - step) - height_at(x, z + step)).normalized()
+
+
+## Altitude réelle affichée au joueur (sans l'exagération).
+func real_altitude(y: float) -> float:
+	return y / float(doc.exaggeration) + float(doc.base_alt)
+
+
+func _surface_byte(x: float, z: float, channel: int) -> int:
+	var c := clampi(roundi((x + half.x) / cell), 0, cols - 1)
+	var r := clampi(roundi((z + half.y) / cell), 0, rows - 1)
+	return surface[(r * cols + c) * 4 + channel]
+
+
+## Distance au bord de piste en mètres (positif = sur la piste).
+func piste_distance(x: float, z: float) -> float:
+	return (_surface_byte(x, z, 0) / 255.0 - 0.5) * 64.0
+
+
+func is_water(x: float, z: float) -> bool:
+	return _surface_byte(x, z, 2) > 128
+
+
+func inside(x: float, z: float, margin := 0.0) -> bool:
+	return absf(x) < half.x - margin and absf(z) < half.y - margin
+
+
+## Arbres dans un rayon de quelques mètres : Vector3(x, z, rayon du tronc).
+func trees_near(x: float, z: float) -> Array:
+	var size := float(doc.tree_chunk)
+	for dx: float in [-8.0, 8.0]:
+		for dz: float in [-8.0, 8.0]:
+			_index_trees(Vector2i(floori((x + dx + half.x) / size), floori((z + dz + half.y) / size)))
+	var out := []
+	var c := Vector2i(floori(x / 16.0), floori(z / 16.0))
+	for i in range(-1, 2):
+		for j in range(-1, 2):
+			out.append_array(_tree_cells.get(c + Vector2i(i, j), []))
+	return out
+
+
+func _index_trees(chunk: Vector2i) -> void:
+	if _tree_loaded.has(chunk) or not _tree_chunks.has(chunk):
+		return
+	_tree_loaded[chunk] = true
+	var size := float(doc.tree_chunk)
+	var origin := Vector2(chunk) * size - half
+	var start: int = _tree_chunks[chunk][0]
+	for i in range(start, start + int(_tree_chunks[chunk][1])):
+		var p := origin + Vector2(trees[i * 4], trees[i * 4 + 1])
+		var key := Vector2i(floori(p.x / 16.0), floori(p.y / 16.0))
+		if not _tree_cells.has(key):
+			_tree_cells[key] = []
+		_tree_cells[key].append(Vector3(p.x, p.y, 0.35 + trees[i * 4 + 2] / 255.0 * 0.3))

@@ -1,0 +1,10 @@
+{
+  "id": "niseko", "name": "Niseko United", "short_name": "Niseko",
+  "country": "Japon", "region": "Hokkaidō", "order": 5,
+  "tagline": "Bouleaux, poudreuse profonde et le volcan Yōtei à l'horizon.",
+  "bbox": [42.82, 140.62, 42.905, 140.75], "cell_m": 6, "relief": "copernicus", "exaggeration": 1.2,
+  "forest": {"birch": 0.8, "conifer": 0.2}, "season_sun_deg": 34,
+  "spawn_piste": ["Large", "Holiday", "Super"], "slalom_piste": ["Champion", "Super"],
+  "official": {"bottom_m": 255, "top_m": 1188, "vertical_m": 933, "lifts": 32, "sources": ["https://www.skiresort.com/en/ski-resort/niseko-united-annupuri-grand-hirafu-hanazono-niseko-village/"]},
+  "treeline_m": 850, "fauna": ["renard", "cerf"], "secrets": 10
+}

@@ -1,0 +1,10 @@
+{
+  "id": "tignes_val_disere", "name": "Tignes – Val d'Isère", "short_name": "Tignes Val d'Isère",
+  "country": "France", "region": "Savoie", "order": 1,
+  "tagline": "Deux glaciers, un lac gelé et la Face de Bellevarde.",
+  "bbox": [45.375, 6.86, 45.515, 7.06], "cell_m": 8, "relief": "rge_alti", "exaggeration": 1.12,
+  "forest": {"conifer": 0.45, "larch": 0.55}, "season_sun_deg": 32,
+  "spawn_piste": ["Face de Bellevarde", "Orange"], "slalom_piste": ["Stade", "Face de Bellevarde"],
+  "official": {"bottom_m": 1550, "top_m": 3456, "vertical_m": 1906, "pistes": 160, "lifts": 71, "sources": ["https://www.tignes.net/ski/domaine-skiable"]},
+  "treeline_m": 2100, "fauna": ["bouquetin", "lagopede"], "secrets": 10
+}

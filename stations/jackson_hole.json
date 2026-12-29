@@ -1,0 +1,10 @@
+{
+  "id": "jackson_hole", "name": "Jackson Hole", "short_name": "Jackson Hole",
+  "country": "États-Unis", "region": "Wyoming", "order": 3,
+  "tagline": "Un tram rouge, des couloirs raides et les Tetons au-dessus.",
+  "bbox": [43.565, -110.94, 43.635, -110.81], "cell_m": 6, "relief": "usgs_3dep", "exaggeration": 1.12,
+  "forest": {"conifer": 0.85, "birch": 0.15}, "season_sun_deg": 33,
+  "spawn_piste": ["Rendezvous Bowl", "Rendezvous Trail"], "slalom_piste": ["Gros Ventre", "Werner"],
+  "official": {"bottom_m": 1924, "top_m": 3185, "vertical_m": 1262, "pistes": 131, "lifts": 16, "sources": ["https://www.jacksonhole.com/mountain-stats"]},
+  "treeline_m": 2900, "fauna": ["wapiti", "renard"], "secrets": 10
+}

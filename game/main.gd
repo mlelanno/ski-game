@@ -1,0 +1,578 @@
+class_name Main
+extends Node3D
+## Chef d'orchestre : menu, glisse, remontées, carte, photo et écrans.
+
+enum State { MENU, GLISSE, REMONTEE, PHOTO }
+
+const RIDE_BOOST := 2.2      ## les remontées vont un peu plus vite que dans la réalité
+const RIDE_FAST := 6.0       ## en gardant la touche « pousser »
+
+var state := State.MENU
+var world: World
+var skier := Skier.new()
+var controls := Skier.Controls.new()
+var model := SkierModel.new()
+var spray := Spray.new()
+var cam := ChaseCamera.new()
+var hud := Hud.new()
+var menu: Menu
+var map: MapView
+var riding: Lift
+var ride_d := 0.0
+var ride_side := 1.0
+var scripted := false        ## vrai pendant les tests : `controls` est piloté par le script
+
+var _ui := CanvasLayer.new()
+var _fade := ColorRect.new()
+var _stack: Array[Control] = []
+var _thread: Thread
+var _loading := ""
+var _wanted := ""
+var _pad := false
+var _photo_hint: Control
+
+
+func _ready() -> void:
+	GameInput.install()
+	add_child(model)
+	add_child(spray)
+	add_child(cam)
+	cam.current = true
+	add_child(_ui)
+	_ui.add_child(hud)
+	menu = Menu.new(self)
+	_ui.add_child(menu)
+	_fade.color = UiKit.SKY
+	_fade.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_ui.add_child(UiKit.full(_fade))
+	_photo_hint = _make_photo_hint()
+	_ui.add_child(_photo_hint)
+	_photo_hint.visible = false
+	hud.visible = false
+	model.visible = false
+	model.dress(Save.settings.outfit, Save.settings.gear == "snowboard")
+	skier.board = Save.settings.gear == "snowboard"
+	skier.landed.connect(_on_landed)
+	skier.crashed.connect(_on_crashed)
+	skier.jumped.connect(func() -> void: Sfx.play("jump", 0.7))
+	menu.chosen.connect(request_station)
+	menu.play.connect(start)
+	apply_settings()
+	var last: String = Save.progress.get("derniere", "")
+	menu.select(last if last in StationData.list_ids() else StationData.list_ids()[0])
+
+
+# ---------------------------------------------------------------- chargement
+
+func request_station(id: String) -> void:
+	_wanted = id
+	menu.set_state(true, 0.0)
+	if _thread == null:
+		_begin_load()
+
+
+func _begin_load() -> void:
+	_loading = _wanted
+	_thread = Thread.new()
+	_thread.start(World.build.bind(_loading))
+
+
+func _poll_load() -> void:
+	if _thread == null or _thread.is_alive():
+		return
+	var built: World = _thread.wait_to_finish()
+	_thread = null
+	if _loading != _wanted:  # le joueur a changé d'avis pendant le chargement
+		if built:
+			built.free()
+		_begin_load()
+		return
+	if built == null:
+		hud.toast("Station illisible", _loading, UiKit.ACCENT)
+		return
+	if world:
+		world.queue_free()
+		remove_child(world)
+	world = built
+	add_child(world)
+	world.sky.speed = Save.settings.day_speed
+	world.activities.toast.connect(hud.toast)
+	skier.setup(world.station)
+	skier.village = world.village
+	skier.props = world.props
+	cam.setup(world.station)
+	cam.tour(world.spawn(), 0.0)
+	if map:
+		map.queue_free()
+	map = MapView.new()
+	map.setup(world.station)
+	_ui.add_child(map)
+	_ui.move_child(map, _fade.get_index())
+	map.travel.connect(_on_travel)
+	map.closed.connect(close_screen)
+	menu.set_state(false, world.activities.percent())
+	_flash(0.9)
+
+
+func loaded() -> bool:
+	return world != null and _thread == null
+
+
+## Voile clair qui se dissipe : cache les changements de lieu.
+func _flash(duration := 0.6) -> void:
+	_fade.modulate.a = 1.0
+	create_tween().tween_property(_fade, "modulate:a", 0.0, duration)
+
+
+func _exit_tree() -> void:
+	if _thread:
+		var w: World = _thread.wait_to_finish()
+		if w:
+			w.free()
+
+
+# ---------------------------------------------------------------- états
+
+func start() -> void:
+	if not loaded():
+		return
+	Save.progress["derniere"] = world.station.id
+	Save.store()
+	menu.visible = false
+	hud.visible = true
+	model.visible = true
+	place(world.spawn(), world.spawn_heading())
+	state = State.GLISSE
+	_flash()
+	_mouse()
+
+
+func to_menu() -> void:
+	_clear_stack()
+	_leave_lift()
+	state = State.MENU
+	hud.visible = false
+	model.visible = false
+	spray.emitting = false
+	menu.visible = true
+	menu.set_state(not loaded(), world.activities.percent())
+	Sfx.quiet()
+	_flash()
+	_mouse()
+	Save.store()
+
+
+func quit_game() -> void:
+	Save.store()
+	get_tree().quit()
+
+
+func place(p: Vector3, heading: Vector3) -> void:
+	world.tracks.cut()
+	skier.place(p.x, p.z, heading)
+	for i in 6:  # jamais à l'intérieur d'un bâtiment
+		var push := world.village.push_out(skier.pos, 1.5)
+		if push == Vector3.ZERO:
+			break
+		skier.place(skier.pos.x + push.x, skier.pos.z + push.z, heading)
+	model.pose_from(skier, Skier.Controls.new(), 1.0)
+	cam.snap(skier.pos, skier.yaw)
+
+
+func ui_open() -> bool:
+	return not _stack.is_empty() or (map != null and map.visible)
+
+
+func _mouse() -> void:
+	if scripted:
+		return
+	var captured := state != State.MENU and not ui_open()
+	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED if captured else Input.MOUSE_MODE_VISIBLE
+
+
+func _process(delta: float) -> void:
+	_poll_load()
+	if world == null:
+		return
+	delta = minf(delta, 0.1)
+	if state == State.MENU:
+		if not ui_open():
+			cam.tour(world.spawn(), delta)
+		world.advance(delta, world.spawn())
+	elif state == State.PHOTO:
+		_photo_step(delta)
+	elif not ui_open():
+		if not scripted:
+			_read_controls()
+		if state == State.REMONTEE:
+			_ride_step(delta)
+		else:
+			_glide_step(delta)
+		world.advance(delta, skier.pos, riding)
+		if state != State.MENU:
+			cam.follow(skier.pos, skier.yaw, skier.speed() if riding == null else 0.0, delta)
+			world.activities.update(delta, skier, riding != null)
+			hud.refresh(skier, world.activities, world.sky, world.station, riding)
+			_update_prompt()
+	world.update_view(cam)
+
+
+func _read_controls() -> void:
+	controls.steer = Input.get_axis("steer_left", "steer_right")
+	controls.tuck = Input.get_action_strength("tuck")
+	controls.brake = Input.get_action_strength("brake")
+	controls.jump_held = Input.is_action_pressed("jump")
+	controls.jump_released = Input.is_action_just_released("jump")
+	var stick := Input.get_vector("look_left", "look_right", "look_up", "look_down")
+	if stick.length() > 0.1:
+		cam.look(stick * get_process_delta_time() * 620.0)
+
+
+func _glide_step(delta: float) -> void:
+	skier.step(delta, controls)
+	model.pose_from(skier, controls, delta)
+	spray.drive(skier, true)
+	if skier.airborne:
+		world.tracks.cut()
+	elif skier.speed() > 0.4 and world.props.ramp_height(skier.pos.x, skier.pos.z) == 0.0:
+		world.tracks.add_point(skier.pos, skier.forward().cross(Vector3.UP), skier.board)
+	Sfx.glide(skier.speed(), skier.slip, not skier.airborne, false, world.sky.snowfall())
+
+
+func _on_landed(impact: float, air: float, spin: float) -> void:
+	if impact > 2.0:
+		Sfx.play("land", clampf(impact / 10.0, 0.2, 1.0))
+		cam.shake(clampf(impact / 18.0, 0.0, 0.6))
+	if skier.fall_timer <= 0.0:
+		world.activities.landed(air, spin)
+
+
+func _on_crashed(reason: String) -> void:
+	Sfx.play("crash")
+	cam.shake(0.8)
+	hud.toast("Petite chute", reason, UiKit.ACCENT)
+
+
+# ---------------------------------------------------------------- remontées
+
+func board_lift(l: Lift, end: int) -> void:
+	world.activities.lift_taken(l)
+	world.tracks.cut()
+	if l.kind == "funiculaire":  # trajet en tunnel : on passe directement à l'autre gare
+		_arrive(l, 1.0 if end == 0 else -1.0)
+		return
+	riding = l
+	ride_side = 1.0 if end == 0 else -1.0
+	ride_d = 0.0 if end == 0 else l.length
+	skier.vel = Vector3.ZERO
+	skier.mode = Skier.Mode.GLISSE
+	spray.emitting = false
+	state = State.REMONTEE
+	Sfx.play("click")
+
+
+func _ride_step(delta: float) -> void:
+	var l := riding
+	ride_d += ride_side * delta * l.speed * (RIDE_FAST if controls.tuck > 0.3 else RIDE_BOOST)
+	if ride_d <= 0.0 or ride_d >= l.length:
+		_arrive(l, ride_side)
+		return
+	var xf := world.lifts.ride(l, ride_d, ride_side)
+	var standing := l.kind in ["teleski", "tapis"]
+	model.visible = not l.kind in ["telecabine", "telepherique"]
+	if standing:
+		var g := world.station.ground(xf.origin.x, xf.origin.z)
+		xf.origin = g + Vector3(0, 0.25 if l.kind == "tapis" else 0.0, 0)
+		var up := world.station.normal_at(g.x, g.z)
+		var f := -xf.basis.z
+		f = (f - up * f.dot(up)).normalized()
+		xf.basis = Basis(f.cross(up), up, -f)
+	elif l.kind == "telesiege":
+		xf = xf.translated_local(Vector3(0.0, -2.93, 0.0))
+	else:
+		xf = xf.translated_local(Vector3(0, -float(Lift.HANG[l.kind]), 0))
+	model.pose_seated(xf, standing)
+	skier.pos = xf.origin
+	skier.yaw = atan2(xf.basis.z.x, xf.basis.z.z)
+	Sfx.glide(l.speed, 0.0, standing, true, world.sky.snowfall())
+
+
+func _arrive(l: Lift, side: float) -> void:
+	var f := -l.at(l.length if side > 0.0 else 0.0, side).basis.z
+	var p := l.top if side > 0.0 else l.bottom
+	_leave_lift()
+	place(p + f * (18.0 if l.aerial() else 6.0), f)
+	if l.kind == "funiculaire":
+		_flash(1.0)
+
+
+func _leave_lift() -> void:
+	riding = null
+	model.visible = true
+	if state == State.REMONTEE:
+		state = State.GLISSE
+
+
+func _update_prompt() -> void:
+	if riding:
+		hud.prompt("interact", "Arriver tout de suite")
+		return
+	var near := world.lifts.nearest_station(skier.pos)
+	if near.is_empty() or skier.speed() > 9.0 or skier.airborne:
+		hud.prompt("", "")
+		return
+	var l: Lift = near.lift
+	hud.prompt("interact", "%s %s" % ["Monter :" if near.end == 0 else "Descendre :", l.title()])
+
+
+func _interact() -> void:
+	if riding:
+		_flash(0.5)
+		_arrive(riding, ride_side)
+		return
+	var near := world.lifts.nearest_station(skier.pos)
+	if not near.is_empty() and skier.speed() <= 9.0 and not skier.airborne:
+		board_lift(near.lift, near.end)
+
+
+# ---------------------------------------------------------------- entrées
+
+func _input(e: InputEvent) -> void:
+	var was := _pad
+	if e is InputEventJoypadButton or (e is InputEventJoypadMotion and absf((e as InputEventJoypadMotion).axis_value) > 0.4):
+		_pad = true
+	elif e is InputEventKey or e is InputEventMouseButton:
+		_pad = false
+	if was != _pad:
+		hud.show_help(Save.settings.map_help, _pad)
+
+
+func _unhandled_input(e: InputEvent) -> void:
+	if world == null:
+		return
+	if e.is_action_pressed("pause") or (e.is_action_pressed("ui_cancel") and ui_open()):
+		get_viewport().set_input_as_handled()
+		if map.visible:
+			close_screen()
+		elif not _stack.is_empty():
+			back()
+		elif state == State.PHOTO:
+			_end_photo()
+		elif state != State.MENU:
+			open_pause()
+		return
+	if state == State.MENU:
+		return
+	if map.visible and e.is_action_pressed("map"):
+		close_screen()
+		return
+	if ui_open():
+		return
+	if e is InputEventMouseMotion:
+		var rel := (e as InputEventMouseMotion).relative
+		if state == State.PHOTO:
+			cam.fly_look(rel)
+		else:
+			cam.look(rel)
+	elif state == State.PHOTO:
+		if e.is_action_pressed("photo"):
+			_end_photo()
+		elif e.is_action_pressed("jump") or e.is_action_pressed("ui_accept") or (e is InputEventMouseButton and e.is_pressed() and (e as InputEventMouseButton).button_index == MOUSE_BUTTON_LEFT):
+			take_photo()
+	elif e.is_action_pressed("interact"):
+		_interact()
+	elif e.is_action_pressed("map"):
+		open_map()
+	elif e.is_action_pressed("journal"):
+		open_journal()
+	elif e.is_action_pressed("photo"):
+		start_photo()
+	elif e.is_action_pressed("camera"):
+		cam.preset = (cam.preset + 1) % ChaseCamera.PRESETS.size()
+	elif e.is_action_pressed("skins"):
+		toggle_skins()
+	elif e.is_action_pressed("respawn"):
+		respawn()
+	elif e.is_action_pressed("help"):
+		Save.settings.map_help = not Save.settings.map_help
+		hud.show_help(Save.settings.map_help, _pad)
+		Save.store()
+
+
+func toggle_skins() -> void:
+	if riding or skier.airborne:
+		return
+	if skier.mode == Skier.Mode.GLISSE and skier.speed() > 4.0:
+		hud.toast("Un peu vite", "Ralentis avant de mettre les peaux.", UiKit.TEAL)
+		return
+	skier.mode = Skier.Mode.PEAUX if skier.mode == Skier.Mode.GLISSE else Skier.Mode.GLISSE
+	Sfx.play("click")
+
+
+func respawn() -> void:
+	if riding:
+		return
+	var near := world.activities.nearest_run_point(skier.pos)
+	if near.is_empty():
+		place(world.spawn(), world.spawn_heading())
+	else:
+		place(Vector3(near.pos.x, 0, near.pos.y), near.heading)
+	_flash(0.4)
+
+
+# ---------------------------------------------------------------- écrans
+
+func _push(c: Control) -> void:
+	for s in _stack:
+		s.visible = false
+	if _stack.is_empty() and state == State.MENU:
+		menu.visible = false
+	_stack.append(c)
+	_ui.add_child(c)
+	_ui.move_child(c, _fade.get_index())
+	Screens.focus_first(c)
+	Sfx.quiet()
+	_mouse()
+
+
+func back() -> void:
+	if _stack.is_empty():
+		return
+	(_stack.pop_back() as Control).queue_free()
+	if _stack.is_empty():
+		_after_screens()
+	else:
+		_stack[-1].visible = true
+		Screens.focus_first(_stack[-1])
+
+
+func close_screen() -> void:
+	_clear_stack()
+	_after_screens()
+
+
+func _clear_stack() -> void:
+	for s in _stack:
+		s.queue_free()
+	_stack.clear()
+	if map:
+		map.visible = false
+
+
+func _after_screens() -> void:
+	if state == State.MENU:
+		menu.visible = true
+		menu.set_state(not loaded(), world.activities.percent() if world else 0.0)
+	Save.store()
+	_mouse()
+
+
+func open_pause() -> void: _push(Screens.pause(self))
+func open_settings() -> void: _push(Screens.settings(self))
+func open_gear() -> void: _push(Screens.gear(self))
+func open_credits() -> void: _push(Screens.credits(self))
+func open_journal() -> void: _push(Screens.journal(self, world.activities))
+
+
+func open_map() -> void:
+	_clear_stack()
+	Sfx.quiet()
+	map.open(skier.pos, skier.yaw)
+	_mouse()
+
+
+func _on_travel(p: Vector3, heading: Vector3) -> void:
+	_leave_lift()
+	if heading == Vector3.ZERO:
+		var n := world.station.normal_at(p.x, p.z, 8.0)
+		heading = Vector3(n.x, 0, n.z).normalized()
+	place(p, heading)
+	close_screen()
+	_flash()
+
+
+func set_gear(gear: String, outfit: int) -> void:
+	Save.settings.gear = gear
+	Save.settings.outfit = outfit
+	skier.board = gear == "snowboard"
+	model.dress(outfit, skier.board)
+	model.pose_from(skier, Skier.Controls.new(), 1.0)
+	Save.store()
+
+
+func set_quality(q: int) -> void:
+	Save.settings.quality = q
+	apply_settings()
+	if world:
+		world.set_quality(q)
+
+
+func apply_settings() -> void:
+	var q: int = Save.settings.quality
+	get_viewport().msaa_3d = [Viewport.MSAA_DISABLED, Viewport.MSAA_2X, Viewport.MSAA_4X, Viewport.MSAA_4X][q]
+	get_viewport().scaling_3d_scale = [0.8, 1.0, 1.0, 1.0][q]
+	if not scripted:
+		var mode := DisplayServer.WINDOW_MODE_FULLSCREEN if Save.settings.fullscreen else DisplayServer.WINDOW_MODE_WINDOWED
+		var now := DisplayServer.window_get_mode()
+		if Save.settings.fullscreen != (now == DisplayServer.WINDOW_MODE_FULLSCREEN):
+			DisplayServer.window_set_mode(mode)
+	if world:
+		world.sky.speed = Save.settings.day_speed
+	Save.store()
+
+
+# ---------------------------------------------------------------- photo
+
+func _make_photo_hint() -> Control:
+	var root := Control.new()
+	root.theme = UiKit.theme()
+	root.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	UiKit.full(root)
+	var p := PanelContainer.new()
+	p.add_theme_stylebox_override("panel", UiKit.flat(Color(UiKit.CREAM, 0.95), 20, Vector2(24, 14)))
+	p.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM, Control.PRESET_MODE_MINSIZE, 40)
+	p.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	p.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	p.add_child(UiKit.text("Déplace-toi librement. Saut ou clic : prendre la photo. Échap : quitter.", 22, 700))
+	root.add_child(p)
+	return root
+
+
+func start_photo() -> void:
+	if state == State.REMONTEE or skier.airborne:
+		return
+	state = State.PHOTO
+	hud.visible = false
+	_photo_hint.visible = true
+	Sfx.quiet()
+
+
+func _end_photo() -> void:
+	state = State.GLISSE
+	hud.visible = true
+	_photo_hint.visible = false
+	cam.snap(skier.pos, skier.yaw)
+
+
+func _photo_step(delta: float) -> void:
+	var up := Input.get_action_strength("interact") - Input.get_action_strength("skins")
+	cam.fly(Vector3(Input.get_axis("steer_left", "steer_right"), up, Input.get_axis("tuck", "brake")), delta)
+	var stick := Input.get_vector("look_left", "look_right", "look_up", "look_down")
+	if stick.length() > 0.1:
+		cam.fly_look(stick * delta * 500.0)
+
+
+func take_photo() -> void:
+	_ui.visible = false
+	await RenderingServer.frame_post_draw
+	var img := get_viewport().get_texture().get_image()
+	_ui.visible = true
+	var folder := Save.path.get_base_dir().path_join("photos")
+	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(folder))
+	var file := folder.path_join("%s_%s.png" % [world.station.id, Time.get_datetime_string_from_system().replace(":", "-")])
+	var ok := Save.persistent and img.save_png(file) == OK
+	Sfx.play("photo")
+	hud.visible = true
+	if world.activities.photo_taken(cam).is_empty():
+		hud.toast("Photo prise", "Rangée dans le dossier photos." if ok else "Non enregistrée.", UiKit.TEAL)
+	get_tree().create_timer(2.5).timeout.connect(func() -> void: hud.visible = state != State.PHOTO and state != State.MENU)

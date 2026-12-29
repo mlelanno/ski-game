@@ -1,0 +1,83 @@
+extends Node
+## Progression et réglages. Tout tient dans un fichier JSON lisible.
+## Jeu exporté : la sauvegarde est écrite à côté de l'exécutable (rien sur C: si le jeu est sur D:).
+
+const DEFAULTS := {
+	"volume": 0.8, "music": 0.5, "quality": 2, "fullscreen": false, "camera_shake": true,
+	"invert_y": false, "sensitivity": 1.0, "outfit": 0, "gear": "ski", "day_speed": 1.0,
+	"map_help": true, "ui_scale": 1.0,
+}
+
+var settings: Dictionary = DEFAULTS.duplicate()
+var progress: Dictionary = {}
+var path := "user://sauvegarde.json"
+var persistent := true  ## faux pendant les tests
+
+
+func _ready() -> void:
+	if OS.has_feature("template"):
+		var folder := OS.get_executable_path().get_base_dir().path_join("sauvegarde")
+		if DirAccess.make_dir_recursive_absolute(folder) == OK:
+			var probe := FileAccess.open(folder.path_join(".test"), FileAccess.WRITE)
+			if probe:
+				probe.close()
+				DirAccess.remove_absolute(folder.path_join(".test"))
+				path = folder.path_join("sauvegarde.json")
+	load_file()
+
+
+func load_file() -> void:
+	if not FileAccess.file_exists(path):
+		return
+	var data: Variant = JSON.parse_string(FileAccess.get_file_as_string(path))
+	if not data is Dictionary:
+		# Fichier abîmé : on le garde de côté plutôt que de l'écraser.
+		DirAccess.rename_absolute(path, path + ".abime")
+		return
+	for key: String in DEFAULTS:
+		var value: Variant = (data.get("settings", {}) as Dictionary).get(key, DEFAULTS[key])
+		settings[key] = value
+	settings.quality = int(settings.quality)
+	settings.outfit = int(settings.outfit)
+	progress = data.get("progress", {})
+
+
+func store() -> void:
+	if not persistent:
+		return
+	var tmp := path + ".tmp"
+	var f := FileAccess.open(tmp, FileAccess.WRITE)
+	if f == null:
+		push_warning("Sauvegarde impossible : " + path)
+		return
+	f.store_string(JSON.stringify({"version": 1, "settings": settings, "progress": progress}, "\t"))
+	f.close()
+	DirAccess.rename_absolute(tmp, path)
+
+
+## Ensemble d'éléments terminés pour une station et une catégorie.
+func items(station: String, category: String) -> Dictionary:
+	if not progress.has(station):
+		progress[station] = {}
+	if not progress[station].has(category):
+		progress[station][category] = {}
+	return progress[station][category]
+
+
+func done(station: String, category: String, key: String) -> bool:
+	return items(station, category).has(key)
+
+
+## Renvoie vrai si c'est nouveau.
+func complete(station: String, category: String, key: String, value: Variant = true) -> bool:
+	var set_ := items(station, category)
+	var fresh := not set_.has(key)
+	set_[key] = value
+	if fresh:
+		store()
+	return fresh
+
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_WM_CLOSE_REQUEST:
+		store()
