@@ -30,6 +30,7 @@ var sky: SkyCycle
 var village: Village
 var lifts: LiftSystem
 var props: Props
+var solids: Solids       ## obstacles durs : voir world/solids.gd
 var water: Object        ## world.water s'il existe (contrat : DIRECTION.md, chapitre 8)
 
 var pos := Vector3.ZERO

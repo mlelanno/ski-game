@@ -134,6 +134,19 @@ func ground(x: float, z: float) -> Vector3:
 	return Vector3(x, height_at(x, z), z)
 
 
+## Sol le plus bas (x) et le plus haut (y) sous une emprise tournée : un objet descend au plus bas.
+func footprint(x: float, z: float, length: float, width: float, angle := 0.0) -> Vector2:
+	var r := Vector2(INF, -INF)
+	var nx := maxi(ceili(length / 2.0), 2)
+	var nz := maxi(ceili(width / 2.0), 2)
+	for i in nx + 1:
+		for j in nz + 1:
+			var d := Vector2((float(i) / nx - 0.5) * length, (float(j) / nz - 0.5) * width).rotated(angle)
+			var y := height_at(x + d.x, z + d.y)
+			r = Vector2(minf(r.x, y), maxf(r.y, y))
+	return r
+
+
 func normal_at(x: float, z: float, step := 1.2) -> Vector3:
 	return Vector3(
 		height_at(x - step, z) - height_at(x + step, z), 2.0 * step,

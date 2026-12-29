@@ -14,6 +14,7 @@ const CAM_KEEP := deg_to_rad(Tuning.CAM_KEEP)
 var station: StationData
 var village: Village
 var lifts: LiftSystem
+var solids: Solids
 var skier: Skier               ## donne vitesse, virage et inclinaison ; facultatif
 var preset := 1
 var orbit := Vector2.ZERO      ## décalage lacet, tangage

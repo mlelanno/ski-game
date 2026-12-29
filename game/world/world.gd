@@ -13,6 +13,7 @@ var snow := SnowField.new()
 var sky := SkyCycle.new()
 var activities := Activities.new()
 var water := Water.new()
+var solids := Solids.new()     ## tout ce qui est dur ; chaque système y inscrit ses objets
 var _time := 0.0
 
 
@@ -22,6 +23,9 @@ static func build(id: String) -> World:
 		return null
 	var w := World.new()
 	w.station = data
+	for n: Object in [w.terrain, w.forest, w.lifts, w.village, w.props, w.activities, w.water]:
+		if "solids" in n:         # à déclarer dans la classe : var solids: Solids
+			n.set("solids", w.solids)
 	w.terrain.setup(data)
 	w.forest.setup(data, w.terrain.height_tex)
 	w.lifts.setup(data)
@@ -46,6 +50,14 @@ func set_quality(q: int) -> void:
 	sky.set_quality(q)
 	water.set_quality(q)
 	tracks.set_quality(q)
+	apply_graphics(Graphics.values())
+
+
+## Réglages détaillés : chaque système qui sait en faire quelque chose les reçoit.
+func apply_graphics(g: Dictionary) -> void:
+	for n in get_children():
+		if n.has_method("apply_graphics"):
+			n.call("apply_graphics", g)
 
 
 func spawn() -> Vector3:

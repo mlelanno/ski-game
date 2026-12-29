@@ -28,6 +28,8 @@ func _ready() -> void:
 	Save.progress = {}
 	GameInput.install()
 	_test_save()
+	_test_solids()
+	_test_graphics()
 	var a := OS.get_cmdline_user_args()
 	var ids := StationData.list_ids()
 	check(ids.size() == 6, "six stations présentes")
@@ -58,6 +60,31 @@ func _test_save() -> void:
 	Save.persistent = false
 	Save.path = keep
 	Save.progress = {}
+
+
+func _test_solids() -> void:
+	var s := Solids.new()
+	s.add_box(100, 50, 10, 4, PI / 6, 0, 3, "Un mur")
+	s.add_round(-20, -7, 0.4, 0, 9, "Un pylône")
+	var h := s.touch(Vector3(100, 0, 50))
+	check(h != null and h.solid.label == "Un mur", "un mur arrête un corps placé dedans")
+	check(h != null and s.touch(Vector3(100, 0, 50) + h.push * 1.01) == null, "la poussée sort du mur")
+	check(s.touch(Vector3(100, 4, 50)) == null, "on passe au-dessus d'un volume bas")
+	h = s.touch(Vector3(-20.6, 0, -7))
+	check(h != null and h.normal.x < -0.9, "un pylône repousse vers l'extérieur")
+	check(s.touch(Vector3(-22, 0, -7)) == null, "on passe à côté d'un pylône")
+	check(s.blocks(Vector3(-20, 5, -7), 0.3) and not s.blocks(Vector3(-20, 12, -7), 0.3), "la caméra voit la hauteur des volumes")
+
+
+func _test_graphics() -> void:
+	var keep: Dictionary = Save.settings.duplicate(true)
+	Graphics.preset(1)
+	check(Graphics.values().shadows == 1, "la qualité générale fixe les ombres")
+	Graphics.put("shadows", 3)
+	check(Graphics.values().shadows == 3 and Save.settings.graphics.has("shadows"), "un réglage détaillé prend le dessus")
+	Graphics.put("shadows", 1)
+	check(not Save.settings.graphics.has("shadows"), "revenir au préréglage retire l'exception")
+	Save.settings = keep
 
 
 func _test_station(id: String) -> void:

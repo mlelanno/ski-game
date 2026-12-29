@@ -6,7 +6,7 @@ const DEFAULTS := {
 	"volume": 0.8, "music": 0.5, "quality": 2, "fullscreen": false, "camera_shake": true,
 	"invert_y": false, "sensitivity": 1.0, "outfit": 0, "gear": "ski", "day_speed": 1.0,
 	"ui_scale": 1.0, "reduce_motion": false, "color_shapes": false, "hud_mode": 0, "hints": {},
-	"depth_of_field": true,
+	"depth_of_field": true, "graphics": {}, "keys": {},
 }
 
 var settings: Dictionary = DEFAULTS.duplicate(true)

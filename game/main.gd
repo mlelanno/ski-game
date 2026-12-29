@@ -108,9 +108,11 @@ func _poll_load() -> void:
 	skier.lifts = world.lifts
 	skier.water = world.get("water")
 	skier.props = world.props
+	skier.solids = world.solids
 	cam.setup(world.station)
 	cam.village = world.village
 	cam.lifts = world.lifts
+	cam.solids = world.solids
 	cam.tour(world.spawn(), 0.0)
 	if map:
 		map.queue_free()
