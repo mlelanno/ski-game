@@ -131,12 +131,14 @@ func follow(target: Vector3, yaw: float, speed: float, delta: float) -> void:
 	var best := -1.0
 	var pick := Vector2.ZERO
 	for way in WAYS:
-		var got := _free(pivot, _seat(way.y, behind.rotated(Vector3.UP, way.x)), 0.9, true)
-		var worth := got - absf(way.x) * 0.14 - way.y * 0.3 + (0.12 if absf(way.x - _swing.x) < 0.35 else 0.0)
+		var seat := _seat(way.y, behind.rotated(Vector3.UP, way.x))
+		var got := _free(pivot, seat, 0.9, true)
+		var steep := maxf((seat.y - _focus.y) / maxf(seat.distance_to(_focus), 0.1) - 0.75, 0.0) if preset < 2 else 0.0
+		var worth := got - steep * 3.0 - absf(way.x) * 0.14 - way.y * 0.3 + (0.12 if absf(way.x - _swing.x) < 0.35 else 0.0)
 		if worth > best + 0.05:
 			best = worth
 			pick = way
-		if got > 0.97 and way.x == 0.0 and absf(_swing.x) < 0.35:
+		if got > 0.97 and steep == 0.0 and way.x == 0.0 and absf(_swing.x) < 0.35:
 			break
 	_raise = _spring(_raise, pick.y, 6.0 if pick.y > _raise.x else 1.6, delta)
 	_swing = _spring(_swing, pick.x, 2.6, delta)
@@ -156,11 +158,11 @@ func follow(target: Vector3, yaw: float, speed: float, delta: float) -> void:
 	at.y = maxf(at.y, _floor(at.x, at.z) + 0.4)
 	# S'écarter d'un tronc ou du sol a pu mener dans un mur : on revient vers le skieur.
 	if _near_walls:
-		var seat := at
+		var from := at
 		for i in range(1, 9):
 			if not _hits(at, 0.2):
 				break
-			at = seat.lerp(pivot, i * 0.11)
+			at = from.lerp(pivot, i * 0.11)
 			at.y = maxf(at.y, _floor(at.x, at.z) + 0.4)
 
 	# Regard : la position future, pente et virage compris.
@@ -349,6 +351,8 @@ func _crowding(q: Vector3, f: Vector3, level: float) -> float:
 		for way: float in [-1.0, 1.0]:
 			var there := station.ground(q.x + f.x * far * way, q.z + f.z * far * way) + up
 			bad += 6.0 / far if _hits(there, 0.9) else 0.0
+	for way: float in [-2.5, 2.5]:
+		bad += 1.0 if _hits(station.ground(q.x - f.z * way, q.z + f.x * way) + up, 0.9) else 0.0
 	return bad
 
 

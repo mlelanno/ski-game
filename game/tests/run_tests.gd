@@ -10,6 +10,7 @@ var _next := 0
 var _falls := 0
 var _missed := 0       ## portes laissées à plus de 18 m
 var _climbs := 0       ## fois où le pilote a mis les peaux
+var _still := 0.0      ## secondes sans avancer sur le tracé
 var _hurdles := {}
 var trace := false
 
@@ -122,6 +123,7 @@ func _descend(w: World, run: Dictionary) -> bool:
 	_falls = 0
 	_missed = 0
 	_climbs = 0
+	_still = 0.0
 	_next = 0
 	s.crashed.connect(func(_why: String) -> void: _falls += 1)
 	var c := Skier.Controls.new()
@@ -145,7 +147,9 @@ func _descend(w: World, run: Dictionary) -> bool:
 				gate_at = _nearest(way, pts[_next], gate_at, gate_at + 30)
 		if _next >= pts.size():
 			break
+		var was := at
 		at = _nearest(way, here, at, at + 8)
+		_still = 0.0 if at > was else _still + 1.0 / 30.0
 		var v := s.speed()
 		var aim := way[mini(at + 2 + int(v * 0.25), way.size() - 1)]
 		var far := way[mini(at + 9, way.size() - 1)]
@@ -169,8 +173,8 @@ func _descend(w: World, run: Dictionary) -> bool:
 	return Save.done(w.station.id, "pistes", run.key)
 
 
-## Contre-pente : le pilote met ses peaux, aux mêmes conditions que le joueur (main.toggle_skins),
-## et les enlève dès que ça redescend.
+## Arrêté sous une contre-pente, le pilote met ses peaux, aux mêmes conditions que le joueur (main.toggle_skins),
+## et les enlève dès que ça redescend : les portes passées avec les peaux ne comptent pas.
 func _skins(w: World, s: Skier, way: PackedVector2Array, at: int) -> void:
 	if s.airborne or s.speed() > 4.0:
 		return
@@ -179,6 +183,8 @@ func _skins(w: World, s: Skier, way: PackedVector2Array, at: int) -> void:
 		var q := way[mini(at + 3, way.size() - 1)]
 		if w.station.height_at(q.x, q.y) < here - 0.3:
 			s.mode = Skier.Mode.GLISSE
+		return
+	if _still < 5.0:
 		return
 	for i in range(at, mini(at + 7, way.size())):
 		if w.station.height_at(way[i].x, way[i].y) > here + 3.0:
