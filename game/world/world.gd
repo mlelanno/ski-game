@@ -30,6 +30,7 @@ static func build(id: String) -> World:
 	w.tracks.setup(data)
 	w.sky.setup(data)
 	w.snow.setup(data, w.sky)
+	w.snow.attach(w.terrain, w.tracks)
 	w.activities.setup(data, w.props)
 	for n: Node in [w.terrain, w.forest, w.lifts, w.village, w.props, w.tracks, w.sky, w.snow, w.activities]:
 		w.add_child(n)
@@ -41,6 +42,7 @@ func set_quality(q: int) -> void:
 	terrain.set_quality(q)
 	terrain.material.set_shader_parameter("tree_far", forest.set_quality(q))
 	sky.set_quality(q)
+	tracks.set_quality(q)
 
 
 func spawn() -> Vector3:
@@ -59,7 +61,7 @@ func advance(delta: float, focus: Vector3, ridden: Lift = null) -> void:
 	props.animate(delta, focus, _time)
 	sky.advance(delta, focus)
 	snow.advance(delta, focus)
-	terrain.material.set_shader_parameter("snowfall", sky.snowfall())
+	terrain.set_light(sky.light_dir)
 
 
 func update_view(cam: Camera3D) -> void:

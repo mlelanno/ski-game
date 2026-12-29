@@ -1,18 +1,45 @@
 class_name SkyCycle
 extends Node3D
-## Heure du jour et météo : une seule table de couleurs pilote ciel, brume et lumière.
+## Heure du jour et météo. Une table de couleurs et une table de temps pilotent le ciel, la brume,
+## la lumière, le vent, les flocons et les variables communes des shaders.
 
-enum Weather { CLAIR, NEIGE, BROUILLARD }
-const WEATHER_NAMES := ["Grand beau", "Neige", "Brouillard"]
+enum Weather { CLAIR, NEIGE, BROUILLARD, VOILE, TEMPETE, MER_DE_NUAGES, VENT }
+const WEATHER_NAMES := ["Grand beau", "Neige", "Brouillard", "Voile", "Tempête", "Mer de nuages", "Vent fort"]
 const DAY_SECONDS := 1500.0   ## durée d'un cycle de 24 h à vitesse 1 (la nuit passe plus vite)
+const LOWEST_LIGHT := 0.10    ## le soleil éclaire au moins de ce biais : ombres longues, jamais infinies
 
-# hauteur du soleil (0 = horizon) -> zénith, horizon, soleil, ambiance, énergies
+enum { COVER, SNOW, HAZE, WIND, GUST, SEA, WARMTH, VEIL }
+## couverture 0..1, neige (cm/h), brume (1/m), vent (m/s), rafales 0..1, mer de nuages 0..1, écart de °C, voile bas 0..1
+const WEATHER := {
+	Weather.CLAIR: [0.06, 0.0, 0.000026, 2.5, 0.15, 0.0, 0.0, 0.0],
+	Weather.NEIGE: [0.86, 2.2, 0.0011, 4.0, 0.25, 0.0, -2.0, 0.25],
+	Weather.BROUILLARD: [0.74, 0.0, 0.0085, 1.6, 0.05, 0.0, 1.0, 0.6],
+	Weather.VOILE: [0.66, 0.0, 0.00016, 4.5, 0.20, 0.0, 1.0, 0.0],
+	Weather.TEMPETE: [1.0, 7.0, 0.0085, 15.0, 0.85, 0.0, -4.0, 1.0],
+	Weather.MER_DE_NUAGES: [0.10, 0.0, 0.000028, 1.5, 0.10, 1.0, 2.0, 0.0],
+	Weather.VENT: [0.20, 0.0, 0.000060, 13.0, 0.70, 0.0, -3.0, 0.35],
+}
+
+## Climat de départ : température à mi-hauteur (°C), neige meuble (m), transport, croûte, glaçage,
+## cap du vent dominant (degrés, 0 = vers l'est, 90 = vers le sud), temps probables.
+const CLIMATES := {
+	"zermatt": {"temp": -11.0, "loose": 0.26, "drift": 0.16, "crust": 0.35, "glaze": 0.30, "wind": 35.0, "odds": [5, 2, 1, 2, 1, 2, 2]},
+	"tignes_val_disere": {"temp": -9.0, "loose": 0.32, "drift": 0.13, "crust": 0.25, "glaze": 0.20, "wind": 40.0, "odds": [5, 3, 1, 2, 1, 1, 2]},
+	"jackson_hole": {"temp": -10.0, "loose": 0.42, "drift": 0.10, "crust": 0.10, "glaze": 0.10, "wind": 20.0, "odds": [4, 4, 1, 2, 1, 1, 1]},
+	"niseko": {"temp": -9.0, "loose": 0.72, "drift": 0.08, "crust": 0.0, "glaze": 0.0, "wind": 60.0, "odds": [2, 6, 1, 2, 2, 0, 1]},
+	"poiana_brasov": {"temp": -5.0, "loose": 0.24, "drift": 0.05, "crust": 0.35, "glaze": 0.35, "wind": 45.0, "odds": [4, 2, 2, 2, 1, 1, 1]},
+	"markstein": {"temp": -4.0, "loose": 0.26, "drift": 0.14, "crust": 0.25, "glaze": 0.20, "wind": 15.0, "odds": [3, 2, 2, 2, 1, 2, 2]},
+}
+const DEFAULT_CLIMATE := {"temp": -8.0, "loose": 0.3, "drift": 0.1, "crust": 0.2, "glaze": 0.2, "wind": 30.0, "odds": [4, 2, 1, 2, 1, 1, 1]}
+
+# hauteur du soleil (0 = horizon, 1 = midi) -> zénith, horizon, soleil, ombre, énergie soleil, énergie ombre
 const KEYS := [
-	[-0.35, Color("141c3f"), Color("2c3a68"), Color("8fa4e0"), Color("5b6db0"), 0.22, 0.42],
-	[-0.08, Color("2b3a72"), Color("d08f9a"), Color("ff9d7a"), Color("8588bd"), 0.18, 0.55],
-	[0.06, Color("5a7fc0"), Color("ffc49a"), Color("ffa060"), Color("a49ae0"), 1.55, 0.50],
-	[0.24, Color("3f8be0"), Color("f3dfd0"), Color("ffcb88"), Color("9db6f0"), 1.22, 0.46],
-	[0.55, Color("2f86e6"), Color("cfe4f5"), Color("ffe9c4"), Color("9dbdf4"), 1.06, 0.46],
+	[-0.32, Color("0d1535"), Color("26356a"), Color("a9bcf2"), Color("4b62b4"), 0.26, 0.46],
+	[-0.10, Color("243266"), Color("b77f9c"), Color("ff9d8a"), Color("5f76c4"), 0.10, 0.60],
+	[0.02, Color("4a67ab"), Color("ffb48c"), Color("ff8a4c"), Color("6c84d0"), 0.72, 0.72],
+	[0.20, Color("4381cb"), Color("ffdcb6"), Color("ffcd96"), Color("7f95da"), 0.92, 0.82],
+	[0.55, Color("2b74cc"), Color("cfe2f3"), Color("fff0d0"), Color("8ea6e2"), 0.86, 0.86],
+	[1.00, Color("2068c4"), Color("d3e6f5"), Color("fff4dc"), Color("90a9e4"), 0.88, 0.86],
 ]
 
 var hour := 10.0
@@ -20,18 +47,43 @@ var speed := 1.0            ## 0 = heure figée
 var weather := Weather.CLAIR
 var auto_weather := true
 var max_elevation := 32.0
+var climate: Dictionary = DEFAULT_CLIMATE
+var wind_axis := Vector2.RIGHT   ## cap du vent dominant de la station
+var fresh_cm := 0.0              ## neige tombée depuis le début de la partie (cm)
+var temperature := -8.0          ## °C à l'endroit du joueur
+var light_dir := Vector3.UP      ## vers l'astre qui éclaire (soleil ou lune)
 
 var env := Environment.new()
+var station: StationData
+var _station_colors: Dictionary
 var _sky_mat := ShaderMaterial.new()
 var _sun := DirectionalLight3D.new()
-var _mix := Vector2.ZERO     ## (neige, brouillard) lissés
+var _fog := ShaderMaterial.new()
+var _fog_node: MeshInstance3D
+var _flakes: SnowAir
+var _now := PackedFloat32Array(WEATHER[Weather.CLAIR])
 var _timer := 260.0
-var _flakes := GPUParticles3D.new()
+var _time := 0.0
 var _apply_timer := 0.0
+var _mid := 0.0                  ## altitude de jeu de référence de la température
+var _cover_snow := 0.55
+var _dof := CameraAttributesPractical.new()
 
 
 func setup(data: StationData) -> void:
+	station = data
 	max_elevation = data.doc.season_sun_deg
+	climate = CLIMATES.get(data.id, DEFAULT_CLIMATE)
+	_station_colors = Palette.station(data.id)
+	wind_axis = Vector2.from_angle(deg_to_rad(float(climate.wind)))
+	var b := data.block_bounds
+	var low := 1e9
+	var high := -1e9
+	for i in range(0, b.size(), 2):
+		low = minf(low, b[i])
+		high = maxf(high, b[i + 1])
+	_mid = (low + high) * 0.5
+	_cover_snow = clampf(0.35 + float(climate.loose) * 0.7, 0.3, 0.95)
 	_sky_mat.shader = load("res://shaders/sky.gdshader")
 	var sky := Sky.new()
 	sky.sky_material = _sky_mat
@@ -42,86 +94,69 @@ func setup(data: StationData) -> void:
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 	env.reflected_light_source = Environment.REFLECTION_SOURCE_DISABLED
 	env.tonemap_mode = Environment.TONE_MAPPER_LINEAR
-	env.fog_enabled = true
-	env.fog_mode = Environment.FOG_MODE_EXPONENTIAL
-	env.fog_sky_affect = 0.0
+	env.fog_enabled = false      # remplacé par la brume en couches (brume.gdshader)
 	env.glow_enabled = true
-	env.glow_intensity = 0.35
-	env.glow_bloom = 0.04
-	env.glow_hdr_threshold = 1.15
+	env.glow_intensity = 0.30
+	env.glow_bloom = 0.03
+	env.glow_hdr_threshold = 1.10
 	env.adjustment_enabled = true
-	env.adjustment_saturation = 1.28
+	env.adjustment_saturation = 1.06
 	var world_env := WorldEnvironment.new()
 	world_env.environment = env
+	world_env.camera_attributes = _dof
 	add_child(world_env)
-	_sun.shadow_enabled = true
+	_dof.dof_blur_far_distance = 2500.0
+	_dof.dof_blur_far_transition = 9000.0
+	_dof.dof_blur_amount = 0.012
 	_sun.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS
-	_sun.directional_shadow_max_distance = 320.0
 	_sun.directional_shadow_blend_splits = true
-	_sun.shadow_blur = 1.4
-	_sun.shadow_bias = 0.08
-	_sun.shadow_normal_bias = 2.6
-	_sun.light_angular_distance = 0.6
+	_sun.shadow_blur = 0.9
+	_sun.shadow_bias = 0.06
+	_sun.shadow_normal_bias = 1.6
+	_sun.light_angular_distance = 0.35
 	add_child(_sun)
-	_make_flakes()
+	_fog_node = _fog_quad()
+	add_child(_fog_node)
+	_fog.set_shader_parameter("low_y", low)
+	_fog.set_shader_parameter("thickness", (high - low) * 0.16 + 60.0)
+	_fog.set_shader_parameter("sea_y", low + (high - low) * 0.42)
+	_flakes = SnowAir.new()
+	_flakes.setup(data, wind_axis)
+	add_child(_flakes)
 	set_quality(Save.settings.quality)
 	apply()
 
 
+## La brume est un voile plein écran : elle s'applique de la même façon à tous les objets.
+func _fog_quad() -> MeshInstance3D:
+	var quad := QuadMesh.new()
+	quad.size = Vector2(2, 2)
+	_fog.shader = load("res://shaders/brume.gdshader")
+	_fog.render_priority = -100
+	var n := MeshInstance3D.new()
+	n.mesh = quad
+	n.material_override = _fog
+	n.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	n.custom_aabb = AABB(Vector3.ONE * -1e5, Vector3.ONE * 2e5)
+	return n
+
+
 func set_quality(q: int) -> void:
-	env.ssao_enabled = q >= 2
-	env.ssao_radius = 1.6
-	env.ssao_intensity = 1.2
-	_sun.directional_shadow_max_distance = [120.0, 220.0, 320.0, 450.0][q]
+	env.ssao_enabled = q >= 3     # impose une seconde passe complète du terrain
+	env.ssao_radius = 1.4
+	env.ssao_intensity = 1.3
+	_sun.directional_shadow_max_distance = [120.0, 220.0, 340.0, 480.0][q]
 	_sun.shadow_enabled = true
-	_flakes.amount_ratio = [0.35, 0.6, 1.0, 1.0][q]
+	update_blur()
+	_flakes.set_quality(q)
 
 
-func _make_flakes() -> void:
-	var pm := ParticleProcessMaterial.new()
-	pm.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_BOX
-	pm.emission_box_extents = Vector3(38, 16, 38)
-	pm.direction = Vector3(0.3, -1, 0.1)
-	pm.spread = 14.0
-	pm.initial_velocity_min = 2.0
-	pm.initial_velocity_max = 4.0
-	pm.gravity = Vector3(0.2, -0.3, 0.1)
-	pm.scale_min = 0.6
-	pm.scale_max = 1.5
-	var dot := QuadMesh.new()
-	dot.size = Vector2.ONE * 0.085
-	var mat := StandardMaterial3D.new()
-	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	mat.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
-	mat.albedo_color = Color(1, 1, 1, 0.9)
-	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	mat.albedo_texture = _round_dot()
-	dot.material = mat
-	_flakes.process_material = pm
-	_flakes.draw_pass_1 = dot
-	_flakes.amount = 3600
-	_flakes.lifetime = 7.0
-	_flakes.preprocess = 5.0
-	_flakes.visibility_aabb = AABB(Vector3(-60, -60, -60), Vector3(120, 120, 120))
-	_flakes.emitting = false
-	add_child(_flakes)
+## Léger flou du lointain : qualité 3 seulement, et si le joueur ne l'a pas coupé.
+func update_blur() -> void:
+	_dof.dof_blur_far_enabled = int(Save.settings.quality) >= 3 and bool(Save.settings.get("depth_of_field", true))
 
 
-static func _round_dot() -> GradientTexture2D:
-	var g := Gradient.new()
-	g.colors = PackedColorArray([Color.WHITE, Color.WHITE, Color(1, 1, 1, 0)])
-	g.offsets = PackedFloat32Array([0.0, 0.55, 1.0])
-	var t := GradientTexture2D.new()
-	t.gradient = g
-	t.width = 32
-	t.height = 32
-	t.fill = GradientTexture2D.FILL_RADIAL
-	t.fill_from = Vector2(0.5, 0.5)
-	t.fill_to = Vector2(0.5, 0.0)
-	return t
-
-
-## Hauteur du soleil, de -1 à 1 ; lever vers 7 h 30, coucher vers 17 h 30.
+## Hauteur du soleil, de -1 à 1 ; lever vers 7 h 20, coucher vers 17 h 40.
 func sun_height() -> float:
 	return sin(PI * (hour - 7.3) / 10.4) if hour > 5.0 and hour < 20.0 else -0.6
 
@@ -139,26 +174,110 @@ func is_night() -> bool:
 func set_weather(w: int, instant := false) -> void:
 	weather = w as Weather
 	if instant:
-		_mix = Vector2(float(w == Weather.NEIGE), float(w == Weather.BROUILLARD))
+		_now = PackedFloat32Array(WEATHER[weather])
 		apply()
 
 
+# ---------------------------------------------------------------- lecture par les autres systèmes
+
+## Heures de jeu écoulées par seconde réelle ; la neige vit même quand l'heure est figée.
+func hours_per_second() -> float:
+	return 24.0 / DAY_SECONDS * maxf(speed, 1.0)
+
+
+func snow_rate() -> float:      ## cm de neige par heure de jeu
+	return _now[SNOW]
+
+
+func snowfall() -> float:       ## neige qui tombe, 0..1 (tempête = 1)
+	return clampf(_now[SNOW] / 5.0, 0.0, 1.0)
+
+
+func clearness() -> float:      ## 1 = plein soleil, 0 = ciel bouché
+	return clampf(1.0 - _now[COVER] * 1.05, 0.0, 1.0)
+
+
+## Portée du regard en mètres, dans l'air où se trouve le joueur.
+func visibility() -> float:
+	return clampf(3.0 / maxf(_now[HAZE], 0.00003), 40.0, 40000.0)
+
+
+## Vent moyen en altitude, (x, z) en m/s ; il tourne doucement autour du vent dominant.
+func mean_wind() -> Vector2:
+	return wind_axis.rotated(sin(_time * 0.011) * 0.35) * _now[WIND]
+
+
+## Rafale du moment, 0..1.
+func gust() -> float:
+	var g := sin(_time * 0.53) * 0.5 + sin(_time * 1.31 + 1.7) * 0.3 + sin(_time * 2.9) * 0.2
+	return clampf(0.5 + g * 0.75, 0.0, 1.0) * _now[GUST]
+
+
+## Vent local en m/s : plus fort sur les crêtes et en altitude, faible en creux, sous le vent et en forêt.
+func wind_at(pos: Vector3) -> Vector3:
+	var w := mean_wind()
+	if station == null:
+		return Vector3(w.x, 0, w.y)
+	var n := station.normal_at(pos.x, pos.z, 40.0)
+	var y := station.height_at(pos.x, pos.z)
+	var around := (station.height_at(pos.x + 70.0, pos.z) + station.height_at(pos.x - 70.0, pos.z)
+		+ station.height_at(pos.x, pos.z + 70.0) + station.height_at(pos.x, pos.z - 70.0)) * 0.25
+	var ridge := clampf((y - around) / 14.0, -0.6, 1.0)
+	var lee := clampf(Vector2(n.x, n.z).dot(w.normalized()), -0.5, 0.5)  # pente qui descend sous le vent
+	var wood := station._surface_byte(pos.x, pos.z, 1) / 255.0
+	var k := (0.85 + ridge * 0.6 - lee * 0.7 + clampf((y - _mid) / 2500.0, -0.3, 0.4)) * (1.0 - wood * 0.7)
+	var calm := smoothstep(30.0, 3.0, pos.y - y) * 0.15   # frottement au ras du sol
+	k = maxf(k - calm, 0.1) * (1.0 + gust() * 0.8)
+	return Vector3(w.x * k, 0.0, w.y * k)
+
+
+## Température de l'air à une altitude de jeu : -6,5 °C par 1000 m, minimum en fin de nuit.
+func temperature_at(y: float) -> float:
+	var meters := (y - _mid) / float(station.doc.exaggeration) if station else 0.0
+	return float(climate.temp) + _now[WARMTH] - meters * 0.0065 + 3.5 * sin((hour - 9.0) / 24.0 * TAU)
+
+
+# ---------------------------------------------------------------- évolution
+
 func advance(delta: float, focus: Vector3) -> void:
+	_time += delta
 	var rate := 24.0 / DAY_SECONDS * speed * (3.0 if is_night() else 1.0)
 	hour = fposmod(hour + delta * rate, 24.0)
 	if auto_weather:
 		_timer -= delta
 		if _timer < 0.0:
-			_timer = randf_range(180.0, 320.0)
-			weather = [Weather.CLAIR, Weather.CLAIR, Weather.NEIGE, Weather.BROUILLARD].pick_random() if weather == Weather.CLAIR else Weather.CLAIR
-	var goal := Vector2(float(weather == Weather.NEIGE), float(weather == Weather.BROUILLARD))
-	_mix = _mix.move_toward(goal, delta * 0.12)
-	_flakes.emitting = _mix.x > 0.15
-	_flakes.global_position = focus + Vector3(0, 9, 0)
+			_timer = randf_range(170.0, 330.0)
+			weather = _pick()
+	# Une perturbation met une demi-minute à s'installer ; le vent la précède.
+	var goal: Array = WEATHER[weather]
+	for i in _now.size():
+		var tau := 7.0 if i in [WIND, GUST] else 13.0
+		_now[i] = lerpf(_now[i], goal[i], 1.0 - exp(-delta / tau))
+	var h := delta * hours_per_second()
+	fresh_cm += snow_rate() * h
+	temperature = temperature_at(focus.y)
+	# Neige posée sur les arbres et les toits : elle s'accumule, puis le vent et le doux la font tomber.
+	_cover_snow += snow_rate() * h * 0.05
+	_cover_snow -= h * (0.03 * maxf(_now[WIND] - 7.0, 0.0) * 0.12 + 0.05 * smoothstep(-2.0, 4.0, temperature) * clearness())
+	_cover_snow = clampf(_cover_snow, 0.25, 1.0)
+	_flakes.advance(delta, wind_at(focus), snowfall(), _now[WIND], gust())
 	_apply_timer -= delta
-	if _apply_timer <= 0.0:  # dix fois par seconde suffisent
-		_apply_timer = 0.1
+	if _apply_timer <= 0.0:  # vingt fois par seconde suffisent
+		_apply_timer = 0.05
 		apply()
+
+
+func _pick() -> Weather:
+	var odds: Array = climate.odds
+	var sum := 0
+	for o: int in odds:
+		sum += o
+	var r := randi() % sum
+	for i in odds.size():
+		r -= int(odds[i])
+		if r < 0:
+			return i as Weather
+	return Weather.CLAIR
 
 
 func apply() -> void:
@@ -172,40 +291,66 @@ func apply() -> void:
 	var zenith := (a[1] as Color).lerp(b[1], t)
 	var horizon := (a[2] as Color).lerp(b[2], t)
 	var sun := (a[3] as Color).lerp(b[3], t)
-	var amb := (a[4] as Color).lerp(b[4], t)
+	var shade := (a[4] as Color).lerp(b[4], t)
 	var sun_e := lerpf(a[5], b[5], t)
 	var amb_e := lerpf(a[6], b[6], t)
+	var day := smoothstep(0.05, 0.45, h)
 	var night := smoothstep(0.02, -0.2, h)
-	var cover := clampf(_mix.x * 0.85 + _mix.y * 0.9, 0.0, 1.0)
-	var grey := Color(0.80, 0.86, 0.92) * lerpf(1.0, 0.35, night)
-	zenith = zenith.lerp(grey, cover * 0.8)
-	horizon = horizon.lerp(grey, cover * 0.7)
+	# Lumière propre à la station ; le matin tire vers le rose, le soir vers l'orange.
+	sun = sun.lerp(sun * (_station_colors.sun as Color) * 1.12, day * 0.3)
+	shade = shade.lerp(_station_colors.shade, day * 0.55).lerp(Palette.SNOW_SHADE, 0.4 * (1.0 - night))   # cobalt, jamais lilas
+	horizon = horizon.lerp(_station_colors.haze, day * 0.26)
+	if hour < 12.0:
+		var dawn := smoothstep(0.35, 0.0, absf(h - 0.03))
+		sun = sun.lerp(Color("ffb0a0"), dawn * 0.18)
+		horizon = horizon.lerp(Color("f7b3b8"), dawn * 0.4)
+	var cover := _now[COVER]
+	var thick := smoothstep(0.35, 0.95, cover)
+	var grey := Color("c3cfe0") if night < 0.01 else Color("c3cfe0").lerp(Color("2a3558"), night)
+	grey = grey.lerp(horizon, 0.25)
+	zenith = zenith.lerp(grey.darkened(0.12), thick * 0.9)
+	horizon = horizon.lerp(grey, thick * 0.85)
+	sun = sun.lerp(Color("eef0f6"), thick * 0.6)
+	shade = shade.lerp(Color("a9b7d8").lerp(Color("4b62b4"), night), thick * 0.55)
 	var dir := sun_direction()
+	light_dir = dir if h > -0.04 else Vector3(-dir.x, 0.62, -dir.z).normalized()  # lune
+	if light_dir.y < LOWEST_LIGHT:
+		var flat := Vector2(light_dir.x, light_dir.z).normalized() * sqrt(1.0 - LOWEST_LIGHT * LOWEST_LIGHT)
+		light_dir = Vector3(flat.x, LOWEST_LIGHT, flat.y)
+	_sun.look_at_from_position(Vector3.ZERO, -light_dir, Vector3.UP)
+	_sun.light_color = sun
+	_sun.light_energy = sun_e * lerpf(1.0, 0.24, thick)
+	env.ambient_light_color = shade
+	env.ambient_light_energy = amb_e * lerpf(1.0, 1.24, thick)
+	_sun.shadow_opacity = lerpf(1.0, 0.6, thick)
+	_sun.shadow_blur = lerpf(0.9, 2.6, thick)
+
 	_sky_mat.set_shader_parameter("zenith", zenith)
 	_sky_mat.set_shader_parameter("horizon", horizon)
 	_sky_mat.set_shader_parameter("sun_col", sun)
+	_sky_mat.set_shader_parameter("shade_col", shade)
 	_sky_mat.set_shader_parameter("sun_dir", dir)
 	_sky_mat.set_shader_parameter("night", night)
 	_sky_mat.set_shader_parameter("overcast", cover)
-	var light_dir := dir if h > -0.02 else Vector3(-dir.x, 0.55, -dir.z).normalized()  # lune
-	if light_dir.y < 0.09:
-		light_dir = Vector3(light_dir.x, 0.09, light_dir.z).normalized()
-	_sun.look_at_from_position(Vector3.ZERO, -light_dir, Vector3.UP)
-	_sun.light_color = sun
-	_sun.light_energy = sun_e * lerpf(1.0, 0.35, cover)
-	env.ambient_light_color = amb
-	env.ambient_light_energy = amb_e * lerpf(1.0, 1.35, cover)
-	env.fog_light_color = horizon
-	env.fog_light_energy = 1.0
-	env.fog_sun_scatter = 0.12 * (1.0 - cover)
-	env.fog_density = 0.000024 + _mix.x * 0.0011 + _mix.y * 0.0042
-	env.fog_aerial_perspective = 0.0
-	env.fog_sky_affect = cover * 0.85
-	RenderingServer.global_shader_parameter_set("night_glow", clampf(night + cover * 0.25, 0.0, 1.0))
+	_sky_mat.set_shader_parameter("drift", mean_wind().normalized())
 
+	_fog.set_shader_parameter("haze", _now[HAZE])
+	_fog.set_shader_parameter("sea", _now[SEA])
+	_fog.set_shader_parameter("veil", _now[VEIL])
+	_fog.set_shader_parameter("far_col", horizon)
+	_fog.set_shader_parameter("mid_col", shade.lerp(horizon, lerpf(0.42, 0.9, thick)))
+	_fog.set_shader_parameter("sun_col", sun)
+	_fog.set_shader_parameter("shade_col", shade)
+	_fog.set_shader_parameter("sun_dir", dir)
+	_fog.set_shader_parameter("glow", (1.0 - thick) * (1.0 - night))
+	_fog.set_shader_parameter("dark", night)
+	_flakes.tint(sun.lerp(shade, 0.35).lerp(Color.WHITE, 0.45 * (1.0 - night)), shade.lerp(Color.WHITE, 0.3 * (1.0 - night)))
 
-func snowfall() -> float:
-	return _mix.x
+	var w := mean_wind()
+	RenderingServer.global_shader_parameter_set("wind", Vector3(w.x, w.y, gust()))
+	RenderingServer.global_shader_parameter_set("snow_cover", _cover_snow)
+	RenderingServer.global_shader_parameter_set("snow_air", snowfall())
+	RenderingServer.global_shader_parameter_set("night_glow", clampf(night + thick * 0.3, 0.0, 1.0))
 
 
 func clock() -> String:
