@@ -40,6 +40,9 @@ class Fixed extends SnowField:
 	func sample(_x: float, _z: float) -> Sample:
 		return _out
 
+	func relief_at(_x: float, _z: float) -> float:
+		return 0.0
+
 	func carve(_p: Vector3, _r: Vector3, _e: float, _s: float, _b: bool) -> void:
 		marks += 1
 

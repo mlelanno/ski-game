@@ -36,10 +36,10 @@ void fragment() {
 		discard;
 	}
 	// Dessous bleuté, dessus clair : la bouffée a un volume et se détache de la neige.
-	ALBEDO = tint * mix(vec3(0.66, 0.75, 0.95), vec3(1.0), smoothstep(-0.35, 0.25, round_up + (c.b - 0.5) * 1.2));
+	ALBEDO = tint * mix(vec3(0.80, 0.86, 0.98), vec3(1.0), smoothstep(-0.55, 0.05, round_up + (c.b - 0.5) * 1.2));
 	ROUGHNESS = 1.0;
 }
 
 void light() {
-	DIFFUSE_LIGHT += gouache_light(dot(NORMAL, LIGHT) * 0.6 + 0.4, ATTENUATION, LIGHT_COLOR, 0.5);
+	DIFFUSE_LIGHT += gouache_light(dot(NORMAL, LIGHT) * 0.45 + 0.62, ATTENUATION, LIGHT_COLOR, 0.5);
 }

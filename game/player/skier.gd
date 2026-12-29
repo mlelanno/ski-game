@@ -93,6 +93,7 @@ var _sink_v := 0.0
 var _trace := 0.0
 var _on_ramp := 0.0
 var _has_relief := false
+var _tilt := Vector3.ZERO      ## pente des bosses et des rides
 var _before := Vector3.ZERO
 var _before_yaw := 0.0
 var _trees: Array = []
@@ -301,8 +302,10 @@ func _surface(p: Vector3) -> Vector3:
 		return Vector3.UP
 	var n := station.normal_at(p.x, p.z)
 	if _has_relief:   # le ski, long de 1,70 m, lisse les petites rides
-		var e := 0.85
-		n = (n / n.y + Vector3(_relief(p.x - e, p.z) - _relief(p.x + e, p.z), 0, _relief(p.x, p.z - e) - _relief(p.x, p.z + e)) / (2.0 * e)).normalized()
+		if _ticks % 3 == 0:
+			var e := 0.85
+			_tilt = Vector3(_relief(p.x - e, p.z) - _relief(p.x + e, p.z), 0, _relief(p.x, p.z - e) - _relief(p.x, p.z + e)) / (2.0 * e)
+		n = (n / n.y + _tilt).normalized()
 	if props == null or (_ticks % 2 == 1 and _on_ramp == 0.0):
 		return n
 	_on_ramp = props.ramp_height(p.x, p.z)

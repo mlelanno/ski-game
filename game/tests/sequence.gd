@@ -22,6 +22,9 @@ class Snow extends SnowField:
 		s.wet = over[2]
 		return s
 
+	func relief_at(x: float, z: float) -> float:
+		return real.call("relief_at", x, z) if real.has_method("relief_at") else 0.0
+
 	func carve(p: Vector3, r: Vector3, e: float, s: float, b: bool) -> void:
 		real.carve(p, r, e, s, b)
 
@@ -53,6 +56,8 @@ func _film(n: String, id: String, out: String, view: int, big: bool) -> void:
 	main.set_gear("snowboard" if n == "planche" else "ski", Save.settings.outfit)
 	main.cam.preset = view
 	_steepest(0.30 if n in ["freinage", "schuss", "chute"] else 0.22, n == "poudre")
+	if n == "village":
+		_street()
 	if n in ["poudre", "glace", "lourde"]:
 		var field := Snow.new()
 		field.real = w.snow
@@ -65,7 +70,7 @@ func _film(n: String, id: String, out: String, view: int, big: bool) -> void:
 	var sheet := Image.create(cell.x * (2 if big else COLS), cell.y * (1 if big else ROWS), false, Image.FORMAT_RGB8)
 	var shots := 2 if big else COLS * ROWS
 	var every := 40 if big else 9
-	var warm := 130
+	var warm: int = {"schuss": 400, "tempete": 900, "village": 60}.get(n, 130)
 	var shot := 0
 	var f := 0
 	while shot < shots:
@@ -138,6 +143,22 @@ func _steepest(slope: float, off: bool) -> void:
 	if off:
 		best += dir.cross(Vector3.UP) * 32.0
 	main.place(best, dir)
+
+
+## Se place entre deux maisons, face à la rue la plus dégagée.
+func _street() -> void:
+	var w := main.world
+	var homes: Array = w.station.doc.buildings
+	for i in 400:
+		var b: Array = homes[randi() % homes.size()]
+		var p := Vector3(float(b[0]) + randf_range(-16, 16), 0, float(b[1]) + randf_range(-16, 16))
+		if w.village.push_out(p, 3.0) != Vector3.ZERO or w.village.push_out(p, 9.0) == Vector3.ZERO:
+			continue
+		var n := w.station.normal_at(p.x, p.z)
+		var d := Vector3(n.x, 0, n.z).normalized()
+		if n.y < 0.995 and w.village.push_out(p + d * 12.0, 2.0) == Vector3.ZERO and w.village.push_out(p + d * 25.0, 2.0) == Vector3.ZERO:
+			main.place(p, d)
+			return
 
 
 static func _flat(p: Variant) -> Vector2:

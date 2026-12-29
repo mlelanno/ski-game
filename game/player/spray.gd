@@ -3,6 +3,8 @@ extends Node3D
 ## Neige projetée par les skis : blocs anguleux et bouffées de poudre, selon la neige,
 ## la carre et la vitesse. Aussi : éclats de glace, gouttes d'eau, chocs de réception et de chute.
 
+const SNOW := Color(0.99, 0.975, 0.95)   ## ivoire, comme la neige au soleil
+
 var _blocks: GPUParticles3D        ## blocs arrachés par la carre
 var _powder: GPUParticles3D        ## nuage
 var _hit_blocks: GPUParticles3D    ## bouffée unique : réception, chute
@@ -107,7 +109,7 @@ func drive(s: Skier, active: bool) -> void:
 	if falling:
 		scrape = clampf(v / 5.0, 0.0, 1.0)
 		plough = maxf(plough, 0.6 * scrape)
-	var tint := Color(0.94, 0.96, 1.0)
+	var tint := SNOW
 	var size := Vector2(0.018, 0.065).lerp(Vector2(0.03, 0.11), wet).lerp(Vector2(0.008, 0.032), ice)
 	var blocks := clampf(scrape * 0.85 + cut * 0.65 + plough * 0.55, 0.0, 1.0) * (1.0 - 0.45 * ice)
 	var cloud := clampf(plough * 0.55 + (scrape * 0.45 + cut * 0.35) * (1.0 - wet * 0.8) * (1.0 - ice * 0.75), 0.0, 1.0)
@@ -130,14 +132,16 @@ func drive(s: Skier, active: bool) -> void:
 	_powder.amount_ratio = cloud
 	_place(_blocks, s, along, out, travel, s.wind)
 	_place(_powder, s, along, out, travel, s.wind)
+	# Le nuage naît aux talons : les jambes restent lisibles.
+	_tune(_powder, {"seat": s.view_pos + s.normal * 0.02 - s.forward() * 0.65 * (1.0 - s.braking)})
 	_tune(_blocks, {"both": both, "size": size, "carry": s.vel * (0.42 + 0.35 * s.braking), "drag": 0.9 + soft,
 		"throw_out": Vector2(0.3 + push * 0.25, 0.8 + push), "throw_up": Vector2(0.3, 0.8 + rise * 1.5), "bounce": 0.12 + 0.4 * ice,
 		"half_len": 0.85 if not falling else 0.5, "width": 0.22 if not falling else 0.5})
 	_tune(_powder, {"both": both, "size": Vector2(0.05, 0.11 + 0.09 * soft + 0.06 * cut), "carry": s.vel * (0.42 + 0.10 * soft + 0.35 * s.braking),
-		"throw_out": Vector2(0.2, 0.5 + push * 0.8), "throw_up": Vector2(0.2, 0.5 + rise), "half_len": 0.7, "width": 0.25})
+		"throw_out": Vector2(0.2 + soft * 0.9, 0.5 + soft * 0.8 + push * 0.8), "throw_up": Vector2(0.2, 0.4 + rise * 0.8), "half_len": 0.4, "width": 0.25 + 0.12 * soft})
 	(_blocks.material_override as ShaderMaterial).set_shader_parameter("tint", tint)
 	(_powder.material_override as ShaderMaterial).set_shader_parameter("tint", tint.lerp(Color.WHITE, 0.6))
-	(_powder.material_override as ShaderMaterial).set_shader_parameter("density", 0.5 + 0.3 * soft)
+	(_powder.material_override as ShaderMaterial).set_shader_parameter("density", 0.48 + 0.17 * soft)
 
 
 ## Gerbe d'un coup : réception, chute, choc. `power` 0..1.
@@ -148,7 +152,7 @@ func burst(s: Skier, power: float) -> void:
 	var wet_floor := s.water_kind == Skier.Wet.OPEN
 	for e in [_hit_blocks, _hit_powder]:
 		_place(e, s, s.forward(), s.forward().cross(s.normal).normalized(), Vector3.ZERO, s.wind)
-	var tint := Color("bfe3ea") if wet_floor else Color(0.94, 0.96, 1.0)
+	var tint := Color("bfe3ea") if wet_floor else SNOW
 	_tune(_hit_blocks, {"both": 1.0, "size": Vector2(0.02, 0.09), "carry": s.vel * 0.45, "throw_out": Vector2(0.6, 2.0 + 3.0 * power),
 		"throw_up": Vector2(0.6, 1.6 + 3.2 * power), "half_len": 0.9, "width": 0.4, "spread": 0.8})
 	_tune(_hit_powder, {"both": 1.0, "size": Vector2(0.09, 0.20 + 0.15 * soft), "carry": s.vel * 0.4, "throw_out": Vector2(0.5, 1.4 + 2.2 * power),

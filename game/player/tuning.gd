@@ -73,7 +73,7 @@ const PUSH := 1.9
 const SKIN_SPEED := 5.2
 
 # ------------------------------------------------------------ caméra
-const CAM_VIEWS := [[5.6, 2.2], [8.5, 3.5], [17.0, 8.5]]   ## [recul, hauteur] des trois vues
+const CAM_VIEWS := [[4.9, 1.9], [6.2, 2.5], [15.0, 7.5]]   ## [recul, hauteur] des trois vues
 const CAM_SPEED_BACK := 0.11     ## recul par m/s
 const CAM_FOV := 56.0
 const CAM_FOV_FAST := 80.0       ## champ à 35 m/s
