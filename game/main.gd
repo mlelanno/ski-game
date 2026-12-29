@@ -237,7 +237,8 @@ func _glide_step(delta: float) -> void:
 	if skier.airborne:
 		world.tracks.cut()
 	elif skier.speed() > 0.4 and world.props.ramp_height(skier.pos.x, skier.pos.z) == 0.0:
-		world.tracks.add_point(skier.pos, skier.forward().cross(Vector3.UP), skier.board)
+		var s := world.snow.sample(skier.pos.x, skier.pos.z)
+		world.snow.carve(skier.pos, skier.forward().cross(Vector3.UP), skier.lean, s.sink() + 0.008, skier.board)
 	Sfx.glide(skier.speed(), skier.slip, not skier.airborne, false, world.sky.snowfall())
 
 
