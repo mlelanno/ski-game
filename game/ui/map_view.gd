@@ -202,12 +202,15 @@ func _paint() -> void:
 		c.draw_circle(s0, 5.5, UiKit.CREAM, true, -1.0, true)
 		c.draw_circle(s0, 5.5, UiKit.INK, false, 2.0, true)
 		c.draw_circle(s1, 5.5, UiKit.INK, true, -1.0, true)
-	var used: Array[Rect2] = []   # évite les noms superposés
+	var me := to_screen(Vector2(player.x, player.z))
+	var used: Array[Rect2] = [Rect2(me, Vector2.ZERO).grow(17.0)]   # évite les noms superposés
 	if not _target.is_empty():
 		var m := to_screen(_target.mark)
 		c.draw_circle(m, 15.0, Color(UiKit.ACCENT, 0.35), true, -1.0, true)
 		c.draw_circle(m, 15.0, UiKit.ACCENT, false, 4.0, true)
-		_name(c, font, _target.title, m + Vector2(0, -22), 24, UiKit.INK, used)
+		var free: Array[Rect2] = []   # la destination choisie garde toujours son nom
+		_name(c, font, _target.title, m + Vector2(0, -22), 24, UiKit.INK, free)
+		used.append_array(free)
 	if _zoom > 0.10:
 		for p: Dictionary in station.doc.poi:
 			var q := to_screen(Vector2(p.x, p.z))
@@ -221,7 +224,6 @@ func _paint() -> void:
 			var q := to_screen(r.mid)
 			if r.name != "" and view.has_point(q):
 				_name(c, font, r.name, q, 18, (StationData.DIFF_COLORS[r.difficulty] as Color).darkened(0.35), used)
-	var me := to_screen(Vector2(player.x, player.z))
 	var f := Vector2(-sin(player_yaw), -cos(player_yaw))
 	var n := Vector2(-f.y, f.x)
 	c.draw_circle(me, 17.0, UiKit.CREAM, true, -1.0, true)

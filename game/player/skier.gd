@@ -10,6 +10,7 @@ signal jumped
 const G := 9.81
 const RADIUS := 0.55
 const EDGE_MARGIN := 90.0
+const CRUISE := 18.0      ## au-delà (65 km/h), l'air freine de plus en plus : on reste en balade
 
 enum Mode { GLISSE, PEAUX }
 
@@ -128,8 +129,8 @@ func _snow(dt: float, c: Controls) -> void:
 		vf += pull.dot(f) * dt
 		vs += pull.dot(side) * dt
 		var mu := 0.028 if on_piste else 0.052
-		var drag := lerpf(0.0046, 0.0021, c.tuck) * (1.0 if on_piste else 1.35)
-		vf -= signf(vf) * minf(absf(vf), (mu * G + drag * vf * vf + maxf(absf(vf) - 33.0, 0.0) * 0.35) * dt)
+		var drag := lerpf(0.0072, 0.0044, c.tuck) * (1.0 if on_piste else 1.35)
+		vf -= signf(vf) * minf(absf(vf), (mu * G + drag * vf * vf + maxf(absf(vf) - CRUISE, 0.0) * 0.55) * dt)
 		# Prise de carre : la dérive devient de la vitesse vers l'avant, avec une petite perte.
 		var grip := (6.5 if on_piste else 4.2) * (1.0 - c.brake * 0.55)
 		if board:
@@ -141,8 +142,8 @@ func _snow(dt: float, c: Controls) -> void:
 			vf += signf(vf) * absf(lost) * clampf(absf(vf) / maxf(v, 0.1), 0.0, 1.0) * 0.55
 		# Freinage : chasse-neige à basse vitesse, dérapage à haute vitesse.
 		var stop := c.brake * (3.2 + v * 0.22) * dt
-		vf = move_toward(vf, 0.0, stop)
-		vs = move_toward(vs, 0.0, stop)
+		vf = move_toward(vf, 0.0, stop + c.brake * absf(pull.dot(f)) * dt)  # le frein retient aussi dans le raide
+		vs = move_toward(vs, 0.0, stop + c.brake * absf(pull.dot(side)) * dt)
 		# Poussée de bâtons : on n'est jamais bloqué sur un replat.
 		if c.tuck > 0.1 and v < 4.6 and fall_timer <= 0.0:
 			vf += c.tuck * (4.6 - v) * 1.7 * dt + maxf(-pull.dot(f), 0.0) * c.tuck * dt * (1.0 if f.y < 0.22 else 0.0)
@@ -191,7 +192,7 @@ func _take_off() -> void:
 func _air(dt: float, c: Controls) -> void:
 	air_time += dt
 	vel.y -= G * dt
-	vel *= 1.0 - 0.012 * dt * vel.length() * 0.12
+	vel *= 1.0 - 0.0052 * dt * vel.length()  # chute plafonnée vers 155 km/h
 	turn = lerpf(turn, c.steer * (4.6 if c.jump_held or absf(c.steer) > 0.6 else 2.0), minf(dt * 4.0, 1.0))
 	yaw -= turn * dt
 	spin += turn * dt

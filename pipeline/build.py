@@ -249,7 +249,7 @@ def build_slaloms(st: Station, runs: list[dict], real: np.ndarray) -> list[dict]
             side = 5.0 if i % 2 else -5.0
             gates.append([round(x - math.sin(a) * side, 1), round(z + math.cos(a) * side, 1), round(a, 3)])
         x, z, a = along(line, max(start, 20))
-        out.append({"name": f"Slalom {r['name']}", "start": [round(x, 1), round(z, 1), round(a, 3)], "gates": gates})
+        out.append({"name": r['name'] if 'slalom' in r['name'].lower() else f"Slalom {r['name']}", "start": [round(x, 1), round(z, 1), round(a, 3)], "gates": gates})
     return out
 
 
@@ -339,8 +339,11 @@ def build(station_id: str) -> dict:
     runs, areas = build_runs(st, ski["runs"], real)
 
     ex, base = float(st.raw["exaggeration"]), float(math.floor(real.min()))
-    field = PisteField(st, runs, areas, (real - base) * ex)
-    game = field.groom((real - base) * ex)
+    # Lissage de 6,5 m : efface les vaguelettes dues au rééchantillonnage des sources.
+    # La validation, elle, garde le relief brut.
+    raw_game = gaussian_filter((real - base) * ex, 6.5 / st.cell)
+    field = PisteField(st, runs, areas, raw_game)
+    game = field.groom(raw_game)
     water = np.clip(cover["water"], 0, 1)
     game = np.round(game * 64) / 64  # 1,5 cm : compresse bien mieux
     slope = slope_deg(st, game)

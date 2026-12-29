@@ -6,8 +6,8 @@ var _pm := ParticleProcessMaterial.new()
 
 
 func _init() -> void:
-	amount = 260
-	lifetime = 0.75
+	amount = 420
+	lifetime = 0.6
 	local_coords = false
 	_pm.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_BOX
 	_pm.emission_box_extents = Vector3(0.28, 0.02, 0.6)
@@ -26,8 +26,8 @@ func _init() -> void:
 	_pm.scale_curve = tex
 	process_material = _pm
 	var ball := SphereMesh.new()
-	ball.radius = 0.075
-	ball.height = 0.15
+	ball.radius = 0.045
+	ball.height = 0.09
 	ball.radial_segments = 5
 	ball.rings = 2
 	var mat := StandardMaterial3D.new()
@@ -50,6 +50,6 @@ func drive(s: Skier, active: bool) -> void:
 	amount_ratio = clampf(power, 0.05, 1.0)
 	position = s.pos + Vector3(0, 0.06, 0)
 	var out := s.forward().cross(Vector3.UP) * -signf(s.turn)  # vers l'extérieur du virage
-	_pm.direction = (out + Vector3(0, 0.75, 0) + s.vel.normalized() * 0.4).normalized()
-	_pm.initial_velocity_min = 1.2 + v * 0.08
-	_pm.initial_velocity_max = 2.6 + v * 0.22
+	_pm.direction = (out + Vector3(0, 0.6, 0) + s.vel.normalized() * 0.9).normalized()
+	_pm.initial_velocity_min = 1.0 + v * 0.10
+	_pm.initial_velocity_max = 2.0 + v * 0.24

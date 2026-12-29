@@ -3,7 +3,7 @@ render_mode world_vertex_coords, specular_disabled, cull_back;
 // Terrain CDLOD : chaque instance est une dalle de 16 x 16 carrés, étirée selon son niveau.
 #include "height.gdshaderinc"
 
-uniform sampler2D normal_map : filter_linear_mipmap_anisotropic, repeat_disable;
+uniform sampler2D height_lin : filter_linear, repeat_disable;  // même relief, lu avec interpolation
 uniform sampler2D surface_map : filter_linear_mipmap_anisotropic, repeat_disable;
 uniform sampler2D detail_map : filter_linear, repeat_disable;
 uniform vec3 cam_pos;
@@ -43,8 +43,12 @@ void fragment() {
 		discard;
 	}
 	vec2 uv = ((wpos.xz + half_size) / cell + 0.5) / vec2(textureSize(height_map, 0));
-	vec3 tn = texture(normal_map, uv).xyz * 2.0 - 1.0;
-	vec3 smooth_n = normalize(vec3(tn.x, max(tn.z, 0.05), tn.y));
+	// Normale par différences centrées ; le pas s'élargit au loin pour éviter les rayures.
+	vec2 texel = 1.0 / vec2(textureSize(height_map, 0));
+	float st = clamp(cam_dist / 350.0, 1.0, 5.0);
+	float hx = texture(height_lin, uv - vec2(texel.x * st, 0.0)).r - texture(height_lin, uv + vec2(texel.x * st, 0.0)).r;
+	float hz = texture(height_lin, uv - vec2(0.0, texel.y * st)).r - texture(height_lin, uv + vec2(0.0, texel.y * st)).r;
+	vec3 smooth_n = normalize(vec3(hx, 2.0 * st * cell, hz));
 	vec3 facet = normalize(cross(dFdy(wpos), dFdx(wpos)));
 	facet *= sign(facet.y);
 	vec4 s = texture(surface_map, uv);
@@ -54,7 +58,7 @@ void fragment() {
 	float px = clamp(fwidth(sdf), 0.15, 6.0);
 	float piste = smoothstep(-px, px, sdf);
 	float steep = 1.0 - smooth_n.y;
-	vec3 n = normalize(mix(smooth_n, facet, 0.30 + 0.25 * smoothstep(0.22, 0.4, steep)));
+	vec3 n = normalize(mix(smooth_n, facet, 0.55 * smoothstep(0.20, 0.36, steep)));
 
 	// Neige : grandes nuances douces + petites congères près du joueur.
 	float broad = value_noise(wpos.xz * 0.013) * 0.6 + value_noise(wpos.xz * 0.045) * 0.4;
@@ -70,8 +74,9 @@ void fragment() {
 	// Rocher sur les pentes raides, en aplats.
 	float r_noise = value_noise(wpos.xz * 0.05) * 0.10 + value_noise(wpos.xz * 0.21) * 0.06;
 	float rock = smoothstep(0.30, 0.335, steep + r_noise - 0.07) * (1.0 - piste);
-	float strata = step(0.5, fract(wpos.y * 0.045 + r_noise * 3.0));
-	col = mix(col, mix(rock_a, rock_b, strata * 0.6 + broad * 0.4), rock * (1.0 - snowfall * 0.25));
+	// Grandes taches irrégulières, sans bandes horizontales qui moirent au loin.
+	float patchy = smoothstep(0.42, 0.58, value_noise(vec2(wpos.x + wpos.z, wpos.y * 1.6 + wpos.x * 0.3) * 0.012));
+	col = mix(col, mix(rock_a, rock_b, patchy * 0.45 + broad * 0.4), rock * (1.0 - snowfall * 0.25));
 
 	// Sous-bois : sol ombré ; au loin la couleur remplace les arbres.
 	float wood = smoothstep(0.12, 0.6, s.g) * (1.0 - piste) * (1.0 - lake);
@@ -94,8 +99,12 @@ void fragment() {
 	col = mix(col, vec3(0.86, 0.83, 0.83), det.b * 0.45 * (1.0 - piste));
 
 	// Paillettes discrètes.
-	float spark = step(0.9965, hash21(floor(wpos.xz * 9.0) + floor(cam_pos.xz * 0.6)));
-	EMISSION = vec3(spark * near * 0.35 * (1.0 - rock) * (1.0 - lake));
+	vec2 sp = wpos.xz * 15.0;
+	vec2 sc = mod(floor(sp), 509.0);
+	float dot_ = 1.0 - smoothstep(0.10, 0.22, length(fract(sp) - 0.5));  // petit point rond
+	float spark = step(0.990, fract(sin(dot(sc, vec2(12.9898, 78.233))) * 43758.5453 + dot(cam_pos.xz, vec2(0.031, 0.047))))
+		* dot_ * (1.0 - smoothstep(10.0, 40.0, cam_dist));
+	EMISSION = vec3(spark * 0.35 * (1.0 - rock) * (1.0 - lake));
 	ALBEDO = col;
 	ROUGHNESS = 1.0;
 	NORMAL = normalize((VIEW_MATRIX * vec4(n, 0.0)).xyz);
@@ -103,6 +112,6 @@ void fragment() {
 
 void light() {
 	// Lumière enveloppante : ombres douces façon dessin animé.
-	float wrap = clamp((dot(NORMAL, LIGHT) + 0.22) / 1.22, 0.0, 1.0);
+	float wrap = clamp((dot(NORMAL, LIGHT) + 0.34) / 1.34, 0.0, 1.0);
 	DIFFUSE_LIGHT += wrap * ATTENUATION * LIGHT_COLOR / PI;
 }

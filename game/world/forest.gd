@@ -97,11 +97,11 @@ func update_view(cam_pos: Vector3) -> void:
 
 
 const SNOW := Color(0.95, 0.97, 1.0)
-const PINE := Color(0.20, 0.40, 0.38)
-const PINE_LIGHT := Color(0.29, 0.51, 0.45)
+const PINE := Color(0.13, 0.38, 0.33)
+const PINE_LIGHT := Color(0.22, 0.52, 0.41)
 const BARK := Color(0.42, 0.32, 0.30)
-const LARCH := Color(0.70, 0.53, 0.38)
-const LARCH_LIGHT := Color(0.80, 0.63, 0.45)
+const LARCH := Color(0.74, 0.47, 0.25)
+const LARCH_LIGHT := Color(0.86, 0.60, 0.33)
 const BIRCH := Color(0.93, 0.91, 0.90)
 const TWIG := Color(0.76, 0.66, 0.70)
 

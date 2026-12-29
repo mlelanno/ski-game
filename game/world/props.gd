@@ -11,7 +11,7 @@ const RAMP_WIDTH := 5.0
 const RAMP_HEIGHT := 1.5
 
 var station: StationData
-var font: Font = load("res://fonts/Nunito.ttf")
+var font: Font = UiKit.font(900)
 var snowmen: Array[Node3D] = []
 var animals: Array[Dictionary] = []      ## {node, kind, home, target}
 var gates: Array = []                     ## par slalom : Array[MeshInstance3D]
@@ -39,7 +39,8 @@ func label(text: String, pos: Vector3, size := 80, color := Color.WHITE, outline
 	l.text = text
 	l.font = font
 	l.font_size = size
-	l.outline_size = 24
+	l.outline_size = 20
+	l.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
 	l.modulate = color
 	l.outline_modulate = outline
 	l.pixel_size = 0.010

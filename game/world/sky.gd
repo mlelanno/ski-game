@@ -10,9 +10,9 @@ const DAY_SECONDS := 1500.0   ## durée d'un cycle de 24 h à vitesse 1 (la nuit
 const KEYS := [
 	[-0.35, Color("141c3f"), Color("2c3a68"), Color("8fa4e0"), Color("5b6db0"), 0.22, 0.42],
 	[-0.08, Color("2b3a72"), Color("d08f9a"), Color("ff9d7a"), Color("8588bd"), 0.18, 0.55],
-	[0.06, Color("5a7fc0"), Color("ffc49a"), Color("ff9f62"), Color("a3a2d6"), 0.95, 0.50],
-	[0.24, Color("4f93dc"), Color("f3dfd0"), Color("ffd49a"), Color("aabfec"), 1.05, 0.46],
-	[0.55, Color("3f8fe0"), Color("cfe4f5"), Color("ffeed2"), Color("a9c6f2"), 1.02, 0.46],
+	[0.06, Color("5a7fc0"), Color("ffc49a"), Color("ffa060"), Color("a49ae0"), 1.55, 0.50],
+	[0.24, Color("3f8be0"), Color("f3dfd0"), Color("ffcb88"), Color("9db6f0"), 1.22, 0.46],
+	[0.55, Color("2f86e6"), Color("cfe4f5"), Color("ffe9c4"), Color("9dbdf4"), 1.06, 0.46],
 ]
 
 var hour := 10.0
@@ -50,7 +50,7 @@ func setup(data: StationData) -> void:
 	env.glow_bloom = 0.04
 	env.glow_hdr_threshold = 1.15
 	env.adjustment_enabled = true
-	env.adjustment_saturation = 1.12
+	env.adjustment_saturation = 1.28
 	var world_env := WorldEnvironment.new()
 	world_env.environment = env
 	add_child(world_env)
@@ -59,7 +59,8 @@ func setup(data: StationData) -> void:
 	_sun.directional_shadow_max_distance = 320.0
 	_sun.directional_shadow_blend_splits = true
 	_sun.shadow_blur = 1.4
-	_sun.shadow_bias = 0.05
+	_sun.shadow_bias = 0.08
+	_sun.shadow_normal_bias = 2.6
 	_sun.light_angular_distance = 0.6
 	add_child(_sun)
 	_make_flakes()

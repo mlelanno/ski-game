@@ -18,6 +18,11 @@ run/flush_stdout_on_print=true
 Save="*res://core/save.gd"
 Sfx="*res://audio/sfx.gd"
 
+[debug]
+
+file_logging/enable_file_logging=false
+file_logging/enable_file_logging.pc=false
+
 [display]
 
 window/size/viewport_width=1920

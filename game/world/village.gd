@@ -7,10 +7,12 @@ const PLASTER := [Color("f3e6d3"), Color("ecd9c6"), Color("e6dfe0")]
 const SNOW := Color(0.96, 0.97, 1.0)
 const CHUNK := 512.0
 
+var _station: StationData
 var _cells := {}   ## Vector2i(64 m) -> Array de bâtiments
 
 
 func setup(data: StationData) -> void:
+	_station = data
 	var kits := {}
 	for b: Array in data.doc.buildings:
 		var chunk := Vector2i(floori(float(b[0]) / CHUNK), floori(float(b[1]) / CHUNK))
@@ -109,3 +111,17 @@ func push_out(p: Vector3, radius := 0.6) -> Vector3:
 					var out := Vector2(ox * signf(lx), 0.0) if ox < oz else Vector2(0.0, oz * signf(lz))
 					return Vector3(out.x * ca - out.y * sa, 0, out.x * sa + out.y * ca)
 	return Vector3.ZERO
+
+
+## Vrai si le point est dans un bâtiment (toit compris).
+func blocks(p: Vector3, radius: float) -> bool:
+	if push_out(p, radius) == Vector3.ZERO:
+		return false
+	var c := Vector2i(floori(p.x / 64.0), floori(p.z / 64.0))
+	for i in range(-1, 2):
+		for j in range(-1, 2):
+			for b: Array in _cells.get(c + Vector2i(i, j), []):
+				if Vector2(p.x - float(b[0]), p.z - float(b[1])).length() < (float(b[2]) + float(b[3])) * 0.5 + radius \
+						and p.y < _station.height_at(b[0], b[1]) + minf(b[5], 34.0) + 6.0:
+					return true
+	return false

@@ -20,7 +20,6 @@ data/cache/
 # Godot
 .godot/
 *.translation
-export_presets.cfg
 build/
 
 # Système et éditeurs

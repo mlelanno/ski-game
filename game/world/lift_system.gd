@@ -11,6 +11,7 @@ var lifts: Array[Lift] = []
 var station: StationData
 var _movers := {}   ## Lift -> Array[MultiMesh]
 var _time := 0.0
+var _solids: Array[Dictionary] = []   ## volumes des gares, pour que la caméra n'y entre pas
 
 
 func setup(data: StationData) -> void:
@@ -81,14 +82,15 @@ func _static_parts(l: Lift) -> Node3D:
 		_shed(sheds, l, p, flat, paint)
 		var sign := Label3D.new()
 		sign.text = l.title()
-		sign.font = load("res://fonts/Nunito.ttf")
+		sign.font = UiKit.font(900)
+		sign.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
 		sign.font_size = 96
 		sign.outline_size = 26
 		sign.modulate = Color.WHITE
 		sign.outline_modulate = paint.darkened(0.45)
-		sign.pixel_size = 0.011
+		sign.pixel_size = 0.009
 		sign.billboard = BaseMaterial3D.BILLBOARD_ENABLED
-		sign.position = p + Vector3(0, 9.5 if l.aerial() else 5.0, 0)
+		sign.position = p + Vector3(0, (13.0 if l.kind == "telepherique" else 9.5) if l.aerial() else 6.4, 0)
 		sign.visibility_range_end = 260.0
 		root.add_child(sign)
 	var shed_node := MeshKit.instance(sheds.mesh())
@@ -104,12 +106,14 @@ func _shed(kit: MeshKit, l: Lift, p: Vector3, forward: Vector3, paint: Color) ->
 		var side := b.x * 3.4
 		kit.box(Transform3D(b, p + side + Vector3(0, 1.1, 0)), Vector3(2.0, 2.6, 2.4), Color(0.80, 0.60, 0.44))
 		kit.box(Transform3D(b, p + side + Vector3(0, 2.55, 0)), Vector3(2.6, 0.35, 3.0), paint, snow)
+		_solids.append({"at": Transform3D(b, p).affine_inverse(), "half": Vector2(1.9, 1.9), "top": 5.6})
 		if l.kind == "teleski":
 			kit.box(MeshKit.between(p - Vector3(0, 0.5, 0), p + Vector3(0, 5.0, 0), 0.5), Vector3.ONE, METAL)
 			kit.box(Transform3D(b, p + Vector3(0, 5.0, 0)), Vector3(3.2, 0.35, 3.2), paint)
 		return
 	var big := 1.7 if l.kind == "telepherique" else (1.25 if l.kind == "telecabine" else 1.0)
 	var back := p - forward * 5.0 * big
+	_solids.append({"at": Transform3D(b, back + forward * 1.5).affine_inverse(), "half": Vector2(3.9, 5.2) * big, "top": 5.3 * big + 1.6})
 	for sx: float in [-1.0, 1.0]:
 		kit.box(MeshKit.between(back + b.x * sx * 0.7 - Vector3(0, 1.0, 0), back + b.x * sx * 0.7 + Vector3(0, 4.6 * big, 0), 0.7), Vector3.ONE, METAL)
 	kit.box(Transform3D(b, back + forward * 1.5 + Vector3(0, 5.3 * big, 0)), Vector3(7.4 * big, 1.5, 10.0 * big), paint, paint)
@@ -119,6 +123,15 @@ func _shed(kit: MeshKit, l: Lift, p: Vector3, forward: Vector3, paint: Color) ->
 	kit.box(Transform3D(b, hut + Vector3(0, 1.2, 0)), Vector3(2.6, 3.2, 3.0), Color(0.80, 0.60, 0.44))
 	kit.box(Transform3D(b, hut + Vector3(0, 1.6, 0) + forward * 1.52), Vector3(1.6, 1.0, 0.06), Color(0.36, 0.50, 0.62, 0.0))
 	kit.box(Transform3D(b, hut + Vector3(0, 3.0, 0)), Vector3(3.2, 0.5, 3.6), snow)
+
+
+## Vrai si le point est dans une gare de remontée.
+func blocks(p: Vector3, radius: float) -> bool:
+	for s in _solids:
+		var q: Vector3 = (s.at as Transform3D) * p
+		if absf(q.x) < s.half.x + radius and absf(q.z) < s.half.y + radius and q.y < s.top + radius and q.y > -30.0:
+			return true
+	return false
 
 
 func _add_movers(l: Lift) -> void:

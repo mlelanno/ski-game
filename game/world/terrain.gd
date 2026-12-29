@@ -27,7 +27,7 @@ func setup(data: StationData) -> void:
 	height_tex = ImageTexture.create_from_image(data.height_image)
 	material.shader = load("res://shaders/terrain.gdshader")
 	material.set_shader_parameter("height_map", height_tex)
-	material.set_shader_parameter("normal_map", ImageTexture.create_from_image(data.normal_image))
+	material.set_shader_parameter("height_lin", height_tex)
 	material.set_shader_parameter("surface_map", ImageTexture.create_from_image(data.surface_image))
 	material.set_shader_parameter("detail_map", ImageTexture.create_from_image(data.detail_image))
 	material.set_shader_parameter("half_size", data.half)

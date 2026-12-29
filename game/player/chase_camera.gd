@@ -5,6 +5,8 @@ extends Camera3D
 const PRESETS := [[7.0, 2.9], [12.0, 5.6], [21.0, 11.0]]
 
 var station: StationData
+var village: Village
+var lifts: LiftSystem
 var preset := 1
 var orbit := Vector2.ZERO      ## décalage lacet, tangage
 var _yaw := 0.0
@@ -60,15 +62,18 @@ func follow(target: Vector3, yaw: float, speed: float, delta: float) -> void:
 	var a := _yaw + orbit.x
 	var tilt := clampf(atan2(_height, _dist) + orbit.y, -0.12, 1.45)
 	var reach := sqrt(_dist * _dist + _height * _height)
-	var back := Vector3(sin(a) * cos(tilt), sin(tilt), cos(a) * cos(tilt)) * reach
-	# Dans la pente, la caméra suit l'inclinaison générale du terrain.
-	var want := _focus + back
-	var floor_y := station.height_at(want.x, want.z) + 1.4
-	want.y = maxf(want.y, floor_y)
-	var mid := (_focus + want) * 0.5
-	var mid_y := station.height_at(mid.x, mid.z) + 0.9
-	if mid.y < mid_y:
-		want.y += (mid_y - mid.y) * 2.0
+	# Un mur gêne : la caméra monte d'abord au-dessus, et ne se rapproche qu'en dernier recours.
+	var want := _seat(a, tilt, reach)
+	for i in range(1, 5):
+		if _clear(want):
+			break
+		want = _seat(a, minf(tilt + i * 0.22, 1.45), reach)
+	if not _clear(want):
+		want = _seat(a, tilt, reach)
+		for i in 12:
+			if _clear(want):
+				break
+			want = want.lerp(_focus + Vector3(0, 2.6, 0), 0.16)
 	_shake = move_toward(_shake, 0.0, delta * 1.2)
 	var jitter := Vector3(randf() - 0.5, randf() - 0.5, randf() - 0.5) * _shake * 0.5
 	global_position = want + jitter if delta >= 1.0 else global_position.lerp(want, minf(delta * 9.0, 1.0)) + jitter
@@ -76,6 +81,25 @@ func follow(target: Vector3, yaw: float, speed: float, delta: float) -> void:
 	if global_position.distance_to(aim) > 0.2:
 		look_at(aim, Vector3.UP)
 	fov = lerpf(fov, 58.0 + clampf(speed - 8.0, 0.0, 26.0) * 0.5, minf(delta * 2.0, 1.0))
+
+
+## Place de la caméra pour un angle donné, toujours au-dessus de la neige.
+func _seat(a: float, tilt: float, reach: float) -> Vector3:
+	var want := _focus + Vector3(sin(a) * cos(tilt), sin(tilt), cos(a) * cos(tilt)) * reach
+	want.y = maxf(want.y, station.height_at(want.x, want.z) + 1.4)
+	var mid := (_focus + want) * 0.5
+	var mid_y := station.height_at(mid.x, mid.z) + 0.9
+	if mid.y < mid_y:
+		want.y += (mid_y - mid.y) * 2.0
+	return want
+
+
+func _clear(p: Vector3) -> bool:
+	return not (village and (_walled(p, 1.2) or _walled(_focus.lerp(p, 0.5), 0.4)))
+
+
+func _walled(p: Vector3, radius: float) -> bool:
+	return village.blocks(p, radius) or lifts.blocks(p, radius)
 
 
 ## Tour lent autour d'un point, pour le menu.

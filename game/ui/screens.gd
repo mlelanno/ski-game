@@ -67,13 +67,18 @@ static func gear(main: Node) -> Control:
 	v.add_child(UiKit.text("Matériel", 21, 800, UiKit.INK_SOFT))
 	var h := UiKit.hbox(12)
 	v.add_child(h)
+	var gears := ButtonGroup.new()
 	for g: Array in [["ski", "Skis"], ["snowboard", "Snowboard"]]:
 		var b := UiKit.button(g[1], func() -> void: main.set_gear(g[0], Save.settings.outfit))
 		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		b.toggle_mode = true
+		b.button_group = gears
+		b.set_pressed_no_signal(Save.settings.gear == g[0])
 		h.add_child(b)
 	v.add_child(UiKit.text("Tenue", 21, 800, UiKit.INK_SOFT))
 	var o := UiKit.hbox(12)
 	v.add_child(o)
+	var outfits := ButtonGroup.new()
 	for i in SkierModel.OUTFITS.size():
 		var fit: Dictionary = SkierModel.OUTFITS[i]
 		var box := UiKit.vbox(6)
@@ -89,6 +94,9 @@ static func gear(main: Node) -> Control:
 			sw.add_child(c)
 		var b := UiKit.button(fit.name, func() -> void: main.set_gear(Save.settings.gear, i))
 		b.add_theme_font_size_override("font_size", 20)
+		b.toggle_mode = true
+		b.button_group = outfits
+		b.set_pressed_no_signal(int(Save.settings.outfit) == i)
 		box.add_child(b)
 	v.add_child(UiKit.button("Retour", main.back, true))
 	return m[0]

@@ -4,3 +4,5 @@
 *.exr binary
 *.tif binary
 *.glb binary
+*.bat text eol=crlf
+*.bat text eol=crlf

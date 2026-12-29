@@ -24,7 +24,6 @@ var surface := PackedByteArray()    ## RGBA : piste, forêt, eau, glace
 var trees := PackedByteArray()
 var block_bounds := PackedFloat32Array()
 var height_image: Image
-var normal_image: Image
 var surface_image: Image
 var detail_image: Image
 var tree_image: Image
@@ -68,9 +67,6 @@ static func load_station(station_id: String) -> StationData:
 	var raw := s._gz("height.bin")
 	s.heights = raw.to_float32_array()
 	s.height_image = Image.create_from_data(s.cols, s.rows, false, Image.FORMAT_RF, raw)
-	s.normal_image = s.height_image.duplicate()
-	s.normal_image.bump_map_to_normal_map(1.0 / s.cell)
-	s.normal_image.generate_mipmaps()
 	s.surface = s._gz("surface.bin")
 	s.surface_image = Image.create_from_data(s.cols, s.rows, false, Image.FORMAT_RGBA8, s.surface)
 	s.surface_image.generate_mipmaps()

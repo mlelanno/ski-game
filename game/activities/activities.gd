@@ -211,7 +211,7 @@ func landed(air: float, spin: float) -> void:
 		return
 	var turns := roundi(absf(spin) / PI) * 180
 	var best := float(Save.items(station.id, "records").get("saut", 0.0))
-	var text := "%.1f s en l'air" % air
+	var text := ("%.1f s en l'air" % air).replace(".", ",")
 	if turns >= 180:
 		text += ", rotation %d°" % turns
 	if air > best + 0.05:

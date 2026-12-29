@@ -1,6 +1,6 @@
 # Architecture
 
-Ce document décrit la cible. Les dossiers sont créés à l'étape qui en a besoin.
+Ce document décrit la V1.
 
 ## Principe
 
@@ -15,22 +15,26 @@ config de station -> pipeline Python -> fichiers de station -> jeu Godot
 - Le jeu ne télécharge rien et ne connaît aucune station en particulier.
 - Ajouter une station = ajouter un fichier de config, jamais du code.
 
-## Dossiers prévus
+## Dossiers
 
 ```text
-stations/           une config par station                  (étape 2)
-pipeline/           code Python                            (étape 2)
-tests/              tests du pipeline, sans réseau         (étape 2)
-data/cache/         téléchargements bruts, hors Git        (étape 2)
-data/stations/      résultats versionnés par station       (étape 2)
-game/               projet Godot 4                         (étape 5)
-docs/               brief et comptes rendus d'étape
+stations/              une config par station
+pipeline/              code Python : téléchargement, relief, réseau, validation, sons
+tests/                 tests des données générées, sans réseau
+data/cache/            téléchargements bruts, hors Git
+game/data/stations/    stations générées, lues par le jeu
+game/core/             données de station, sauvegarde, commandes
+game/world/            terrain, forêts, remontées, villages, ciel, objets
+game/player/           physique du ski, modèle animé, caméra, neige projetée
+game/activities/       pistes, slaloms, lieux, bonshommes, photos
+game/ui/               menu, affichage en jeu, carte, écrans
+game/tests/            tests du jeu et captures automatiques
 ```
 
 ## Étapes du pipeline
 
 1. Lire la config : nom, pays, bbox, sources, POI manuels, secrets.
-2. Télécharger OSM et le relief, avec cache local.
+2. Télécharger OpenSkiMap, OSM et le relief, avec cache local.
 3. Nettoyer : fusionner les tronçons d'une même piste, normaliser les tags.
 4. Projeter en mètres dans un repère local propre à la station.
 5. Rééchantillonner et lisser le relief, puis l'aplanir le long des pistes damées.
@@ -44,16 +48,22 @@ comparés seraient faux.
 
 | Sujet | Choix | Raison |
 |---|---|---|
-| OSM | requêtes Overpass directes | moins de dépendances qu'osmnx, tags complets |
+| Pistes et remontées | extraits OpenSkiMap (données OSM) | Overpass trop instable ; Overpass ne sert plus qu'aux bâtiments et aux lieux |
+| Glisse | physique écrite dans `skier.gd`, sans moteur physique | testable sans affichage, même résultat à 30 ou 120 images/s |
 | Pannes Overpass | liste de serveurs, essayés dans l'ordre | 3 serveurs sur 4 en erreur à l'étape 0 |
 | Reproductibilité | date des données OSM et sources notées dans chaque sortie | résultats figés et comparables |
 | Relief en France | RGE ALTI plutôt que Copernicus | terrain nu à 1 ou 5 m, contre une surface à 30 m qui inclut arbres et bâtiments |
 | Noms de pistes | OSM, corrigés au besoin dans la config | pas de copie du plan officiel |
 
-## Performance (à partir de l'étape 5)
+## Performance
 
-Terrain en tuiles avec LOD et chargement progressif, MultiMesh pour les arbres,
-culling, et pré-calcul dans le pipeline plutôt que dans le jeu.
+- Terrain : dalles de 16 x 16 carrés choisies selon la distance (CDLOD), relief
+  lu par le shader. Une seule instruction de dessin.
+- Forêts : positions stockées dans une texture, trois niveaux de détail, une
+  plage par essence.
+- Bâtiments regroupés par carré de 512 m, objets masqués au-delà d'une distance.
+- Chargement dans un fil séparé. Une station entière tient en mémoire : le
+  chargement progressif n'est pas nécessaire à cette taille.
 
 ## Risques suivis
 
@@ -61,6 +71,6 @@ culling, et pré-calcul dans le pipeline plutôt que dans le jeu.
 |---|---|
 | Données OSM incomplètes ou fausses | validation automatique et compléments dans la config |
 | Relief à 30 m trop grossier hors France et USA | lissage, et qualité indiquée par station |
-| Copernicus est un modèle de surface : bosses au-dessus des forêts | filtrage à prévoir, à mesurer à l'étape 6 |
+| Copernicus est un modèle de surface : bosses au-dessus des forêts | pistes aplanies ; relief encore visible en forêt à Niseko et Poiana Brașov |
 | Terrain trop lourd en jeu | tuiles et LOD dès le premier prototype |
 | Confusion avec un vrai guide de hors-piste | avertissement dans le README et au lancement du jeu |
