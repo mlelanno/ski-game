@@ -1,0 +1,27 @@
+# Secrets : ne jamais versionner
+.env
+.env.*
+!.env.example
+*.key
+*.pem
+
+# Python
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+
+# Données téléchargées (reproductibles par le pipeline)
+data/cache/
+
+# Godot
+.godot/
+*.translation
+export_presets.cfg
+build/
+
+# Système et éditeurs
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
