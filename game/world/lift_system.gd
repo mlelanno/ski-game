@@ -11,6 +11,8 @@ const FENETRE := 18          ## véhicules détaillés de chaque côté
 
 const REGARD := 6.0       ## en mètres : poids du regard quand plusieurs remontées sont à portée
 
+static var releve: Variant    ## un tableau ici, et les tests y trouvent tout ce qui a été posé
+
 var lifts: Array[Lift] = []
 var station: StationData
 var _solids: Array[Dictionary] = []   ## volumes des gares, pour que la caméra n'y entre pas
@@ -74,6 +76,8 @@ func _case(cases: Dictionary, p: Vector3, taille: float) -> Modeles.Lot:
 
 func _noeuds(cases: Dictionary, portee: Vector2, taille: float, ombre: bool) -> void:
 	var mat := _matiere(portee)
+	if releve is Array:
+		(releve as Array).append_array(cases.values())
 	for c: Vector2i in cases:
 		var racine := Node3D.new()
 		(cases[c] as Modeles.Lot).noeuds(racine, mat, 40.0,
