@@ -25,11 +25,22 @@ const POWDER_DRAG := 2.0         ## frein par mètre d'enfoncement, à l'arrêt
 const POWDER_DRAG_V2 := 0.013    ## le même, selon le carré de la vitesse
 const FLOAT_HZ := 1.0            ## rebond en poudreuse (battements par seconde)
 
+# ------------------------------------------------------------ glace vive et eau
+const SLICK := 0.42              ## accroche sur un lac gelé, par rapport à la glace de piste
+const SLICK_GLIDE := 0.012       ## frottement sur un lac gelé (g)
+const THIN_TIME := 0.9           ## secondes avant que la glace mince cède sous un skieur arrêté
+const THIN_SPEED := 9.0          ## au-dessus (m/s), on passe avant qu'elle cède
+const SKIM_SPEED := 7.0          ## au-dessus, les skis effleurent l'eau sans couler
+const SKIM_DRAG := 0.011         ## frein de l'eau effleurée (x vitesse²)
+const WADE_DRAG := 5.0           ## frein par mètre de fond quand on patauge
+const DEEP := 0.85               ## au-delà de cette profondeur, retour sur la berge
+const RESCUE_TIME := 1.1
+
 # ------------------------------------------------------------ virage
 const RADIUS := 9.5             ## rayon de coupe minimal (m), carre à fond
 const OVERTURN := 1.10           ## au-delà de 1, la carre à fond décroche un peu : doser paie
 const ICE_TURN := 0.66           ## sur la glace, les skis tournent plus vite qu'ils n'accrochent (g)
-const EDGE_RATE := 3.4           ## passage de carre (1/s)
+const EDGE_RATE := 4.6           ## passage de carre (1/s)
 const STEER_CURVE := 1.35        ## progressivité du stick
 const PIVOT := 2.3               ## pivotement à basse vitesse (rad/s)
 const PIVOT_FADE := 6.5          ## vitesse (m/s) où le pivotement laisse place à la coupe

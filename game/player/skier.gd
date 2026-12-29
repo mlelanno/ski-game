@@ -8,12 +8,14 @@ extends RefCounted
 signal landed(impact: float, air_time: float, spin: float)
 signal crashed(reason: String)
 signal jumped
+signal rescued               ## sorti de l'eau, reposé sur la berge
 
 const G := 9.81
 const RADIUS := 0.45
 const EDGE_MARGIN := 90.0
 
 enum Mode { GLISSE, PEAUX }
+enum Wet { NONE, ICE, THIN, OPEN }   ## même ordre que Water.Surface.kind
 
 class Controls:
 	var steer := 0.0      ## -1 gauche, +1 droite
@@ -27,6 +29,7 @@ var snow: SnowField
 var sky: SkyCycle
 var village: Village
 var props: Props
+var water: Object        ## world.water s'il existe (contrat : DIRECTION.md, chapitre 8)
 
 var pos := Vector3.ZERO
 var vel := Vector3.ZERO
@@ -64,6 +67,17 @@ var hardness := 0.55
 var wet := 0.0
 var sink := 0.0          ## enfoncement (m)
 
+# Glace et eau
+var water_kind := Wet.NONE
+var water_y := 0.0
+var water_depth := 0.0
+var wade := 0.0          ## 0 = on effleure, 1 = on patauge
+var strain := 0.0        ## fatigue de la glace mince, elle cède à 1
+var rescue := 0.0        ## secondes avant le retour sur la berge
+var _flow := Vector2.ZERO
+var _bank := Vector3.ZERO
+var _bank_yaw := 0.0
+
 var distance := 0.0
 var top_speed := 0.0
 var at_edge := false
@@ -77,6 +91,7 @@ var _leg_v := 0.0
 var _sink_v := 0.0
 var _trace := 0.0
 var _on_ramp := 0.0
+var _has_relief := false
 var _before := Vector3.ZERO
 var _before_yaw := 0.0
 var _trees: Array = []
@@ -87,11 +102,25 @@ func setup(data: StationData, field: SnowField = null, cycle: SkyCycle = null) -
 	station = data
 	snow = field
 	sky = cycle
+	_has_relief = snow != null and snow.has_method("relief_at")
 	_trees_cell = Vector2i(1 << 30, 0)
 
 
 func ground(x: float, z: float) -> float:
-	return station.height_at(x, z) + (props.ramp_height(x, z) if props else 0.0)
+	var y := station.height_at(x, z)
+	if water_kind != Wet.NONE:
+		return lerpf(water_y, minf(y, water_y), wade)
+	return y + _relief(x, z) + (props.ramp_height(x, z) if props else 0.0)
+
+
+## Épaisseur de neige visible au-dessus du fond : bosses, vagues de vent, talus.
+func _relief(x: float, z: float) -> float:
+	return snow.call("relief_at", x, z) if _has_relief else 0.0
+
+
+## Descente à appliquer au skieur affiché : il s'enfonce, sans passer sous le fond.
+func dip() -> float:
+	return 0.0 if airborne or water_kind != Wet.NONE else minf(sink, _relief(pos.x, pos.z) if _has_relief else 0.12)
 
 
 func forward() -> Vector3:
@@ -103,6 +132,10 @@ func speed() -> float:
 
 
 func place(x: float, z: float, heading: Vector3 = Vector3.ZERO) -> void:
+	water_kind = Wet.NONE
+	wade = 0.0
+	strain = 0.0
+	rescue = 0.0
 	pos = Vector3(x, ground(x, z), z)
 	vel = Vector3.ZERO
 	airborne = false
@@ -122,9 +155,11 @@ func place(x: float, z: float, heading: Vector3 = Vector3.ZERO) -> void:
 	_released = false
 	if heading.length_squared() > 0.001:
 		yaw = atan2(-heading.x, -heading.z)
-	normal = station.normal_at(x, z)
+	normal = _surface(pos)
 	_read_snow(1.0)
 	sink = _sink_goal(0.0)
+	_bank = pos
+	_bank_yaw = yaw
 	_before = pos
 	_before_yaw = yaw
 	view_pos = pos
@@ -153,6 +188,7 @@ func _tick(dt: float, c: Controls) -> void:
 		c = _fall(dt)
 	if _ticks % 3 == 0:
 		_read_snow(0.3)
+		_read_water(dt * 3.0)
 	if airborne:
 		_air(dt, c)
 	else:
@@ -190,6 +226,50 @@ func _read_snow(k: float) -> void:
 		wind = (sky.call("wind_at", pos) as Vector3) * Tuning.WIND_FEEL
 
 
+## Lacs et torrents : glace vive, glace mince qui cède, eau qu'on effleure ou qui freine.
+func _read_water(dt: float) -> void:
+	if water == null:
+		return
+	var s: Object = water.call("surface_at", pos.x, pos.z)
+	var kind: int = s.get("kind") if s else 0
+	var v := vel.length()
+	if kind == Wet.NONE:
+		if water_kind != Wet.NONE:
+			water_kind = Wet.NONE
+			wade = 0.0
+		strain = 0.0
+		if not airborne and fall_timer <= 0.0 and v < 25.0 and _ticks % 30 == 0:
+			_bank = pos
+			_bank_yaw = yaw
+		return
+	water_y = s.get("height")
+	_flow = s.get("flow")
+	water_depth = maxf(water_y - station.height_at(pos.x, pos.z), 0.0)
+	if airborne:
+		water_kind = kind as Wet
+		return
+	if kind == Wet.THIN:
+		var thick := maxf(float(s.get("thickness")), 0.01)
+		strain += dt / Tuning.THIN_TIME * clampf(0.08 / thick, 0.3, 2.0) * clampf(1.15 - v / Tuning.THIN_SPEED, 0.0, 1.0)
+		if strain >= 1.0:
+			kind = Wet.OPEN
+	water_kind = kind as Wet
+	if kind == Wet.OPEN:
+		wade = move_toward(wade, 0.0 if v > Tuning.SKIM_SPEED else 1.0, dt * 2.5)
+	else:
+		wade = 0.0
+		depth = 0.0
+		wet = 0.0
+		hardness = 1.0
+	on_piste = false
+	water.call("touch", pos, vel, load_ if fall_timer <= 0.0 else 1.6)
+	if kind == Wet.OPEN and wade > 0.8 and (water_depth > Tuning.DEEP or strain >= 1.0):
+		rescue += dt
+		if rescue > Tuning.RESCUE_TIME:
+			place(_bank.x, _bank.z, Vector3(-sin(_bank_yaw), 0, -cos(_bank_yaw)))
+			rescued.emit()
+
+
 ## Neige meuble : 1 = plume, 0 = damée ou glace.
 func softness() -> float:
 	return smoothstep(0.45, 0.12, hardness) * smoothstep(0.02, 0.16, depth)
@@ -203,7 +283,12 @@ func _sink_goal(v: float) -> float:
 
 ## Pente sous les skis, tremplin compris (sans sentir le vide au bout du tremplin).
 func _surface(p: Vector3) -> Vector3:
+	if water_kind != Wet.NONE:
+		return Vector3.UP
 	var n := station.normal_at(p.x, p.z)
+	if _has_relief:   # le ski, long de 1,70 m, lisse les petites rides
+		var e := 0.85
+		n = (n / n.y + Vector3(_relief(p.x - e, p.z) - _relief(p.x + e, p.z), 0, _relief(p.x, p.z - e) - _relief(p.x, p.z + e)) / (2.0 * e)).normalized()
 	if props == null or (_ticks % 2 == 1 and _on_ramp == 0.0):
 		return n
 	_on_ramp = props.ramp_height(p.x, p.z)
@@ -224,7 +309,9 @@ func _glide(dt: float, c: Controls) -> void:
 	_legs(dt, lifted / dt, v, c)
 	if airborne:
 		return
-	if mode == Mode.PEAUX:
+	if water_kind == Wet.OPEN:
+		_splash(dt, c)
+	elif mode == Mode.PEAUX:
 		_climb(dt, c)
 	else:
 		_slide(dt, v, c)
@@ -275,7 +362,8 @@ func _slide(dt: float, v: float, c: Controls) -> void:
 	var goal := signf(c.steer) * pow(absf(c.steer), Tuning.STEER_CURVE) * (1.0 - Tuning.TUCK_STEER * c.tuck * smoothstep(5.0, 9.0, v))
 	edge = move_toward(edge, goal, Tuning.EDGE_RATE * (1.0 - 0.35 * soft - 0.25 * wet * soft) * dt)
 	# Le ski tourne selon son rayon tant que la carre tient ; à basse vitesse on pivote.
-	var hold := Tuning.by_hardness(Tuning.GRIP, hardness)
+	var slick := Tuning.SLICK if water_kind == Wet.ICE or water_kind == Wet.THIN else 1.0
+	var hold := Tuning.by_hardness(Tuning.GRIP, hardness) * slick
 	var rate := edge * minf(v / Tuning.RADIUS, maxf(hold * Tuning.OVERTURN, Tuning.ICE_TURN) * G / maxf(v, 1.0))
 	rate += edge * Tuning.PIVOT * exp(-pow(v / Tuning.PIVOT_FADE, 2.0)) * (1.0 - 0.3 * soft)
 	rate *= (1.0 + 0.35 * c.brake) * lerpf(1.25, 1.0, clampf(load_, 0.0, 1.0))
@@ -309,23 +397,40 @@ func _slide(dt: float, v: float, c: Controls) -> void:
 	vf += along * dt
 	vs += across * dt
 	# Frottements dans l'axe du ski.
-	var rub := (Tuning.by_hardness(Tuning.GLIDE, hardness) + Tuning.WET_GLIDE * wet) * weight
+	var rub := ((Tuning.SLICK_GLIDE if slick < 1.0 else Tuning.by_hardness(Tuning.GLIDE, hardness)) + Tuning.WET_GLIDE * wet) * weight
 	rub += sink * (1.0 + 0.6 * wet) * (Tuning.POWDER_DRAG + Tuning.POWDER_DRAG_V2 * v * v)
 	if v < 0.6 and c.tuck < 0.1 and absf(along) < 1.2:  # à l'arrêt, on tient sur ses carres
 		rub += 1.4
 	vf = move_toward(vf, 0.0, rub * dt)
 	# Accroche latérale : franche en coupe, puis limitée quand le ski décroche.
 	var loose := smoothstep(0.7, 3.2, absf(vs))
-	var grip := lerpf(hold, Tuning.by_hardness(Tuning.SKID, hardness), loose) * weight * (1.0 - 0.45 * c.brake)
+	var grip := lerpf(hold, Tuning.by_hardness(Tuning.SKID, hardness) * slick, loose) * weight * (1.0 - 0.45 * c.brake)
 	if board:
 		grip *= 0.94
 	vs = move_toward(vs, 0.0, minf(absf(vs) * Tuning.by_hardness(Tuning.BITE, hardness) + slope_side, grip) * dt)
 	slip = absf(vs)
 	vel = f * vf + side * vs
 	if c.brake > 0.0:
-		var stop := c.brake * (Tuning.by_hardness(Tuning.BRAKE, hardness) * weight + 0.4 + sink * 3.0)
+		var stop := c.brake * (Tuning.by_hardness(Tuning.BRAKE, hardness) * lerpf(slick, 1.0, 0.3) * weight + 0.4 + sink * 3.0)
 		vel = vel.move_toward(Vector3.ZERO, stop * dt)
 		slip += c.brake * minf(v, 9.0) * 0.7
+
+
+## Eau libre : elle porte les skis tant qu'on va vite, puis elle freine.
+func _splash(dt: float, c: Controls) -> void:
+	var v := vel.length()
+	edge = move_toward(edge, c.steer, Tuning.EDGE_RATE * dt)
+	turn = lerpf(turn, edge * lerpf(0.45, 1.3, wade), minf(dt * 8.0, 1.0))
+	yaw -= turn * dt
+	var stop := 0.5 + Tuning.SKIM_DRAG * v * v + wade * Tuning.WADE_DRAG * clampf(water_depth, 0.15, 1.0) + c.brake * 2.0
+	vel = vel.move_toward(Vector3(_flow.x, 0, _flow.y) * wade, stop * dt)
+	var f := forward()
+	var across := vel - f * vel.dot(f)
+	vel -= across * minf(dt * 1.6, 1.0)
+	if c.tuck > 0.1 and v < 2.2:   # on patauge jusqu'à la berge
+		vel += f * c.tuck * 7.0 * dt
+	slip = v * 0.4
+	pushing = 0.0
 
 
 ## Peaux de phoque : on monte tranquillement, sans glisser en arrière.
@@ -360,9 +465,12 @@ func _jump(dt: float, c: Controls) -> bool:
 ## Laisse la trace dans la neige, à intervalles réguliers.
 func _mark(dt: float, v: float) -> void:
 	_trace += v * dt
-	if snow == null or _trace < 0.3:
+	if snow == null or _trace < 0.3 or water_kind != Wet.NONE:
 		return
 	_trace = 0.0
+	if fall_timer > Tuning.RISE_TIME:   # le corps creuse une large marque
+		snow.carve(pos, Vector3(vel.z, 0, -vel.x).normalized(), 0.0, minf(0.10 + depth * 0.6, 0.45), true)
+		return
 	var a := yaw - braking * 1.1 * signf(edge if absf(edge) > 0.05 else fall_side)
 	snow.carve(pos, Vector3(cos(a), 0, -sin(a)), edge, maxf(sink, 0.012 + 0.03 * absf(edge) * (1.0 - smoothstep(0.6, 0.95, hardness))), board)
 

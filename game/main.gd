@@ -55,6 +55,7 @@ func _ready() -> void:
 	skier.landed.connect(_on_landed)
 	skier.crashed.connect(_on_crashed)
 	skier.jumped.connect(func() -> void: Sfx.play("jump", 0.7))
+	skier.rescued.connect(func() -> void: _flash(0.5))
 	menu.chosen.connect(request_station)
 	menu.play.connect(start)
 	apply_settings()
@@ -99,6 +100,7 @@ func _poll_load() -> void:
 	world.activities.toast.connect(hud.toast)
 	skier.setup(world.station, world.snow, world.sky)
 	skier.village = world.village
+	skier.water = world.get("water")
 	skier.props = world.props
 	cam.setup(world.station)
 	cam.village = world.village

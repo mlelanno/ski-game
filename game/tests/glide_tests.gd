@@ -66,6 +66,7 @@ func _ready() -> void:
 	_bumps()
 	_falls()
 	_wind()
+	_water()
 	var a := OS.get_cmdline_user_args()
 	var ids := StationData.list_ids()
 	if not a.is_empty():
@@ -261,6 +262,59 @@ func _wind() -> void:
 	check(side.pos.x > 0.2 and side.pos.x < 40.0, "le vent de travers pousse sans emporter : %.1f m" % side.pos.x)
 
 
+class Lake extends RefCounted:
+	var kind := 1
+	var height := -0.4
+	var thickness := 0.08
+	var flow := Vector2.ZERO
+	var touches := 0
+
+	func surface_at(_x: float, z: float) -> Object:
+		return self if z > 10.0 and z < 60.0 else null
+
+	func touch(_p: Vector3, _v: Vector3, _w: float) -> void:
+		touches += 1
+
+
+func _on_lake(kind: int, speed: float, depth := 0.4) -> Array:
+	var s := _on(0.0, "damée", speed)
+	var lake := Lake.new()
+	lake.kind = kind
+	lake.height = depth
+	s.water = lake
+	var saved := [0]
+	s.rescued.connect(func() -> void: saved[0] += 1)
+	return [s, lake, saved]
+
+
+func _water() -> void:
+	var c := Skier.Controls.new()
+	c.steer = 1.0
+	var ice := _on_lake(1, 14.0, 0.0)
+	_run(ice[0], Skier.Controls.new(), 1.0)
+	var h: float = ice[0].yaw
+	_run(ice[0], c, 1.5)
+	var course := atan2(-ice[0].vel.x, -ice[0].vel.z)
+	check(absf(wrapf(course - h, -PI, PI)) < 0.5 and ice[0].slip > 2.0, "lac gelé : les skis tournent, la course à peine")
+	check(ice[1].touches > 20, "la glace est prévenue du passage")
+	var skim := _on_lake(3, 16.0)
+	_run(skim[0], Skier.Controls.new(), 7.0)
+	check(skim[0].pos.z > 60.0 and skim[2][0] == 0, "eau peu profonde : on traverse en effleurant (%.0f m)" % skim[0].pos.z)
+	check(skim[0].speed() < 13.0, "l'eau freine")
+	var slow := _on_lake(3, 5.5, 2.0)
+	_run(slow[0], Skier.Controls.new(), 8.0)
+	check(slow[2][0] == 1 and slow[0].pos.z < 10.0, "eau profonde à petite vitesse : retour sur la berge")
+	var quick := _on_lake(2, 15.0, 0.0)
+	_run(quick[0], Skier.Controls.new(), 4.0)
+	check(quick[0].pos.z > 45.0 and quick[2][0] == 0, "glace mince : ça passe en vitesse")
+	var stay := _on_lake(2, 6.0, 0.0)
+	_run(stay[0], Skier.Controls.new(), 2.5)
+	c.steer = 0.0
+	c.brake = 1.0
+	_run(stay[0], c, 4.0)
+	check(stay[2][0] == 1, "glace mince : elle cède si l'on s'arrête")
+
+
 ## Trois minutes de descente libre et brouillonne : rien ne casse, jamais sous la neige.
 func _station(id: String) -> void:
 	var w := World.build(id)
@@ -269,6 +323,7 @@ func _station(id: String) -> void:
 	s.setup(w.station, w.snow, w.sky)
 	s.village = w.village
 	s.props = w.props
+	s.water = w.get("water")
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 11
 	var fine := true
