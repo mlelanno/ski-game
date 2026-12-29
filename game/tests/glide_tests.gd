@@ -28,6 +28,12 @@ class Slope extends StationData:
 		return []
 
 
+## Un gros obstacle rond en travers de la pente.
+class Blocked extends Slope:
+	func trees_near(_x: float, _z: float) -> Array:
+		return [Vector3(0.0, 22.0, 10.0)]
+
+
 class Fixed extends SnowField:
 	var marks := 0
 
@@ -66,6 +72,8 @@ func _ready() -> void:
 	_stops()
 	_turns()
 	_frames()
+	_uphill()
+	_obstacle()
 	_bumps()
 	_falls()
 	_wind()
@@ -175,6 +183,44 @@ func _turns() -> void:
 		check(keep[[kind, 1.0]][0] < 80.0, "on tourne sur toute neige : %s" % kind)
 
 
+## Départ face à la montée : on s'en sort lentement, sans grimper une falaise.
+func _uphill() -> void:
+	for deg: float in [6.0, 27.0, 40.0]:
+		var s := _on(deg, "damée", 0.0)
+		s.yaw += PI
+		var c := Skier.Controls.new()
+		c.tuck = 1.0
+		var from := s.pos.y
+		for i in 600:
+			s.step(1.0 / 60.0, c)
+		print("Montée à la poussée, %d° : %.1f m de dénivelé en 10 s" % [deg, s.pos.y - from])
+		check((s.pos.y - from > 2.0) if deg < 30.0 else (s.pos.y - from < 1.0), "montée à la poussée à %d°" % deg)
+		check(deg > 30.0 or s.speed() < 5.5, "on ne file pas en montée")
+
+
+## Arrêté face à un obstacle, sans tourner : on le longe et on repart.
+func _obstacle() -> void:
+	for deg: float in [10.0, 27.0]:
+		var s := _on(deg, "damée", 0.0)
+		s.setup(Blocked.new(deg), s.snow)
+		s.place(0.0, 10.5, Vector3.BACK)
+		var c := Skier.Controls.new()
+		var t := 0.0
+		while t < 40.0 and s.pos.z < 40.0:
+			var off := wrapf(s.yaw - atan2(s.pos.x, s.pos.z - 60.0), -PI, PI)
+			c.steer = clampf(off * 2.2, -1.0, 1.0)
+			s.step(1.0 / 60.0, c)
+			t += 1.0 / 60.0
+		print("Obstacle de 20 m contourné sur %d° : %.0f s" % [deg, t])
+		check(s.pos.z >= 40.0, "obstacle contourné sur %d°" % deg)
+		s.place(0.0, 10.5, Vector3.BACK)
+		c.steer = 0.0
+		c.brake = 1.0
+		for i in 300:
+			s.step(1.0 / 60.0, c)
+		check(s.speed() < 0.3, "freiné contre un obstacle, on reste arrêté sur %d°" % deg)
+
+
 ## Entrées identiques dans le temps : la trajectoire ne dépend pas du nombre d'images.
 func _frames() -> void:
 	var ends: Array[Vector3] = []
@@ -187,6 +233,8 @@ func _frames() -> void:
 			c.tuck = float(t % 9 == 0)
 			s.step(1.0 / fps, c)
 		ends.append(s.pos)
+		var dug: int = (s.snow as Fixed).marks
+		check(dug > s.distance / 0.3 * 0.7 and dug <= s.distance / 0.3 + 1.0, "une seule trace tous les 30 cm : %d pour %.0f m" % [dug, s.distance])
 	for i in range(1, 4):
 		check(ends[0].distance_to(ends[i]) < 0.6, "même trajectoire à 30 et %d images/s : écart %.3f m" % [[30, 60, 144, 240][i], ends[0].distance_to(ends[i])])
 	print("Écart de trajectoire après 12 s, 30 contre 144 images/s : %.3f m" % ends[0].distance_to(ends[2]))

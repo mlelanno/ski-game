@@ -98,6 +98,8 @@ var _before := Vector3.ZERO
 var _before_yaw := 0.0
 var _trees: Array = []
 var _trees_cell := Vector2i(1 << 30, 0)
+var _skirt_side := 1.0
+var _skirt_tick := -100000
 
 
 func setup(data: StationData, field: SnowField = null, cycle: SkyCycle = null) -> void:
@@ -159,6 +161,7 @@ func place(x: float, z: float, heading: Vector3 = Vector3.ZERO) -> void:
 	_sink_v = 0.0
 	_late = 0.0
 	_ticks = 0
+	_skirt_tick = -100000
 	_released = false
 	if heading.length_squared() > 0.001:
 		yaw = atan2(-heading.x, -heading.z)
@@ -413,9 +416,10 @@ func _slide(dt: float, v: float, c: Controls) -> void:
 	if pushing > 0.0:
 		push_phase = fposmod(push_phase + dt * (0.75 + v * 0.05), 1.0)
 		var beat := 0.35 + 1.3 * maxf(sin(push_phase * TAU), 0.0) * 1.15
-		along += pushing * c.tuck * beat * maxf(Tuning.PUSH_SPEED - v, 0.0) * Tuning.PUSH
-		if f.y < 0.24:
-			along += maxf(-pull.dot(f), 0.0) * pushing * c.tuck
+		var top := lerpf(Tuning.PUSH_SPEED, Tuning.PUSH_STEEP, smoothstep(0.12, 0.30, f.y))
+		along += pushing * c.tuck * beat * maxf(top - v, 0.0) * Tuning.PUSH
+		if f.y < 0.55:   # au-delà, trop raide pour monter
+			along += maxf(-pull.dot(f), 0.0) * pushing * smoothstep(0.0, 0.6, c.tuck)
 
 	vf += along * dt
 	vs += across * dt
@@ -622,8 +626,24 @@ func _bump(n: Vector3, much: float, reason: String) -> void:
 			vel *= 0.5
 			_crash(reason)
 		else:
-			vel *= 0.9
+			vel *= 1.0 - minf(into * 0.05, 0.1)
 			_wobble(into * 0.05)
+			_skirt(n)
+
+
+## Contact lent : les spatules dévient et l'on longe l'obstacle au lieu d'y rester collé.
+func _skirt(n: Vector3) -> void:
+	var f := forward()
+	if airborne or fall_timer > 0.0 or f.dot(n) > -0.05 or speed() > Tuning.SKIRT_SPEED:
+		return
+	var t := Vector3(-n.z, 0, n.x)
+	if _ticks - _skirt_tick > Tuning.SKIRT_KEEP:   # nouveau contact : du côté où l'on regarde, sinon dans la pente
+		var way := f.dot(t)
+		_skirt_side = signf(way if absf(way) > 0.3 else normal.dot(t) + 0.001)
+	_skirt_tick = _ticks
+	t *= _skirt_side
+	yaw += clampf(wrapf(atan2(-t.x, -t.z) - yaw, -PI, PI), -0.12, 0.12)
+	vel += t * maxf(1.0 - vel.dot(t), 0.0)
 
 
 ## Bord du monde : un vent doux ramène vers le domaine.

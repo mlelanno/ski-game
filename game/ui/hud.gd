@@ -8,7 +8,7 @@ enum Mode { AUTO, TOUJOURS, RIEN }
 const SHOW := 4.5             ## secondes avant l'effacement
 const MOVING := 4.0           ## m/s
 const HINT_TIME := 14.0       ## un indice ignoré s'efface et reviendra une autre fois
-const WEATHER_ICONS := ["soleil", "neige", "brouillard"]
+const WEATHER_ICONS := ["soleil", "neige", "brouillard", "soleil", "neige", "brouillard", "soleil"]
 ## Indices, dans l'ordre : geste, texte, vitesse minimale et maximale (m/s).
 const HINTS := [
 	["tuck", "Prendre de la vitesse", 0.0, 99.0],

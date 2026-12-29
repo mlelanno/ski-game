@@ -69,6 +69,7 @@ const FALL_SLIDE := 0.80         ## frottement du corps dans la neige (g)
 
 # ------------------------------------------------------------ poussée, peaux
 const PUSH_SPEED := 5.0          ## vitesse atteinte aux bâtons sur le plat
+const PUSH_STEEP := 1.7          ## la même face à une vraie montée, en escalier
 const PUSH := 1.9
 const SKIN_SPEED := 5.2
 
@@ -92,3 +93,7 @@ static func by_hardness(trio: Array, h: float) -> float:
 	if h < 0.5:
 		return lerpf(trio[0], trio[1], smoothstep(0.10, 0.45, h))
 	return lerpf(trio[1], trio[2], smoothstep(0.62, 0.95, h))
+
+## Longer un mur ou un tronc touché doucement.
+const SKIRT_SPEED := 2.5        ## au-dessus (m/s), simple rebond
+const SKIRT_KEEP := 240         ## pas pendant lesquels on garde le même côté
