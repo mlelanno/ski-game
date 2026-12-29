@@ -22,4 +22,4 @@ Pistes, remontées, bâtiments : (c) contributeurs OpenStreetMap, licence ODbL
 Relief : IGN RGE ALTI (Licence Ouverte 2.0), swisstopo, USGS 3DEP, Copernicus DEM
 Forêts, lacs, glaciers : (c) ESA WorldCover 2021, CC BY 4.0
 Le texte complet des crédits est dans le jeu, menu « Crédits ».
-Licences du moteur Godot et de la police Nunito : dossier « licences ».
+Licences du moteur Godot et de la police Sofia Sans : dossier « licences ».

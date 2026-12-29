@@ -43,6 +43,7 @@ func _ready() -> void:
 	menu = Menu.new(self)
 	_ui.add_child(menu)
 	_fade.color = UiKit.SKY
+	_fade.modulate.a = 0.0
 	_fade.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_ui.add_child(UiKit.full(_fade))
 	_photo_hint = _make_photo_hint()
@@ -57,6 +58,7 @@ func _ready() -> void:
 	skier.jumped.connect(func() -> void: Sfx.play("jump", 0.7))
 	menu.chosen.connect(request_station)
 	menu.play.connect(start)
+	get_window().size_changed.connect(_fit_text)
 	apply_settings()
 	var last: String = Save.progress.get("derniere", "")
 	menu.select(last if last in StationData.list_ids() else StationData.list_ids()[0])
@@ -112,8 +114,8 @@ func _poll_load() -> void:
 	_ui.move_child(map, _fade.get_index())
 	map.travel.connect(_on_travel)
 	map.closed.connect(close_screen)
+	map.instant = scripted
 	menu.set_state(false, world.activities.percent())
-	_flash(0.9)
 
 
 func loaded() -> bool:
@@ -140,12 +142,17 @@ func start() -> void:
 		return
 	Save.progress["derniere"] = world.station.id
 	Save.store()
+	var from := menu.pose()
 	menu.visible = false
 	hud.visible = true
 	model.visible = true
+	menu.apply_sky(world.sky)
 	place(world.spawn(), world.spawn_heading())
 	state = State.GLISSE
-	_flash()
+	if from.is_empty():
+		_flash()
+	else:
+		map.descend_from(from, skier.pos, skier.yaw)
 	_mouse()
 
 
@@ -186,6 +193,7 @@ func ui_open() -> bool:
 
 
 func _mouse() -> void:
+	hud.visible = state != State.MENU and state != State.PHOTO and not ui_open()
 	if scripted:
 		return
 	var captured := state != State.MENU and not ui_open()
@@ -198,9 +206,7 @@ func _process(delta: float) -> void:
 		return
 	delta = minf(delta, 0.1)
 	if state == State.MENU:
-		if not ui_open():
-			cam.tour(world.spawn(), delta)
-		world.advance(delta, world.spawn())
+		return  # le menu montre le plan peint, le monde attend
 	elif state == State.PHOTO:
 		_photo_step(delta)
 	elif not ui_open():
@@ -347,7 +353,7 @@ func _input(e: InputEvent) -> void:
 	elif e is InputEventKey or e is InputEventMouseButton:
 		_pad = false
 	if was != _pad:
-		hud.show_help(Save.settings.map_help, _pad)
+		hud.set_pad(_pad)
 
 
 func _unhandled_input(e: InputEvent) -> void:
@@ -397,9 +403,7 @@ func _unhandled_input(e: InputEvent) -> void:
 	elif e.is_action_pressed("respawn"):
 		respawn()
 	elif e.is_action_pressed("help"):
-		Save.settings.map_help = not Save.settings.map_help
-		hud.show_help(Save.settings.map_help, _pad)
-		Save.store()
+		hud.recall()
 
 
 func toggle_skins() -> void:
@@ -429,7 +433,7 @@ func _push(c: Control) -> void:
 	for s in _stack:
 		s.visible = false
 	if _stack.is_empty() and state == State.MENU:
-		menu.visible = false
+		menu.rest(true)
 	_stack.append(c)
 	_ui.add_child(c)
 	_ui.move_child(c, _fade.get_index())
@@ -459,12 +463,13 @@ func _clear_stack() -> void:
 		s.queue_free()
 	_stack.clear()
 	if map:
-		map.visible = false
+		map.leave()
 
 
 func _after_screens() -> void:
 	if state == State.MENU:
 		menu.visible = true
+		menu.rest(false)
 		menu.set_state(not loaded(), world.activities.percent() if world else 0.0)
 	Save.store()
 	_mouse()
@@ -491,7 +496,6 @@ func _on_travel(p: Vector3, heading: Vector3) -> void:
 		heading = Vector3(n.x, 0, n.z).normalized()
 	place(p, heading)
 	close_screen()
-	_flash()
 
 
 func set_gear(gear: String, outfit: int) -> void:
@@ -510,7 +514,13 @@ func set_quality(q: int) -> void:
 		world.set_quality(q)
 
 
+## Taille du texte choisie, un peu relevée dans les petites fenêtres.
+func _fit_text() -> void:
+	get_window().content_scale_factor = Save.settings.ui_scale * clampf(900.0 / maxf(get_window().size.y, 1.0), 1.0, 1.15)
+
+
 func apply_settings() -> void:
+	_fit_text()
 	var q: int = Save.settings.quality
 	get_viewport().msaa_3d = [Viewport.MSAA_DISABLED, Viewport.MSAA_2X, Viewport.MSAA_4X, Viewport.MSAA_4X][q]
 	get_viewport().scaling_3d_scale = [0.8, 1.0, 1.0, 1.0][q]
@@ -532,7 +542,7 @@ func _make_photo_hint() -> Control:
 	root.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	UiKit.full(root)
 	var p := PanelContainer.new()
-	p.add_theme_stylebox_override("panel", UiKit.flat(Color(UiKit.CREAM, 0.95), 20, Vector2(24, 14)))
+	p.add_theme_stylebox_override("panel", UiKit.flat(UiKit.PLATE))
 	p.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM, Control.PRESET_MODE_MINSIZE, 40)
 	p.grow_horizontal = Control.GROW_DIRECTION_BOTH
 	p.grow_vertical = Control.GROW_DIRECTION_BEGIN

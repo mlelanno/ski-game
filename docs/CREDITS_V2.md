@@ -1,5 +1,15 @@
 # Crédits V2
 
+
+## Interface et carte
+
+| Élément | Auteur | Licence | Source |
+| --- | --- | --- | --- |
+| Sofia Sans, Sofia Sans Italic, Sofia Sans Extra Condensed | Lettersoup | SIL OFL 1.1, jointe dans `game/fonts/OFL-SofiaSans.txt` | https://github.com/lettersoup/Sofia-Sans, fichiers de https://github.com/google/fonts/tree/main/ofl |
+
+Icônes, signes de difficulté, plan peint, mise en page et shaders : dessinés pour le jeu, sans ressource externe.
+Le plan est calculé à partir des fichiers de chaque station : ses sources sont celles des données, affichées dans l'écran « Données et crédits ».
+
 ## Données des stations
 
 Mentions à afficher dans le jeu. Les données ont été transformées (grille, découpage, damage léger).
@@ -15,3 +25,4 @@ Mentions à afficher dans le jeu. Les données ont été transformées (grille, 
 | [FABDEM V1-2](https://doi.org/10.5523/bris.s5hqmjcdj8yo2ibzi9b4ew3sn) | Poiana Brașov | **CC BY-NC-SA 4.0, non commercial** | Neal et Hawker (2023), FABDEM V1-2 |
 | [Copernicus DEM GLO-30](https://dataspace.copernicus.eu/explore-data/data-collections/copernicus-contributing-missions/collections-description/COP-DEM) | horizon de toutes | licence Copernicus WorldDEM-30 | mention complète dans le README |
 | [ESA WorldCover 2021](https://esa-worldcover.org/en/data-access) | toutes | CC BY 4.0 | © ESA WorldCover project 2021 / Contains modified Copernicus Sentinel data (2021) processed by ESA WorldCover consortium |
+

@@ -48,6 +48,13 @@ static func install() -> void:
 		a.axis = AXES[action][0]
 		a.axis_value = AXES[action][1]
 		InputMap.action_add_event(action, a)
+	# Godot n'associe pas ces deux boutons aux menus par défaut.
+	for pair: Array in [["ui_accept", JOY_BUTTON_A], ["ui_cancel", JOY_BUTTON_B]]:
+		var b := InputEventJoypadButton.new()
+		b.device = -1
+		b.button_index = pair[1]
+		if not InputMap.action_has_event(pair[0], b):
+			InputMap.action_add_event(pair[0], b)
 
 
 static func _ensure(action: String) -> void:

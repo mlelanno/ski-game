@@ -2,19 +2,19 @@
 
 importer="font_data_dynamic"
 type="FontFile"
-uid="uid://cxdbndbyyyl8x"
-path="res://.godot/imported/Nunito.ttf-d536875f89a68c259fdb2858442415ee.fontdata"
+uid="uid://d0so3mngoeubn"
+path="res://.godot/imported/SofiaSans-Italic.ttf-19766a09d3139b097ba19480f95ee8c6.fontdata"
 
 [deps]
 
-source_file="res://fonts/Nunito.ttf"
-dest_files=["res://.godot/imported/Nunito.ttf-d536875f89a68c259fdb2858442415ee.fontdata"]
+source_file="res://fonts/SofiaSans-Italic.ttf"
+dest_files=["res://.godot/imported/SofiaSans-Italic.ttf-19766a09d3139b097ba19480f95ee8c6.fontdata"]
 
 [params]
 
 Rendering=null
 antialiasing=1
-generate_mipmaps=true
+generate_mipmaps=false
 disable_embedded_bitmaps=true
 multichannel_signed_distance_field=false
 msdf_pixel_range=8
