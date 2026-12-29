@@ -22,6 +22,7 @@ var _planes: Array[Plane] = []
 var _cam := Vector3.ZERO
 var _agl := 0.0
 var _block := 0.0
+var _heights_of := {}                         ## carré -> min/max, gardé d'une image à l'autre
 var _horizon_mat: ShaderMaterial
 
 
@@ -144,7 +145,7 @@ func update_view(cam: Camera3D) -> void:
 	_planes = cam.get_frustum()
 	patches = 0
 	var root := base_patch * pow(2, _levels)
-	_select(-root * 0.5, -root * 0.5, root, _levels, Vector2.ZERO, false)
+	_select(-root * 0.5, -root * 0.5, root, _levels, Vector2.ZERO, _planes.size())
 	_mm.buffer = _buffer
 	_mm.visible_instance_count = patches
 	material.set_shader_parameter("cam_pos", _cam)
@@ -170,62 +171,75 @@ func _paint(m: ShaderMaterial) -> void:
 	m.set_shader_parameter("shade_col", c.shade)
 
 
-## Canal alpha de detail.bin : 255 sur les pistes que les données disent non damées (bosses).
+## Canal alpha de detail.bin : 1 sur les pistes que les données disent non damées (bosses).
 ## `damee` prime s'il existe ; sinon seuls les itinéraires, affichés « non damés », sont concernés.
+## Aux croisements, la piste damée l'emporte.
 func _mark_ungroomed(data: StationData) -> void:
+	for groomed: bool in [false, true]:
+		for p: Dictionary in data.doc.pistes:
+			if bool(p.get("damee", p.difficulty != "itineraire")) == groomed:
+				for line: Array in p.lines:
+					for i in range(1, line.size()):
+						_stamp(data, Vector2(line[i - 1][0], line[i - 1][1]), Vector2(line[i][0], line[i][1]), groomed)
+
+
+func _stamp(data: StationData, a: Vector2, b: Vector2, erase: bool) -> void:
 	var img := data.detail_image
-	var reach := ceili(26.0 / data.cell)
-	for p: Dictionary in data.doc.pistes:
-		if p.get("damee", p.difficulty != "itineraire"):
+	var reach := ceili(17.0 / data.cell)
+	var n := maxi(1, ceili(a.distance_to(b) / data.cell))
+	for k in n:
+		var q := (a.lerp(b, k / float(n)) + data.half) / data.cell
+		var c := Vector2i(q.round())
+		if c.x < reach or c.y < reach or c.x >= data.cols - reach or c.y >= data.rows - reach:
 			continue
-		for line: Array in p.lines:
-			for i in range(1, line.size()):
-				var a := Vector2(line[i - 1][0], line[i - 1][1])
-				var b := Vector2(line[i][0], line[i][1])
-				var n := maxi(1, ceili(a.distance_to(b) / data.cell))
-				for k in n:
-					var q := (a.lerp(b, k / float(n)) + data.half) / data.cell
-					var c := Vector2i(q.round())
-					for dz in range(-reach, reach + 1):
-						for dx in range(-reach, reach + 1):
-							var o := c + Vector2i(dx, dz)
-							if o.x < 0 or o.y < 0 or o.x >= data.cols or o.y >= data.rows:
-								continue
-							var near := clampf(1.6 - Vector2(o).distance_to(q) * data.cell / 20.0, 0.0, 1.0)
-							var px := img.get_pixelv(o)
-							if near > px.a:
-								px.a = near
-								img.set_pixelv(o, px)
+		if erase and img.get_pixelv(c).a == 0.0:
+			continue
+		for dz in range(-reach, reach + 1):
+			for dx in range(-reach, reach + 1):
+				var o := c + Vector2i(dx, dz)
+				var near := clampf(2.4 - Vector2(o).distance_to(q) * data.cell / 7.0, 0.0, 1.0)
+				var px := img.get_pixelv(o)
+				var next := minf(px.a, 1.0 - near) if erase else maxf(px.a, near)
+				if next != px.a:
+					px.a = next
+					img.set_pixelv(o, px)
 
 
-func _select(x: float, z: float, size: float, level: int, mm: Vector2, inside: bool) -> void:
+## `cuts` : nombre de plans de vue, en tête de `_planes`, que le carré peut encore traverser.
+func _select(x: float, z: float, size: float, level: int, mm: Vector2, cuts: int) -> void:
 	var hx := station.half.x
 	var hz := station.half.y
 	if x > hx or z > hz or x + size < -hx or z + size < -hz or patches >= MAX_PATCHES:
 		return
 	# Sous la taille d'un bloc de bornes, l'intervalle d'altitude du parent suffit.
 	if size >= _block or mm == Vector2.ZERO:
-		mm = _min_max(x, z, size)
+		var key := Vector3(x, z, size)
+		var known: Variant = _heights_of.get(key)
+		if known == null:
+			known = _min_max(x, z, size)
+			_heights_of[key] = known
+		mm = known
 	var center := Vector3(x + size * 0.5, (mm.x + mm.y) * 0.5, z + size * 0.5)
 	var ext := Vector3(size * 0.5, (mm.y - mm.x) * 0.5 + 2.0, size * 0.5)
-	if not inside:
-		inside = true
-		for p in _planes:
-			var d := p.distance_to(center)
-			var r := absf(p.normal.x) * ext.x + absf(p.normal.y) * ext.y + absf(p.normal.z) * ext.z
-			if d > r:
-				return
-			inside = inside and d < -r
+	var left := 0
+	for i in cuts:
+		var p := _planes[i]
+		var d := p.distance_to(center)
+		var r := p.normal.abs().dot(ext)
+		if d > r:
+			return
+		if d >= -r:
+			left = i + 1
 	if level > 0:
 		var dx := maxf(absf(_cam.x - center.x) - ext.x, 0.0)
 		var dz := maxf(absf(_cam.z - center.z) - ext.z, 0.0)
 		var reach := base_range * pow(2, level - 1)
 		if dx * dx + dz * dz + _agl * _agl < reach * reach:
 			var half := size * 0.5
-			_select(x, z, half, level - 1, mm, inside)
-			_select(x + half, z, half, level - 1, mm, inside)
-			_select(x, z + half, half, level - 1, mm, inside)
-			_select(x + half, z + half, half, level - 1, mm, inside)
+			_select(x, z, half, level - 1, mm, left)
+			_select(x + half, z, half, level - 1, mm, left)
+			_select(x, z + half, half, level - 1, mm, left)
+			_select(x + half, z + half, half, level - 1, mm, left)
 			return
 	var s := size / QUADS
 	var k := patches * 12

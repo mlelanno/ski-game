@@ -134,7 +134,7 @@ void fragment() {
 		float need = 0.265 + hollow * 0.075 - (big.r - 0.5) * 0.17 - (br.r - 0.5) * 0.05;
 		need += clamp(loose - 0.25, -0.2, 0.6) * 0.10 - base_n.z * -0.03;
 		need -= smoothstep(treeline, treeline + 900.0, wpos.y) * 0.02;
-		rock = smoothstep(need - 0.012, need + 0.012, slope) * (1.0 - smoothstep(-3.0, 1.0, sdf)) * (1.0 - lake);
+		rock = smoothstep(need - 0.012, need + 0.012, slope) * (1.0 - max(smoothstep(-3.0, 1.0, sdf), smoothstep(0.35, 0.6, det.a + (br.r - 0.5) * 0.3))) * (1.0 - lake);
 		if (rock > 0.0) {
 			h1 = hachure(p, down, cam_dist);
 			// Vires : la neige reste là où une facette s'aplatit.
@@ -227,15 +227,15 @@ void fragment() {
 		float side = step(0.5, fract(lane * 0.5));
 		float seam = 1.0 - smoothstep(0.0, 0.016 + edge_px * 0.05, abs(fract(lane) - 0.5) - 0.484 + 0.016);
 		float mid = 1.0 - smoothstep(250.0, 1100.0, cam_dist);
-		col *= mix(1.0, mix(0.955, 1.015, side), groomed * mid);
+		col *= mix(1.0, mix(0.982, 1.008, side), groomed * mid);
 		seam = smoothstep(0.482 - edge_px * 0.02, 0.494, abs(fract(lane) - 0.5)) * mid;
-		col *= 1.0 - seam * 0.06 * groomed;
+		col *= 1.0 - seam * 0.035 * groomed;
 		float cord = across * 6.28318 / 0.27;
 		float ribs = groomed * (1.0 - stir) * (1.0 - smoothstep(7.0, 30.0, cam_dist)) * (0.65 + 0.35 * side);
-		grad += vec2(-sin(ang), cos(ang)) * cos(cord) * mix(0.07, 0.24, smoothstep(0.08, 0.40, to_sun.y)) * ribs;
+		grad += vec2(-sin(ang), cos(ang)) * cos(cord) * mix(0.05, 0.15, smoothstep(0.08, 0.40, to_sun.y)) * ribs;
 		col *= 1.0 - ribs * 0.05 * (0.5 - 0.5 * sin(cord));
 		// Plaques gelées sur les pistes passées et regelées.
-		float ic = smoothstep(0.62, 0.74, br.b * 0.5 + texture(relief_tex, p / 71.0).r * 0.5 + glaze * 0.32) * smoothstep(0.05, 0.4, glaze);
+		float ic = smoothstep(0.71, 0.79, br.b * 0.5 + texture(relief_tex, p / 71.0).r * 0.5 + glaze * 0.32) * smoothstep(0.05, 0.4, glaze);
 		col = mix(col, ice_col, ic * 0.55 * on);
 	}
 	float rim = smoothstep(1.5 + edge_px, 0.0, abs(sdf + 0.5)) * (1.0 - smoothstep(500.0, 2500.0, cam_dist));
@@ -263,7 +263,7 @@ void fragment() {
 
 	// Modelé sous le ciel : même à l'ombre, le creux et le bourrelet se lisent.
 	vec3 key = normalize(vec3(to_sun.x, 0.55, to_sun.z));
-	col *= 1.0 + clamp(dot(n - broad, key) * 0.55, -0.30, 0.10);
+	col *= 1.0 + clamp(dot(n - broad, key) * 0.80, -0.38, 0.14);
 
 	// ---- Roche par-dessus
 	if (rock > 0.0) {

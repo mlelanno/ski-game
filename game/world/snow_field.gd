@@ -170,7 +170,7 @@ func sample(x: float, z: float) -> Sample:
 	# Une couche fraîche cache le fond ; il faut 12 cm pour l'oublier.
 	var cover := clampf(s.depth / 0.12, 0.0, 1.0)
 	s.hardness = lerpf(bed, 0.06 + s.wet * 0.18, cover if piste > 0.5 else cover * (1.0 - maxf(scour, shell) * 0.8))
-	if m.mogul > 0.5 and m.sdf > 0.0:
+	if m.mogul > 0.5:
 		s.hardness = maxf(s.hardness, 0.38)
 		s.depth *= 0.4
 	# Passages : la neige se tasse, puis la chute suivante efface.
@@ -196,7 +196,7 @@ func sample(x: float, z: float) -> Sample:
 
 ## Même tirage que le shader, sans la part de pinceau : plaques de glace des pistes.
 func _ice_patch(x: float, z: float) -> float:
-	return smoothstep(0.62, 0.74, 0.25 + _shape(x / 71.0, z / 71.0, 0) * 0.5 + glaze * 0.32) * smoothstep(0.05, 0.4, glaze)
+	return smoothstep(0.71, 0.79, 0.25 + _shape(x / 71.0, z / 71.0, 0) * 0.5 + glaze * 0.32) * smoothstep(0.05, 0.4, glaze)
 
 
 ## Hauteur de la surface visible au-dessus de `station.height_at()`, en mètres, sans les traces :
@@ -209,7 +209,7 @@ func relief_at(x: float, z: float) -> float:
 	var hold := 1.0 - smoothstep(0.22, 0.42, 1.0 - n.y)
 	var deep := clampf(loose + moved, 0.0, 1.2) * hold * (1.0 - lake)
 	var piste: float = smoothstep(-1.4, 0.6, m.sdf) * (1.0 - m.mogul)
-	var mog: float = smoothstep(-1.4, 2.0, m.sdf) * m.mogul
+	var mog: float = smoothstep(0.35, 0.75, m.mogul)
 	var level: float = deep * 0.36 / (0.55 + deep) * (1.0 - piste) * (1.0 - m.built * 0.8) * (1.0 - mog)
 	level += 0.08 * smoothstep(0.05, 0.38, m.water) * (1.0 - lake) * (1.0 - piste)
 	var scour: float = clampf(-moved * 5.0 + drift.length() * 0.7 - 0.05, 0.0, 1.0) * (1.0 - m.wood * 0.85)

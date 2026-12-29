@@ -14,7 +14,7 @@ const WEATHER := {
 	Weather.CLAIR: [0.06, 0.0, 0.000026, 2.5, 0.15, 0.0, 0.0, 0.0],
 	Weather.NEIGE: [0.86, 2.2, 0.0011, 4.0, 0.25, 0.0, -2.0, 0.25],
 	Weather.BROUILLARD: [0.74, 0.0, 0.0085, 1.6, 0.05, 0.0, 1.0, 0.6],
-	Weather.VOILE: [0.46, 0.0, 0.000060, 4.5, 0.20, 0.0, 1.0, 0.0],
+	Weather.VOILE: [0.66, 0.0, 0.00016, 4.5, 0.20, 0.0, 1.0, 0.0],
 	Weather.TEMPETE: [1.0, 7.0, 0.0085, 15.0, 0.85, 0.0, -4.0, 1.0],
 	Weather.MER_DE_NUAGES: [0.10, 0.0, 0.000028, 1.5, 0.10, 1.0, 2.0, 0.0],
 	Weather.VENT: [0.20, 0.0, 0.000060, 13.0, 0.70, 0.0, -3.0, 0.35],
@@ -105,9 +105,9 @@ func setup(data: StationData) -> void:
 	world_env.environment = env
 	world_env.camera_attributes = _dof
 	add_child(world_env)
-	_dof.dof_blur_far_distance = 1400.0
-	_dof.dof_blur_far_transition = 5000.0
-	_dof.dof_blur_amount = 0.035
+	_dof.dof_blur_far_distance = 2500.0
+	_dof.dof_blur_far_transition = 9000.0
+	_dof.dof_blur_amount = 0.012
 	_sun.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS
 	_sun.directional_shadow_blend_splits = true
 	_sun.shadow_blur = 0.9
@@ -147,8 +147,13 @@ func set_quality(q: int) -> void:
 	env.ssao_intensity = 1.3
 	_sun.directional_shadow_max_distance = [120.0, 220.0, 340.0, 480.0][q]
 	_sun.shadow_enabled = true
-	_dof.dof_blur_far_enabled = q >= 3 and bool(Save.settings.get("depth_blur", true))
+	update_blur()
 	_flakes.set_quality(q)
+
+
+## Léger flou du lointain : qualité 3 seulement, et si le joueur ne l'a pas coupé.
+func update_blur() -> void:
+	_dof.dof_blur_far_enabled = int(Save.settings.quality) >= 3 and bool(Save.settings.get("depth_of_field", true))
 
 
 ## Hauteur du soleil, de -1 à 1 ; lever vers 7 h 20, coucher vers 17 h 40.
@@ -297,8 +302,8 @@ func apply() -> void:
 	horizon = horizon.lerp(_station_colors.haze, day * 0.26)
 	if hour < 12.0:
 		var dawn := smoothstep(0.35, 0.0, absf(h - 0.03))
-		sun = sun.lerp(Color("ff9aa0"), dawn * 0.45)
-		horizon = horizon.lerp(Color("f7b3b8"), dawn * 0.5)
+		sun = sun.lerp(Color("ffb0a0"), dawn * 0.18)
+		horizon = horizon.lerp(Color("f7b3b8"), dawn * 0.4)
 	var cover := _now[COVER]
 	var thick := smoothstep(0.35, 0.95, cover)
 	var grey := Color("c3cfe0") if night < 0.01 else Color("c3cfe0").lerp(Color("2a3558"), night)
@@ -317,7 +322,8 @@ func apply() -> void:
 	_sun.light_energy = sun_e * lerpf(1.0, 0.24, thick)
 	env.ambient_light_color = shade
 	env.ambient_light_energy = amb_e * lerpf(1.0, 1.24, thick)
-	_sun.shadow_opacity = lerpf(1.0, 0.75, thick)
+	_sun.shadow_opacity = lerpf(1.0, 0.6, thick)
+	_sun.shadow_blur = lerpf(0.9, 2.6, thick)
 
 	_sky_mat.set_shader_parameter("zenith", zenith)
 	_sky_mat.set_shader_parameter("horizon", horizon)

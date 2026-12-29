@@ -1,6 +1,6 @@
 extends "res://tests/perf.gd"
-## Coût de chaque partie : godot --path game --resolution 1920x1080 res://tests/perf_neige.tscn -- <station> <qualité> [temps 0..6]
-## Affiche les temps carte graphique et processeur, puis ce que coûte chaque élément coupé tour à tour.
+## Mesure par partie : godot --path game --resolution 1920x1080 res://tests/perf_neige.tscn -- <station> <qualité 0..3> [temps 0..6]
+## Affiche les temps carte graphique et processeur, puis refait la mesure en coupant chaque partie.
 
 
 func _ready() -> void:
@@ -34,7 +34,7 @@ func _ready() -> void:
 	w.sky._sun.shadow_enabled = true
 	w.sky.env.ssao_enabled = false
 	await _measure("sans occlusion")
-	w.sky.env.ssao_enabled = Save.settings.quality >= 2
+	w.sky.env.ssao_enabled = Save.settings.quality >= 3
 	w.process_mode = Node.PROCESS_MODE_DISABLED
 	for f in ["sky", "snow", "terrain", "view"]:
 		var t0 := Time.get_ticks_usec()
