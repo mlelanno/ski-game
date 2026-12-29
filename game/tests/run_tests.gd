@@ -84,6 +84,7 @@ func _test_station(id: String) -> void:
 	check(ok == tried, "%s : pistes non terminées par le pilote automatique : %s" % [id, ", ".join(stuck)])
 	_test_physics(w)
 	_test_snow(w)
+	WaterTest.new().run(w, check)
 	print("%s : chargée en %d ms, %d pistes descendues sur %d essayées" % [id, ms, ok, tried])
 	w.queue_free()
 	await get_tree().process_frame
