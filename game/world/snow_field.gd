@@ -194,9 +194,11 @@ func sample(x: float, z: float) -> Sample:
 	return s
 
 
-## Même tirage que le shader, sans la part de pinceau : plaques de glace des pistes.
+## Même tirage que terrain.gdshader : plaques de glace des pistes, étirées dans le sens du vent.
 func _ice_patch(x: float, z: float) -> float:
-	return smoothstep(0.71, 0.79, 0.25 + _shape(x / 71.0, z / 71.0, 0) * 0.5 + glaze * 0.32) * smoothstep(0.05, 0.4, glaze)
+	var along := x * _axis.x + z * _axis.y
+	var across := -x * _axis.y + z * _axis.x
+	return smoothstep(0.78, 1.02, _shape(along / 230.0, across / 170.0, 1) + glaze * 0.32) * smoothstep(0.05, 0.4, glaze)
 
 
 ## Hauteur de la surface visible au-dessus de `station.height_at()`, en mètres, sans les traces :
