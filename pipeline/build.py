@@ -18,14 +18,12 @@ from scipy.ndimage import distance_transform_edt, gaussian_filter, gaussian_filt
 from scipy.spatial import cKDTree
 from shapely.geometry import LineString, Point, Polygon
 
-from . import landcover, osm, relief
+from . import landcover, nature, osm, relief
 from .config import OUTPUT, Station, all_ids, load_station, sample
 from .network import HALF_WIDTH, build_lifts, build_runs, densify
 
-CHUNK_M = 256   # tuile de forêt
 BOUNDS_CELLS = 16  # bloc min/max pour le quadtree du terrain
 SDF_RANGE = 32.0   # le canal « piste » code -32..+32 m
-KINDS = ("conifer", "larch", "birch")
 PEAKS_MAX, HUTS_MAX = 30, 45
 
 
@@ -162,51 +160,6 @@ def build_poi(st: Station, raw: list[dict], real: np.ndarray) -> list[dict]:
                 kept.append(p)
         out += kept[:PEAKS_MAX if kind == "sommet" else HUTS_MAX]
     return out
-
-
-def build_trees(st: Station, cover: dict, field: PisteField, slope: np.ndarray, lifts: list[dict],
-                buildings: list, runs: list[dict], rng: np.random.Generator) -> tuple[bytes, list[list[int]]]:
-    """Arbres groupés par tuile de 256 m, 4 octets chacun : x, z (m), taille, essence + rotation."""
-    n = int(st.size_x * st.size_z / 62)
-    x = rng.uniform(-st.size_x / 2, st.size_x / 2, n)
-    z = rng.uniform(-st.size_z / 2, st.size_z / 2, n)
-    dens = sample(cover["forest"], st, x, z)
-    # Bosquets naturels : bruit doux qui ouvre des clairières skiables.
-    noise = gaussian_filter(rng.standard_normal((st.rows, st.cols)), 28 / st.cell)
-    clear = np.clip(0.85 + sample(noise / noise.std(), st, x, z) * 0.35, 0.25, 1)
-    keep = rng.random(n) < np.clip((dens - 0.12) * 1.5, 0, 1) * clear
-    keep &= sample(field.sdf, st, x, z) < -3
-    keep &= sample(slope, st, x, z) < 52
-    keep &= sample(cover["water"], st, x, z) < 0.2
-    x, z = x[keep], z[keep]
-
-    def far_from(points: np.ndarray, radius: float) -> np.ndarray:
-        return cKDTree(points).query(np.stack([x, z], 1), distance_upper_bound=radius)[0] == np.inf
-
-    axes = [densify(l["line"], 4) for l in lifts]
-    if axes:
-        k = far_from(np.vstack(axes), 9); x, z = x[k], z[k]
-    if buildings:
-        b = np.array(buildings)
-        k = far_from(b[:, :2], 11); x, z = x[k], z[k]
-    glade = [densify(l, 5) for r in runs if r["difficulty"] == "itineraire" for l in r["lines"]]
-    if glade:  # itinéraires : sous-bois éclairci
-        k = far_from(np.vstack(glade), 14) | (rng.random(len(x)) < 0.12); x, z = x[k], z[k]
-    mix = np.array([st.raw["forest"].get(k, 0) for k in KINDS])
-    kind = rng.choice(3, len(x), p=mix / mix.sum())
-    size = np.clip(rng.normal(0.5, 0.2, len(x)), 0.05, 1)
-    # tri par tuile, puis essence, puis ordre aléatoire (le LOD lointain ne garde que le début de chaque essence)
-    nx, nz = math.ceil(st.size_x / CHUNK_M), math.ceil(st.size_z / CHUNK_M)
-    cx = np.minimum(((x + st.size_x / 2) // CHUNK_M).astype(int), nx - 1)
-    cz = np.minimum(((z + st.size_z / 2) // CHUNK_M).astype(int), nz - 1)
-    order = np.lexsort((rng.random(len(x)), kind, cz * nx + cx))
-    x, z, kind, size, cx, cz = (a[order] for a in (x, z, kind, size, cx, cz))
-    data = np.stack([
-        (x + st.size_x / 2 - cx * CHUNK_M).clip(0, 255), (z + st.size_z / 2 - cz * CHUNK_M).clip(0, 255),
-        size * 255, kind * 64 + rng.integers(0, 64, len(x))], 1).astype(np.uint8)
-    ids, start, count = np.unique(cz * nx + cx, return_index=True, return_counts=True)
-    return data.tobytes(), [[int(i % nx), int(i // nx), int(s), int(c), *np.bincount(kind[s:s + c], minlength=3).tolist()]
-                            for i, s, c in zip(ids, start, count)]
 
 
 def matches(name: str, wanted: list[str]) -> bool:
@@ -363,7 +316,6 @@ def build(station_id: str) -> dict:
     lifts = build_lifts(st, ski["lifts"], real, game)
     buildings = build_buildings(st, places["buildings"])
     poi = build_poi(st, places["poi"], real)
-    trees, chunks = build_trees(st, cover, field, slope, lifts, buildings, runs, rng)
     slaloms, kickers = build_slaloms(st, runs, real), build_kickers(st, runs, rng)
     wild = (field.sdf <= -SDF_RANGE + 1) & (slope < 24) & (water < 0.1)
     # Les secrets restent à portée : entre 45 et 260 m d'une piste.
@@ -389,7 +341,6 @@ def build(station_id: str) -> dict:
                        np.zeros_like(surf[..., 0])], -1)
     gz(out / "surface.bin", surf.tobytes())
     gz(out / "detail.bin", detail.tobytes())
-    gz(out / "trees.bin", trees)
     horizon = (relief.fetch_horizon(st) - base) * ex
     gz(out / "horizon.bin", (np.round(horizon * 4) / 4).astype("<f4").tobytes())
     map_image(st, game, cover, field).save(out / "map.jpg", quality=86)
@@ -412,11 +363,11 @@ def build(station_id: str) -> dict:
                     "lines": [pts(l) for l in r["lines"]]} for r in runs],
         "lifts": [{k: v for k, v in l.items() if k != "line"} for l in lifts],
         "buildings": buildings, "poi": poi, "slaloms": slaloms, "kickers": kickers, "secrets": secrets, "fauna": fauna,
-        "tree_chunk": CHUNK_M, "tree_chunks": chunks,
     }
     (out / "station.json").write_text(json.dumps(doc, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
+    nature.write(out)
     size = sum(p.stat().st_size for p in out.iterdir()) / 1e6
-    print(f"   {sum(r['tracked'] for r in runs)} pistes, {len(lifts)} remontées, {len(trees) // 4} arbres, "
+    print(f"   {sum(r['tracked'] for r in runs)} pistes, {len(lifts)} remontées, "
           f"{len(buildings)} bâtiments, {len(poi)} lieux, {size:.1f} Mo, {time.time() - t0:.0f} s", flush=True)
     return doc
 

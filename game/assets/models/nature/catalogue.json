@@ -1,0 +1,356 @@
+{
+ "epicea_jeune": {
+  "tile": 0,
+  "half": 1.774,
+  "tall": 5.681,
+  "trunk": 0.1
+ },
+ "epicea_adulte": {
+  "tile": 4,
+  "half": 3.354,
+  "tall": 16.377,
+  "trunk": 0.3
+ },
+ "epicea_elance": {
+  "tile": 8,
+  "half": 3.351,
+  "tall": 19.947,
+  "trunk": 0.28
+ },
+ "epicea_vieux": {
+  "tile": 12,
+  "half": 4.479,
+  "tall": 22.178,
+  "trunk": 0.42
+ },
+ "epicea_penche": {
+  "tile": 16,
+  "half": 3.855,
+  "tall": 14.932,
+  "trunk": 0.3
+ },
+ "epicea_casse": {
+  "tile": 20,
+  "half": 4.033,
+  "tall": 12.719,
+  "trunk": 0.3
+ },
+ "epicea_charge": {
+  "tile": 24,
+  "half": 2.447,
+  "tall": 15.204,
+  "trunk": 0.3
+ },
+ "sapin_jeune": {
+  "tile": 28,
+  "half": 1.537,
+  "tall": 5.079,
+  "trunk": 0.1
+ },
+ "sapin_adulte": {
+  "tile": 32,
+  "half": 3.399,
+  "tall": 15.98,
+  "trunk": 0.3
+ },
+ "sapin_vieux": {
+  "tile": 36,
+  "half": 4.369,
+  "tall": 21.567,
+  "trunk": 0.44
+ },
+ "sapin_charge": {
+  "tile": 40,
+  "half": 2.726,
+  "tall": 13.85,
+  "trunk": 0.3
+ },
+ "sapin_penche": {
+  "tile": 44,
+  "half": 4.171,
+  "tall": 14.476,
+  "trunk": 0.3
+ },
+ "subalpin_jeune": {
+  "tile": 48,
+  "half": 1.108,
+  "tall": 5.287,
+  "trunk": 0.09
+ },
+ "subalpin_fleche": {
+  "tile": 52,
+  "half": 1.951,
+  "tall": 15.63,
+  "trunk": 0.2
+ },
+ "subalpin_large": {
+  "tile": 56,
+  "half": 2.509,
+  "tall": 17.255,
+  "trunk": 0.2
+ },
+ "subalpin_vieux": {
+  "tile": 60,
+  "half": 2.679,
+  "tall": 19.323,
+  "trunk": 0.2
+ },
+ "subalpin_charge": {
+  "tile": 64,
+  "half": 1.825,
+  "tall": 13.569,
+  "trunk": 0.2
+ },
+ "subalpin_penche": {
+  "tile": 68,
+  "half": 2.057,
+  "tall": 13.098,
+  "trunk": 0.2
+ },
+ "carpates_jeune": {
+  "tile": 72,
+  "half": 1.48,
+  "tall": 6.456,
+  "trunk": 0.11
+ },
+ "carpates_colonne": {
+  "tile": 76,
+  "half": 2.68,
+  "tall": 19.833,
+  "trunk": 0.29
+ },
+ "carpates_haut": {
+  "tile": 80,
+  "half": 3.01,
+  "tall": 23.969,
+  "trunk": 0.29
+ },
+ "carpates_vieux": {
+  "tile": 84,
+  "half": 3.725,
+  "tall": 23.07,
+  "trunk": 0.4
+ },
+ "carpates_casse": {
+  "tile": 88,
+  "half": 3.042,
+  "tall": 15.663,
+  "trunk": 0.29
+ },
+ "carpates_charge": {
+  "tile": 92,
+  "half": 2.253,
+  "tall": 17.721,
+  "trunk": 0.29
+ },
+ "meleze_jeune": {
+  "tile": 96,
+  "half": 2.288,
+  "tall": 6.826,
+  "trunk": 0.1
+ },
+ "meleze_adulte": {
+  "tile": 100,
+  "half": 4.155,
+  "tall": 16.991,
+  "trunk": 0.28
+ },
+ "meleze_elance": {
+  "tile": 104,
+  "half": 3.451,
+  "tall": 20.944,
+  "trunk": 0.32
+ },
+ "meleze_vieux": {
+  "tile": 108,
+  "half": 6.797,
+  "tall": 19.92,
+  "trunk": 0.52
+ },
+ "meleze_penche": {
+  "tile": 112,
+  "half": 4.143,
+  "tall": 13.935,
+  "trunk": 0.28
+ },
+ "meleze_drapeau": {
+  "tile": 116,
+  "half": 3.677,
+  "tall": 10.293,
+  "trunk": 0.3
+ },
+ "meleze_casse": {
+  "tile": 120,
+  "half": 5.139,
+  "tall": 12.456,
+  "trunk": 0.38
+ },
+ "arolle_jeune": {
+  "tile": 124,
+  "half": 1.692,
+  "tall": 4.748,
+  "trunk": 0.12
+ },
+ "arolle_adulte": {
+  "tile": 128,
+  "half": 3.059,
+  "tall": 13.437,
+  "trunk": 0.3
+ },
+ "arolle_vieux": {
+  "tile": 132,
+  "half": 4.964,
+  "tall": 15.837,
+  "trunk": 0.58
+ },
+ "arolle_candelabre": {
+  "tile": 136,
+  "half": 3.924,
+  "tall": 12.077,
+  "trunk": 0.44
+ },
+ "arolle_casse": {
+  "tile": 140,
+  "half": 3.834,
+  "tall": 10.267,
+  "trunk": 0.55
+ },
+ "arolle_tordu": {
+  "tile": 144,
+  "half": 3.145,
+  "tall": 7.409,
+  "trunk": 0.38
+ },
+ "crochets_jeune": {
+  "tile": 148,
+  "half": 1.868,
+  "tall": 3.762,
+  "trunk": 0.1
+ },
+ "crochets_adulte": {
+  "tile": 152,
+  "half": 2.954,
+  "tall": 9.323,
+  "trunk": 0.22
+ },
+ "crochets_tordu": {
+  "tile": 156,
+  "half": 3.209,
+  "tall": 6.907,
+  "trunk": 0.22
+ },
+ "crochets_couche": {
+  "tile": 160,
+  "half": 3.907,
+  "tall": 3.897,
+  "trunk": 0.15
+ },
+ "lodgepole_fut": {
+  "tile": 164,
+  "half": 2.45,
+  "tall": 17.76,
+  "trunk": 0.22
+ },
+ "lodgepole_court": {
+  "tile": 168,
+  "half": 2.465,
+  "tall": 12.271,
+  "trunk": 0.22
+ },
+ "hetre_jeune": {
+  "tile": 172,
+  "half": 3.185,
+  "tall": 7.183,
+  "trunk": 0.1
+ },
+ "hetre_adulte": {
+  "tile": 176,
+  "half": 8.695,
+  "tall": 21.62,
+  "trunk": 0.34
+ },
+ "hetre_vieux": {
+  "tile": 180,
+  "half": 10.879,
+  "tall": 23.637,
+  "trunk": 0.6
+ },
+ "hetre_cepee": {
+  "tile": 184,
+  "half": 6.159,
+  "tall": 15.562,
+  "trunk": 0.22
+ },
+ "hetre_drapeau": {
+  "tile": 188,
+  "half": 4.522,
+  "tall": 7.721,
+  "trunk": 0.3
+ },
+ "hetre_charge": {
+  "tile": 192,
+  "half": 6.96,
+  "tall": 17.531,
+  "trunk": 0.28
+ },
+ "bouleau_jeune": {
+  "tile": 196,
+  "half": 3.164,
+  "tall": 7.17,
+  "trunk": 0.09
+ },
+ "bouleau_adulte": {
+  "tile": 200,
+  "half": 6.262,
+  "tall": 15.439,
+  "trunk": 0.28
+ },
+ "bouleau_tors": {
+  "tile": 204,
+  "half": 6.362,
+  "tall": 11.675,
+  "trunk": 0.36
+ },
+ "bouleau_cepee": {
+  "tile": 208,
+  "half": 5.71,
+  "tall": 13.084,
+  "trunk": 0.22
+ },
+ "bouleau_vieux": {
+  "tile": 212,
+  "half": 9.705,
+  "tall": 17.732,
+  "trunk": 0.52
+ },
+ "bouleau_charge": {
+  "tile": 216,
+  "half": 4.225,
+  "tall": 12.08,
+  "trunk": 0.26
+ },
+ "tremble_jeune": {
+  "tile": 220,
+  "half": 1.83,
+  "tall": 6.836,
+  "trunk": 0.08
+ },
+ "tremble_adulte": {
+  "tile": 224,
+  "half": 3.989,
+  "tall": 16.132,
+  "trunk": 0.22
+ },
+ "tremble_bosquet": {
+  "tile": 228,
+  "half": 4.427,
+  "tall": 14.17,
+  "trunk": 0.17
+ },
+ "tremble_penche": {
+  "tile": 232,
+  "half": 3.361,
+  "tall": 12.678,
+  "trunk": 0.19
+ }
+}
