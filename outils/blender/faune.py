@@ -1,0 +1,229 @@
+"""Animaux : volumes tendus sur une ossature, pattes animées par game/shaders/faune.gdshader.
+
+blender --background --factory-startup --python outils/blender/faune.py
+
+Tailles réelles, en mètres, tête vers -z. Le canal « neige » du sommet sert ici à la marche :
+0 = corps, 0,33 et 0,66 = les deux paires de pattes en diagonale, 1 = tête et cou.
+"""
+import math
+import sys
+from pathlib import Path
+
+import numpy as np
+
+sys.path.insert(0, str(Path(__file__).parent))
+from atelier import *  # noqa: E402,F403
+
+CORPS, PAIRE_A, PAIRE_B, TETE = 0.0, 0.33, 0.66, 1.0
+NOIR = mele(P["INK"], (0, 0, 0), 0.4)
+CREME = mele(P["PAPER"], P["WOOD_NEW"], 0.14)
+CORNE = mele(P["WOOD_OLD"], P["STONE"], 0.5)
+BRUN = mele(P["WOOD_OLD"], P["WOOD_NEW"], 0.4)
+formes: list[Forme] = []
+
+
+def forme(nom) -> Forme:
+    f = Forme(nom)
+    formes.append(f)
+    return f
+
+
+def anneau(c, lx, ly, n=8, incl=0.0, ventre=1.0):
+    """Section de corps ; `ventre` élargit le bas."""
+    r = []
+    for k in range(n):
+        a = 2 * math.pi * (k + 0.5) / n
+        x, y = math.cos(a), math.sin(a)
+        r.append(np.array((c[0] + x * lx * (ventre if y < 0 else 1), c[1] + y * ly * math.cos(incl), c[2] + y * ly * math.sin(incl))))
+    return r
+
+
+def volume(f, sections, dos, ventre=None, marche=CORPS, n=8) -> None:
+    """Peau entre des sections (centre, demi-largeur, demi-hauteur, inclinaison), dos et ventre de tons différents."""
+    A = [anneau(c, lx, ly, n, i) for c, lx, ly, i in sections]
+    for a, b in zip(A, A[1:]):
+        for k in range(n):
+            j = (k + 1) % n
+            y = math.sin(2 * math.pi * (k + 1) / n)
+            col = dos if y > -0.3 or ventre is None else ventre
+            f.quad(f.base(a[k]), f.base(a[j]), f.base(b[j]), f.base(b[k]), f.ton(fonce(col, 0.10) if y > 0.8 else col, 0.05), neige=marche)
+    for a in (A[0], A[-1]):
+        m = f.base(sum(a) / n)
+        for k in range(n):
+            f.tri(m, f.base(a[k]), f.base(a[(k + 1) % n]), dos, neige=marche)
+
+
+def patte(f, hanche, sol, ep, col, bas, paire, arriere, sabot=NOIR) -> None:
+    """Cuisse, genou ou jarret, canon et sabot."""
+    x, y, z = hanche
+    genou = (x * 0.94, y * 0.52, z + (0.07 if arriere else -0.015) * y / 0.6)
+    pied = (x * 0.94, 0.05 * y, sol)
+    f.tube([hanche, genou], [ep * 1.7, ep * 0.8], 6, col, neige=paire, bouts=False)
+    f.tube([genou, pied], [ep * 0.8, ep * 0.55], 6, bas, neige=paire, bouts=False)
+    f.tube([pied, (pied[0], -0.03, sol - 0.02)], [ep * 0.6, ep * 0.85], 5, sabot, neige=paire)
+
+
+def oeil(f, x, y, z, t=0.016) -> None:
+    for s in (-1, 1):
+        f.boite((s * x, y, z), (t * 0.8, t, t * 1.3), NOIR, neige=TETE, ch=t * 0.2)
+
+
+def oreille(f, base, bout, l, dehors, dedans) -> None:
+    for s in (-1, 1):
+        a = np.array((base[0] * s, base[1], base[2]))
+        b = np.array((bout[0] * s, bout[1], bout[2]))
+        m = a + (b - a) * 0.45
+        d = np.array((l * s * 0.5, 0, 0.0))
+        e = np.array((0, 0, l * 0.35))
+        for p, q in ((m - d, a), (a, m + d)):
+            f.tri(p, q, b, dedans, neige=TETE)
+            f.tri(p + e, q + e, b, dehors, neige=TETE)
+
+
+def quadrupede(nom, h, long, robe, ventre, bas, epais=1.0, cou=(0.30, 0.34), tete=0.27, queue=None, laine=0.0):
+    """`h` : hauteur au garrot, `long` : longueur du tronc. Renvoie la forme et le haut du crâne."""
+    f = forme(nom)
+    r = h * 0.21 * epais
+    L = long / 2
+    y = h - r
+    volume(f, [((0, y + r * 0.1, L), r * 0.45, r * 0.6, 0.2), ((0, y + r * 0.12, L * 0.82), r * 0.82, r * 0.95, 0), ((0, y, L * 0.35), r * 0.86, r * 0.95, 0),
+               ((0, y - r * 0.08, -L * 0.2), r * 0.92, r * 1.06, 0), ((0, y + r * 0.02, -L * 0.7), r * 0.86, r * 1.12, 0), ((0, y + r * 0.1, -L), r * 0.5, r * 0.7, 0)], robe, ventre)
+    ep = h * 0.042 * (0.85 + 0.15 * epais)
+    for s, (av, ar) in ((-1, (PAIRE_A, PAIRE_B)), (1, (PAIRE_B, PAIRE_A))):
+        patte(f, (s * r * 0.62, y - r * 0.35, -L * 0.72), -L * 0.76, ep, robe, bas, av, False)
+        patte(f, (s * r * 0.62, y - r * 0.1, L * 0.72), L * 0.80, ep * 1.12, robe, bas, ar, True)
+        f.tube([(s * r * 0.55, y + r * 0.3, L * 0.68), (s * r * 0.66, y - r * 0.9, L * 0.74)], [r * 0.62, ep * 1.5], 6, robe, neige=CORPS)
+    dy, dz = cou[0] * h, cou[1] * h
+    nuque = np.array((0, y + r * 0.35 + dy, -L * 0.9 - dz))
+    volume(f, [((0, y + r * 0.1, -L * 0.78), r * 0.68, r * 1.0, 0.5), ((0, y + r * 0.3 + dy * 0.5, -L * 0.88 - dz * 0.55), r * (0.46 + laine), r * (0.66 + laine), 0.8), (tuple(nuque), r * (0.40 + laine * 0.6), r * 0.5, 1.0)], robe, mele(robe, ventre or robe, 0.5), TETE, 7)
+    t = tete * h
+    front = nuque + (0, t * 0.10, -t * 0.12)
+    volume(f, [(tuple(front + (0, 0, t * 0.22)), t * 0.18, t * 0.22, 0.2), (tuple(front), t * 0.27, t * 0.31, 0.15), (tuple(front + (0, -t * 0.10, -t * 0.36)), t * 0.22, t * 0.25, 0.1),
+               (tuple(front + (0, -t * 0.22, -t * 0.72)), t * 0.135, t * 0.16, 0), (tuple(front + (0, -t * 0.25, -t * 0.88)), t * 0.10, t * 0.115, 0)], robe, ventre or robe, TETE, 7)
+    m = front + (0, -t * 0.20, -t * 0.90)
+    f.boite(tuple(m), (t * 0.13, t * 0.10, t * 0.05), NOIR, neige=TETE, ch=t * 0.02)
+    oeil(f, t * 0.235, front[1] + t * 0.05, front[2] - t * 0.17, t * 0.075)
+    if queue:
+        l, ep_q, col = queue
+        f.tube([(0, y + r * 0.6, L * 0.96), (0, y + r * 0.35, L + l * 0.6), (0, y - r * 0.2, L + l)], [ep_q, ep_q * 1.1, ep_q * 0.3], 6, col, neige=CORPS)
+    return f, front, t
+
+
+def bois(f, front, t, h, n) -> None:
+    """Ramure : merrain arqué et andouillers."""
+    for s in (-1, 1):
+        axe = [np.array((s * t * 0.13, front[1] + t * 0.24, front[2] + t * 0.06)),
+               np.array((s * h * 0.17, front[1] + h * 0.17, front[2] + h * 0.14)),
+               np.array((s * h * 0.29, front[1] + h * 0.36, front[2] + h * 0.17)),
+               np.array((s * h * 0.25, front[1] + h * 0.55, front[2] + h * 0.05))]
+        f.tube(axe, [h * 0.021, h * 0.018, h * 0.014, h * 0.004], 6, CORNE, neige=TETE)
+        for i in range(n):
+            u = (i + 0.35) / n * 2.9
+            k = min(int(u), 2)
+            p = axe[k] + (axe[k + 1] - axe[k]) * (u - k)
+            l = h * (0.17 - 0.015 * i)
+            b = p + np.array((s * l * 0.25, l * 0.55, -l * 0.9 + i * l * 0.12))
+            f.tube([p, (p + b) / 2 + (0, -l * 0.12, 0), b], [h * 0.013, h * 0.010, h * 0.003], 5, clair(CORNE, 0.1 + 0.05 * i), neige=TETE)
+
+
+def bouquetin() -> None:
+    robe = mele(BRUN, P["STONE"], 0.45)
+    f, front, t = quadrupede("ani_bouquetin", 0.88, 1.05, robe, CREME, fonce(robe, 0.45), 1.18, (0.20, 0.26), 0.26, (0.12, 0.03, fonce(robe, 0.5)), 0.12)
+    for s in (-1, 1):  # grandes cornes annelées en arc
+        q = []
+        for i in range(9):
+            a = i / 8
+            q.append((s * (0.045 + 0.10 * a), front[1] + t * 0.2 + 0.56 * math.sin(a * 2.0), front[2] + 0.02 + 0.52 * (1 - math.cos(a * 1.9)) * 0.75))
+        f.tube(q, [0.040 - 0.0042 * i for i in range(9)], 6, CORNE, neige=TETE)
+        for i in range(1, 8):
+            d = np.array(q[i])
+            f.boite(tuple(d + (0, 0.008, -0.012)), (0.075 - i * 0.006, 0.022, 0.05 - i * 0.003), clair(CORNE, 0.15), neige=TETE, ch=0.006, r=rot("x", 25 * i / 2))
+    oreille(f, (t * 0.24, front[1] + t * 0.12, front[2] + 0.03), (t * 0.58, front[1] + t * 0.16, front[2] + 0.06), 0.05, robe, CREME)
+    f.tube([(0, front[1] - t * 0.42, front[2] - t * 0.6), (0, front[1] - t * 0.85, front[2] - t * 0.52)], [t * 0.09, 0.004], 5, fonce(robe, 0.3), neige=TETE)
+
+
+def chamois() -> None:
+    robe = fonce(mele(BRUN, NOIR, 0.35), 0.05)  # pelage d'hiver presque noir
+    f, front, t = quadrupede("ani_chamois", 0.78, 0.92, robe, mele(robe, CREME, 0.3), fonce(robe, 0.4), 1.0, (0.28, 0.24), 0.27, (0.08, 0.025, NOIR), 0.05)
+    volume(f, [(tuple(front + (0, -t * 0.05, -t * 0.25)), t * 0.24, t * 0.2, 0), (tuple(front + (0, -t * 0.2, -t * 0.73)), t * 0.145, t * 0.15, 0)], CREME, CREME, TETE, 7)
+    for s in (-1, 1):
+        f.boite((s * t * 0.215, front[1] - t * 0.02, front[2] - t * 0.28), (t * 0.08, t * 0.12, t * 0.55), NOIR, neige=TETE, ch=0.004, r=rot("x", -14))
+        f.tube([(s * 0.03, front[1] + t * 0.24, front[2]), (s * 0.04, front[1] + t * 0.62, front[2] - 0.02), (s * 0.05, front[1] + t * 0.86, front[2] + 0.02), (s * 0.055, front[1] + t * 0.72, front[2] + 0.07)], [0.014, 0.012, 0.009, 0.003], 5, NOIR, neige=TETE)
+    oreille(f, (t * 0.2, front[1] + t * 0.18, front[2] + 0.04), (t * 0.46, front[1] + t * 0.55, front[2] + 0.07), 0.05, robe, CREME)
+
+
+def cervides() -> None:
+    robe = mele(BRUN, P["WOOD_NEW"], 0.35)
+    f, front, t = quadrupede("ani_wapiti", 1.45, 1.75, mele(robe, CREME, 0.22), robe, fonce(robe, 0.4), 1.05, (0.26, 0.24), 0.26, (0.1, 0.05, CREME), 0.10)
+    volume(f, [((0, 1.22, -0.66), 0.19, 0.30, 0.6), ((0, front[1] - t * 0.12, front[2] + t * 0.42), 0.105, 0.19, 0.9)], fonce(robe, 0.45), fonce(robe, 0.5), TETE, 8)
+    bois(f, front, t, 1.45, 6)
+    oreille(f, (t * 0.24, front[1] + t * 0.12, front[2] + 0.05), (t * 0.66, front[1] + t * 0.34, front[2] + 0.1), 0.09, robe, CREME)
+    robe = mele(P["WOOD_OLD"], P["STONE"], 0.22)
+    f, front, t = quadrupede("ani_cerf", 1.0, 1.15, robe, mele(robe, CREME, 0.3), fonce(robe, 0.3), 1.05, (0.26, 0.22), 0.27, (0.12, 0.05, CREME), 0.08)
+    for s in (-1, 1):  # croupe blanche du cerf sika
+        f.boite((s * 0.075, 0.87, 0.545), (0.11, 0.19, 0.06), P["PAPER"], neige=CORPS, ch=0.02)
+    bois(f, front, t, 0.95, 4)
+    oreille(f, (t * 0.24, front[1] + t * 0.12, front[2] + 0.04), (t * 0.62, front[1] + t * 0.36, front[2] + 0.08), 0.075, robe, CREME)
+    robe = mele(BRUN, P["STONE"], 0.35)
+    f, front, t = quadrupede("ani_chevreuil", 0.70, 0.86, robe, mele(robe, CREME, 0.35), fonce(robe, 0.15), 0.95, (0.34, 0.20), 0.29)
+    f.boite((0, 0.62, 0.42), (0.16, 0.15, 0.05), P["PAPER"], neige=CORPS, ch=0.02)
+    for s in (-1, 1):
+        f.tube([(s * 0.025, front[1] + t * 0.24, front[2] + 0.01), (s * 0.05, front[1] + 0.19, front[2] + 0.03)], [0.011, 0.004], 5, CORNE, neige=TETE)
+        f.tube([(s * 0.038, front[1] + 0.13, front[2] + 0.02), (s * 0.045, front[1] + 0.17, front[2] - 0.04)], [0.007, 0.002], 4, CORNE, neige=TETE)
+    oreille(f, (t * 0.2, front[1] + t * 0.16, front[2] + 0.03), (t * 0.55, front[1] + t * 0.62, front[2] + 0.06), 0.065, robe, CREME)
+
+
+def renard() -> None:
+    robe = mele(P["ITINERAIRE"], P["VERMILION"], 0.35)
+    f, front, t = quadrupede("ani_renard", 0.38, 0.62, robe, P["PAPER"], mele(NOIR, BRUN, 0.3), 1.05, (0.16, 0.24), 0.46, None, 0.05)
+    volume(f, [((0, 0.32, 0.29), 0.035, 0.035, 0), ((0, 0.27, 0.42), 0.072, 0.072, 0), ((0, 0.22, 0.58), 0.085, 0.08, 0), ((0, 0.20, 0.68), 0.05, 0.05, 0)], robe, robe, CORPS)
+    volume(f, [((0, 0.202, 0.665), 0.056, 0.055, 0), ((0, 0.19, 0.76), 0.012, 0.012, 0)], P["PAPER"], None, CORPS)
+    oreille(f, (t * 0.18, front[1] + t * 0.2, front[2] + 0.01), (t * 0.34, front[1] + t * 0.72, front[2] + 0.02), 0.075, NOIR, CREME)
+    for s in (-1, 1):  # joues blanches
+        f.boite((s * t * 0.19, front[1] - t * 0.17, front[2] - t * 0.22), (t * 0.12, t * 0.13, t * 0.4), P["PAPER"], neige=TETE, ch=0.008, r=rot("y", s * 12))
+
+
+def lievre() -> None:
+    robe = P["PAPER"]
+    f = forme("ani_lievre")
+    volume(f, [((0, 0.17, 0.22), 0.05, 0.06, 0), ((0, 0.19, 0.13), 0.105, 0.13, 0), ((0, 0.19, -0.02), 0.09, 0.11, 0), ((0, 0.20, -0.15), 0.065, 0.085, 0), ((0, 0.23, -0.20), 0.045, 0.06, 0)], robe, robe)
+    volume(f, [((0, 0.27, -0.17), 0.045, 0.05, 0), ((0, 0.31, -0.23), 0.052, 0.056, 0), ((0, 0.29, -0.31), 0.036, 0.040, 0), ((0, 0.28, -0.345), 0.018, 0.02, 0)], robe, robe, TETE)
+    f.boite((0, 0.288, -0.352), (0.016, 0.012, 0.01), mele(P["VERMILION"], P["PAPER"], 0.6), neige=TETE)
+    oeil(f, 0.049, 0.32, -0.255, 0.016)
+    for s in (-1, 1):
+        o = [np.array((s * 0.018, 0.35, -0.21)), np.array((s * 0.035, 0.44, -0.19)), np.array((s * 0.042, 0.52, -0.16))]
+        f.tube(o[:2], [0.012, 0.020], 5, robe, neige=TETE)
+        f.tube(o[1:], [0.020, 0.013], 5, robe, neige=TETE)
+        f.tube([o[2] - (0, 0.012, 0.003), o[2] + (s * 0.002, 0.018, 0.006)], [0.0145, 0.003], 5, NOIR, neige=TETE)
+        paire = PAIRE_A if s > 0 else PAIRE_B
+        f.tube([(s * 0.05, 0.14, -0.13), (s * 0.045, 0.0, -0.18)], [0.028, 0.017], 5, robe, neige=paire)
+        f.tube([(s * 0.085, 0.17, 0.12), (s * 0.095, 0.07, 0.06)], [0.07, 0.03], 6, robe, neige=PAIRE_A)
+        f.tube([(s * 0.095, 0.02, 0.14), (s * 0.095, 0.015, -0.03)], [0.022, 0.026], 5, robe, neige=PAIRE_A)
+    f.tour((0, 0.18, 0.24), [(0.02, -0.03), (0.036, 0.0), (0.02, 0.035)], 7, robe, neige=CORPS)
+
+
+def lagopede() -> None:
+    robe = P["PAPER"]
+    f = forme("ani_lagopede")
+    volume(f, [((0, 0.16, 0.13), 0.035, 0.03, 0.3), ((0, 0.145, 0.07), 0.075, 0.065, 0.2), ((0, 0.14, -0.02), 0.088, 0.085, 0), ((0, 0.155, -0.09), 0.066, 0.075, 0), ((0, 0.19, -0.115), 0.035, 0.045, 0)], robe, robe)
+    volume(f, [((0, 0.19, -0.10), 0.036, 0.042, 0.4), ((0, 0.235, -0.12), 0.037, 0.038, 0), ((0, 0.235, -0.155), 0.022, 0.022, 0)], robe, robe, TETE)
+    f.tube([(0, 0.232, -0.155), (0, 0.222, -0.185)], [0.011, 0.002], 5, NOIR, neige=TETE)
+    oeil(f, 0.034, 0.242, -0.135, 0.012)
+    for s in (-1, 1):
+        f.boite((s * 0.031, 0.260, -0.13), (0.01, 0.008, 0.026), P["VERMILION"], neige=TETE)
+        a, b, c = (s * 0.075, 0.175, -0.05), (s * 0.092, 0.125, 0.0), (s * 0.055, 0.16, 0.13)
+        f.tri(a, b, c, f.ton(robe, 0.08), neige=CORPS)
+        f.tube([(s * 0.035, 0.08, -0.01), (s * 0.035, 0.0, -0.02)], [0.024, 0.014], 5, robe, neige=PAIRE_A if s > 0 else PAIRE_B)
+        for d in (-0.012, 0.012):
+            f.poutre((s * 0.035 + d, 0.006, -0.0), (s * 0.035 + d * 1.6, 0.004, -0.05), 0.012, 0.01, robe, neige=PAIRE_A if s > 0 else PAIRE_B)
+    for d in (-0.4, -0.13, 0.13, 0.4):  # rectrices noires
+        f.quad((d * 0.06, 0.165, 0.11), (d * 0.06 + 0.012, 0.165, 0.11), (d * 0.16 + 0.018, 0.15, 0.205), (d * 0.16 - 0.006, 0.15, 0.205), NOIR if abs(d) > 0.2 else robe, neige=CORPS)
+
+
+bouquetin()
+chamois()
+cervides()
+renard()
+lievre()
+lagopede()
+ecrire("faune/modules.glb", formes)

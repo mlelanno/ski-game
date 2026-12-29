@@ -23,7 +23,10 @@ var cell := 8.0
 var half := Vector2.ZERO            ## demi-taille en mètres (x, z)
 var heights := PackedFloat32Array()
 var surface := PackedByteArray()    ## RGBA : piste, forêt, eau, glace
-var trees := PackedByteArray()
+var nature: Dictionary = {}         ## modèles et blocs de forêt (pipeline/nature.py)
+var trees := PackedByteArray()      ## 4 octets par arbre : x, z, taille + rotation, modèle + nuance
+var free := PackedByteArray()       ## quarts de mètre libres avant piste, câble, bâtiment ou itinéraire
+var undergrowth: Undergrowth        ## souches et rochers : eux aussi arrêtent le skieur
 var block_bounds := PackedFloat32Array()
 var height_image: Image
 var surface_image: Image
@@ -31,7 +34,9 @@ var detail_image: Image
 var tree_image: Image
 var horizon_image: Image
 
-var _tree_chunks := {}              ## Vector2i -> [début, nombre]
+var visitor := Vector2.INF           ## dernier passage du skieur parmi les arbres, lu par Forest
+
+var _tree_blocks := {}              ## Vector2i(256 m) -> [début, nombre]
 var _tree_cells := {}               ## Vector2i(16 m) -> Array[Vector3(x, z, rayon)]
 var _tree_loaded := {}
 
@@ -80,7 +85,9 @@ static func load_station(station_id: String) -> StationData:
 	s.surface_image.generate_mipmaps()
 	s.detail_image = Image.create_from_data(s.cols, s.rows, false, Image.FORMAT_RGBA8, s._gz("detail.bin"))
 	s.block_bounds = s._gz("bounds.bin").to_float32_array()
-	s.trees = s._gz("trees.bin")
+	s.nature = JSON.parse_string(FileAccess.get_file_as_string("%s/%s/nature.json" % [ROOT, station_id]))
+	s.trees = s._gz("nature.bin")
+	s.free = s._gz("libre.bin")
 	var width := 2048
 	var lines := maxi(1, ceili(s.trees.size() / 4.0 / width))
 	var padded := s.trees.duplicate()
@@ -88,8 +95,8 @@ static func load_station(station_id: String) -> StationData:
 	s.tree_image = Image.create_from_data(width, lines, false, Image.FORMAT_RGBA8, padded)
 	var n := int(s.doc.horizon.n)
 	s.horizon_image = Image.create_from_data(n, n, false, Image.FORMAT_RF, s._gz("horizon.bin"))
-	for c: Array in s.doc.tree_chunks:
-		s._tree_chunks[Vector2i(int(c[0]), int(c[1]))] = [int(c[2]), int(c[3])]
+	for c: Array in s.nature.blocks:
+		s._tree_blocks[Vector2i(int(c[0]), int(c[1]))] = [int(c[2]), int(c[3])]
 	return s
 
 
@@ -157,12 +164,57 @@ func inside(x: float, z: float, margin := 0.0) -> bool:
 	return absf(x) < half.x - margin and absf(z) < half.y - margin
 
 
-## Arbres dans un rayon de quelques mètres : Vector3(x, z, rayon du tronc).
+## Mètres libres avant la première chose à laisser dégagée (63 au plus, 0 = interdit).
+func free_at(x: float, z: float) -> float:
+	var c := clampf((x + half.x) / cell, 0.0, cols - 1.001)
+	var r := clampf((z + half.y) / cell, 0.0, rows - 1.001)
+	var k := int(r) * cols + int(c)
+	var t := c - int(c)
+	var u := r - int(r)
+	return (lerpf(free[k], free[k + 1], t) * (1.0 - u) + lerpf(free[k + cols], free[k + cols + 1], t) * u) * 0.25
+
+
+func forest_at(x: float, z: float) -> float:
+	return _surface_byte(x, z, 1) / 255.0
+
+
+## Arbres d'une cellule de 64 m : [x, z, octet taille + rotation, octet modèle + nuance] à la suite.
+func trees_in(key: Vector2i) -> PackedFloat32Array:
+	var out := PackedFloat32Array()
+	var block := Vector2i((Vector2(key) / 4.0).floor())
+	if not _tree_blocks.has(block):
+		return out
+	var lo_x := posmod(key.x, 4) * 64
+	var lo_z := posmod(key.y, 4) * 64
+	var base := Vector2(block) * 256.0 - half
+	var start: int = _tree_blocks[block][0] * 4
+	for i in range(start, start + int(_tree_blocks[block][1]) * 4, 4):
+		var x := trees[i] - lo_x
+		if x < 0 or x >= 64:
+			continue
+		var z := trees[i + 1] - lo_z
+		if z < 0 or z >= 64:
+			continue
+		out.append_array(PackedFloat32Array([base.x + trees[i], base.y + trees[i + 1], trees[i + 2], trees[i + 3]]))
+	return out
+
+
+## Échelle d'un arbre d'après son troisième octet, comme dans tree_far.gdshader.
+static func tree_size(code: int) -> float:
+	return lerpf(0.70, 1.30, floorf(code / 16.0) / 15.0)
+
+
+## Obstacles dans un rayon de quelques mètres : Vector3(x, z, rayon). Troncs, souches et rochers.
+## Appelé par le skieur : son passage est noté pour que Forest secoue les branches.
 func trees_near(x: float, z: float) -> Array:
-	var size := float(doc.tree_chunk)
+	visitor = Vector2(x, z)
+	return solids_near(x, z)
+
+
+func solids_near(x: float, z: float) -> Array:
 	for dx: float in [-8.0, 8.0]:
 		for dz: float in [-8.0, 8.0]:
-			_index_trees(Vector2i(floori((x + dx + half.x) / size), floori((z + dz + half.y) / size)))
+			_index_trees(Vector2i(floori((x + dx + half.x) / 64.0), floori((z + dz + half.y) / 64.0)))
 	var out := []
 	var c := Vector2i(floori(x / 16.0), floori(z / 16.0))
 	for i in range(-1, 2):
@@ -171,16 +223,21 @@ func trees_near(x: float, z: float) -> Array:
 	return out
 
 
-func _index_trees(chunk: Vector2i) -> void:
-	if _tree_loaded.has(chunk) or not _tree_chunks.has(chunk):
+func _index_trees(key: Vector2i) -> void:
+	if _tree_loaded.has(key):
 		return
-	_tree_loaded[chunk] = true
-	var size := float(doc.tree_chunk)
-	var origin := Vector2(chunk) * size - half
-	var start: int = _tree_chunks[chunk][0]
-	for i in range(start, start + int(_tree_chunks[chunk][1])):
-		var p := origin + Vector2(trees[i * 4], trees[i * 4 + 1])
-		var key := Vector2i(floori(p.x / 16.0), floori(p.y / 16.0))
-		if not _tree_cells.has(key):
-			_tree_cells[key] = []
-		_tree_cells[key].append(Vector3(p.x, p.y, 0.35 + trees[i * 4 + 2] / 255.0 * 0.3))
+	_tree_loaded[key] = true
+	var found := trees_in(key)
+	for i in range(0, found.size(), 4):
+		var trunk: float = nature.trunk[int(found[i + 3]) >> 3]
+		_add_solid(Vector3(found[i], found[i + 1], 0.12 + trunk * tree_size(int(found[i + 2]))))
+	if undergrowth:
+		for solid in undergrowth.solids(key):
+			_add_solid(solid)
+
+
+func _add_solid(s: Vector3) -> void:
+	var key := Vector2i(floori(s.x / 16.0), floori(s.y / 16.0))
+	if not _tree_cells.has(key):
+		_tree_cells[key] = []
+	_tree_cells[key].append(s)

@@ -287,7 +287,7 @@ func board_lift(l: Lift, end: int) -> void:
 
 func _ride_step(delta: float) -> void:
 	var l := riding
-	ride_d += ride_side * delta * l.speed * (RIDE_FAST if controls.tuck > 0.3 else RIDE_BOOST)
+	ride_d += ride_side * delta * l.speed * (RIDE_FAST if controls.tuck > 0.3 else RIDE_BOOST) * l.pace(ride_d)
 	if ride_d <= 0.0 or ride_d >= l.length:
 		_arrive(l, ride_side)
 		return

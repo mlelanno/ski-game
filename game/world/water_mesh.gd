@@ -87,8 +87,8 @@ static func bank(edge: PackedVector2Array, out_dir: PackedVector2Array, top: Pac
 			[-lip * 0.62, t - minf(0.15, tall * 0.35), Color(1, 0, 0.35)],
 			[0.10 * (1.0 - a), lerpf(t, w, 0.55), Color(1, 0, 0.75)],
 			[0.03, w + minf(0.12, tall * 0.3), Color(0.8, 0.25, 0.45)],
-			[-0.16 - 0.34 * a, w + 0.045, Color(0, 1, 0.0)],
-			[-0.30 - 0.40 * a, w - 0.25, Color(0, 1, 0.6)],
+			[-0.16 - 0.34 * a * minf(puff * 1.1, 1.0), w + 0.045, Color(0, 1, 0.0)],
+			[-0.30 - 0.40 * a * minf(puff * 1.1, 1.0), w - 0.25, Color(0, 1, 0.6)],
 		]
 		if talus and tall > 0.6:   # rive haute : court mur de neige, puis la pente qui a coulé sur la glace
 			var more := minf(tall - 0.5, 3.2)

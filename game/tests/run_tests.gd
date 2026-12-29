@@ -78,6 +78,13 @@ func _test_station(id: String) -> void:
 	check(d.inside(spawn.x, spawn.z, 100.0) and d.piste_distance(spawn.x, spawn.z) > 0.0, id + " : départ sur une piste")
 
 	_test_lifts(w)
+	var murs := PackedStringArray()
+	for p: Dictionary in d.doc.pistes:
+		for l: Array in p.lines:
+			for q: Array in l:
+				if w.village.push_out(Vector3(q[0], 0, q[1]), 1.0) != Vector3.ZERO and p.name not in murs:
+					murs.append(p.name)
+	check(murs.is_empty(), "%s : mur ou engin sur l'axe de : %s" % [id, ", ".join(murs)])
 	var ok := 0
 	var tried := 0
 	var stuck := PackedStringArray()
