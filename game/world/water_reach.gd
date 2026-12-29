@@ -59,8 +59,8 @@ func profile(st: StationData) -> void:
 		var ends := minf(i, n - 1 - i) / (width * 0.55 + 1.6)
 		var taper := sqrt(clampf(ends * (2.0 - minf(ends, 1.0)), 0.0, 1.0))
 		var half := width * 0.5 * (0.90 + 0.20 * WaterMesh.noise(i / 9.0, seed_)) * taper
-		left[i] = half * (0.90 + 0.2 * WaterMesh.noise(i / 3.1, seed_ + 1))
-		right[i] = half * (0.90 + 0.2 * WaterMesh.noise(i / 3.1, seed_ + 2))
+		left[i] = half * (0.92 + 0.16 * WaterMesh.noise(i / 5.3, seed_ + 1))
+		right[i] = half * (0.92 + 0.16 * WaterMesh.noise(i / 5.3, seed_ + 2))
 		var side := Vector2(t.y, -t.x)
 		var a := axis[i] + side * maxf(left[i], 0.4)
 		var b := axis[i] - side * maxf(right[i], 0.4)
@@ -70,7 +70,8 @@ func profile(st: StationData) -> void:
 	for i in n:
 		level = maxf(minf(level, low[i] - depth), low[i] - 6.0)
 		y[i] = level
-	# Bassins et ruptures : l'eau tombe d'un coup puis se repose.
+	# Bassins et ruptures : l'eau tombe d'un coup puis se repose. Marches douces sur un filet ou une large rivière.
+	var rough := clampf(1.0 - (width - 11.0) / 18.0, 0.12, 1.0) * clampf(width / 5.0, 0.45, 1.0)
 	var i0 := 0
 	var k := 0
 	while i0 < n - 1:
@@ -81,10 +82,10 @@ func profile(st: StationData) -> void:
 		var slope := drop / (i1 - i0)
 		for i in range(i0, i1 + (1 if i1 == n - 1 else 0)):
 			var t := float(i - i0) / (i1 - i0)
-			var cut := smoothstep(0.0, 0.34, t)
+			var cut := lerpf(t, smoothstep(0.0, 0.34, t), rough)
 			if drop > 0.16:
 				y[i] = lerpf(ya, yb, 0.12 * t + 0.88 * cut)
-				foam[i] = clampf(drop * 1.5, 0.15, 1.0) * (1.0 - smoothstep(0.35, 0.95, t))
+				foam[i] = clampf(drop * 1.5, 0.15, 1.0) * sqrt(rough) * (1.0 - smoothstep(0.35, 0.95, t))
 			speed[i] = clampf(7.5 * sqrt(maxf(slope, 0.0008)) * lerpf(1.25, 0.8, t), 0.3, 4.5)
 		i0 = i1
 		k += 1
@@ -142,34 +143,51 @@ func _end(i: int) -> float:
 
 func _water() -> Array:
 	var n := axis.size()
-	var m := clampi(int(width / 0.45) + 1, 5, 33)
+	var m := clampi(int(width / 0.45) + 1, 8, 33)
+	var sub := 3 if width < 5.0 else (2 if width < 9.0 else 1)
+	var rows := (n - 1) * sub + 1
 	var verts := PackedVector3Array()
 	var cols := PackedColorArray()
 	var uvs := PackedVector2Array()
 	var deep := PackedVector2Array()
-	for i in n:
-		var side := Vector2(dir[i].y, -dir[i].x)
-		var lit := smoothstep(0.0, 1.5, float(mini(i, n - 1 - i)))
+	for row in rows:
+		var f := row / float(sub)
+		var i := mini(int(f), n - 2)
+		var part := f - i
+		var flow := dir[i].lerp(dir[i + 1], part).normalized()
+		var side := Vector2(flow.y, -flow.x)
+		var mid := axis[i].lerp(axis[i + 1], part)
+		var l := lerpf(left[i], left[i + 1], part)
+		var r_ := lerpf(right[i], right[i + 1], part)
+		var lit := smoothstep(0.0, 1.5, minf(f, n - 1 - f))
 		for c in m:
 			var u := c / float(m - 1)
-			var x := lerpf(left[i] + 0.35, -right[i] - 0.35, u)
-			var p := axis[i] + side * x
-			var white := foam[i]
+			var x := lerpf(l + 0.35, -r_ - 0.35, u)
+			var p := mid + side * x
+			# La rupture dessine une langue irrégulière, jamais une marche droite.
+			var bow := (1.0 - pow(u * 2.0 - 1.0, 2.0)) * (WaterMesh.noise(u * 2.7 + f * 0.13, seed_ + 8) - 0.30) * clampf(width * 0.6, 1.0, 2.6)
+			var white := _along(foam, f + bow)
+			var level := _along(y, f + bow)
 			for r in _rocks:   # collerette et sillage derrière chaque rocher
 				var q := p - Vector2(r.origin.x, r.origin.z)
 				var size := r.basis.x.length()
-				var down := q.dot(dir[i])
+				var down := q.dot(flow)
 				var across := absf(q.dot(side))
 				if down > -size * 1.6 and down < 4.5 and across < size * 2.0:
 					var wake := exp(-pow(across / (size * (0.8 + maxf(down, 0.0) * 0.22)), 2.0)) * exp(-maxf(down - size, 0.0) * 0.6)
 					white = maxf(white, wake * clampf(0.35 + speed[i] * 0.3, 0.0, 0.95))
-			verts.append(Vector3(p.x, y[i], p.y))
-			uvs.append(Vector2(x, i * STEP))
-			deep.append(Vector2(maxf(lerpf(_tops_l[i].x, _tops_r[i].x, u) - y[i], 0.0), 0.0))
+			verts.append(Vector3(p.x, level, p.y))
+			uvs.append(Vector2(x, f * STEP))
+			deep.append(Vector2(maxf(lerpf(_tops_l[i].x, _tops_r[i].x, u) - level, 0.0), smoothstep(3.0, 7.5, width)))
 			cols.append(Color(white, speed[i] / 5.0, pow(absf(u * 2.0 - 1.0), 3.0), lit))
-	var a := WaterMesh.grid(verts, cols, uvs, n, m)
+	var a := WaterMesh.grid(verts, cols, uvs, rows, m)
 	a[Mesh.ARRAY_TEX_UV2] = deep
 	return a
+
+
+static func _along(list: PackedFloat32Array, f: float) -> float:
+	f = clampf(f, 0.0, list.size() - 1.001)
+	return lerpf(list[int(f)], list[int(f) + 1], f - int(f))
 
 
 func _scatter(rng: RandomNumberGenerator) -> void:

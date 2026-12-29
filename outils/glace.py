@@ -25,8 +25,8 @@ def cracks(count, warp, keep, width):
     p = rng.random((count, 2))
     tiled = np.concatenate([p + [i, j] for i in (-1, 0, 1) for j in (-1, 0, 1)])
     ident = np.tile(np.arange(count), 9)
-    wx = xx + warp * (noise(38) + 0.35 * noise(9)) + warp * 0.05 * noise(2.5)
-    wy = yy + warp * (noise(38) + 0.35 * noise(9)) + warp * 0.05 * noise(2.5)
+    wx = xx + warp * (0.22 * noise(38) + 0.20 * noise(9)) + warp * 0.07 * noise(2.5)
+    wy = yy + warp * (0.22 * noise(38) + 0.20 * noise(9)) + warp * 0.07 * noise(2.5)
     q = np.stack([wx.ravel(), wy.ravel()], 1)
     _, i = cKDTree(tiled).query(q, k=2, workers=2)
     a, b = tiled[i[:, 0]], tiled[i[:, 1]]
@@ -39,7 +39,7 @@ def cracks(count, warp, keep, width):
     return (force * np.exp(-np.abs(d) * N / w)).reshape(N, N)
 
 
-big = cracks(46, 0.010, 0.80, 2.2)
+big = cracks(46, 0.010, 0.62, 2.2)
 fade = np.clip(0.75 + 0.35 * noise(45), 0.15, 1)
 r = np.clip(big * fade * 1.25, 0, 1)
 g = np.maximum(cracks(210, 0.006, 0.42, 1.3) * np.clip(noise(60) * 0.6 + 0.45, 0, 1), 0)

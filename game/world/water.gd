@@ -252,12 +252,17 @@ func _make_streams(docs: Array, pistes: Dictionary) -> void:
 					for j in ceili(raw[k].distance_to(b) / 4.0) + 1:
 						wrong[Vector2i((raw[k].move_toward(b, j * 4.0) / 8.0).floor())] = true
 		var pts := WaterMesh.resample(WaterMesh.smooth(raw, false, 1), 1.0)
-		var river: bool = s.kind == "river"
 		var width := clampf(float(s.width), 1.6, 50.0)
+		var river: bool = s.kind == "river" or width > 7.0
 		var most := 90 if river else 21
 		var from := -1
+		var low := 0.0
 		for i in range(0, pts.size() + 5, 5):
 			var open := i < pts.size() - 4 and not wrong.has(Vector2i((pts[i] / 8.0).floor())) and _can_open(pts[i], pts[mini(i + 5, pts.size() - 1)], width, i, n, river, pistes, homes)
+			var ground := station.height_at(pts[mini(i, pts.size() - 1)].x, pts[mini(i, pts.size() - 1)].y)
+			if from >= 0 and ground > low + 1.8:   # le relief mesuré remonte : pas de tranchée pour l'eau
+				open = false
+			low = minf(low, ground) if from >= 0 else ground
 			if open and from < 0:
 				from = i
 			if from >= 0 and (not open or i - from >= most):
@@ -287,7 +292,7 @@ func _can_open(a: Vector2, b: Vector2, width: float, i: int, n: int, river: bool
 		if l is WaterLake and (l as WaterLake).sample(a.x, a.y).x > -2.0 and (l as WaterLake).rect.has_point(a):
 			return false
 	var h := station.height_at(a.x, a.y)
-	if (h - station.height_at(b.x, b.y)) / maxf(a.distance_to(b), 1.0) > 0.75:
+	if (h - station.height_at(b.x, b.y)) / maxf(a.distance_to(b), 1.0) > (0.75 if width < 12.0 else 0.20):
 		return false
 	var side := (b - a).normalized().orthogonal() * (width * 0.5 + 0.5)
 	return absf(station.height_at(a.x + side.x, a.y + side.y) - station.height_at(a.x - side.x, a.y - side.y)) < 0.8 + width * 0.22
