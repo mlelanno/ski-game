@@ -3,6 +3,7 @@ render_mode world_vertex_coords, specular_disabled, cull_back;
 // Terrain CDLOD : chaque instance est une dalle de 16 x 16 carrés, étirée selon son niveau.
 // Le relief réel ne bouge pas ; la neige ajoute quelques décimètres au plus, près de la caméra.
 #include "height.gdshaderinc"
+#include "water_cut.gdshaderinc"
 #include "gouache.gdshaderinc"
 #include "snow_relief.gdshaderinc"
 #include "massif.gdshaderinc"
@@ -120,6 +121,9 @@ vec3 paint_rock(vec3 n, vec3 fn, vec4 h1, vec4 big, float dist) {
 }
 
 void fragment() {
+	if (water_hole(wpos.xz)) {
+		discard;
+	}
 	vec2 p = wpos.xz;
 	if (abs(p.x) > half_size.x || abs(p.y) > half_size.y) {
 		discard;
@@ -236,7 +240,7 @@ void fragment() {
 	col *= mix(vec3(1.0), vec3(0.90, 0.925, 0.985), clamp(hollow * 0.9 + (0.5 - form.g) * 0.9 * has_maps, 0.0, 1.0));
 
 	// Sous l'eau et la glace (dessinées par water.gd) : simple neige froide.
-	col = mix(col, shade_col, lake * 0.45);
+	col = mix(col, shade_col, lake * 0.10);
 
 	// Sous-bois : sol ombré ; au loin la couleur remplace les arbres.
 	float wood = smoothstep(0.12, 0.6, surf.g) * (1.0 - smoothstep(-2.0, 1.0, sdf)) * (1.0 - lake);
