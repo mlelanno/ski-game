@@ -193,6 +193,13 @@ func follow(target: Vector3, yaw: float, speed: float, delta: float) -> void:
 				break
 			at = from.lerp(pivot, i * 0.11)
 			at.y = maxf(at.y, _floor(at.x, at.z) + 0.4)
+		# Skieur collé à une façade, sous le débord du toit : plus aucune marge, mais jamais dans le mur.
+		if village != null and village.blocks(at, 0.15):
+			for i in range(1, 11):
+				at = from.lerp(pivot, i * 0.1)
+				at.y = maxf(at.y, _floor(at.x, at.z) + 0.4)
+				if not village.blocks(at, 0.15):
+					break
 
 	# Regard : la position future, pente et virage compris.
 	var ahead := Vector3.ZERO

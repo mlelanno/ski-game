@@ -164,6 +164,9 @@ func _pylon(pres: Modeles.Lot, loin: Modeles.Lot, l: Lift, k: int) -> void:
 				var c := Vector3(p.x, 0, p.z) * lerpf(1.0, 0.36, (e * 3.0 + 1.5) / (sommet - base))
 				var q := haut + b * c
 				solids.add_round(q.x, q.z, 0.3, base + e * 3.0, base + e * 3.0 + 3.0, "Un pylône")
+		for s: float in [-1.0, 1.0]:   # croisillons du bas : on contourne le pylône, on ne le traverse pas
+			_dur(Transform3D(b, haut), Vector3(s * 3.4 * serre, 0, 0), Vector2(0.2, 5.6 * serre), base, base + 2.6, "Un pylône")
+			_dur(Transform3D(b, haut), Vector3(0, 0, s * 2.8 * serre), Vector2(6.8 * serre, 0.2), base, base + 2.6, "Un pylône")
 		_dur(Transform3D(b, haut), Vector3.ZERO, Vector2(3.0, 2.6) * serre, base + 9.0, sommet, "Un pylône")
 	else:
 		solids.add_round(haut.x, haut.z, {"fut_tube": 0.46, "fut_gros": 0.76, "fut_teleski": 0.2}[fut], sol - 1.0, sommet, "Un pylône")
@@ -631,6 +634,12 @@ const VOLUMES := {
 
 
 func _volumes(nom: String, xf: Transform3D, sol: float) -> void:
+	if nom == "gare_fixe":   # les deux contrefiches, par tronçons qui suivent leur pente
+		for s: float in [-1.0, 1.0]:
+			for i in 6:
+				var t := (1.7 + i) / 8.8
+				_dur(xf, Vector3(s * (0.3 + 0.55 * t), 0, -0.4 - 3.8 * t), Vector2(0.34, 0.6),
+						xf.origin.y + 0.3 - 8.8 * t - 0.5, xf.origin.y + 0.3 - 8.8 * t + 0.5, "Une gare")
 	for v: Array in VOLUMES[nom]:
 		_dur(xf, Vector3(v[0], 0, v[1]), Vector2(v[2], v[3]), xf.origin.y + v[4], xf.origin.y + v[5], "Une gare")
 		# la caméra lit encore l'ancien registre tant que l'intégrateur ne l'a pas basculée

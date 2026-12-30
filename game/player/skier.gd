@@ -631,7 +631,7 @@ func _slide(dt: float, v: float, c: Controls) -> void:
 			beat = 0.35 + maxf(sin(push_phase * TAU), 0.0) * 1.5
 			power = maxf(Tuning.PUSH_BOARD - v, 0.0) * Tuning.PUSH
 		# Vraie montée : en canard, lentement, la carre retient le poids.
-		var steep := smoothstep(0.10, 0.24, f.y)
+		var steep := smoothstep(0.07, 0.13, f.y)
 		along += pushing * c.tuck * beat * lerpf(power, maxf(Tuning.PUSH_STEEP - v, 0.0) * Tuning.PUSH, steep)
 		if f.y < 0.55:   # au-delà, trop raide pour monter
 			along += maxf(-pull.dot(f), 0.0) * pushing * smoothstep(0.0, 0.6, c.tuck) * (steep if not board else 1.0)
