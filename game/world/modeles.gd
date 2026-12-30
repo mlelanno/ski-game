@@ -40,12 +40,17 @@ static func matiere(tints_a: Array, tints_b: Array, portee := Vector2(-1.0, 1e9)
 	m.shader = load("res://shaders/%s.gdshader" % shader)
 	m.set_shader_parameter("tints_a", _huit(tints_a))
 	m.set_shader_parameter("tints_b", _huit(tints_b))
-	m.set_shader_parameter("snow_col", Palette.SNOW_LIT.lerp(Palette.SNOW_HALF, 0.42))
+	m.set_shader_parameter("snow_col", neige())
 	m.set_shader_parameter("stone_col", Palette.STONE)
-	m.set_shader_parameter("glass_col", Palette.SNOW_DEEP.lerp(Palette.INK, 0.5))
+	m.set_shader_parameter("glass_col", Palette.INK.lerp(Palette.WOOD_OLD, 0.4))
 	m.set_shader_parameter("sky_col", Palette.SNOW_HALF)
 	m.set_shader_parameter("portee", portee)
 	return m
+
+
+## Neige posée sur les objets : même albédo que la neige naturelle du terrain (massif.gdshaderinc).
+static func neige() -> Color:
+	return (Palette.SNOW_LIT.srgb_to_linear().lerp(Color(0.90, 0.94, 0.98), 0.75) * 0.84).linear_to_srgb()
 
 
 static func _huit(couleurs: Array) -> PackedColorArray:

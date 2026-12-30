@@ -302,8 +302,32 @@ def contact(f: Forme, portee=0.9) -> dict:
     return ombre
 
 
-def ecrire(chemin: str, formes: list[Forme]) -> None:
-    """Écrit un .glb à plusieurs maillages, avec couleurs de sommets et ancrages."""
+def lisser(f: Forme, angle: float) -> dict:
+    """Normales par sommet : moyenne, pondérée par l'aire, des faces voisines à moins de `angle` degrés."""
+    faces, autour = {}, {}
+    for i, t in enumerate(f.tris):
+        a, b, c = (f.lieu(p) for p in t[:3])
+        n = np.cross(b - a, c - a)
+        if np.linalg.norm(n) > 1e-9:
+            faces[i] = n
+            for p in t[:3]:
+                autour.setdefault(tuple(np.round(p, 4)), []).append(i)
+    seuil, r = math.cos(math.radians(angle)), {}
+    for i, n in faces.items():
+        u = n / np.linalg.norm(n)
+        for p in f.tris[i][:3]:
+            cle = tuple(np.round(p, 4))
+            s = np.zeros(3)
+            for j in autour[cle]:
+                d = (faces[j] @ u) / np.linalg.norm(faces[j])  # le sens des faces est libre
+                if abs(d) > seuil:
+                    s += faces[j] * math.copysign(1.0, d)
+            r[i, cle] = s / np.linalg.norm(s)
+    return r
+
+
+def ecrire(chemin: str, formes: list[Forme], lisse=0.0) -> None:
+    """Écrit un .glb à plusieurs maillages, avec couleurs de sommets et ancrages. `lisse` : angle de lissage (degrés)."""
     blob = bytearray()
     vues, acces, mailles, noeuds = [], [], [], []
 
@@ -325,7 +349,8 @@ def ecrire(chemin: str, formes: list[Forme]) -> None:
         sommets: dict[tuple, int] = {}
         P_, N, C, U0, U1, I = [], [], [], [], [], []
         ombre = contact(f)
-        for a, b, c, col, mat, neige in f.tris:
+        douces = lisser(f, lisse) if lisse else {}
+        for i, (a, b, c, col, mat, neige) in enumerate(f.tris):
             la, lb, lc = f.lieu(a), f.lieu(b), f.lieu(c)
             n = np.cross(lb - la, lc - la)
             lg = np.linalg.norm(n)
@@ -334,11 +359,12 @@ def ecrire(chemin: str, formes: list[Forme]) -> None:
             n = n / lg
             for p in (a, b, c):
                 o = 1.0 if mat in (VITRE, FACADE, LAMPE) else ombre[(*np.round(p, 4), *np.round(np.abs(n), 2))]
-                cle = (*np.round(p, 4), *np.round(n, 2), *np.round(col, 3), mat, neige)
+                m = douces.get((i, tuple(np.round(p, 4))), n)
+                cle = (*np.round(p, 4), *np.round(m, 2), *np.round(col, 3), mat, neige)
                 if cle not in sommets:
                     sommets[cle] = len(P_)
                     P_.append(p[:3])
-                    N.append(n)
+                    N.append(m)
                     C.append([*(int(round(min(max(x * o, 0), 1) * 255)) for x in col), int(round(neige * 255))])
                     U0.append([p[3], p[4]])
                     U1.append([p[5], mat])

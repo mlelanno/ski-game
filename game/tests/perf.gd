@@ -27,7 +27,7 @@ func _mesure(station: String, qualite: int, neige: bool) -> void:
 	Engine.max_fps = 0
 	_play()
 	main.world.sky.auto_weather = false
-	get_viewport().use_occlusion_culling = not a.has("sans_occlusion")
+	get_viewport().use_occlusion_culling = not OS.get_cmdline_user_args().has("sans_occlusion")
 	if neige:
 		main.world.sky.set_weather(1, true)
 	for i in 60:
