@@ -1,6 +1,6 @@
 shader_type spatial;
 render_mode world_vertex_coords, specular_disabled, cull_back;
-// Lac gelé : épaisseur peinte par couches décalées selon le regard, fissures, bulles, neige soufflée, eau libre.
+// Lac gelé : glace translucide (absorption selon l'épaisseur), fissures et bulles en profondeur, neige soufflée, eau libre.
 varying float g_brush;
 varying float g_sun;
 #include "water_common.gdshaderinc"
@@ -13,6 +13,9 @@ uniform int hole_count = 0;
 uniform float lift = 0.3;              // au loin, la glace passe au-dessus du relief
 uniform vec2 drift_axis = vec2(0.93, 0.37);
 uniform float cover = 0.5;             // part du lac sous la neige, calculée par water.gd
+
+uniform sampler2D plane_tex : filter_linear, repeat_disable;     // reflet planaire (water_mirror.gd)
+uniform float plane_on = 0.0;
 
 varying vec3 wpos;
 varying float v_far;
@@ -62,25 +65,23 @@ void fragment() {
 	// ---- Neige soufflée
 	float dr = drift_at(q);
 	float line = 1.0 - cover - exp(-max(shore, 0.0) / 2.2) * 0.22 + (br.r - 0.5) * 0.05 + thin * 0.5;
-	float snow = smoothstep(line - 0.012 - (1.0 - near) * 0.05, line + 0.012 + fwidth(dr), dr);
+	float snow = smoothstep(line - 0.03 - (1.0 - near) * 0.05, line + 0.03 + fwidth(dr), dr);
 	snow = max(snow, smoothstep(0.35, 0.6, lake.b + (br.r - 0.5) * 0.3)) * (1.0 - open);
 
 	// ---- Corps de la glace
 	vec3 r = refract(-view, vec3(0.0, 1.0, 0.0), 0.76);
 	vec2 slant = r.xz / max(-r.y, 0.45);
 	float deep = clamp(shore * 0.20, 0.0, 7.0) + (wide.b - 0.5) * 2.2;
-	vec3 body = mix(ice_turquoise, ice_deep, smoothstep(0.2, 2.6, deep));
-	body = mix(body, water_night, smoothstep(2.4, 7.5, deep) * mix(0.40, 0.85, near));
-	body = mix(body, mix(ice_turquoise, snow_blue, 0.55), (1.0 - near) * 0.58);
-	// Fond de galets près du bord.
+	// La lumière descend et remonte dans la glace puis dans l'eau : le rouge s'éteint d'abord.
+	float path = max(deep, 0.15) * (1.0 + 1.0 / max(-r.y, 0.45));
 	vec4 bed = texture(brush_tex, (p + slant * max(deep, 0.2)) * 0.21);
-	float see = 1.0 - smoothstep(0.3, 2.0, deep);
-	body = mix(body, mix(stone_col * 0.7, ice_turquoise, 0.45), see * smoothstep(0.48, 0.60, bed.b) * 0.6);
-	// Grandes masses laiteuses prises dans l'épaisseur.
+	vec3 body = stone_col * (0.45 + 0.6 * bed.b) * exp(-vec3(0.95, 0.30, 0.22) * path);
+	body += mix(ice_deep, ice_turquoise, 0.30) * 0.42 * (1.0 - exp(-0.35 * path));
+	body = mix(body, mix(ice_turquoise, snow_blue, 0.55) * 0.75, (1.0 - near) * 0.35);
+	// Glace blanche, pleine de bulles, par grandes masses diffuses.
 	float cloud = texture(glace_tex, (q + slant * 0.5) / 61.0).a * 0.6 + wide.r * 0.3 + br.b * 0.1;
-	float milk = smoothstep(0.60 - 0.003, 0.60 + 0.003 + fwidth(cloud), cloud);
-	body = mix(body, mix(body, ice_lit, 0.42), milk * (1.0 - thin));
-	body = mix(body, water_night * 1.15, thin * 0.75);
+	body = mix(body, mix(ice_turquoise, ice_lit, 0.6) * 0.8, smoothstep(0.48, 0.74, cloud) * 0.45 * (1.0 - thin));
+	body = mix(body, water_night * 0.6, thin * 0.75);
 
 	float detail_far = 1.0 - smoothstep(150.0, 900.0, dist);
 	vec3 ice = body;
@@ -107,19 +108,15 @@ void fragment() {
 	ice = mix(ice, foam_col, clamp(smoothstep(0.42, 0.75, top) * 0.75 + fine * 0.42, 0.0, 0.9) * mix(0.35, 1.0, near) * detail_far);
 	// Givre et poudre traînée par le vent.
 	float film = dr + (puff - 0.5) * 0.24 * mix(0.35, 1.0, near) + (br.r - 0.5) * 0.035;
-	float soft = 0.0015 + fwidth(film);   // bord franc, en pixels et non en mètres
+	float soft = 0.02 + fwidth(film);
 	float dust = smoothstep(line - 0.105 - soft, line - 0.105 + soft, film) * 0.55 + smoothstep(line - 0.045 - soft, line - 0.045 + soft, film) * 0.45;
 	ice = mix(ice, mix(ice_lit, snow_col, 0.5), dust * 0.42 * (1.0 - thin * 0.6));
-	// Liseré lumineux : la lumière entre par la rive et par le bord des congères.
-	float rim = exp(-max(shore, 0.0) * 1.15) + smoothstep(line - 0.045, line, dr) * 0.55;
-	ice = mix(ice, mix(ice_turquoise, ice_lit, 0.55) * 1.12, clamp(rim, 0.0, 1.0) * 0.72 * (1.0 - open));
-
 	// ---- Eau libre
 	float lip = smoothstep(0.66, 0.715, hole) * (1.0 - open);
-	ice = mix(ice, ice_lit, lip * 0.75);
+	ice = mix(ice, ice_lit * 0.9, lip * 0.5);
 	vec2 slope = vec2(0.0);
 	if (open > 0.0) {
-		vec3 water = mix(water_night * 0.72, ice_deep * 0.7, smoothstep(0.4, 0.75, wide.r));
+		vec3 water = mix(water_night * 0.35, ice_deep * 0.35, smoothstep(0.3, 0.8, wide.r));
 		water *= mix(0.45, 1.0, smoothstep(0.725, 0.80, hole));   // ombre sous le bord de glace
 		slope = ripple_slope(p) * 1.5;
 		slope += (vec2(texture(brush_tex, p * 0.16 + TIME * 0.02).r, texture(brush_tex, p.yx * 0.16 - TIME * 0.017).r) - 0.5) * (0.05 + length(wind.xy) * 0.012);
@@ -140,7 +137,7 @@ void fragment() {
 
 	vec3 white = pigment(snow_col, br, 0.10);
 	white = mix(white, mix(snow_blue, ice_lit, 0.5), bank * 0.22);
-	ALBEDO = paper_grain(mix(ice, white, snow), wpos, vec3(0.0, 1.0, 0.0), 1.0 - open * 0.8);
+	ALBEDO = mix(ice, white, snow);
 
 	// ---- Reflets
 	float gloss = (1.0 - snow) * (1.0 - dust * 0.55 * (1.0 - open));
@@ -148,7 +145,18 @@ void fragment() {
 	if (f > 0.02) {
 		vec3 rd = reflect(-view, n);
 		rd.y = abs(rd.y);
-		EMISSION = mirror(wpos + vec3(0.0, 0.6, 0.0), normalize(rd), dist) * f * 0.92;
+		vec3 seen;
+		if (plane_on > 0.5) {
+			// L'image du miroir est tête en bas ; les rides et le grain de la glace la déplacent.
+			vec2 uv = vec2(SCREEN_UV.x, 1.0 - SCREEN_UV.y) + vec2(n.x, -n.z) * 0.35 / (1.0 + dist * 0.01);
+			vec2 e = vec2(0.0015 + dust * 0.006) * (1.0 - open * 0.7);
+			seen = texture(plane_tex, uv).rgb * 0.4;
+			seen += (texture(plane_tex, uv + e).rgb + texture(plane_tex, uv - e).rgb + texture(plane_tex, uv + vec2(e.x, -e.y)).rgb + texture(plane_tex, uv - vec2(e.x, -e.y)).rgb) * 0.15;
+			seen = min(seen, vec3(4.0));
+		} else {
+			seen = mirror(wpos + vec3(0.0, 0.6, 0.0), normalize(rd), dist);
+		}
+		EMISSION = seen * f * 0.92;
 		ALBEDO *= 1.0 - f * 0.92;
 	}
 	ROUGHNESS = 1.0;
@@ -156,7 +164,7 @@ void fragment() {
 	g_sun = far_sun(wpos.xz, mix(wide.r, br.r, near));
 	g_snow = snow;
 	g_up = (VIEW_MATRIX * vec4(0.0, 1.0, 0.0, 0.0)).xyz;
-	g_tight = mix(mix(1500.0, 300.0, dust), 420.0, open);
+	g_tight = mix(mix(0.12, 0.32, dust), 0.10, open) + min(dist * 0.0006, 0.15);
 	NORMAL = normalize((VIEW_MATRIX * vec4(n, 0.0)).xyz);
 }
 
@@ -164,7 +172,7 @@ void light() {
 	float ndl = dot(NORMAL, LIGHT);
 	vec3 matte = snow_light(ndl, LIGHT, g_up, (ATTENUATION * g_sun), LIGHT_COLOR, g_brush);
 	// La glace diffuse la lumière dans sa masse : ombre moins dure.
-	vec3 glassy = LIGHT_COLOR * mix(0.45, 1.0, (ATTENUATION * g_sun)) * (0.42 + 0.58 * clamp(ndl * 1.6, 0.0, 1.0)) / PI;
+	vec3 glassy = LIGHT_COLOR * ATTENUATION * g_sun * clamp((ndl + 0.2) / 1.2, 0.0, 1.0) / PI;
 	DIFFUSE_LIGHT += mix(glassy, matte, g_snow);
-	SPECULAR_LIGHT += sun_glint(NORMAL, LIGHT, VIEW, (ATTENUATION * g_sun), LIGHT_COLOR, g_brush, g_tight) * (1.0 - g_snow) * 0.30;
+	SPECULAR_LIGHT += water_specular(NORMAL, LIGHT, VIEW, g_tight) * LIGHT_COLOR * ATTENUATION * g_sun * (1.0 - g_snow);
 }

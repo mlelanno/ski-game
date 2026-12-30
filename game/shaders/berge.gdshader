@@ -1,13 +1,14 @@
 shader_type spatial;
 render_mode world_vertex_coords, specular_disabled, cull_disabled;
-// Berge : corniche de neige, tranche en strates et pied de glace.
-// UV.y = distance le long de la rive, COLOR : r = tranche, g = glace, b = occlusion.
+// Berge : corniche de neige, tranche tassée et pied de glace translucide.
+// UV.y = distance le long de la rive, COLOR : r = tranche, g = glace, b = occlusion, a = lumière (0 au fond d'une voûte).
 varying float g_brush;
 varying float g_sun;
 #include "water_common.gdshaderinc"
 
 varying vec3 wpos;
 varying float g_wall;
+varying float g_ice;
 varying vec3 g_up;
 
 void vertex() {
@@ -19,26 +20,34 @@ void fragment() {
 	if (water_far(wpos.xz) > 0.97) {
 		discard;
 	}
-	vec3 n = normalize((INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).xyz);
 	vec4 br = brush_at(wpos, vec3(0.0, 1.0, 0.0), 0.16);
-	vec3 col = pigment(snow_col, br, 0.10);
-	// Strates : chaque chute de neige a laissé sa ligne.
-	float bed = texture(brush_tex, vec2(UV.y * 0.021, wpos.y * 0.42 + (br.b - 0.5) * 0.10)).b * 0.7 + br.b * 0.3;
-	vec3 wall = mix(mix(snow_blue, snow_col, 0.68), snow_col, smoothstep(0.44, 0.56, bed));
-	wall = mix(wall, mix(ice_turquoise, snow_col, 0.45), COLOR.b * 0.55);
+	vec4 grain = texture(brush_tex, vec2(UV.y, wpos.y * 1.6) * 0.9);
+	vec3 col = pigment(snow_col, br, 0.06);
+	// Couches de neige tassée : à peine plus grises et plus bleues, au bord diffus.
+	float bed = texture(brush_tex, vec2(UV.y * 0.021, wpos.y * 0.42 + (br.b - 0.5) * 0.10)).b;
+	vec3 wall = snow_col * mix(vec3(0.80, 0.86, 0.94), vec3(0.97, 0.98, 1.0), smoothstep(0.30, 0.70, bed * 0.75 + grain.b * 0.25));
+	// Au creux du surplomb, la lumière a traversé la neige : elle ne garde que le bleu.
+	wall *= mix(vec3(1.0), vec3(0.50, 0.70, 0.88), COLOR.b * 0.75);
 	col = mix(col, wall, COLOR.r);
-	col = mix(col, mix(ice_turquoise, ice_lit, smoothstep(0.35, 0.7, br.r * 0.6 + bed * 0.4)), COLOR.g);
-	ALBEDO = paper_grain(col, wpos, n, 1.4) * mix(1.0, 0.72, COLOR.b);
+	vec3 ice = mix(ice_deep, ice_lit, 0.45 + 0.35 * smoothstep(0.3, 0.7, grain.r * 0.5 + br.r * 0.5));
+	col = mix(col, ice, COLOR.g * 0.85);
+	ALBEDO = col * COLOR.a;
 	ROUGHNESS = 1.0;
 	g_brush = br.r;
-	g_sun = far_sun(wpos.xz, br.r);
+	g_sun = far_sun(wpos.xz, 0.5) * COLOR.a;
 	g_up = (VIEW_MATRIX * vec4(0.0, 1.0, 0.0, 0.0)).xyz;
 	g_wall = max(COLOR.r, COLOR.g);
-	NORMAL = safe_facet(NORMAL, VERTEX, mix(0.10, 0.45, g_wall));
+	g_ice = COLOR.g;
+	AO = COLOR.a;
+	vec3 bump = vec3(grain.r - 0.5, grain.b - 0.5, br.r - 0.5) * mix(0.10, 0.22, g_wall) / (1.0 + length(VERTEX) * 0.05);
+	NORMAL = normalize(NORMAL + (VIEW_MATRIX * vec4(bump, 0.0)).xyz);
 }
 
 void light() {
-	// La tranche laisse passer un peu de lumière : jamais noire.
-	vec3 soft = LIGHT_COLOR * mix(0.18, 1.0, (ATTENUATION * g_sun)) * (0.45 + 0.45 * smoothstep(-0.3, 0.6, dot(NORMAL, LIGHT))) / PI;
-	DIFFUSE_LIGHT += mix(snow_light(dot(NORMAL, LIGHT), LIGHT, g_up, (ATTENUATION * g_sun), LIGHT_COLOR, g_brush), soft * snow_gain(sun_dir.y), g_wall);
+	float ndl = dot(NORMAL, LIGHT);
+	float att = ATTENUATION * g_sun;
+	// La tranche laisse passer un peu de lumière : son terminateur est doux.
+	vec3 soft = LIGHT_COLOR * snow_gain(sun_dir.y) * att * clamp((ndl + 0.25) / 1.25, 0.0, 1.0) / PI;
+	DIFFUSE_LIGHT += mix(snow_light(ndl, LIGHT, g_up, att, LIGHT_COLOR, g_brush), soft, g_wall);
+	SPECULAR_LIGHT += water_specular(NORMAL, LIGHT, VIEW, 0.28) * LIGHT_COLOR * att * g_ice;
 }

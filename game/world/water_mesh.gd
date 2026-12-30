@@ -58,7 +58,8 @@ static func resample(line: PackedVector2Array, step: float) -> PackedVector2Arra
 
 ## Berge de neige : bourrelet, corniche en surplomb, creux à l'ombre, puis pied de glace dans l'eau.
 ## `out_dir` : normale vers la terre. `top` : hauteur de la neige au bord, à 1,9 m et à 1,05 m (x, y, z). `foot` : niveau de l'eau.
-static func bank(edge: PackedVector2Array, out_dir: PackedVector2Array, top: PackedVector3Array, foot: PackedFloat32Array, closed: bool, puff: float, seed_: int, talus := false) -> Array:
+## `marks` : rang de chaque point dans le cours d'eau, pour que deux tronçons voisins aient la même corniche.
+static func bank(edge: PackedVector2Array, out_dir: PackedVector2Array, top: PackedVector3Array, foot: PackedFloat32Array, closed: bool, puff: float, seed_: int, talus := false, marks := PackedFloat32Array()) -> Array:
 	var n := edge.size()
 	var verts := PackedVector3Array()
 	var cols := PackedColorArray()
@@ -70,6 +71,8 @@ static func bank(edge: PackedVector2Array, out_dir: PackedVector2Array, top: Pac
 	for i in n:
 		if i > 0:
 			along += edge[i].distance_to(edge[i - 1])
+		if not marks.is_empty():
+			along = marks[i]
 		var a := noise(along / 1.7, seed_)
 		var b := noise(along / 4.3, seed_ + 7)
 		var w := foot[i]

@@ -38,6 +38,8 @@ func prepare(water: Water) -> void:
 		_tops[i] = Vector3(water.snow_top(pts[i]), water.snow_top(pts[i] + d * 1.9), water.snow_top(pts[i] + d * 1.05))
 		var s := lake.sample(pts[i].x, pts[i].y)
 		_keep[i] = int(s.z < 0.9 and absf(s.x) < lake.px * 1.5 or not lake._edges.is_empty())
+		if _keep[i] and water.river_at(pts[i] + d * 0.6):   # la rivière entre à plat dans le lac
+			_keep[i] = 0
 
 
 func build() -> void:

@@ -26,12 +26,14 @@ const CELL := 64.0
 const SKIM := 9.0               ## vitesse (m/s) où les skis portent sur l'eau
 
 var station: StationData
+var solids: Solids               ## rempli par World.build ; rochers et blocs s'y inscrivent en se chargeant
 var sky: SkyCycle
 var snow: SnowField
 var lakes: Array[WaterLake] = []
 var reaches: Array[WaterReach] = []
 var falls: Array[WaterFall] = []
 var fx := WaterFx.new()
+var plane := WaterMirror.new()   ## reflet planaire du lac proche
 var cover := 0.5                ## part des lacs sous la neige
 
 var mat_flow := ShaderMaterial.new()
@@ -82,6 +84,8 @@ func setup(data: StationData, cycle: SkyCycle, field: SnowField, terrain: Terrai
 		_make_streams(streams, pistes)
 	fx.setup(self)
 	add_child(fx)
+	plane.setup(self)
+	add_child(plane)
 	_pieces.append_array(reaches)
 	_pieces.append_array(falls)
 
@@ -116,7 +120,6 @@ func _materials(terrain: Terrain) -> void:
 	set_all("glace_tex", load("res://textures/glace.png"))
 	set_all("height_lin", terrain.height_tex)
 	set_all("shade_map", terrain.maps.shade.get_texture())
-	mat_drape.set_shader_parameter("facets", 0.0)
 	set_all("surface_lin", ImageTexture.create_from_image(station.surface_image))
 	set_all("relief_half", station.half)
 	set_all("drift_axis", _drift_axis)
@@ -125,6 +128,11 @@ func _materials(terrain: Terrain) -> void:
 	set_all("snow_col", Palette.SNOW_LIT)
 	set_all("forest_col", Palette.SPRUCE)
 	set_all("stone_col", tint.rock_a)
+
+
+## Réglages graphiques, aussi en cours de partie.
+func apply_graphics(g: Dictionary) -> void:
+	plane.enabled = int(g.reflections) == 2
 
 
 func set_all(param: String, value: Variant) -> void:
@@ -209,6 +217,7 @@ func _make_lakes(docs: Array, streams: Array, pistes: Dictionary) -> void:
 		for key: String in ["glace_tex", "height_lin", "shade_map", "surface_lin", "relief_half", "drift_axis", "snow_blue", "snow_col", "forest_col", "stone_col"]:
 			l.material.set_shader_parameter(key, mat_flow.get_shader_parameter(key))
 		_mats.append(l.material)
+		l.node.layers = WaterMirror.LAYER
 		add_child(l.node)
 		lakes.append(l)
 		_index(l, l.rect)
@@ -228,71 +237,193 @@ static func _near_ring(p: Vector2, ring: PackedVector2Array) -> float:
 	return _nearest_on(p, ring).distance_to(p)
 
 
-## Où l'eau se montre : souvent sur les rivières, rarement sur les ruisseaux, jamais sous une piste.
+## Où l'eau se montre : partout sur les rivières, par trouées sur les ruisseaux, jamais sur une piste.
 func _make_streams(docs: Array, pistes: Dictionary) -> void:
 	var far_ := {"v": PackedVector3Array(), "c": PackedColorArray(), "u": PackedVector2Array(), "i": PackedInt32Array()}
-	var homes := {}
-	for b: Array in station.doc.buildings:
-		var turn := Transform2D(float(b[4]), Vector2(b[0], b[1]))
-		for i in range(-ceili(b[2] / 12.0), ceili(b[2] / 12.0) + 1):
-			for j in range(-ceili(b[3] / 12.0), ceili(b[3] / 12.0) + 1):
-				homes[Vector2i((turn * Vector2(i * 6.0, j * 6.0) / 16.0).floor())] = true
+	var homes := _homes()
 	for n in docs.size():
 		var s: Dictionary = docs[n]
 		if s.intermittent or s.line.size() < 2:
 			continue
-		var raw := PackedVector2Array()
-		var wrong := {}   # tracé loin du sol mesuré : on n'y montre pas d'eau
-		for k in s.line.size():
-			var p: Array = s.line[k]
-			raw.append(Vector2(p[0], p[2]))
-			if absf(float(p[1]) - station.height_at(p[0], p[2])) > MISFIT:
-				for o in [maxi(k - 1, 0), mini(k + 1, s.line.size() - 1)]:
-					var b := Vector2(s.line[o][0], s.line[o][2])
-					for j in ceili(raw[k].distance_to(b) / 4.0) + 1:
-						wrong[Vector2i((raw[k].move_toward(b, j * 4.0) / 8.0).floor())] = true
-		var pts := WaterMesh.resample(WaterMesh.smooth(raw, false, 1), 1.0)
 		var width := clampf(float(s.width), 1.6, 50.0)
-		var river: bool = s.kind == "river" or width > 7.0
-		var most := 90 if river else 21
-		var from := -1
-		var low := 0.0
-		for i in range(0, pts.size() + 5, 5):
-			var open := i < pts.size() - 4 and not wrong.has(Vector2i((pts[i] / 8.0).floor())) and _can_open(pts[i], pts[mini(i + 5, pts.size() - 1)], width, i, n, river, pistes, homes)
-			var ground := station.height_at(pts[mini(i, pts.size() - 1)].x, pts[mini(i, pts.size() - 1)].y)
-			if from >= 0 and ground > low + 1.8:   # le relief mesuré remonte : pas de tranchée pour l'eau
-				open = false
-			low = minf(low, ground) if from >= 0 else ground
-			if open and from < 0:
-				from = i
-			if from >= 0 and (not open or i - from >= most):
-				if i - from >= (15 if river else 7):
-					_add_reach(pts.slice(from, mini(i + 1, pts.size())), width, river, n * 977 + from, far_)
-				from = -1
+		if s.kind == "river" or width > 7.0:
+			_river(s.line, width, n, pistes, homes, far_)
+		else:
+			_brook(s.line, width, n, pistes, homes)
 	if not far_.i.is_empty():
 		var norms := PackedVector3Array()
 		norms.resize(far_.v.size())
 		norms.fill(Vector3.UP)
-		var node := WaterMesh.instance(WaterMesh.pack(far_.v, norms, far_.c, far_.u, far_.i), mat_far, false)
-		add_child(node)
+		var ribbon := WaterMesh.instance(WaterMesh.pack(far_.v, norms, far_.c, far_.u, far_.i), mat_far, false)
+		ribbon.layers = WaterMirror.LAYER
+		add_child(ribbon)
 
 
-func _can_open(a: Vector2, b: Vector2, width: float, i: int, n: int, river: bool, pistes: Dictionary, homes: Dictionary) -> bool:
+## Bâtiments rangés par cases de 32 m.
+func _homes() -> Dictionary:
+	var out := {}
+	for b: Array in station.doc.buildings:
+		var reach := Vector2.ONE * (Vector2(b[2], b[3]).length() * 0.5 + 30.0)
+		var a := Vector2i(((Vector2(b[0], b[1]) - reach) / 32.0).floor())
+		var c := Vector2i(((Vector2(b[0], b[1]) + reach) / 32.0).floor())
+		for i in range(a.x, c.x + 1):
+			for j in range(a.y, c.y + 1):
+				(out.get_or_add(Vector2i(i, j), []) as Array).append(b)
+	return out
+
+
+## Distance à la façade la plus proche, 30 m au plus.
+static func _home_distance(p: Vector2, homes: Dictionary) -> float:
+	var best := 30.0
+	for b: Array in homes.get(Vector2i((p / 32.0).floor()), []):
+		var q := (p - Vector2(b[0], b[1])).rotated(-float(b[4])).abs() - Vector2(b[2], b[3]) * 0.5
+		best = minf(best, q.max(Vector2.ZERO).length())
+	return best
+
+
+func _on_run(p: Vector2, margin: float, pistes: Dictionary) -> bool:
+	for o: Vector2 in [Vector2.ZERO, Vector2(margin, 0), Vector2(-margin, 0), Vector2(0, margin), Vector2(0, -margin)]:
+		var q := p + o
+		if station.piste_distance(q.x, q.y) > -4.0 or pistes.has(Vector2i((q / 8.0).floor())):
+			return true
+	return false
+
+
+func _lake_depth(p: Vector2) -> float:
+	var best := -1e9
+	for l: Object in _cells.get(Vector2i((p / CELL).floor()), []):
+		if l is WaterLake and (l as WaterLake).rect.has_point(p):
+			best = maxf(best, (l as WaterLake).sample(p.x, p.y).x)
+	return best
+
+
+## Une rivière coule sans interruption d'un bout à l'autre ; elle passe sous la neige d'une piste ou sous un bâtiment.
+func _river(line: Array, width: float, n: int, pistes: Dictionary, homes: Dictionary, far_: Dictionary) -> void:
+	var raw := PackedVector2Array()
+	for p: Array in line:
+		raw.append(Vector2(p[0], p[2]))
+	var pts := WaterMesh.resample(WaterMesh.smooth(raw, false, 1), 1.0)
+	var levels := PackedFloat32Array()
+	levels.resize(pts.size())
+	var k := 0
+	for i in pts.size():
+		while k < raw.size() - 2 and (pts[i] - raw[k + 1]).dot(raw[k + 2] - raw[k]) > 0.0:
+			k += 1
+		var ab := raw[k + 1] - raw[k]
+		var t := clampf((pts[i] - raw[k]).dot(ab) / maxf(ab.length_squared(), 1e-6), 0.0, 1.0)
+		levels[i] = minf(lerpf(line[k][1], line[k + 1][1], t), levels[i - 1] if i > 0 else INF)
+	var open := PackedByteArray()        # 1 eau visible, 0 couverte, 2 cascade ou lac : l'eau continue
+	open.resize(pts.size())
+	for i in range(0, pts.size(), 3):
+		var o := _river_state(pts, levels, i, width, pistes, homes)
+		for j in range(i, mini(i + 3, pts.size())):
+			open[j] = o
+	var from := -1
+	for i in pts.size() + 1:
+		var on := i < pts.size() and open[i] == 1
+		if on and from < 0:
+			from = i
+		elif not on and from >= 0:
+			while from < i and not _held(pts, levels, from, width):
+				open[from] = 0
+				from += 1
+			var end := i
+			while end > from and not _held(pts, levels, end - 1, width):
+				end -= 1
+				open[end] = 0
+			if end - from >= 9:
+				var all := WaterReach.new()
+				all.axis = pts.slice(from, end)
+				all.width = width
+				all.river = true
+				all.seed_ = n * 977
+				all.start = from
+				all.up = WaterReach.End.BRIDGE if from > 0 and open[from - 1] == 0 else WaterReach.End.FLOW
+				all.down = WaterReach.End.BRIDGE if end < pts.size() and open[end] == 0 else WaterReach.End.FLOW
+				all.set_profile(levels.slice(from, end))
+				_cut_river(all)
+				_far_ribbon(all, far_)
+			from = -1
+
+
+func _river_state(pts: PackedVector2Array, levels: PackedFloat32Array, i: int, width: float, pistes: Dictionary, homes: Dictionary) -> int:
+	var p := pts[i]
+	if not station.inside(p.x, p.y, 40.0):
+		return 2
+	if _lake_depth(p) > 1.0:
+		return 2
+	if _on_run(p, width * 0.5 + 5.0, pistes) or _home_distance(p, homes) < width * 0.5 + 2.0:
+		return 0
+	var a := maxi(i - 3, 0)
+	var b := mini(i + 3, pts.size() - 1)
+	if (levels[a] - levels[b]) / maxf(b - a, 1.0) > 0.9:
+		return 2
+	return 1 if _held(pts, levels, i, width) and station.height_at(p.x, p.y) < levels[i] + 5.0 else 0
+
+
+## Vrai si les deux rives tiennent l'eau. Là où le relief n'a pas pu suivre (piste, pylône), elle reste sous la neige.
+func _held(pts: PackedVector2Array, levels: PackedFloat32Array, i: int, width: float) -> bool:
+	var side := (pts[mini(i + 3, pts.size() - 1)] - pts[maxi(i - 3, 0)]).normalized().orthogonal() * (width * 0.5 + 0.5)
+	for p: Vector2 in [pts[i], pts[i] + side, pts[i] - side]:
+		if station.height_at(p.x, p.y) < levels[i] + 0.12:
+			return false
+	return true
+
+
+func _cut_river(all: WaterReach) -> void:
+	var n := all.axis.size()
+	var parts := maxi(1, roundi(n / 72.0))
+	for k in parts:
+		var a := (n - 1) * k / parts
+		var b := (n - 1) * (k + 1) / parts
+		_add_reach(all.slice(a, b + 1))
+
+
+func _brook(line: Array, width: float, n: int, pistes: Dictionary, homes: Dictionary) -> void:
+	var raw := PackedVector2Array()
+	var wrong := {}   # tracé loin du sol mesuré : on n'y montre pas d'eau
+	for k in line.size():
+		var p: Array = line[k]
+		raw.append(Vector2(p[0], p[2]))
+		if absf(float(p[1]) - station.height_at(p[0], p[2])) > MISFIT:
+			for o in [maxi(k - 1, 0), mini(k + 1, line.size() - 1)]:
+				var b := Vector2(line[o][0], line[o][2])
+				for j in ceili(raw[k].distance_to(b) / 4.0) + 1:
+					wrong[Vector2i((raw[k].move_toward(b, j * 4.0) / 8.0).floor())] = true
+	var pts := WaterMesh.resample(WaterMesh.smooth(raw, false, 1), 1.0)
+	var from := -1
+	var low := 0.0
+	var rest := 0
+	for i in range(0, pts.size() + 5, 5):
+		var open := i >= rest and i < pts.size() - 4 and not wrong.has(Vector2i((pts[i] / 8.0).floor())) and _can_open(pts[i], pts[mini(i + 5, pts.size() - 1)], width, i, n, pistes, homes)
+		var ground := station.height_at(pts[mini(i, pts.size() - 1)].x, pts[mini(i, pts.size() - 1)].y)
+		if from >= 0 and ground > low + 0.9:   # le relief mesuré remonte : pas de tranchée pour l'eau
+			open = false
+		low = minf(low, ground) if from >= 0 else ground
+		if open and from < 0:
+			from = i
+		if from >= 0 and (not open or i - from >= 30):
+			if i - from >= 7:
+				var r := WaterReach.new()
+				r.axis = pts.slice(from, mini(i + 1, pts.size()))
+				r.width = width
+				r.seed_ = n * 977 + from
+				r.plunge = _under_fall(r.axis[0])
+				r.bound()
+				_add_reach(r)
+			from = -1
+			rest = i + 10   # un vrai pont de neige sépare deux trouées
+
+
+func _can_open(a: Vector2, b: Vector2, width: float, i: int, n: int, pistes: Dictionary, homes: Dictionary) -> bool:
 	if not station.inside(a.x, a.y, 40.0):
 		return false
-	var below := _under_fall(a)
-	if WaterMesh.noise(i / (34.0 if river else 14.0), n) < (0.20 if river else 0.74) and not below:
+	if WaterMesh.noise(i / 14.0, n) < 0.74 and not _under_fall(a):
 		return false
-	var margin := width * 0.5 + 5.0
-	for o: Vector2 in [Vector2.ZERO, Vector2(margin, 0), Vector2(-margin, 0), Vector2(0, margin), Vector2(0, -margin)]:
-		var q := a + o
-		if station.piste_distance(q.x, q.y) > -4.0 or pistes.has(Vector2i((q / 8.0).floor())) or homes.has(Vector2i((q / 16.0).floor())):
-			return false
-	for l: Object in _cells.get(Vector2i((a / CELL).floor()), []):
-		if l is WaterLake and (l as WaterLake).sample(a.x, a.y).x > -2.0 and (l as WaterLake).rect.has_point(a):
-			return false
+	if _on_run(a, width * 0.5 + 5.0, pistes) or _home_distance(a, homes) < width * 0.5 + 3.0 or _lake_depth(a) > -2.0:
+		return false
 	var h := station.height_at(a.x, a.y)
-	if (h - station.height_at(b.x, b.y)) / maxf(a.distance_to(b), 1.0) > (0.75 if width < 12.0 else 0.20):
+	if (h - station.height_at(b.x, b.y)) / maxf(a.distance_to(b), 1.0) > 0.75:
 		return false
 	var side := (b - a).normalized().orthogonal() * (width * 0.5 + 0.5)
 	return absf(station.height_at(a.x + side.x, a.y + side.y) - station.height_at(a.x - side.x, a.y - side.y)) < 0.8 + width * 0.22
@@ -305,32 +436,35 @@ func _under_fall(p: Vector2) -> bool:
 	return false
 
 
-func _add_reach(axis: PackedVector2Array, width: float, river: bool, seed_: int, far_: Dictionary) -> void:
-	var r := WaterReach.new()
-	r.axis = axis
-	r.width = width
-	r.river = river
-	r.seed_ = seed_
-	r.plunge = _under_fall(axis[0])
-	r.bound()
+func _add_reach(r: WaterReach) -> void:
 	reaches.append(r)
 	_index(r, Rect2(r.center - Vector2.ONE * r.radius, Vector2.ONE * r.radius * 2.0))
-	if not river:
-		return
+
+
+## Ruban simple du lointain, d'un seul tenant.
+func _far_ribbon(r: WaterReach, far_: Dictionary) -> void:
 	var base: int = far_.v.size()
-	var last := (axis.size() - 1) / 6
+	var axis := r.axis
+	var last := maxi((axis.size() - 1) / 6, 1)
 	for k in last + 1:
-		var i := mini(k * 6, axis.size() - 1)
-		var t := (axis[mini(i + 1, axis.size() - 1)] - axis[maxi(i - 1, 0)]).normalized()
-		var side := Vector2(t.y, -t.x) * width * (0.5 if k > 0 and k < last else 0.12)
+		var i := (axis.size() - 1) * k / last
+		var side := Vector2(r.dir[i].y, -r.dir[i].x)
 		for u: float in [1.0, 0.0, -1.0]:
-			var p := axis[i] + side * u
-			far_.v.append(Vector3(p.x, station.height_at(p.x, p.y), p.y))
-			far_.c.append(Color(0.22, 0.4, absf(u), 1.0))
-			far_.u.append(Vector2(u * width * 0.5, i))
+			var p := axis[i] + side * (r.left[i] if u > 0.0 else r.right[i]) * u
+			far_.v.append(Vector3(p.x, maxf(station.height_at(p.x, p.y), r.y[i]), p.y))
+			far_.c.append(Color(r.foam[i] * 0.6, r.speed[i] / 5.0, absf(u), 1.0))
+			far_.u.append(Vector2(u * r.width * 0.5, r.start + i))
 		if k < last:
 			var o := base + k * 3
 			far_.i.append_array([o, o + 3, o + 1, o + 1, o + 3, o + 4, o + 1, o + 4, o + 2, o + 2, o + 4, o + 5])
+
+
+## Vrai si une rivière coule à cet endroit.
+func river_at(p: Vector2) -> bool:
+	for o: Object in _cells.get(Vector2i((p / CELL).floor()), []):
+		if o is WaterReach and (o as WaterReach).river and (o as WaterReach).index_at(p.x, p.y) >= 0:
+			return true
+	return false
 
 
 ## Sommet visible de la neige à cet endroit.
@@ -412,6 +546,12 @@ func bank_near(x: float, z: float) -> Vector3:
 					break
 				var g := Vector2(l.sample(p.x + 0.5, p.y).x - l.sample(p.x - 0.5, p.y).x, l.sample(p.x, p.y + 0.5).x - l.sample(p.x, p.y - 0.5).x)
 				p -= (g.normalized() if g.length_squared() > 1e-6 else Vector2.RIGHT) * 0.7
+	if surface_at(p.x, p.y).kind == Kind.OPEN:   # confluent, virage serré : on cherche autour
+		for k in 96:
+			var q := Vector2(x, z) + Vector2.from_angle(k * 2.4) * (1.5 + k * 0.5)
+			if surface_at(q.x, q.y).kind in [Kind.NONE, Kind.ICE]:
+				p = q
+				break
 	var s := surface_at(p.x, p.y)
 	return Vector3(p.x, s.height, p.y)
 

@@ -20,6 +20,7 @@ from shapely.geometry import LineString
 from . import landcover, nature, osm, relief
 from .config import OUTPUT, Station, all_ids, load_station, sample
 from .network import build_lifts, build_runs, clean_name, densify
+from .rivers import carve, freedom
 from .water import build_water, carve_lakes, number, polygons, raster
 
 BOUNDS_CELLS = 16  # bloc min/max pour le quadtree du terrain
@@ -303,13 +304,14 @@ def build(station_id: str) -> dict:
     cover["water"] = raster(st, [l["poly"] for l in lakes], touched=True).astype(np.float32)
 
     field = PisteField(st, runs, areas)
-    # Un seul écart au relief réel : le lissage du damage, puis le sol passé sous les lacs.
+    # Écarts au relief réel : le lissage du damage, le sol passé sous les lacs, puis le lit des rivières.
     game = carve_lakes(st, field.groom(real - base), lakes)
+    lifts = build_lifts(st, raw, osm.fetch(st, "pylones"), real, np.round(game * 64) / 64)
+    buildings = build_buildings(st, osm.fetch(st, "batiments"), runs)
+    game = carve_lakes(st, carve(st, game, water, lakes, freedom(st, field.sdf, runs, buildings, lifts)), lakes)
     game = np.round(game * 64) / 64  # 1,5 cm : compresse bien mieux
     slope = slope_deg(st, game)
 
-    lifts = build_lifts(st, raw, osm.fetch(st, "pylones"), real, game)
-    buildings = build_buildings(st, osm.fetch(st, "batiments"), runs)
     poi = build_poi(st, osm.fetch(st, "lieux"), real)
     wild = (field.sdf <= -SDF_RANGE + 1) & (slope < 24) & (cover["water"] < 0.1)
     # Les secrets restent à portée : entre 45 et 260 m d'une piste.

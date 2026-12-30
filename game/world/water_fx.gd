@@ -418,6 +418,6 @@ func _exit_tree() -> void:
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_PREDELETE and water:   # empreintes hors de l'arbre au moment de quitter
 		for o: Object in water.lakes + water.reaches:
-			var s: Polygon2D = o.get("stencil")
+			var s: Node2D = o.get("stencil")
 			if is_instance_valid(s) and s.get_parent() == null:
 				s.free()
