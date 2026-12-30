@@ -8,7 +8,7 @@ func _ready() -> void:
 	_accelere()
 	_grimpe()
 	_devers()
-	_barre()
+	_guidon()
 	_polaire()
 	_pose()
 	_touches()
@@ -105,7 +105,7 @@ func _devers() -> void:
 
 
 ## Appui bref = petite correction ; touche gardée = vrai virage, sans à-coup.
-func _barre() -> void:
+func _guidon() -> void:
 	for neige: String in ["damée", "plume"]:
 		var taux := []
 		for tenu: float in [0.08, 1.5]:

@@ -13,7 +13,10 @@ E         prendre une remontée
 F         peaux de phoque    M         carte et téléportation
 P         mode photo         R         revenir sur la piste
 C         changer de vue     J         carnet
-H         revoir les conseils Échap     pause
+T         enlever les skis, marcher
+G         motoneige ou parapente
+L         lampe frontale     H         revoir les conseils
+Échap     pause
 
 Pistes, remontées et relief viennent de données réelles, à l'échelle 1.
 Ce jeu n'est pas un plan officiel, ni un guide de montagne ou de hors-piste.
