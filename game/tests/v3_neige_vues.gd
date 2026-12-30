@@ -35,7 +35,8 @@ func _v_trace_pietine() -> void:
 func _v_trace_freine() -> void:
 	_play()
 	main._fade.visible = false
-	sim(6.0, 1.0, 0.2)
+	_off_piste()
+	sim(6.0, 0.4, 0.9)
 	for i in 100:
 		main.controls.brake = 1.0
 		main._glide_step(1.0 / 60.0)
@@ -46,7 +47,9 @@ func _v_trace_loin() -> void:
 	_play()
 	main._fade.visible = false
 	sim(14.0, 0.5, 0.9)
-	await _over(main.skier.pos, 5.0)
+	var p := main.skier.pos
+	var f := main.skier.forward()
+	await _free(p + f * 6.0 + Vector3(0, 9, 0), p - f * 30.0, 10.5)
 
 ## Derrière et au-dessus du skieur, face à la trace qu'il vient de laisser.
 func _over(p: Vector3, far: float) -> void:
