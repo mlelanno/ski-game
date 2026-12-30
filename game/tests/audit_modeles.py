@@ -16,7 +16,8 @@ from scipy.spatial import cKDTree
 
 import audit_geo as geo
 
-MATIERES = ["fixe", "teinte A", "teinte B", "vitre", "neige", "lampe", "façade", "pierre", "madriers", "bardage", "tôle", "lauze"]
+MATIERES = ["fixe", "teinte A", "teinte B", "vitre", "neige", "lampe", "façade", "pierre", "madriers", "bardage", "tôle", "lauze",
+            "galva", "gomme", "bois x", "bois y", "bois z", "peint", "toile", "acier"]
 
 
 def controler(p: dict, famille: str, t: np.ndarray, detail: bool) -> dict:
@@ -87,7 +88,7 @@ def controler(p: dict, famille: str, t: np.ndarray, detail: bool) -> dict:
         r["scintille"] = round(float(sum(s for *_, s in paires)), 4)
         if paires:
             i, j, _ = max(paires, key=lambda q: q[2])
-            r["scintille_ou"] = {"centre": tri[i].mean(0).round(2).tolist(), "matieres": [MATIERES[ma[i] % 12], MATIERES[ma[j] % 12]]}
+            r["scintille_ou"] = {"centre": tri[i].mean(0).round(2).tolist(), "matieres": [MATIERES[ma[i] % len(MATIERES)], MATIERES[ma[j] % len(MATIERES)]]}
     return r
 
 

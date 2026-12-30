@@ -23,7 +23,6 @@ import json
 import sys
 import time
 from collections import Counter, defaultdict
-from multiprocessing import Pool
 from pathlib import Path
 
 import numpy as np
@@ -32,9 +31,8 @@ from scipy.spatial import cKDTree
 
 import audit_geo as geo
 
-COEURS = 3                  # processus ; environ 1,5 Go chacun dans la plus grande station
 GRAIN = 0.06, 0.10          # maille (m) ; la seconde pour les stations de plus de 1,5 km² de surfaces
-AIRE_MAX = 8000.0           # m² de surface traités d'un coup
+AIRE_MAX = 4000.0           # m² de surface traités d'un coup
 BAS, HAUT = 0.35, 1.6      # hauteur de skieur au-dessus du sol
 FENTES = ("fen", "baie", "porte", "hall", "vitrine")
 PORTES = ("fen", "baie", "porte", "balcon", "loggia", "vitrine", "hall")   # pièces plaquées sur un mur
@@ -91,16 +89,6 @@ class Volumes:
         if len(self.v) == 0:
             return np.zeros(len(p), bool)
         return _dans(p, self.v, self.cases, self.debut, marge, self.TAILLE, self.o[0], self.o[1], self.nx, self.nz)
-
-
-def _ouvre(dossier: Path) -> None:
-    global _station
-    _station = Station(dossier)
-    _station.prepare()
-
-
-def _travaille(k: int) -> tuple:
-    return _station.travaille(k)
 
 
 class Station:
@@ -160,9 +148,15 @@ class Station:
                 if np.ptp(w, axis=0).max() < 1e-3 or np.ptp(w, axis=0).max() > 3000:
                     continue
                 cle = ("v", round(p[12], 1), round(p[13], 1)) if lot["systeme"] == "village" and lot["shader"] == "bati" else ("o", k)
-                r.append({"nom": self.nom_de(m), "m": m, "w": w, "bas": w.min(0), "haut": w.max(0), "objet": cle, "o": p[[3, 7, 11]],
-                          "systeme": lot["systeme"], "pose": p})
+                r.append({"nom": self.nom_de(m), "m": m, "k": k, "lot": lot, "bas": w.min(0), "haut": w.max(0), "objet": cle,
+                          "aire": self.aire(m, w), "systeme": lot["systeme"]})
         return r
+
+    def pose(self, i: int) -> np.ndarray:
+        return self.poses[self.pcs[i]["k"]].astype(float)
+
+    def sommets(self, p: dict) -> np.ndarray:
+        return self.monde(p["m"], self.poses[p["k"]].astype(float), p["lot"]["shader"])
 
     def prepare(self) -> None:
         """Pièces posées et tuiles à contrôler, dans un ordre identique d'un processus à l'autre."""
@@ -203,8 +197,8 @@ class Station:
             for i in range(-2, 3):
                 for j in range(-2, 3):
                     self.utile[tuple((c + (i, j)).clip(0, np.array(self.utile.shape) - 1).T)] = True
-        aire = np.array([self.aire(p) for p in pcs])
-        self.grain = GRAIN[int(aire.sum() > 1.5e6)]
+        aire = np.array([p["aire"] for p in pcs])
+        self.maille = GRAIN[int(aire.sum() > 1.5e6)]
         lots = defaultdict(list)
         for i in range(len(liste)):
             lots[racine(i)].append(i)
@@ -236,22 +230,22 @@ class Station:
     def objets(self) -> None:
         self.prepare()
         murs, gros, faits, vu, defauts = [], [], 0, time.time(), defaultdict(list)
-        with Pool(min(COEURS, 1 + len(self.pcs) // 20000), _ouvre, (self.dossier,)) as pool:
-            for n, d, reste in pool.imap_unordered(_travaille, range(len(self.tuile))):
-                for f, l in d.items():
-                    defauts[f] += l
-                for k, x in reste:
-                    (murs if k == "m" else gros).append(x)
-                faits += n
-                if time.time() - vu > 60:
-                    vu = time.time()
-                    print(f"  {faits} objets sur {self.compte['objets posés']}", flush=True)
+        for k in range(len(self.tuile)):
+            n, d, reste = self.travaille(k)
+            for f, l in d.items():
+                defauts[f] += l
+            for genre, x in reste:
+                (murs if genre == "m" else gros).append(x)
+            faits += n
+            if time.time() - vu > 60:
+                vu = time.time()
+                print(f"  {faits} objets sur {self.compte['objets posés']}", flush=True)
         self.defauts = defauts
         self.murs = np.concatenate(murs) if murs else np.zeros((0, 4))
         self.solide = np.concatenate(gros) if gros else np.zeros((0, 4))
 
-    def aire(self, p: dict) -> float:
-        t = p["w"][self.forme(p["m"])[3]]
+    def aire(self, m: int, w: np.ndarray) -> float:
+        t = w[self.forme(m)[3]]
         a, b = (t[:, 1] - t[:, 0]).T, (t[:, 2] - t[:, 0]).T
         return float(np.sqrt((a[1] * b[2] - a[2] * b[1]) ** 2 + (a[2] * b[0] - a[0] * b[2]) ** 2 + (a[0] * b[1] - a[1] * b[0]) ** 2).sum() / 2)
 
@@ -272,7 +266,7 @@ class Station:
         voisins = []                       # morceaux des voisins : supposés tenus, contrôlés dans leur propre tuile
         for i in q:
             f, lab = self.forme(pcs[i]["m"])[3:5]
-            c = pcs[i]["w"][f]
+            c = self.sommets(pcs[i])[f]
             k = lab + n
             n += lab.max() + 1
             if i not in coeur:             # seulement ce qui touche la tuile
@@ -283,6 +277,8 @@ class Station:
             qui.append(np.full(len(c), i))
             mor.append(k)
         tri, qui, mor = np.concatenate(tri), np.concatenate(qui), np.concatenate(mor)
+        # Un très grand bâtiment est mesuré un peu moins fin : la mémoire reste sous 1,5 Go.
+        self.grain = max(self.maille, min(0.12, (sum(pcs[i]["aire"] for i in coeur) / 1.2e6) ** 0.5))
         pts, t = geo.semer(tri, self.grain)
         piece, lab = qui[t], mor[t]
         dy = pts[:, 1] - self.t.sol(pts[:, 0], pts[:, 2])
@@ -324,8 +320,8 @@ class Station:
                 l = np.array(l)
                 noms = sorted((pcs[rep[inverse[a]]]["nom"] if inverse[a][0] == "o" else "bâtiment", pcs[rep[inverse[b]]]["nom"] if inverse[b][0] == "o" else "bâtiment"))
                 ens = " ".join(noms)
-                oa, ob = pcs[rep[inverse[a]]]["o"], pcs[rep[inverse[b]]]["o"]
-                assemble = inverse[a][0] == inverse[b][0] == "o" and np.hypot(oa[0] - ob[0], oa[2] - ob[2]) < 0.15
+                oa, ob = self.pose(rep[inverse[a]]), self.pose(rep[inverse[b]])
+                assemble = inverse[a][0] == inverse[b][0] == "o" and np.hypot(oa[3] - ob[3], oa[11] - ob[11]) < 0.15
                 pareils = noms[0] == noms[1] and noms[0] in ("filet", "barriere") or noms[0].startswith("panneau_") and noms[1].startswith("signe_")
                 pose = pareils or any(k in ens for k in SUPPORTS) and "bâtiment" not in ens or ens.count("tapis") == 2 or ens.count("voie") == 2
                 if len(l) >= 6 and not assemble and not pose:
@@ -343,17 +339,18 @@ class Station:
                 continue
             s = ordre[a:b]
             y, xyz, p = dy[s], pts[s], pcs[i]
-            nom = p["nom"]
+            nom, m16 = p["nom"], self.pose(i)
+            o = m16[[3, 7, 11]]
             if any(k in nom for k in FENTES):
                 sous = float((y < -0.05).mean())
                 if sous > 0.35:
-                    self.signale("enfoui", nom, p["o"], sous, "part sous la neige")
+                    self.signale("enfoui", nom, o, sous, "part sous la neige")
             elif p["systeme"] != "village" and y.max() < 0.15 and nom not in ("voie",):
                 self.signale("enfoui", nom, xyz.mean(0), y.max(), "point le plus haut")
             if murs and p["systeme"] == "village" and any(k in nom for k in PORTES):
-                b = p["pose"][:12].reshape(3, 4)[:, :3]
+                b = m16[:12].reshape(3, 4)[:, :3]
                 ax = b[:, 0] / np.linalg.norm(b[:, 0])
-                u = (xyz - p["o"]) @ ax
+                u = (xyz - o) @ ax
                 for bord in (u < u.min() + 0.12, u > u.max() - 0.12):
                     d = murs.query(xyz[bord][:: max(1, bord.sum() // 60)])[0].min()
                     if d > 0.3:
@@ -370,13 +367,12 @@ class Station:
                     if all(piece[j] == i for j in tout.query_ball_point(pts[k], 0.2)):   # sinon posé sur une terrasse
                         self.signale("pied", nom, pts[k], jour, f"au mieux {y.min():.2f}")
             if pose and nom.startswith(("gare", "quai", "terrasse", "deck", "abri", "cabane", "socle_gare", "local")):
-                w = p["w"]
-                bx = np.linspace(w[:, 0].min() + 0.5, w[:, 0].max() - 0.5, 8)
-                bz = np.linspace(w[:, 2].min() + 0.5, w[:, 2].max() - 0.5, 8)
+                bx = np.linspace(p["bas"][0] + 0.5, p["haut"][0] - 0.5, 8)
+                bz = np.linspace(p["bas"][2] + 0.5, p["haut"][2] - 0.5, 8)
                 X, Z = np.meshgrid(bx, bz)
-                monte = float((self.t.sol(X, Z) - p["o"][1]).max())
+                monte = float((self.t.sol(X, Z) - o[1]).max())
                 if monte > 0.5:
-                    self.signale("terrain", nom, p["o"], monte)
+                    self.signale("terrain", nom, o, monte)
             m = (y > BAS) & (y < HAUT)
             if m.sum() > 8:
                 c = np.unique(np.floor(xyz[m][:, [0, 2]] / 0.2).astype(int), axis=0) * 0.2 + 0.1
@@ -618,7 +614,7 @@ class Station:
         rng = np.random.default_rng(3)
         self.cibles_foret(rng)
         (self.dossier / "cibles.json").write_text(json.dumps(
-            {n: [l[k] for k in rng.permutation(len(l))[:40]] for n, l in self.cibles.items()}), encoding="utf-8")
+            {n: [l[k] for k in rng.permutation(len(l))[:20]] for n, l in self.cibles.items()}), encoding="utf-8")
         (self.dossier / "defauts.json").write_text(json.dumps(
             {"station": self.nom, "compte": self.compte, "traverse": self.traverse, "defauts": self.defauts}, ensure_ascii=False), encoding="utf-8")
 

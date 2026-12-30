@@ -23,15 +23,15 @@ function Python([string]$Script, [string[]]$Suite) {
     & D:\OpenSkiTour\venv\Scripts\python.exe "$tests\$Script" @Suite
     if ($LASTEXITCODE) { throw "$Script a échoué" }
 }
-function Godot([string]$Scene, [string]$Suite, [string]$Affichage = '--resolution 940x660') {
+function Godot([string]$Scene, [string]$Suite, [string]$Affichage = '--resolution 940x660', [int]$Minutes = 12) {
     $journal = "$Sortie\$Scene.log"
-    powershell -NoProfile -ExecutionPolicy Bypass -File "$outils\godot.ps1" -Minutes 45 -Journal $journal -Arguments "--path game $Affichage res://tests/$Scene.tscn -- $Suite"
+    powershell -NoProfile -ExecutionPolicy Bypass -File "$outils\godot.ps1" -Minutes $Minutes -Journal $journal -Arguments "--path game $Affichage res://tests/$Scene.tscn -- $Suite"
     if ($LASTEXITCODE) { throw "$Scene a échoué, voir $journal" }
 }
 
 $faire = $Etapes.Split(',')
 if ('modeles' -in $faire) { Python audit_modeles.py (@("$Sortie\modeles") + @($Motif | Where-Object { $_ })) }
-if ('planches' -in $faire) { Godot audit_planches "$Sortie\planches $(if ($Familles) { $Familles } else { 'bati,remontees,objets,faune,nature,eau,skieur' }) $Motif" }
+if ('planches' -in $faire) { Godot audit_planches "$Sortie\planches $(if ($Familles) { $Familles } else { 'bati,remontees,objets,faune,nature,eau,skieur' }) $Motif" -Minutes 20 }
 foreach ($s in $Stations.Split(',')) {
     $monde = "$Sortie\monde\$s"
     if ('monde' -in $faire) {
@@ -47,7 +47,7 @@ foreach ($s in $Stations.Split(',')) {
         Godot audit_vues "$s $Sortie\assemblages_$s.json $Sortie\images\assemblages_$s"
     }
     if ('skieur' -in $faire) {
-        Godot audit_skieur "$s $monde\cibles.json $Sortie\skieur_$s.json" '--headless'
+        Godot audit_skieur "$s $monde\cibles.json $Sortie\skieur_$s.json" '--headless' 5
         Get-Content "$Sortie\audit_skieur.log" -Encoding UTF8
     }
 }
