@@ -349,7 +349,7 @@ func _test_snow(w: World) -> void:
 		ok = ok and s.depth >= 0.0 and s.depth <= 1.2 and s.hardness >= 0.0 and s.hardness <= 1.0
 		ok = ok and s.wet >= 0.0 and s.wet <= 1.0 and s.support >= 0.0 and s.support <= 1.0 and s.sink() <= 0.7
 		var r := f.relief_at(p.x, p.y)
-		ok = ok and r > -0.05 and r < 0.9
+		ok = ok and r > -0.05 and r < 1.7   # crêtes rocheuses comprises
 		if not s.piste and d.trees_near(p.x, p.y).is_empty():
 			open.append(p)
 	check(ok, d.id + " : neige dans les plages annoncées")

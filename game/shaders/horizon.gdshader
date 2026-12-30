@@ -1,76 +1,88 @@
 shader_type spatial;
-render_mode world_vertex_coords, specular_disabled;
-// Montagnes environnantes : mêmes pigments et mêmes hachures que le domaine, en plus large.
-#include "height.gdshaderinc"
-#include "gouache.gdshaderinc"
+render_mode world_vertex_coords;
+// Montagnes environnantes : même roche et même neige que le domaine, en plus large.
+#include "horizon.gdshaderinc"
 #include "massif.gdshaderinc"
 
-uniform vec2 inner_half;
-uniform float treeline = 1000.0;
-uniform float sea_level = -10000.0;
-uniform float grid_step = 160.0;
-uniform float grid_half = 32000.0;
 uniform vec3 cam_pos;
-uniform vec3 to_sun = vec3(0.3, 0.5, 0.3);
-uniform vec3 sea_col : source_color = vec3(0.42, 0.58, 0.74);
-uniform sampler2D height_lin : filter_linear, repeat_disable;
+uniform float wood_near = 1000.0;      // en deçà, de vrais arbres : horizon_arbres.gdshader
+uniform vec3 sea_col : source_color = vec3(0.10, 0.20, 0.30);
 varying vec3 wpos;
-varying float g_brush;
-varying vec3 g_gain;
-varying vec3 g_up;
-
-vec3 normal_far(vec2 p, float e) {
-	float dim = float(textureSize(height_lin, 0).x);
-	vec2 uv = ((p + grid_half) / grid_step + 0.5) / dim;
-	float t = e / grid_step / dim;
-	return normalize(vec3(
-		textureLod(height_lin, uv - vec2(t, 0.0), 0.0).r - textureLod(height_lin, uv + vec2(t, 0.0), 0.0).r, 2.0 * e,
-		textureLod(height_lin, uv - vec2(0.0, t), 0.0).r - textureLod(height_lin, uv + vec2(0.0, t), 0.0).r));
-}
+varying vec3 v_normal;
+varying float g_snow;
 
 void vertex() {
-	ivec2 dim = textureSize(height_map, 0);
-	ivec2 i = ivec2(round(UV * vec2(dim - 1)));
-	VERTEX.y = texelFetch(height_map, clamp(i, ivec2(0), dim - 1), 0).r - 3.0;
+	vec2 p = VERTEX.xz;
+	vec2 gap = half_size - abs(p);
+	bool inner = gap.x > 0.0 && gap.y > 0.0;
+	float drop = NORMAL.y < 0.5 ? 70.0 : 0.0;       // jupe : bouche les fentes entre dalles de finesse différente
+	if (inner && gap.x < 45.0 && gap.x <= gap.y) {  // la première rangée se pose sur la limite du domaine
+		p.x = half_size.x * sign(p.x);
+		inner = false;
+	} else if (inner && gap.y < 45.0) {
+		p.y = half_size.y * sign(p.y);
+		inner = false;
+	}
+	float y = ground_out(p);
+	float e = 30.0;
+	v_normal = normalize(vec3(y - ground_out(p + vec2(e, 0.0)), e, y - ground_out(p + vec2(0.0, e))));
+	VERTEX = vec3(p.x, y - drop - (inner ? 12.0 : 0.0), p.y);
+	NORMAL = v_normal;
 	wpos = VERTEX;
 }
 
 void fragment() {
 	vec3 fx = dFdx(wpos);   // empreinte du pixel, avant toute branche
 	vec3 fz = dFdy(wpos);
-	if (abs(wpos.x) < inner_half.x - 40.0 && abs(wpos.z) < inner_half.y - 40.0) {
+	vec2 p = wpos.xz;
+	if (abs(p.x) < half_size.x - 60.0 && abs(p.y) < half_size.y - 60.0) {
 		discard;
 	}
-	vec2 p = wpos.xz;
 	float dist = distance(wpos, cam_pos);
-	vec3 base_n = normal_far(p, grid_step);
-	vec3 facet = normal_far(facet_seed(p, 210.0), grid_step * 0.6);
-	vec3 n = normalize(mix(base_n, facet, 0.65));
-	vec2 down = base_n.xz / max(length(base_n.xz), 0.001);
-	vec4 br = brush_screen(p, fx.xz, fz.xz, dist, 0.45);
-	vec4 big = along_slope(wpos, fx, fz, down, 0.0, 900.0);
-	float steep = 1.0 - n.y;
-	float need = 0.215 - (big.r - 0.5) * 0.20 - (br.r - 0.5) * 0.08;
-	float rock = smoothstep(need - 0.015, need + 0.015, steep) * smoothstep(treeline - 500.0, treeline + 200.0, wpos.y);
-	vec3 col = pigment(snow_col, br, 0.12);
-	if (rock > 0.0) {
-		vec4 h1 = hachure(wpos, fx, fz, down, 0.0, dist);
-		float tone = 0.62 - dot(n, to_sun) * 0.55 + (big.b - 0.5) * 0.5;
-		float ink = smoothstep(0.98 - tone, 1.12 - tone, h1.a * 0.85 + h1.r * 0.15);
-		vec3 r = mix(pigment(mix(rock_b, rock_a, big.b), big, 0.4), rock_a * vec3(0.50, 0.50, 0.66), ink * 0.7);
-		col = mix(col, r, rock);
+	float d = outside(p);
+	vec4 crest = texture(cretes_tex, p.yx / CREST_TILE);
+	vec4 wide = texture(cretes_tex, p / 7100.0);
+	vec4 small = texture(cretes_tex, p / 160.0);
+	vec3 far_n = normal_far(p, grid_step);
+	vec3 base_n = normalize(mix(v_normal, far_n, smoothstep(300.0, JOIN, d) * 0.7));
+	// Arêtes : celles du maillage, et de plus fines que lui.
+	vec2 grad = crest.ab * CREST_TALL / CREST_TILE * crest_part(far_n, d) * 0.6 + small.ba * 0.5 / 160.0 * (1.0 - smoothstep(600.0, 3000.0, dist));
+	vec3 n = normalize(vec3(base_n.x - grad.x, base_n.y, base_n.z - grad.y));
+	float steep = 1.0 - base_n.y;
+
+	vec3 col = mix(snow_col, vec3(0.90, 0.94, 0.98), 0.75) * (0.83 + (wide.g - 0.5) * 0.07 + (small.g - 0.5) * 0.03);
+	// Plaines et fonds de vallée : prés, chemins et labours sous une neige inégale.
+	float plain = (1.0 - smoothstep(0.004, 0.03, steep)) * smoothstep(treeline, treeline - 300.0, wpos.y);
+	col *= mix(1.0, mix(0.74, 1.0, smoothstep(0.30, 0.62, crest.g * 0.6 + small.g * 0.4)), plain);
+	float rock = 0.0;
+	float need = mix(0.27, 0.19, smoothstep(0.0, 1500.0, d)) - (crest.r - 0.42) * 0.18 - (wide.g - 0.5) * 0.12 - n.z * 0.03;
+	float high = smoothstep(treeline - 600.0, treeline + 200.0, wpos.y);
+	if (steep > need - 0.10 && high > 0.0) {
+		Rock r = rock_at(wpos, fx, fz, n, dist, wide.g * 0.5 + crest.g * 0.5, 620.0);
+		float blur = clamp(dist / 60000.0, 0.02, 0.08);
+		rock = smoothstep(need - blur, need + blur, steep + (r.tall - 0.5) * 0.12) * high;
+		rock *= 1.0 - smoothstep(0.70 - blur, 0.80 + blur, r.n.y + (0.45 - r.tall) * 0.25);
+		col = mix(col, r.col, rock);
+		n = normalize(mix(n, r.n, rock));
 	}
-	float wood = smoothstep(treeline + 60.0, treeline - 60.0, wpos.y + 160.0 * (br.b - 0.5) + 90.0 * (n.x + n.z)) * smoothstep(0.008, 0.05, steep + (br.r - 0.5) * 0.03);
-	col = mix(col, forest_col * mix(0.7, 1.35, br.r), wood * smoothstep(0.22, 0.42, br.b * 0.6 + big.r * 0.5));
-	col = mix(col, sea_col, step(wpos.y, sea_level));
-	ALBEDO = col;
-	ROUGHNESS = 1.0;
-	g_brush = br.r;
-	g_gain = mix(snow_gain(to_sun.y), vec3(1.0), max(rock, wood));
-	g_up = (VIEW_MATRIX * vec4(0.0, 1.0, 0.0, 0.0)).xyz;
+	float wood = wood_out(p, wpos.y, far_n, d) * (1.0 - rock);
+	// Sous les vrais arbres, un sol d'ombre ; plus loin, le dessus des houppiers.
+	float away = smoothstep(wood_near * 0.75, wood_near, dist);
+	vec4 top = texture(cretes_tex, p / 71.0);
+	col = mix(col, forest_col * mix(0.45, 1.15, top.r) + 0.05 * top.g, wood * mix(0.35, 0.90, away));
+	n = normalize(mix(n, normalize(base_n + vec3(top.b, 0.0, top.a) * -0.035), wood * away));
+	if (wpos.y < sea_level) {
+		col = sea_col;
+		n = vec3(0.0, 1.0, 0.0);
+	}
+	g_snow = (1.0 - rock) * (1.0 - wood) * step(sea_level, wpos.y);
+	ALBEDO = clamp(col, vec3(0.0), vec3(0.94));
+	ROUGHNESS = 0.9;
+	SPECULAR = 0.1;
 	NORMAL = normalize((VIEW_MATRIX * vec4(n, 0.0)).xyz);
 }
 
 void light() {
-	DIFFUSE_LIGHT += massif_light(dot(NORMAL, LIGHT), dot(NORMAL, LIGHT), dot(g_up, LIGHT), 1.0, LIGHT_COLOR * g_gain, g_brush, 0.34);
+	float ndl = dot(NORMAL, LIGHT);
+	DIFFUSE_LIGHT += mix(massif_light(ndl, ndl, 1.0, 1.0, LIGHT_COLOR, 0.5, 0.0), snow_glow(ndl, max(-dot(VIEW, LIGHT), 0.0), 1.0, LIGHT_COLOR), g_snow);
 }

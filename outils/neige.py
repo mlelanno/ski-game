@@ -11,6 +11,7 @@ import gzip
 from pathlib import Path
 
 import numpy as np
+from PIL import Image
 from scipy.ndimage import gaussian_filter, map_coordinates
 from scipy.spatial import cKDTree
 
@@ -44,11 +45,11 @@ waves = unit(noise(22, 52) + 0.55 * noise(11, 30) + 0.2 * noise(5, 12))
 waves = steepen(waves, 46)
 waves = unit(gaussian_filter(waves, 1.5, mode="wrap") ** 1.25)
 
-blades = 1.0 - np.abs(noise(34, 7)) / 1.6
-blades = np.clip(blades, 0, 1) ** 1.6 * np.clip(0.55 + 0.45 * noise(60, 22), 0, 1)
-blades = steepen(unit(blades), 26)
+# Lames effilées : longues dans le vent, étroites en travers, nez raide face au vent. Pas de lignes de niveau.
+blades = np.clip(noise(38, 6.5) + 0.45, 0, None) * np.clip(0.55 + 0.45 * noise(60, 22), 0, 1)
+blades = steepen(unit(blades), -22)
 blades = unit(warp(blades, 0 * blades, 7 * noise(40, 40)))
-blades = gaussian_filter(blades, 1.0, mode="wrap")
+blades = gaussian_filter(blades, 1.6, mode="wrap") ** 0.7
 
 # Bosses : quinconce irrégulier, sommet rond et creux marqué entre deux.
 cells = 8
@@ -66,3 +67,34 @@ img = np.stack([waves, blades, bumps, grain], -1).astype("<f2")
 OUT.parent.mkdir(parents=True, exist_ok=True)
 OUT.write_bytes(gzip.compress(img.tobytes(), 9, mtime=0))
 print(OUT, OUT.stat().st_size // 1024, "Ko", [round(float(img[..., i].mean()), 2) for i in range(4)])
+
+
+# ---- Crêtes de la roche (cretes.bin) : fractale à arêtes, répétée tous les 160 m par le jeu.
+# R = hauteur 0..1, G = grandes taches 0..1, B et A = pente de R selon x et y (par largeur d'image).
+def ridge(size: float) -> np.ndarray:
+    return np.clip(1.0 - np.abs(noise(size, size)) / 1.5, 0, 1) ** 1.5
+
+
+first = ridge(44)
+second = ridge(20)
+third = ridge(9)
+ridges = first + 0.45 * second * (0.3 + first) + 0.18 * third * (0.3 + second)
+# Le skieur lisse la pente sur 1,7 m : rien de plus court que cela dans la hauteur.
+ridges = unit(gaussian_filter(ridges, 5.0, mode="wrap"))
+ridges = gaussian_filter(ridges, 2.0, mode="wrap")
+slope_x = (np.roll(ridges, -1, 1) - np.roll(ridges, 1, 1)) * 0.5 * N
+slope_y = (np.roll(ridges, -1, 0) - np.roll(ridges, 1, 0)) * 0.5 * N
+spots = unit(noise(70, 70) + 0.5 * noise(24, 24) + 0.25 * noise(8, 8))
+img = np.stack([ridges, spots, slope_x, slope_y], -1).astype("<f2")
+OUT = OUT.with_name("cretes.bin")
+OUT.write_bytes(gzip.compress(img.tobytes(), 9, mtime=0))
+print(OUT, OUT.stat().st_size // 1024, "Ko, pente max", round(float(np.hypot(slope_x, slope_y).max()), 1), "moyenne", round(float(ridges.mean()), 2))
+
+
+# ---- Nuage de poudreuse (nuage.webp) : volutes répétables pour les gerbes et les panaches de crête.
+puff = noise(60, 60) + 0.6 * noise(26, 26) + 0.35 * noise(11, 11) + 0.2 * noise(5, 5)
+puff = unit(warp(puff, 26 * noise(48, 48), 26 * noise(48, 48)))
+puff = Image.fromarray((puff * 255).astype(np.uint8)).resize((512, 512), Image.BOX).convert("RGB")
+OUT = OUT.parents[2] / "textures" / "nuage.webp"
+puff.save(OUT, quality=92)
+print(OUT, OUT.stat().st_size // 1024, "Ko")

@@ -170,6 +170,7 @@ func set_quality(q: int) -> void:
 
 
 func apply_graphics(g: Dictionary) -> void:
+	_flakes.apply_graphics(g)
 	var s := clampi(int(g.shadows), 0, 3)
 	RenderingServer.directional_shadow_atlas_set_size([2048, 4096, 4096, 8192][s], true)
 	RenderingServer.directional_soft_shadow_filter_set_quality([2, 3, 4, 5][s])

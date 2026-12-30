@@ -11,6 +11,8 @@ extends Node3D
 enum Type { POUDREUSE, DAMEE, CROUTE, GLACE, PRINTEMPS, LOURDE }
 const TYPE_NAMES := ["Poudreuse", "Neige damée", "Croûte", "Neige glacée", "Neige de printemps", "Neige lourde"]
 const RELIEF_N := 1024
+const ROCK_TILE := 160.0      ## côté du motif de crêtes (m), comme dans snow_relief.gdshaderinc
+const ROCK_TALL := 1.1        ## hauteur des crêtes (m)
 const PATCH := 0.5            ## côté d'une case de passages (m)
 
 class Sample:
@@ -40,7 +42,9 @@ var total := 0.0              ## neige tombée depuis le début de la partie (m)
 
 var _out := Sample.new()
 var _passes := {}             ## Vector2i -> Vector2(tassement, total au dernier passage)
-var _shapes := PackedFloat32Array()
+var _shapes := PackedFloat32Array()   ## neige/relief.bin
+var _ridges := PackedFloat32Array()   ## neige/cretes.bin
+var _terrain: Terrain
 var _material: ShaderMaterial
 var _axis := Vector2.RIGHT
 var _detail := PackedByteArray()   ## copie de detail.bin, avec les pistes non damées en alpha
@@ -62,18 +66,28 @@ func setup(data: StationData, cycle: SkyCycle) -> void:
 ## Branche les traces et le terrain sur cet état. Appelé une fois par World.
 func attach(terrain: Terrain, marks: Tracks) -> void:
 	tracks = marks
+	_terrain = terrain
 	_material = terrain.material
-	var raw := FileAccess.get_file_as_bytes("res://data/neige/relief.bin").decompress_dynamic(-1, FileAccess.COMPRESSION_GZIP)
+	_shapes = _shape_map("relief", "relief_tex")
+	_ridges = _shape_map("cretes", "cretes_tex")
+	_material.set_shader_parameter("wind_axis", _axis)
+	_material.set_shader_parameter("track_near", tracks.near.get_texture())
+	_material.set_shader_parameter("track_mid", tracks.mid.get_texture())
+	_material.set_shader_parameter("track_far", tracks.far.get_texture())
+	_push()
+
+
+## Lit une carte de formes : texture pour le shader, valeurs pour la glisse.
+func _shape_map(file: String, uniform_name: String) -> PackedFloat32Array:
+	var raw := FileAccess.get_file_as_bytes("res://data/neige/%s.bin" % file).decompress_dynamic(-1, FileAccess.COMPRESSION_GZIP)
 	var img := Image.create_from_data(RELIEF_N, RELIEF_N, false, Image.FORMAT_RGBAH, raw)
 	var full := img.duplicate() as Image
 	full.convert(Image.FORMAT_RGBAF)
-	_shapes = full.get_data().to_float32_array()
 	img.generate_mipmaps()
-	_material.set_shader_parameter("relief_tex", ImageTexture.create_from_image(img))
-	_material.set_shader_parameter("wind_axis", _axis)
-	_material.set_shader_parameter("track_near", tracks.near.get_texture())
-	_material.set_shader_parameter("track_far", tracks.far.get_texture())
-	_push()
+	var tex := ImageTexture.create_from_image(img)
+	for m: ShaderMaterial in _terrain.materials():
+		m.set_shader_parameter(uniform_name, tex)
+	return full.get_data().to_float32_array()
 
 
 # ---------------------------------------------------------------- évolution
@@ -130,6 +144,7 @@ func _push() -> void:
 	_material.set_shader_parameter("crust", crust)
 	_material.set_shader_parameter("glaze", glaze)
 	_material.set_shader_parameter("track_near_rect", tracks.near_rect)
+	_material.set_shader_parameter("track_mid_rect", tracks.mid_rect)
 	_material.set_shader_parameter("track_far_rect", tracks.far_rect)
 	RenderingServer.global_shader_parameter_set("snow_total", total)
 
@@ -138,8 +153,26 @@ func _push() -> void:
 
 ## Creux (+1) ou crête (-1) à l'échelle de 40 m.
 func hollow_at(x: float, z: float) -> float:
-	var c := station.height_at(x, z)
-	return clampf(((station.height_at(x + 40.0, z) + station.height_at(x - 40.0, z) + station.height_at(x, z + 40.0) + station.height_at(x, z - 40.0)) * 0.25 - c) / 5.0, -1.0, 1.0)
+	var c := (x + station.half.x) / station.cell
+	var r := (z + station.half.y) / station.cell
+	var e := 40.0 / station.cell
+	return clampf(((_raw(c + e, r) + _raw(c - e, r) + _raw(c, r + e) + _raw(c, r - e)) * 0.25 - _raw(c, r)) / 5.0, -1.0, 1.0)
+
+
+## Pente à l'échelle de la grille, lue comme normal_lin() dans terrain.gdshader : interpolation droite des
+## altitudes mesurées. StationData.normal_at() suit la courbe lissée et s'en écarte dans les parois.
+func _normal(x: float, z: float) -> Vector3:
+	var c := (x + station.half.x) / station.cell
+	var r := (z + station.half.y) / station.cell
+	return Vector3(_raw(c - 1.0, r) - _raw(c + 1.0, r), 2.0 * station.cell, _raw(c, r - 1.0) - _raw(c, r + 1.0)).normalized()
+
+
+func _raw(c: float, r: float) -> float:
+	c = clampf(c, 0.0, station.cols - 1.001)
+	r = clampf(r, 0.0, station.rows - 1.001)
+	var k := int(r) * station.cols + int(c)
+	var h := station.heights
+	return lerpf(lerpf(h[k], h[k + 1], c - int(c)), lerpf(h[k + station.cols], h[k + station.cols + 1], c - int(c)), r - int(r))
 
 
 func _moved(n: Vector3, hollow: float, wood: float) -> float:
@@ -150,7 +183,7 @@ func _moved(n: Vector3, hollow: float, wood: float) -> float:
 func sample(x: float, z: float) -> Sample:
 	var s := _out
 	var m := _masks(x, z)
-	var n := station.normal_at(x, z, station.cell)
+	var n := _normal(x, z)
 	var moved := _moved(n, hollow_at(x, z), m.wood)
 	var steep := 1.0 - n.y
 	var air := sky.temperature_at(station.height_at(x, z))
@@ -202,10 +235,11 @@ func _ice_patch(x: float, z: float) -> float:
 
 
 ## Hauteur de la surface visible au-dessus de `station.height_at()`, en mètres, sans les traces :
-## 0 à 0,05 sur piste damée, 0 à 0,5 hors piste et sur les bosses. Purement local : le relief ne bouge pas.
+## 0 à 0,05 sur piste damée, 0 à 0,5 hors piste et sur les bosses, jusqu'à 1,4 sur les crêtes rocheuses
+## (pente de plus de 40 degrés, loin des pistes et des bâtiments). Purement local : le relief ne bouge pas.
 func relief_at(x: float, z: float) -> float:
 	var m := _masks(x, z)
-	var n := station.normal_at(x, z, station.cell)
+	var n := _normal(x, z)
 	var moved := _moved(n, hollow_at(x, z), m.wood)
 	var lake := smoothstep(0.42, 0.50, m.water)
 	var hold := 1.0 - smoothstep(0.22, 0.42, 1.0 - n.y)
@@ -223,11 +257,31 @@ func relief_at(x: float, z: float) -> float:
 	h += minf(piste_loose, 0.4) * 0.5 * piste * (0.6 + 0.8 * _shape(wx / 23.0, wz / 23.0, 0))
 	h += blades * _shape(wx / 19.0, wz / 19.0, 1)
 	h += bumps * _shape(x / 37.0, z / 37.0, 2)
+	var steep := 1.0 - n.y
+	if steep > 0.23:
+		var ridge: float = ROCK_TALL * smoothstep(0.23, 0.38, steep) * (1.0 - smoothstep(-16.0, -7.0, m.sdf)) * (1.0 - smoothstep(0.15, 0.5, m.wood))
+		ridge *= (1.0 - smoothstep(0.02, 0.2, m.mogul)) * (1.0 - smoothstep(0.02, 0.2, m.built)) * (1.0 - smoothstep(0.05, 0.3, m.water))
+		if ridge > 0.001:
+			h += ridge * _shape(x / ROCK_TILE, z / ROCK_TILE, 0, _ridges)
 	return h
 
 
-func _shape(u: float, v: float, channel: int) -> float:
-	if _shapes.is_empty():
+## Roche nue sous les skis : 0 = neige, 1 = rocher. Même calcul que rock_need() dans snow_relief.gdshaderinc.
+func rock_at(x: float, z: float) -> float:
+	var n := _normal(x, z)
+	var steep := 1.0 - n.y
+	if steep < 0.12 or _ridges.is_empty():
+		return 0.0
+	var m := _masks(x, z)
+	var need := 0.275 + hollow_at(x, z) * 0.075 - (_shape(x / ROCK_TILE, z / ROCK_TILE, 0, _ridges) - 0.42) * 0.16
+	need -= (_shape(z / 1270.0, x / 1270.0, 0, _ridges) - 0.42) * 0.18 + (_shape(z / 1270.0, x / 1270.0, 1, _ridges) - 0.5) * 0.14
+	need += clampf(loose - 0.25, -0.2, 0.6) * 0.10 - n.z * 0.03
+	var bare: float = (1.0 - maxf(smoothstep(-5.0, -1.0, m.sdf), smoothstep(0.35, 0.6, m.mogul))) * (1.0 - smoothstep(0.42, 0.55, m.water)) * (1.0 - smoothstep(0.02, 0.2, m.built))
+	return smoothstep(need - 0.03, need + 0.03, steep) * bare
+
+
+func _shape(u: float, v: float, channel: int, map := _shapes) -> float:
+	if map.is_empty():
 		return 0.5
 	var fx := fposmod(u, 1.0) * RELIEF_N - 0.5
 	var fy := fposmod(v, 1.0) * RELIEF_N - 0.5
@@ -239,8 +293,8 @@ func _shape(u: float, v: float, channel: int) -> float:
 	var r := posmod(ix + 1, RELIEF_N)
 	fx -= ix
 	fy -= iy
-	return lerpf(lerpf(_shapes[(a + l) * 4 + channel], _shapes[(a + r) * 4 + channel], fx),
-		lerpf(_shapes[(b + l) * 4 + channel], _shapes[(b + r) * 4 + channel], fx), fy)
+	return lerpf(lerpf(map[(a + l) * 4 + channel], map[(a + r) * 4 + channel], fx),
+		lerpf(map[(b + l) * 4 + channel], map[(b + r) * 4 + channel], fx), fy)
 
 
 var _mask := {"sdf": 0.0, "wood": 0.0, "water": 0.0, "mogul": 0.0, "built": 0.0}
