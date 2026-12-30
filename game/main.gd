@@ -33,6 +33,7 @@ var _ui := CanvasLayer.new()
 var _fade := ColorRect.new()
 var _stack: Array[Control] = []
 var _thread: Thread
+var _closing := false
 var _loading := ""
 var _wanted := ""
 var _pad := false
@@ -44,6 +45,7 @@ var _built_with := {}        ## réglages graphiques au début du chargement
 
 
 func _ready() -> void:
+	get_tree().auto_accept_quit = false   # voir quit_game
 	GameInput.install()
 	add_child(model)
 	add_child(engins)
@@ -106,7 +108,7 @@ func _begin_load() -> void:
 
 
 func _poll_load() -> void:
-	if _thread == null or _thread.is_alive():
+	if _closing or _thread == null or _thread.is_alive():
 		return
 	var built: World = _thread.wait_to_finish()
 	_thread = null
@@ -227,7 +229,7 @@ func _remember() -> void:
 
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_WM_CLOSE_REQUEST:
-		_remember()
+		quit_game()
 
 
 ## Heure et météo : le ciel fond de l'un à l'autre. Heure négative : inchangée ; météo -1 : changeante.
@@ -257,8 +259,18 @@ func save_now() -> void:
 	Save.store()
 
 
+## Le chargement a besoin du fil principal : l'attendre sans rendre la main bloquait le jeu pour de bon.
+## La fenêtre se réduit tout de suite, puis le jeu s'arrête dès que la station en cours est lue.
 func quit_game() -> void:
+	if _closing:
+		return
+	_closing = true
 	save_now()
+	if _thread:
+		get_window().mode = Window.MODE_MINIMIZED
+		Sfx.quiet()
+		while _thread.is_alive():
+			await get_tree().process_frame
 	get_tree().quit()
 
 

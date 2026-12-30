@@ -126,7 +126,7 @@ func installer() -> void:
 	if ok <= 0:
 		echec.emit("Impossible de lancer l'installateur.")
 		return
-	get_tree().quit()
+	get_tree().root.propagate_notification(NOTIFICATION_WM_CLOSE_REQUEST)   # main.quit_game
 
 
 func _requete(delai: float) -> HTTPRequest:
