@@ -151,7 +151,7 @@ func follow(s: Skier, world: Node, delta: float) -> void:
 	_pace = clampf(v / 14.0, 0.0, 1.0)
 	var press := clampf(0.45 + 0.55 * s.load_, 0.2, 1.5)
 	var wet_feet := s.water_kind == Skier.Wet.OPEN
-	var on_snow := 0.0 if s.airborne or wet_feet else 1.0
+	var on_snow := 0.0 if s.airborne or wet_feet or (s.mode == Skier.Mode.MARCHE and s.fall_timer <= 0.0) else 1.0
 	var run := pow(smoothstep(0.2, 16.0, v), 0.55) * press * on_snow * (1.0 if s.fall_timer <= 0.0 else 0.5)
 	# Mélange des neiges : quatre parts dont la somme des énergies fait 1.
 	var ice := smoothstep(0.66, 0.95, s.hardness)
@@ -264,10 +264,13 @@ func _feet(s: Skier, v: float) -> void:
 	_beat = s.push_phase
 	if s.airborne or s.fall_timer > 0.0:
 		return
-	if s.mode == Skier.Mode.PEAUX:
-		if v > 0.15 and (s.push_phase < before or (before < 0.5 and s.push_phase >= 0.5)):
-			play("step", 0.8 + 0.2 * s.hardness, lerpf(1.04, 0.90, s.softness()))
+	var stepped := int(before * 2.0) != int(s.push_phase * 2.0)
+	if s.mode != Skier.Mode.GLISSE:
+		if v > 0.15 and stepped:
+			play("step", 0.8 + 0.2 * s.hardness + (0.06 * v if s.mode == Skier.Mode.MARCHE else 0.0), lerpf(1.04, 0.90, s.softness()))
 		return
+	if s.pushing > 0.5 and stepped and (not s.board or s.push_phase < 0.5):      # le pied qui se pose
+		play("step", 0.45, 0.92)
 	if s.board:
 		return
 	if absf(s.edge) > 0.25:

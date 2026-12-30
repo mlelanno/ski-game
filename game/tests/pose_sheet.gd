@@ -1,7 +1,7 @@
 extends Node3D
 ## Planches du skieur, sans charger de station : godot res://tests/pose_sheet.tscn -- <préfixe> <planches, séparées par des virgules> [tenue] [snowboard]
 ## poses : chaque situation de glisse, par trois. tour : chaque tenue vue de dos, de trois quarts, de face, de côté.
-## repos : pose du vestiaire et pièces seules. pres : tête, buste, mains, chaussures de près. materiel : skis, planches, bâtons, fixations. serie : tout le catalogue porté. mort : la chute mortelle dans le temps.
+## repos : pose du vestiaire et pièces seules. pres : tête, buste, mains, chaussures de près. materiel : skis, planches, bâtons, fixations. serie : tout le catalogue porté. mort : la chute mortelle dans le temps. cycles : patineur, marche et course, un cycle de dos, de côté, de face.
 
 const CASES := [
 	["Glisse", {}], ["Virage droite", {"edge": 0.9, "lean": 0.68, "v": 15.0, "turn": 0.6}], ["Virage gauche", {"edge": -0.9, "lean": -0.68, "v": 15.0, "turn": -0.6}],
@@ -13,6 +13,7 @@ const CASES := [
 	["Arrêt en travers, 35°", {"slope": 35.0, "across": true, "v": 0.0}], ["Mur de 50°", {"slope": 50.0, "v": 9.0}], ["Montée 25°", {"slope": -25.0, "skins": true, "push": 0.2, "v": 1.0}],
 ]
 
+const SIM := preload("res://tests/glide_tests.gd")
 const PENTE := 22.0             ## planche de la mort
 
 var _cam := Camera3D.new()
@@ -21,9 +22,6 @@ var _stage: Node3D
 
 
 class Mort extends Skier:
-	var death_time := 0.0
-	var death_impact := Vector3.ZERO
-
 	func ground(_x: float, z: float) -> float:
 		return z * tan(deg_to_rad(PENTE))
 
@@ -47,6 +45,7 @@ func _ready() -> void:
 			"materiel": await _objects()
 			"serie": await _serie()
 			"repos": await _idle()
+			"cycles": await _cycles(maxi(outfit, 0), a.size() > 3)
 			"points": await _points()
 			"mort": await _death(maxi(outfit, 0), a.size() > 3)
 		_stage.free()
@@ -134,6 +133,9 @@ func _skier(spec: Dictionary, at: Vector3, yaw: float) -> Skier:
 	s.pushing = float(spec.has("push"))
 	if spec.has("skins"):
 		s.mode = Skier.Mode.PEAUX
+	if spec.has("walk"):
+		s.mode = Skier.Mode.MARCHE
+		s.pushing = 0.0
 	if s.airborne:
 		s.view_pos.y += 0.6
 		s.leg = -0.16
@@ -157,6 +159,7 @@ func _person(spec: Dictionary, at: Vector3, yaw: float, outfit: int, board: bool
 		m._was_edge = -0.5
 		s.edge = 0.1
 	for n in 90:
+		s.gait.advance(1.0 / 60.0, at, yaw, spec.get("v", 9.0), s.normal, Gait.Kind.WALK if spec.has("walk") else Gait.Kind.STAND)
 		m.pose_from(s, c, 1.0 / 60.0)
 		if spec.has("plant"):
 			m._plant = 0.55
@@ -180,6 +183,84 @@ func _poses(outfit: int, board: bool) -> void:
 			var c := Vector3(0, 0.95, row * -40.0)
 			await _shot("%d_dos" % (row + 1), c + Vector3(0, 1.6, 9.6), c)
 			await _shot("%d_face" % (row + 1), c + Vector3(-2.5, 0.9, -9.4), c)
+
+
+## Dix images d'un cycle, prises sur un vrai skieur simulé : le n-ième corps se fige au n-ième dixième.
+func _cycles(outfit: int, board: bool) -> void:
+	_floor(Vector3.ZERO, 0.0)
+	for c: Array in [["patineur_5", 5.0, false], ["patineur_20", 20.0, false], ["patineur_30", 30.0, false], ["marche", 0.0, true], ["course", 15.0, true], ["virage", 40.0, false]]:
+		var turn: bool = c[0] == "virage"
+		var s: Skier = _slope(12.0 if turn else 0.0)
+		s.board = board
+		if c[2]:
+			s.mode = Skier.Mode.MARCHE
+		var keys := Skier.Controls.new()
+		keys.tuck = float(not turn)
+		keys.jump_held = c[0] == "course"
+		var all: Array[SkierModel] = []
+		var shown: Array[Basis] = []
+		for i in 10:
+			var m := SkierModel.new()
+			_stage.add_child(m)
+			m.dress(outfit, board)
+			all.append(m)
+		var t := 0.0
+		var from := -1.0
+		var slip := 0.0
+		var held := [Vector3.INF, Vector3.INF]
+		while shown.size() < 10:
+			if turn:
+				keys.steer = signf(sin(t * TAU / 3.6)) * 0.75
+			if turn or not c[2]:      # vitesse tenue, pour dessiner exactement celle qu'on nomme
+				s.vel = s.vel.normalized() * c[1] / 3.6 if s.speed() > 0.5 else s.forward() * c[1] / 3.6
+			s.step(1.0 / 60.0, keys)
+			t += 1.0 / 60.0
+			for i in range(shown.size(), 10):
+				all[i].pose_from(s, keys, 1.0 / 60.0)
+			var p := t / 3.6 if turn else s.gait.phase
+			for i in 2:      # le pied posé doit rester où il est, dans le monde
+				var foot := s.gait.feet[i]
+				var last := all[9]
+				var at: Vector3 = last._skis[i].global_position if not c[2] else last._skeleton.global_transform * last._skeleton.get_bone_global_pose(last._skeleton.find_bone("pied" + ["_g", "_d"][i])).origin
+				if t > 2.0 and not turn and foot.down and foot.part > 0.06 and (not c[2] or absf(foot.heel) < 0.02):
+					if held[i] != Vector3.INF:
+						var gone: Vector3 = at - held[i]
+						if not c[2]:
+							gone = gone.slide(Vector3(-sin(foot.heading), 0, -cos(foot.heading)))
+						slip = maxf(slip, Vector2(gone.x, gone.z).length() * 60.0)
+					held[i] = at
+				else:
+					held[i] = Vector3.INF
+			if from < 0.0 and t > 4.0 and fposmod(p, 1.0) < 0.05:
+				from = floorf(p)
+			if from >= 0.0 and fposmod(p - shown.size() * 0.1, 1.0) < 0.05:
+				shown.append(Basis(Vector3.UP, PI) * Basis(Vector3.RIGHT, -deg_to_rad(12.0 if turn else 0.0)))
+		print("%s : le pied d'appui dérape de %.2f m/s au plus" % [c[0], slip])
+		_cam.projection = Camera3D.PROJECTION_ORTHOGONAL
+		_cam.size = 5.7
+		for view: Array in [["dos", 0.0], ["cote", PI * 0.5]]:
+			var sheet := Image.create(1600, 900, false, Image.FORMAT_RGB8)
+			for row in 2:
+				for i in 10:
+					all[i].visible = i / 5 == row
+					all[i].transform = Transform3D(Basis(Vector3.UP, view[1]) * shown[i], Vector3((i % 5 - 2) * 2.0, 0, 0))
+				await _shot("%s_%s" % [c[0], view[0]], Vector3(0, 2.2, 16.0), Vector3(0, 0.90, 0))
+				var img := get_viewport().get_texture().get_image()
+				img.convert(Image.FORMAT_RGB8)
+				sheet.blit_rect(img, Rect2i(0, 225, 1600, 450), Vector2i(0, row * 450))
+			sheet.save_png("%s_%s_%s.png" % [_prefix, c[0], view[0]])
+		_cam.projection = Camera3D.PROJECTION_PERSPECTIVE
+		for m in all:
+			m.free()
+
+
+func _slope(deg: float) -> Skier:
+	var s := Skier.new()
+	var snow := SIM.Fixed.new("damée")
+	_stage.add_child(snow)
+	s.setup(SIM.Slope.new(deg), snow)
+	s.place(0, 0, Vector3.BACK)
+	return s
 
 
 func _turns(board: bool) -> void:

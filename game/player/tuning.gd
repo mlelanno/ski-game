@@ -87,9 +87,17 @@ const RISE_TIME := 0.75          ## dont le relevé
 const FALL_SLIDE := 0.80         ## frottement du corps dans la neige (g)
 
 # ------------------------------------------------------------ poussée, peaux
-const PUSH_SPEED := 5.0          ## vitesse atteinte aux bâtons sur le plat
+const PUSH_END := Vector2(9.2, 11.2)   ## le patineur n'ajoute plus rien entre ces vitesses (33 à 40 km/h)
+const PUSH_FORCE := 2.2          ## accélération au départ (m/s²) ; ensuite c'est la puissance qui borne
+const PUSH_POWER := 9.0          ## puissance par kilo (W/kg)
+const PUSH_BOARD := 4.2          ## la même en poussant d'un pied, à snowboard
 const PUSH_STEEP := 1.7          ## la même face à une vraie montée, en escalier
 const PUSH := 0.6
+const WALK_SPEED := 1.7          ## à pied (m/s)
+const WALK_RUN := 4.2
+const WALK_HOLD := Vector2(0.62, 0.72) ## normal.y où les chaussures lâchent (52°) puis tiennent (44°)
+const WALK_RADIUS := 0.29        ## plus mince que skis aux pieds : on monte un escalier marche après marche
+const WALK_STEP := 0.35          ## marche ou rebord descendu sans tomber (m)
 const SKIN_SPEED := 5.2
 const SKIN_HOLD := Vector2(0.72, 0.82) ## normal.y où les peaux lâchent (44°) puis tiennent tout à fait (35°)
 
