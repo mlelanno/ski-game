@@ -156,7 +156,7 @@ func _stops() -> void:
 	var push := Skier.Controls.new()
 	push.tuck = 1.0
 	_run(flat, push, 6.0)
-	check(flat.speed() > 2.5 and flat.speed() < 7.0, "on avance aux bâtons sur le plat : %.1f m/s" % flat.speed())
+	check(flat.speed() > 2.5 and flat.speed() < 9.5, "on avance en patineur sur le plat : %.1f m/s" % flat.speed())
 
 
 func _turns() -> void:
