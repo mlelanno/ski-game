@@ -57,6 +57,7 @@ func setup(data: StationData) -> void:
 	node.multimesh = _mm
 	node.material_override = material
 	node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	node.layers |= ContactShade.LAYER
 	node.custom_aabb = AABB(Vector3(-20000, -500, -20000), Vector3(40000, 7000, 40000))
 	add_child(node)
 	_build_bounds()

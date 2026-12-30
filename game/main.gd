@@ -379,7 +379,7 @@ func _ride_step(delta: float) -> void:
 		f = (f - up * f.dot(up)).normalized()
 		xf.basis = Basis(f.cross(up), up, -f)
 	elif l.kind == "telesiege":
-		xf = xf.translated_local(Vector3(0.0, -2.93, 0.0))
+		xf = xf.translated_local(Vector3(0.0 if int(l.info.seats) in [1, 3] else 0.26, -2.93, 0.0))   # sur un siège, pas entre deux
 	else:
 		xf = xf.translated_local(Vector3(0, -float(Lift.HANG[l.kind]), 0))
 	model.pose_seated(xf, standing)

@@ -92,6 +92,10 @@ func _init(light := false) -> void:
 		_poles.append(_gear(_root))
 	_plank = _gear(_root)
 	_fixes.append(_gear(_plank))
+	if not light:
+		for n in _skis:
+			n.add_child(ContactShade.new(1.9, 0.42))
+		_plank.add_child(ContactShade.new(1.75, 0.6))
 	scene.free()
 	SkierGear.colorie(_mat("Tete"), {})
 	SkierGear.colorie(_mat("TourDeCou"), {})
