@@ -47,6 +47,7 @@ func _ready() -> void:
 			"materiel": await _objects()
 			"serie": await _serie()
 			"repos": await _idle()
+			"points": await _points()
 			"mort": await _death(maxi(outfit, 0), a.size() > 3)
 		_stage.free()
 	get_tree().quit()
@@ -273,6 +274,49 @@ func _serie() -> void:
 		await _shot("profil%d" % i, Vector3(x + 0.55, 1.75, -2.2), Vector3(x, 1.30, 0))
 		await _shot("mains%d" % i, Vector3(x + 0.6, 1.3, 2.0), Vector3(x, 1.0, 0.1))
 		await _shot("pieds%d" % i, Vector3(x + 1.0, 0.8, 2.0), Vector3(x, 0.42, 0))
+
+
+## Cherche les pixels invalides (noirs) et leur halo, avec le lissage et l'éclat du jeu : compte par version du shader.
+func _points() -> void:
+	_floor(Vector3.ZERO, 0.0)
+	var tous: Array[SkierModel] = []
+	for i in 6:
+		var m := SkierModel.new()
+		_stage.add_child(m)
+		m.dress(i, false)
+		m.position.x = i * 1.0 - 2.5
+		m.rotation.y = PI * (i % 2)
+		for k in 40:
+			m.pose_idle(1.0 / 60.0)
+		tous.append(m)
+	var env: Environment = (find_children("*", "WorldEnvironment", true, false)[0] as WorldEnvironment).environment
+	env.glow_enabled = true
+	env.glow_intensity = 0.25
+	env.glow_bloom = 0.0
+	env.glow_hdr_threshold = 1.6
+	var code: String = (load("res://shaders/skier.gdshader") as Shader).code
+	var c := ["pow(max(COLOR.g, 0.0), 0.4545)", "pow(COLOR.g, 0.4545)"]
+	var n := ["normalize(dot(bosse, bosse) > 1e-24 ? bosse : NORMAL)", "normalize(bosse + NORMAL * 1e-9)"]
+	assert(code.contains(c[0]) and code.contains(n[0]))
+	var essais := {"corrige": code, "sans_garde_couleur": code.replace(c[0], c[1]), "sans_garde_normale": code.replace(n[0], n[1]),
+		"avant": code.replace(c[0], c[1]).replace(n[0], n[1])}
+	for nom: String in essais:
+		var sh := Shader.new()
+		sh.code = essais[nom]
+		for m in tous:
+			for mat in m._mats:
+				mat.shader = sh
+		var noirs := 0
+		var brules := 0
+		for vue: Array in [["loin", Vector3(0, 1.3, 9.0), Vector3(0, 0.9, 0)], ["pres", Vector3(-0.6, 1.7, 2.2), Vector3(-0.6, 1.35, 0)]]:
+			await _shot("%s_%s" % [nom, vue[0]], vue[1], vue[2])
+			var im := get_viewport().get_texture().get_image()
+			for y in im.get_height():
+				for x in im.get_width():
+					var p := im.get_pixel(x, y)
+					noirs += int(p.r + p.g + p.b < 0.012)
+					brules += int(minf(p.r, minf(p.g, p.b)) > 0.985)
+		print("points, %s : %d pixels noirs, %d pixels brûlés" % [nom, noirs, brules])
 
 
 func _death(outfit: int, board: bool) -> void:
