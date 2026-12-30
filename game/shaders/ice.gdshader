@@ -170,9 +170,9 @@ void fragment() {
 
 void light() {
 	float ndl = dot(NORMAL, LIGHT);
-	vec3 matte = snow_light(ndl, LIGHT, g_up, (ATTENUATION * g_sun), LIGHT_COLOR, g_brush);
+	vec3 matte = snow_light(ndl, LIGHT, g_up, (OMBRE_NETTE * (LIGHT_IS_DIRECTIONAL ? g_sun : 1.0)), LUM_RECUE, g_brush);
 	// La glace diffuse la lumière dans sa masse : ombre moins dure.
-	vec3 glassy = LIGHT_COLOR * ATTENUATION * g_sun * clamp((ndl + 0.2) / 1.2, 0.0, 1.0) / PI;
+	vec3 glassy = LUM_RECUE * OMBRE_NETTE * (LIGHT_IS_DIRECTIONAL ? g_sun : 1.0) * clamp((ndl + 0.2) / 1.2, 0.0, 1.0) / PI;
 	DIFFUSE_LIGHT += mix(glassy, matte, g_snow);
-	SPECULAR_LIGHT += water_specular(NORMAL, LIGHT, VIEW, g_tight) * LIGHT_COLOR * ATTENUATION * g_sun * (1.0 - g_snow);
+	SPECULAR_LIGHT += water_specular(NORMAL, LIGHT, VIEW, g_tight) * LUM_RECUE * OMBRE_NETTE * (LIGHT_IS_DIRECTIONAL ? g_sun : 1.0) * (1.0 - g_snow);
 }

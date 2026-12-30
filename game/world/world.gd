@@ -43,8 +43,10 @@ static func build(id: String) -> World:
 	w.activities.legendes.foule = w.foule
 	w.activities.setup(data, w.props)
 	w.water.setup(data, w.sky, w.snow, w.terrain)
-	w.trafic.setup(data)
 	w.foule.monde = w
+	w.trafic.monde = w
+	w.eclairage.monde = w
+	w.trafic.setup(data)
 	w.foule.setup(data)
 	w.eclairage.setup(data)
 	for n: Node in [w.terrain, w.forest, w.lifts, w.village, w.props, w.tracks, w.sky, w.snow, w.activities, w.water, w.trafic, w.foule, w.eclairage]:

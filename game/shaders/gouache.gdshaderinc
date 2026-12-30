@@ -20,6 +20,9 @@ vec4 brush_at(vec3 p, vec3 n, float scale) {
 
 // Bord d'une ombre portée. Le filtre de Godot tire ses points au hasard : passer son résultat dans un
 // seuil étroit fait ressortir la trame et l'escalier. On le resserre donc à peine, sans pinceau.
+// Dans light() : le bord net ne vaut que pour l'ombre du soleil ; une lampe, elle, faiblit avec la distance.
+#define OMBRE_NETTE (LIGHT_IS_DIRECTIONAL ? ATTENUATION : 1.0)
+#define LUM_RECUE (LIGHT_COLOR * (LIGHT_IS_DIRECTIONAL ? 1.0 : ATTENUATION))
 float shadow_edge(float att) {
 	return smoothstep(0.08, 0.92, att);
 }

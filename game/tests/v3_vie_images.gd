@@ -320,3 +320,98 @@ func _v_file() -> void:
 		f.advance(1.0 / 60.0, main.skier.pos)
 	print("file : %s, %d personnes en tout, %d à la remontée" % [l.name, f._compte(), f.files.compte()])
 	_regarder(l.bottom - q.sens * 20.0 + travers * 10.0 + Vector3(0, 4.0, 0), l.bottom + Vector3(0, 1.5, 0), 60.0)
+
+
+# ---------------------------------------------------------------- routes et nuit
+
+## Au milieu d'une rue bordée de ce qu'on cherche, le regard dans l'axe de la chaussée.
+func _rue(cibles: Array, recul := 0.0) -> void:
+	var w := main.world
+	var mieux := -1.0
+	var ici: Array = []
+	for t: Dictionary in w.trafic._troncons:
+		if not t.auto or t.long < 50.0 or t.g == "service":
+			continue
+		for i in range(2, t.pts.size() - 6, 3):
+			var a: Vector2 = t.pts[i]
+			var d := (t.pts[i + 5] as Vector2 - a).normalized()
+			var n := 0.0
+			for q: Vector2 in cibles:
+				var l := (q - a).dot(d)
+				if l > 4.0 and l < 70.0 and absf((q - a).cross(d)) < 16.0:
+					n += 1.0
+			if n > mieux:
+				mieux = n
+				ici = [a, d]
+	var o := w.station.ground(ici[0].x, ici[0].y)
+	var d3 := Vector3(ici[1].x, 0, ici[1].y)
+	main.skier.pos = o
+	_vivre(12.0)
+	main.model.visible = false
+	var loin := w.station.ground(o.x + d3.x * 40.0, o.z + d3.z * 40.0)
+	_regarder(o - d3 * recul + Vector3(d3.z, 0, -d3.x) * 1.5 + Vector3(0, 2.6, 0), loin + Vector3(0, 1.5, 0), 65.0)
+	_allumer_nuit()
+	print("rue : %d cibles, %d voitures en route, %d garées, %d lampes allumées" % [mieux, w.trafic.voitures.size(), w.trafic.garees.size(), _allumees()])
+
+
+func _allumer_nuit() -> void:
+	for i in 40:
+		main.world.eclairage.advance(0.1, main.skier.pos, main.world.sky)
+
+
+func _allumees() -> int:
+	return main.world.eclairage._lampes.filter(func(l: Light3D) -> bool: return l.visible).size()
+
+
+func _v_route() -> void:
+	_gens(11.0)
+	_rue(main.world.trafic.garees.map(func(x: Transform3D) -> Vector2: return Vector2(x.origin.x, x.origin.z)))
+
+
+func _v_nuit_village() -> void:
+	_gens(19.0)
+	var l := []
+	for c: Vector2i in main.world.eclairage._cases:
+		for s: Eclairage.Source in main.world.eclairage._cases[c]:
+			if s.vers == Vector3.ZERO:
+				l.append(Vector2(s.p.x, s.p.z))
+	_rue(l)
+
+
+func _v_nuit_piste() -> void:
+	_gens(18.8)
+	var w := main.world
+	var mieux := 0
+	var ici: Array = []
+	for t in w.foule.traces:
+		if not t.eclairee or t.niveau == "liaison":
+			continue
+		for k in range(0, t.pts.size() - 12, 6):
+			if w.solids.touch(w.station.ground(t.pts[k].x, t.pts[k].y), 5.0, 5.0):
+				continue                              # pas de vue depuis l'intérieur d'une gare
+			var n := w.eclairage.masts.filter(func(x: Transform3D) -> bool: return Vector2(x.origin.x, x.origin.z).distance_to(t.pts[k + 10]) < 80.0).size()
+			if n > mieux:
+				mieux = n
+				ici = [t, k]
+	var d: Vector2 = ici[0].sens(ici[1])
+	var o := w.station.ground(ici[0].pts[ici[1]].x, ici[0].pts[ici[1]].y)
+	main.skier.pos = o
+	_vivre(15.0)
+	main.model.visible = false
+	var loin := w.station.ground(o.x + d.x * 45.0, o.z + d.y * 45.0)
+	_regarder(o + Vector3(0, 3.0, 0), loin + Vector3(0, 1.0, 0), 65.0)
+	_allumer_nuit()
+	print("piste %s : %d mâts proches, %d lampes allumées" % [ici[0].nom, mieux, _allumees()])
+
+
+func _v_frontale() -> void:
+	_gens(21.0)
+	main.world.eclairage.frontale = true
+	var o := main.world.spawn()
+	main.skier.pos = o
+	_vivre(1.0)
+	main.model.visible = false
+	var d := main.world.foule.ligne_de_pente(Vector2(o.x, o.z)).sens(0)
+	var loin := main.world.station.ground(o.x + d.x * 25.0, o.z + d.y * 25.0)
+	_regarder(o + Vector3(0, 2.2, 0) - Vector3(d.x, 0, d.y) * 3.0, loin, 65.0)
+	_allumer_nuit()

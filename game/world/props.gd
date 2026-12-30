@@ -72,6 +72,14 @@ func setup(data: StationData) -> void:
 		for p: Array in [l.points[0], l.points[-1]]:
 			_prendre(p[0], p[2], 9.0 if l.kind in ["teleski", "tapis"] else 14.0)
 		_cable(l)
+	var routes := Routes.lire(data.id)      # rien ne se pose sur une route, une place de parking ou un lampadaire
+	for t: Dictionary in routes.get("troncons", []):
+		for q: Array in t.p:
+			_prendre(q[0], q[1], float(t.w) * 0.5 + 0.8)
+	for g: Array in routes.get("garees", []):
+		_prendre(g[0], g[1], 2.7)
+	for g: Array in routes.get("lampes", []):
+		_prendre(g[0], g[1], 0.6)
 	_lire_ponts()
 	for p: Dictionary in data.doc.poi:
 		_lieu(p)
