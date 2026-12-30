@@ -58,7 +58,8 @@ void sky() {
 	float low = 1.0 - smoothstep(0.0, 0.35, sun.y);   // soleil bas : couleurs chaudes, côté soleil seulement
 
 	// Épaisseur d'air : le bleu vient d'en haut, l'horizon blanchit sur les derniers degrés.
-	float air = exp(-up * 5.2) * 0.80 + exp(-up * 22.0) * 0.20;
+	// Soleil bas : la bande chaude reste près de l'horizon, sinon tout le ciel vire au mauve.
+	float air = exp(-up * mix(5.2, 9.0, low)) * 0.80 + exp(-up * 22.0) * 0.20;
 	vec3 cold = mix(horizon, shade_col, 0.45);         // à l'opposé du soleil couchant, l'air reste froid
 	vec3 rim = mix(horizon, cold, low * open * (0.5 - 0.5 * cs) * 0.75);
 	vec3 col = mix(zenith * mix(1.0, 0.82, up), rim, air);
