@@ -66,6 +66,7 @@ var _skate := 0.0              ## pas de patineur, dès qu'on a pris un peu d'é
 var _walk := 0.0               ## 1 = à pied, skis sur l'épaule ; entre les deux, on déchausse
 var _pace := 0.0               ## vitesse à pied (m/s)
 var porte := true              ## à pied : skis sur l'épaule, sinon mains libres (piétons)
+var droit := false             ## piéton en chaussures souples : la jambe d'appui se tend
 var _still := 1.0              ## 1 à l'arrêt, 0 lancé
 var _tips: Array[Vector3] = [Vector3.BACK, Vector3.BACK]      ## direction des bâtons
 var _tips_v: Array[Vector3] = [Vector3.ZERO, Vector3.ZERO]
@@ -614,6 +615,10 @@ func _solve(phase: float, climbing: bool, dt: float) -> void:
 	# --- bassin : au-dessus des pieds, incliné vers l'intérieur du virage
 	var height := (0.885 if climbing else lerpf(0.835 + 0.040 * calm, 0.862 - 0.03 * run + (0.014 + 0.02 * run) * absf(sin((phase - 0.06) * TAU)) * _s(0.1, 1.0, _pace), walk)) + breath + clampf(_leg, -0.36, 0.13) * (0.4 if climbing else 1.0) + _skate * (0.015 - 0.05 * _bend()) - 0.27 * _tuck - 0.07 * amount - 0.12 * absf(_skid) - 0.08 * _plow - 0.10 * thrust * (1.0 - 0.8 * _skate) + 0.03 * recover - 0.13 * _air - 0.14 * _wild
 	height = clampf(lerpf(height, 0.56, _lie), 0.40, 0.90)
+	var l1: float = (_j.hanche_g as Vector3).distance_to(_j.genou_g)
+	var l2: float = (_j.genou_g as Vector3).distance_to(_j.pied_g)
+	if droit:      # haut au milieu de l'appui, un peu plus bas quand les deux pieds portent
+		height = l1 + l2 + (_j.pied_g as Vector3).y - 0.004 + breath * 0.3 - 0.03 * (1.0 - absf(sin((phase - 0.06) * TAU))) * _s(0.1, 1.0, _pace)
 	var off := lean * 0.86
 	var back := 0.01 + 0.05 * (1.0 - upright) - 0.04 * run + 0.13 * _tuck + 0.16 * absf(_skid) + 0.05 * _plow + 0.05 * thrust + 0.05 * _air
 	var hip := Vector3(sin(off) * height, cos(off) * height, back)
@@ -661,12 +666,10 @@ func _solve(phase: float, climbing: bool, dt: float) -> void:
 	for i in 2:
 		var rest: Vector3 = _j["pied_g" if i == 0 else "pied_d"]
 		ankles.append(soles[i] * Vector3(0, rest.y - 0.021, rest.z))
-	var l1: float = (_j.hanche_g as Vector3).distance_to(_j.genou_g)
-	var l2: float = (_j.genou_g as Vector3).distance_to(_j.pied_g)
 	for n in 3:   # jamais plus loin que la longueur des jambes
 		for i in 2:
 			var h := hip + pelvis_b * ((_j["hanche_g" if i == 0 else "hanche_d"] as Vector3) - mid)
-			var over := h.distance_to(ankles[i]) - (l1 + l2 - 0.012)
+			var over := h.distance_to(ankles[i]) - (l1 + l2 - (0.004 if droit else 0.012))
 			if over > 0.0:
 				hip += (ankles[i] - h).normalized() * over
 	var pelvis := _turned(hip, pelvis_b, mid)

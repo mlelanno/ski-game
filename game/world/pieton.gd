@@ -1,7 +1,7 @@
 class_name Pieton
 extends Pnj
 ## Quelqu'un à pied : il suit les vrais chemins et le bord des rues, s'arrête, regarde, fait demi-tour.
-## La cadence suit la vitesse réelle (Skier.stride) : le pied posé reste où il est.
+## Gait place les pieds : celui qui est posé ne bouge plus.
 
 const VIRE := 1.5              ## virage le plus vif (rad/s)
 
@@ -26,7 +26,7 @@ func partir(l: PackedVector2Array, n: int, dir: int) -> void:
 	allant = randf_range(1.0, 1.15) if porte else randf_range(1.2, 1.5)
 	_avant = randf_range(8.0, 50.0)
 	_temps = randf() * 40.0
-	s.push_phase = randf()
+	s.gait.phase = randf()
 	var d := (l[clampi(n + dir, 0, l.size() - 1)] - l[n]).normalized()
 	placer(Vector3(l[n].x, 0, l[n].y), Vector3(d.x, 0, d.y))
 	v = allant
@@ -67,14 +67,18 @@ func avancer(dt: float, joueur: Vector3) -> void:
 		sens = -sens
 		i = clampi(i + sens, 0, ligne.size() - 1)
 	p.y = foule.sol(p.x, p.z)
-	var fait := Vector2(p.x - s.pos.x, p.z - s.pos.z).length()
-	s.push_phase = fposmod(s.push_phase + fait / Skier.stride(v), 1.0)
 	s.vel = (p - s.pos) / maxf(dt, 0.001)
 	s.normal = s.normal.lerp(foule.station.normal_at(p.x, p.z), 1.0 - exp(-6.0 * dt)).normalized()
 	s.pos = p
 	s.view_pos = p
 	s.view_yaw = s.yaw
 	s.turn = _vire
+	s.gait.advance(dt, p, s.yaw, v, s.normal, Gait.Kind.WALK)
+	s.push_phase = s.gait.phase
+	if p.distance_squared_to(joueur) < 900.0 and foule.monde:
+		for m: Array in s.gait.marks:
+			foule.monde.snow.gait_mark(m, 0.02)
+	s.gait.marks.clear()
 	var tete := 1.6 * sin(_temps * 0.5 + graine) if v < 0.2 else 0.7 * sin(_temps * 0.31 + graine) * smoothstep(0.5, 0.9, absf(sin(_temps * 0.13 + graine)))
 	c.steer = lerpf(c.steer, tete, 1.0 - exp(-3.0 * dt))
 
@@ -121,13 +125,14 @@ func allure(_t: float) -> Vector2:
 func vetir(m: SkierModel) -> void:
 	super(m)
 	m.porte = porte
+	m.droit = true
 	m._walk = 1.0
 	for n in m._skis + m._poles:
 		n.visible = porte
 	(m._parts["ChaussuresSouple"] as MeshInstance3D).visible = true
 	(m._parts[m._worn.chaussure.forme] as MeshInstance3D).visible = false
 	SkierGear.colorie(m._mat("ChaussuresSouple"), {"gant": "#3a2c22" if graine % 3 else "#22252a"})
-	(m._parts["Masque"] as MeshInstance3D).visible = false
+	(m._parts[m._worn.masque.forme] as MeshInstance3D).visible = false
 	var tete: MeshInstance3D = m._parts["CasqueLisse"]
 	tete.mesh = Silhouettes.bonnet(tete.mesh)
 	var laine := _couleurs[2].to_html(false)

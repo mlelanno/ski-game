@@ -2,8 +2,8 @@ class_name Pietons
 extends RefCounted
 ## Les gens à pied du village : ils apparaissent hors de vue sur les chemins et au bord des rues bâties.
 
-const NOMBRE := 11
-const PORTEE := 130.0
+const NOMBRE := 16
+const PORTEE := 105.0
 const CASE := 48.0
 
 var gens: Array[Pieton] = []

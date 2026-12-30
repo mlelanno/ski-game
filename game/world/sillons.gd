@@ -9,7 +9,7 @@ const GARDES := 220
 const PRES := 50.0            ## en deçà, le ruban s'allonge à vue
 
 class Suivi:
-	var trait: Tracks.Stroke
+	var bande: Tracks.Stroke
 	var noeud: MeshInstance2D
 	var ici := Vector2.INF
 
@@ -42,16 +42,16 @@ func marquer(p: Pnj, distance: float, total: float, mou: float) -> void:
 	var yaw := p.s.view_yaw
 	var droite := Vector3(cos(yaw), 0.0, -sin(yaw))
 	var bord := p.s.edge
-	if s.trait.points.is_empty():
-		s.trait.points.append(_t._shape(s.ici, sens, droite, bord, mou, p.s.board, total))
-	s.trait.points.append(_t._shape(q, sens, droite, bord, maxf(mou, 0.012 + 0.02 * absf(bord)), p.s.board, total))
+	if s.bande.points.is_empty():
+		s.bande.points.append(_t._shape(s.ici, sens, droite, bord, mou, p.s.board, total))
+	s.bande.points.append(_t._shape(q, sens, droite, bord, maxf(mou, 0.012 + 0.02 * absf(bord)), p.s.board, total))
 	s.ici = q
-	if s.trait.points.size() >= POINTS:
+	if s.bande.points.size() >= POINTS:
 		_dessiner(s)
 		_finis.append(s.noeud)
-		var fin: Tracks.Point = s.trait.points[-1]
+		var fin: Tracks.Point = s.bande.points[-1]
 		_ouvrir(s, false)
-		s.trait.points.append(fin)
+		s.bande.points.append(fin)
 	elif distance < PRES:
 		_dessiner(s)
 
@@ -61,8 +61,8 @@ func lacher(p: Pnj) -> void:
 	if s == null:
 		return
 	_suivis.erase(p)
-	if s.trait.points.size() > 1:
-		s.trait.ends = true
+	if s.bande.points.size() > 1:
+		s.bande.ends = true
 		_dessiner(s)
 		_finis.append(s.noeud)
 	else:
@@ -72,8 +72,8 @@ func lacher(p: Pnj) -> void:
 
 
 func _ouvrir(s: Suivi, debut: bool) -> void:
-	s.trait = Tracks.Stroke.new()
-	s.trait.starts = debut
+	s.bande = Tracks.Stroke.new()
+	s.bande.starts = debut
 	s.noeud = MeshInstance2D.new()
 	s.noeud.material = _t._material
 	s.noeud.mesh = ArrayMesh.new()
@@ -82,5 +82,5 @@ func _ouvrir(s: Suivi, debut: bool) -> void:
 
 
 func _dessiner(s: Suivi) -> void:
-	_t._build(s.noeud.mesh as ArrayMesh, s.trait)
+	_t._build(s.noeud.mesh as ArrayMesh, s.bande)
 	_t._behind = [true, true, true]

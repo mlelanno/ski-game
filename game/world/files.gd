@@ -89,11 +89,12 @@ func _tenir(q: Ligne, lifts: LiftSystem, delta: float) -> void:
 			continue
 		if g.is_empty():
 			continue
-		if l.boucle(phase).origin.distance_to(ici) > PORTEE + 40.0:
+		var siege := l.boucle(phase)
+		if siege.origin.distance_to(ici) > PORTEE + 40.0:
 			g.map(_f._rendre_modele)
 			vides.append(v)
 		else:
-			_asseoir(l, g, l.boucle(phase), delta)
+			_asseoir(l, g, siege, delta)
 	for v in vides:
 		q.charges.erase(v)
 	# --- la file
@@ -143,12 +144,17 @@ func _glisser(p: Pnj, but: Vector3, yaw: float, dt: float, pose: bool) -> void:
 	var s := p.s
 	var vers := Vector2(but.x - s.pos.x, but.z - s.pos.z)
 	var loin := vers.length()
-	if pose or loin > 12.0:
+	if pose or loin > 45.0:
 		p.placer(but, Vector3(-sin(yaw), 0, -cos(yaw)))
 		p.v = 0.0
 		return
 	p._temps += dt
-	p.v = move_toward(p.v, minf(loin * 1.6, 1.9) if loin > 0.12 else 0.0, 1.6 * dt)
+	if loin < 0.15 and p.v == 0.0 and absf(angle_difference(s.yaw, yaw)) < 0.05:      # à sa place : il regarde autour
+		p.c.steer = 1.3 * sin(p._temps * 0.5 + p.graine)
+		s.vel = Vector3.ZERO
+		s.pushing = 0.0
+		return
+	p.v = move_toward(p.v, minf(loin * 1.6, 1.9 if loin < 4.0 else 2.8) if loin > 0.15 else 0.0, 1.6 * dt)
 	var pas := minf(p.v * dt, loin)
 	var q := s.pos + Vector3(vers.x, 0, vers.y) / maxf(loin, 0.001) * pas
 	q.y = _f.sol(q.x, q.z)
@@ -160,7 +166,7 @@ func _glisser(p: Pnj, but: Vector3, yaw: float, dt: float, pose: bool) -> void:
 	s.view_yaw = s.yaw
 	s.normal = _f.station.normal_at(q.x, q.z)
 	s.pushing = float(p.v > 0.35)
-	s.push_phase = fposmod(s.push_phase + dt * 0.7, 1.0)
+	p._patiner(dt)
 	s.plow = 0.0
 	s.leg = 0.0
 	s.lean = lerpf(s.lean, 0.0, 1.0 - exp(-5.0 * dt))
@@ -268,7 +274,14 @@ func accueillir(p: Pnj) -> Array:
 		var b := Vector2(bout.x, bout.z)
 		if a.distance_to(b) < 9.0:
 			continue
-		var n := maxi(ceili(a.distance_to(b) / Pnj.PAS), 2)
+		var n := maxi(ceili(a.distance_to(b)), 2)
+		var libre := true
+		for i in range(1, n):
+			var c := a.lerp(b, float(i) / n)
+			libre = libre and _f.obstacle(Vector3(c.x, _f.station.height_at(c.x, c.y), c.y), 0.5) == Vector3.ZERO
+		if not libre:
+			continue
+		n = maxi(n / int(Pnj.PAS), 2)
 		for i in n + 1:
 			t.pts.append(a.lerp(b, float(i) / n))
 		p.file = l
@@ -297,7 +310,7 @@ func prendre(p: Pnj) -> bool:
 		var v := posmod(floori(base) - j, nombre)
 		if not (q.charges.get(v, []) as Array).is_empty():
 			libre = -1
-		elif libre < 0 and (fposmod(base, 1.0) + j) * q.l.period / nombre > 9.0:
+		elif libre < 0 and (fposmod(base, 1.0) + j) * q.l.period / nombre > 9.0 + p.s.pos.distance_to(q.l.bottom) / 1.6:
 			libre = v
 	if libre < 0:
 		return false
@@ -340,6 +353,13 @@ func _sortie(l: Lift) -> Pnj.Trace:
 		var n := maxi(roundi(coins[i].distance_to(coins[i + 1]) / Pnj.PAS), 1)
 		for j in n:
 			t.pts.append(coins[i].lerp(coins[i + 1], (j + 1.0) / n))
+	for i in range(1, t.pts.size()):            # on passe à côté du pilier de la gare et des abris
+		for essai in 4:
+			var q := t.pts[i]
+			var bute := _f.obstacle(Vector3(q.x, _f.station.height_at(q.x, q.y), q.y), 1.9)
+			if bute == Vector3.ZERO:
+				break
+			t.pts[i] = q + Vector2(bute.x, bute.z) * 1.05
 	return t
 
 

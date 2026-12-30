@@ -56,6 +56,22 @@ static func marche(phase: float, porte: bool) -> Vector2:
 	return Vector2((PORTE if porte else MARCHE) + mini(int(q), 3), fposmod(q, 1.0) * 2.0 - 1.0)
 
 
+## Pieds d'un patineur ou d'un marcheur à une phase donnée du cycle, le corps ramené à l'origine.
+static func _pieds(quoi: Gait.Kind, v: float, phase: float) -> Gait:
+	var g := Gait.new()
+	var avant := 0.0
+	for i in 600:
+		g.advance(1.0 / 120.0, Vector3(0, 0, -v * i / 120.0), 0.0, v, Vector3.UP, quoi)
+		if i > 260 and (v < 0.1 or fposmod(g.phase - phase, 1.0) < fposmod(avant - phase, 1.0)):
+			break
+		avant = g.phase
+	for i in 2:
+		g.feet[i].at -= g.place
+		g.tips[i] -= g.place
+	g.place = Vector3.ZERO
+	return g
+
+
 ## Met le modèle dans la pose `t` d'une allure.
 static func _tenir(m: SkierModel, genre: int, t: float) -> void:
 	m.board = genre in [SURF, DEBOUT_SURF, ASSIS_SURF]
@@ -63,6 +79,7 @@ static func _tenir(m: SkierModel, genre: int, t: float) -> void:
 		m.set(v, 0.0)
 	m._plumb = Vector3.UP
 	m._still = 0.0
+	m._gait = Gait.new()
 	var phase := 0.0
 	match genre:
 		SKI, SURF:
@@ -84,6 +101,7 @@ static func _tenir(m: SkierModel, genre: int, t: float) -> void:
 			m._skate = 1.0
 			m._fast = 0.08
 			phase = 0.25 * t
+			m._gait = _pieds(Gait.Kind.SKATE, 3.0, phase)
 		ASSIS, ASSIS_SURF:
 			m._seat = 1.0
 			m._look = t * 0.7
@@ -96,14 +114,17 @@ static func _tenir(m: SkierModel, genre: int, t: float) -> void:
 			m._seat = clampf(t, 0.0, 1.0)
 			m._leg = -0.34 * (1.0 - absf(t))
 			m._tuck = 0.25 * (1.0 - absf(t))
+	m.droit = genre >= MARCHE
 	if genre >= MARCHE:
 		m._walk = 1.0
 		m.porte = genre >= PORTE
 		if genre in [ARRET, ARRET_PORTE]:
 			m._look = t * 0.7
+			m._gait = _pieds(Gait.Kind.WALK, 0.0, 0.0)
 		else:
 			m._pace = 1.3
 			phase = ((genre - (PORTE if m.porte else MARCHE)) + 0.5 + 0.5 * t) * 0.25
+			m._gait = _pieds(Gait.Kind.WALK, 1.3, phase)
 	m._solve(phase, false, 1.0)
 
 

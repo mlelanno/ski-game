@@ -420,8 +420,13 @@ func _mener(delta: float) -> void:
 			p.fondu = minf(p.fondu + p.retard / 0.7, 1.0)
 			p.retard = 0.0
 			_creuser(p)
-	for p in pietons.gens:
-		p.avancer(minf(delta, 0.1), _joueur)
+	for i in pietons.gens.size():
+		var p := pietons.gens[i]
+		p.retard += delta
+		var d := p.s.pos.distance_squared_to(_vue.origin)
+		if d < 300.0 or (_tour + i) % (2 if d < 3600.0 else 4) == 0:
+			p.avancer(minf(p.retard, 0.1), _joueur)
+			p.retard = 0.0
 	var gens: Array = _pnjs + files.gens + pietons.gens
 	_choix -= delta
 	if _choix < 0.0:
@@ -438,10 +443,14 @@ func _mener(delta: float) -> void:
 			_silhouette(p)
 			continue
 		p.dette += delta
-		if p.s.pos.distance_squared_to(_vue.origin) < 625.0 or (_tour + i) % 2 == 0:
+		var loin := p.s.pos.distance_squared_to(_vue.origin)
+		var pas := 1 if loin < 300.0 else (2 if loin < 1600.0 else 3)
+		if p.fondu >= 1.0 and (p.assis or p.v < 0.2) and loin > 40.0:      # assis ou immobile : il ne bouge que la tête
+			pas = 4
+		if (_tour + i) % pas == 0:
 			p.montrer(p.dette)
 			p.dette = 0.0
-		else:                                  # au-delà de 25 m, le corps bouge une image sur deux, la place à toutes
+		else:                                  # au loin, le corps bouge une image sur deux ou trois, la place à toutes
 			p.model.position += p.s.pos - p.vu
 		p.vu = p.s.pos
 		if not p.assis:

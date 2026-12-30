@@ -73,6 +73,7 @@ var _vy := 0.0
 var _tour := 0.0               ## rotation en l'air
 var _vrille := false
 var _figure := 9.0
+var _chute := 0.0              ## écart à la ligne de pente, > 0 à droite
 var _cherche := 0.0            ## temps laissé pour gagner le bord
 var assis := false             ## sur un siège, ou tiré par un téléski
 var tire := false
@@ -86,11 +87,11 @@ func regler(n: float, genre := "") -> void:
 	niveau = clampf(n, 0.0, 1.0)
 	style = genre.to_lower()
 	var alea := fposmod(graine * 0.137, 1.0)
-	croisiere = _table([3.0, 5.3, 8.2, 10.8, 13.5, 18.0]) * (0.92 + 0.16 * alea)
-	rayon = _table([5.5, 7.0, 11.0, 14.0, 17.0, 24.0]) * (0.9 + 0.2 * fposmod(graine * 0.71, 1.0))
-	angle = _table([1.35, 1.25, 1.10, 1.0, 0.95, 0.85])
+	croisiere = _table([2.9, 4.8, 9.2, 11.4, 14.2, 17.0]) * (0.92 + 0.16 * alea)
+	rayon = _table([7.5, 8.5, 10.5, 13.0, 15.0, 18.0]) * (0.9 + 0.2 * fposmod(graine * 0.71, 1.0))
+	angle = _table([1.30, 1.18, 1.0, 0.92, 0.88, 0.80])
 	if niveau > 0.72 and ("slalom" in style or "freeride" in style or (style == "" and alea < 0.55)):
-		rayon *= 0.52                      # virages courts, dans la ligne de pente
+		rayon *= 0.62                      # virages courts, dans la ligne de pente
 		angle = 0.72
 		croisiere = minf(croisiere, 14.0)
 	_souffle = randf_range(20.0, 90.0)
@@ -142,7 +143,7 @@ func avancer(dt: float, joueur: Vector3) -> void:
 	var ici := Vector2(s.pos.x, s.pos.z)
 	while k < trace.pts.size() - 2 and (ici - trace.pts[k + 1]).dot(trace.sens(k)) > 0.0:
 		k += 1
-	if trace.reste(k) < PAS * 1.5 + v and suivi == null and not arrive and arret == Arret.NON:
+	if trace.reste(k) < (PAS * 1.5 + v if file == null else 3.0) and suivi == null and not arrive and arret == Arret.NON:
 		_enchainer(ici)
 	# --- où en est-on par rapport à l'axe de la piste
 	var axe := trace.sens(mini(k + 1 + int(v * 0.6 / PAS), trace.pts.size() - 2))
@@ -155,6 +156,7 @@ func avancer(dt: float, joueur: Vector3) -> void:
 	var n := s.normal
 	var pente := (n.x * f.x + n.z * f.y) / maxf(n.y, 0.3)      # > 0 : on descend
 	var pente_axe := (n.x * axe.x + n.z * axe.y) / maxf(n.y, 0.3)
+	_chute = wrapf(atan2(-n.x, -n.z) - s.yaw, -PI, PI) if Vector2(n.x, n.z).length() > 0.03 else ecart + visee
 	var plat := smoothstep(0.075, 0.035, pente_axe)
 	_pense -= dt
 	if _pense < 0.0 and not s.airborne and arret != Arret.POSE:
@@ -176,7 +178,7 @@ func avancer(dt: float, joueur: Vector3) -> void:
 			cible = 0.0
 	elif arret == Arret.FREINE or arret == Arret.POSE:
 		cible = 0.0
-		var fin := _bord * 1.4 - ecart - visee                # finir en travers de la pente
+		var fin := _bord * 1.35 - _chute                      # finir en travers de la pente
 		voulue = clampf(fin, -1.0, 1.0) * courbe_max * 0.8
 		poids = 0.0
 	else:
@@ -208,21 +210,20 @@ func avancer(dt: float, joueur: Vector3) -> void:
 		if arret == Arret.FREINE:
 			frein = fort
 		else:
-			frein = clampf((v - cible) * 0.9, 0.0, fort)
+			frein = clampf((v - cible) * 1.5, 0.0, fort)
 		if cible < 0.1 and v < 0.6:
 			frein = maxf(frein, acc + 1.5)
 		acc -= frein
 		s.pushing = float(cible > 0.5 and pente < 0.10 and v < minf(cible, 4.5) - 0.2)
 		if s.pushing > 0.0:
-			var pas := absf(sin(s.push_phase * TAU))
-			acc += (1.0 + 1.6 * pas) * clampf(cible - v, 0.0, 1.0) + maxf(-acc, 0.0)
-		s.push_phase = fposmod(s.push_phase + dt * (0.62 + v * 0.03), 1.0)
+			acc += 2.0 * Gait.skate_beat(s.push_phase) * clampf(cible - v, 0.0, 1.0) + maxf(-acc, 0.0)
 	v = maxf(v + acc * dt, 0.0)
 	# --- déplacement
 	var p := s.pos + Vector3(f.x, 0.0, f.y) * v * maxf(n.y, 0.5) * dt
 	var bute := foule.obstacle(p, 0.45)
 	if bute != Vector3.ZERO:
 		p += bute
+		p += foule.obstacle(p, 0.40)            # entre deux volumes, sortir aussi du second
 		v *= exp(-4.0 * dt)
 	s.normal = n.lerp(foule.station.normal_at(p.x, p.z), 1.0 - exp(-10.0 * dt)).normalized()
 	p.y = _hauteur(dt, foule.sol(p.x, p.z), pente)
@@ -233,6 +234,17 @@ func avancer(dt: float, joueur: Vector3) -> void:
 	if suivi == null and rang < 0.0:
 		_laisser(ici)
 	_tenue(dt, frein, pente, voulue * rayon)
+	_patiner(dt)
+
+
+## Où sont les skis : en patinant, chacun son tour glisse et pousse (Gait, le même que pour le joueur).
+func _patiner(dt: float) -> void:
+	var patine := s.pushing > 0.5 and v > 0.3 and not s.airborne and not s.board
+	if patine or model:
+		s.gait.advance(dt, s.pos, s.yaw, v, s.normal, Gait.Kind.SKATE if patine else Gait.Kind.STAND)
+		s.gait.marks.clear()
+	if patine:
+		s.push_phase = s.gait.phase
 
 
 ## Fin de trace : la suite de la piste, la file d'une remontée, ou l'arrêt.
@@ -312,7 +324,7 @@ func _tenue(dt: float, frein: float, pente: float, lecture: float) -> void:
 	var debutant := smoothstep(0.30, 0.16, niveau) * float(not s.board)
 	var but := 0.0
 	if arret == Arret.FREINE:
-		but = _bord * 1.25 * (1.0 - debutant) * smoothstep(0.0, 0.8, v)
+		but = clampf(_bord * 1.5 - _chute, -1.3, 1.3) * (1.0 - debutant) if v > 0.4 else biais
 	elif arret != Arret.POSE and v > 1.5:
 		var fort := minf(absf(courbe) * rayon, 1.0)
 		but = signf(courbe) * fort * (1.0 - debutant) * (lerpf(0.26, 0.03, smoothstep(0.35, 0.85, niveau)) + clampf(frein * 0.07, 0.0, 0.3))
@@ -327,8 +339,8 @@ func _tenue(dt: float, frein: float, pente: float, lecture: float) -> void:
 	s.lean = lerpf(s.lean, clampf(phi, -0.95, 0.95), 1.0 - exp(-14.0 * dt))
 	s.edge = clampf(s.lean / 0.75, -1.0, 1.0)
 	s.load_ = 1.0 / maxf(cos(s.lean), 0.5)
-	s.plow = lerpf(s.plow, debutant * smoothstep(0.02, 0.07, pente + 0.05 * float(v > 2.0)) * (0.62 + 0.10 * minf(frein, 3.8)) * smoothstep(0.3, 1.5, v), mou)
-	s.balance = 1.0 - 0.09 * debutant * smoothstep(1.0, 4.0, v)
+	s.plow = lerpf(s.plow, debutant * smoothstep(0.03, 0.08, absf(s.normal.x) + absf(s.normal.z)) * (0.72 + 0.09 * minf(frein, 3.0)) * smoothstep(0.3, 1.5, v), mou)
+	s.balance = 1.0 - 0.14 * debutant * smoothstep(1.0, 4.0, v)
 	s.braking = 0.0
 	# flexion dans le virage, extension au changement de carre
 	releve = maxf(releve - dt, 0.0)
@@ -373,6 +385,13 @@ func _hauteur(dt: float, y: float, pente: float) -> float:
 func _regarder(ici: Vector2, f: Vector2, joueur: Vector3) -> void:
 	_prudence = move_toward(_prudence, 0.0, 0.25)
 	var gens := foule.voisins(self, joueur, f, 8.0 + v * 2.2)
+	if trace.chemin:                          # liaison étroite : on suit, sans coller à celui de devant
+		_ordre = NAN
+		for g in gens:
+			var d := Vector2(g.x, g.y) - ici
+			if d.length() < 2.2 and d.dot(f) > 0.5 and absf(d.dot(f.orthogonal())) < 0.6 and Vector2(g.z, g.w).dot(f) < v:
+				_prudence = 0.8
+		return
 	var plan := courbe if is_nan(_ordre) else _ordre
 	if _gene(ici, plan, gens) == 0.0:
 		_ordre = NAN
@@ -428,7 +447,7 @@ func _point_suivi(recul: float) -> Vector2:
 
 func habiller(veste: Color, pantalon: Color, casque: Color, ski: Color) -> void:
 	_couleurs = [veste, pantalon, casque, ski]
-	teintes = Silhouettes.teintes(veste, pantalon, casque, ski)
+	teintes = Silhouettes.teintes(veste, pantalon, casque, SkierGear.teinte("ski", SkierGear.articles("ski")[graine % SkierGear.articles("ski").size()].id))
 
 
 ## Donne à un modèle animé les couleurs de la silhouette ; vêtements sans marque, matériel du catalogue.
@@ -443,6 +462,8 @@ func vetir(m: SkierModel) -> void:
 	SkierGear.veste(m._mat("VesteSobre"), {"couleurs": [c[0], c[1], c[0]], "coupe": graine % 2})
 	SkierGear.colorie(m._mat("PantalonSobre"), {"pantalon": c[1], "genou": _couleurs[1].darkened(0.2).to_html(false)})
 	SkierGear.colorie(m._mat("CasqueLisse"), {"casque": c[2], "decor": _couleurs[2].darkened(0.3).to_html(false)})
+	SkierGear.colorie(m._mat(m._worn.gant.forme), {"gant": "1d1e21", "decor": "33363b"})      # comme les silhouettes
+	SkierGear.colorie(m._mat(m._worn.masque.forme), {"ecran": "94652f"})
 
 
 ## Commence à passer en douceur à une autre pose ; `saut` : hauteur entre l'ancienne origine et la nouvelle.
