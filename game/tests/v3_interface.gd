@@ -314,7 +314,12 @@ func _image() -> void:
 				wrong += int(not ok)
 			check(wrong == 0, "%s : %d valeurs essayées, toutes transmises" % [row[1], steps.size()])
 			if not k in ["fullscreen", "show_fps", "fps_limit", "vsync"]:
-				var diff := _gap(first, await _shot(k))
+				var last := await _shot(k)
+				var diff := _gap(first, last)
+				var views := OS.get_environment("OST_VUES")          # dossier où garder les paires d'images, sur demande
+				if views:
+					first.save_png("%s/%s_min.png" % [views, k])
+					last.save_png("%s/%s_max.png" % [views, k])
 				if k == "particles":
 					main.change_sky(-1.0, SkyCycle.Weather.CLAIR, 0.0)
 				(seen if diff > 0.15 else mute).append("%s (%.2f)" % [row[1], diff])
@@ -521,10 +526,26 @@ func _resume() -> void:
 	main.to_menu()
 	await wait(0.3)
 	check(main.menu._resume_box.visible and _focus() == main.menu._resume, "le menu propose « Continuer », déjà choisi (%s)" % main.menu._resume_text.text.strip_edges())
+	var full := main.menu.size
+	main.menu.size = Vector2.ZERO             # menu pas encore mis en page, comme au rechargement d'une station
+	main.menu._frame_plan()
+	var held := main.menu.pose()
+	check(held.is_empty() or ((held.target as Vector3).is_finite() and is_finite(held.span)), "plan du menu : cadrage valide avant la mise en page")
+	main.menu.size = full
+	main.menu._frame_plan()
 	await key(KEY_ENTER)
 	await wait(1.5)
 	var off := Vector2(main.skier.pos.x - p.x, main.skier.pos.z - p.z).length()
 	check(main.state == Main.State.GLISSE and off < 40.0, "« Continuer » reprend à %.0f m de l'endroit quitté" % off)
+	Save.settings.show_fps = true
+	await wait(0.6)
+	var shown := main._fps.visible
+	main.start_photo()
+	await get_tree().process_frame
+	await get_tree().process_frame
+	check(shown and not main._fps.visible, "images/s affichées en glisse, masquées en photo")
+	main._end_photo()
+	Save.settings.show_fps = false
 	check(absf(main.world.sky.hour - 15.5) < 0.2 and int(main.world.sky.weather) == 1, "même heure et même météo")
 	main.to_menu()
 	await wait(0.2)

@@ -693,12 +693,12 @@ func _make_fps() -> void:
 
 
 func _count_fps(delta: float) -> void:
+	_fps.visible = bool(Save.settings.show_fps) and state in [State.GLISSE, State.REMONTEE]
 	_fps_time += delta
 	_fps_count += 1
 	if _fps_time < 0.5:
 		return
 	_fps.text = "%d images/s" % roundi(_fps_count / _fps_time)
-	_fps.visible = bool(Save.settings.show_fps) and state != State.MENU
 	_fps_time = 0.0
 	_fps_count = 0
 

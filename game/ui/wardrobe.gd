@@ -487,7 +487,7 @@ class Stage extends SubViewportContainer:
 	## Hauteur visée, hauteur montrée (m), angle de départ (0 = de face).
 	const VIEWS := {
 		"tenue": [0.88, 2.1, 0.45], "ski": [0.22, 1.0, 0.95], "fixation": [0.14, 0.5, 1.2], "baton": [0.8, 1.7, 0.7],
-		"snowboard": [0.22, 1.0, 0.95], "casque": [1.42, 0.62, 0.55], "masque": [1.38, 0.52, 0.2], "veste": [1.12, 1.05, 0.35],
+		"snowboard": [0.22, 1.0, 0.95], "casque": [1.59, 0.62, 0.55], "masque": [1.58, 0.52, 0.2], "veste": [1.12, 1.05, 0.35],
 		"pantalon": [0.55, 1.15, 0.45], "chaussure": [0.18, 0.5, 1.1], "gant": [1.0, 0.7, 0.5], "sac": [1.1, 1.0, 2.7],
 	}
 	const LONG := ["ski", "snowboard", "baton"]     ## pièces longues, dressées pour voir dessus et semelle

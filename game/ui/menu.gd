@@ -315,6 +315,8 @@ func _frame_plan() -> void:
 	var free := Rect2(WIDE, 0, size.x - WIDE, size.y - _strip.size.y)
 	if _go_later or _resting:
 		free = Rect2(0 if _go_later else WIDE, 0, size.x - (0.0 if _go_later else WIDE), size.y)
+	if free.size.x < 1.0 or free.size.y < 1.0:      # pas encore mis en page : _process recadrera dès que la taille arrive
+		return
 	_plan.size = free.size
 	var p := _plan.home(1.06)
 	_plan.size = size
