@@ -58,7 +58,7 @@ void fragment() {
 	float seche = clamp(COLOR.a, 0.0, 1.0);
 	float neige = k == NEIGE ? 1.0 : (k == LAMPE ? 0.0 : snow_on(nw, seche, k == TOLE || k == LAUZE ? 0.5 : b.r));
 	// même neige que le terrain (terrain.gdshader), pour que le tas et la piste se confondent
-	col = mix(col, mix(snow_col, vec3(0.90, 0.94, 0.98), 0.75) * (0.84 + (b.g - 0.5) * 0.05), neige);
+	col = mix(col, snow_col * (1.0 + (b.g - 0.5) * 0.06), neige);
 	vec4 fin = brush_at(v_local, nw, 1.7);
 	if (k >= BOIS && k < PEINT) {
 		vec3 q = k == BOIS ? v_local.yzx : (k == BOIS + 1 ? v_local.xzy : v_local.xyz);  // q.z suit le fil
@@ -95,7 +95,7 @@ void fragment() {
 	rug = mix(rug, 0.80, neige);
 	metal *= 1.0 - neige;
 	ALBEDO = col;
-	EMISSION = lueur;
+	EMISSION = lueur * mix(1.0, 0.42, night_glow);  // même facteur que LUEUR (bati_relief.gdshaderinc)
 	ROUGHNESS = rug;
 	METALLIC = metal;
 	SPECULAR = k == VITRE ? 0.7 : mix(0.5, 0.25, neige);
