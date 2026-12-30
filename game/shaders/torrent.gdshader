@@ -63,26 +63,29 @@ vec4 carried(vec2 uv, vec2 scale, float speed) {
 }
 
 void fragment() {
+	// L'anticrénelage prolonge ces valeurs au-delà des bords : sans bornes, l'absorption s'emballe en points rouges.
+	vec4 teinte = clamp(COLOR, 0.0, 1.0);
+	float calme = clamp(UV2.y, 0.0, 1.0);
 	float dist = distance(wpos, CAMERA_POSITION_WORLD);
 	if (distant > 0.5 && dist < 215.0) {
 		discard;
 	}
 	vec3 view = normalize(CAMERA_POSITION_WORLD - wpos);
-	float speed = COLOR.g * 5.0;
-	float edge = COLOR.b;
+	float speed = teinte.g * 5.0;
+	float edge = teinte.b;
 	float near = 1.0 - smoothstep(35.0, 110.0, dist);
 	vec4 s = carried(UV, vec2(0.16, 0.075), speed);
 	vec4 fine = carried(UV, vec2(0.40, 0.21), speed);
 	vec4 tiny = carried(UV + 0.31, vec2(0.83, 0.61), speed);
 
 	// ---- Surface : rides portées par le courant, plus creusées quand il accélère
-	float rough_water = 0.05 + speed * 0.10 + COLOR.r * 0.25;
+	float rough_water = 0.05 + speed * 0.10 + teinte.r * 0.25;
 	vec2 slope = ripple_slope(wpos.xz) * 1.4 + ((vec2(fine.b, tiny.b) - 0.5) + (vec2(tiny.g, s.b) - 0.5) * 0.7) * rough_water / (1.0 + dist * 0.02);
 	vec3 base = normalize((INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).xyz);
 	vec3 n = normalize(base + vec3(-slope.x, 0.0, -slope.y));
 
 	// ---- Dessous : lit vu par réfraction, puis absorbé par l'eau traversée
-	float deep = (1.0 - edge * edge) * mix(0.30, 1.30, UV2.y) * (0.75 + 0.5 * s.b) + 0.03;
+	float deep = (1.0 - edge * edge) * mix(0.30, 1.30, calme) * (0.75 + 0.5 * s.b) + 0.03;
 	vec3 r = refract(-view, n, 0.75);
 	vec2 slant = r.xz / max(-r.y, 0.45);
 	vec2 at = wpos.xz + slant * deep;
@@ -105,11 +108,11 @@ void fragment() {
 	col = mix(col, mix(ice_turquoise, foam_col, 0.55), upright * 0.9);
 
 	// ---- Glace de rive translucide, prise sur les galets
-	float shelf = smoothstep(0.66, 0.92, edge + (fine.b - 0.5) * 0.5) * (1.0 - upright) * (1.0 - COLOR.r * 0.6);
+	float shelf = smoothstep(0.66, 0.92, edge + (fine.b - 0.5) * 0.5) * (1.0 - upright) * (1.0 - teinte.r * 0.6);
 	col = mix(col, mix(col, mix(ice_turquoise, ice_lit, 0.6 + 0.3 * tiny.b), 0.62), shelf);
 
 	// ---- Écume : bulles serrées dans les ruptures, filets étirés ailleurs
-	float foam = clamp(COLOR.r + ripple_height(wpos.xz) * 2.2, 0.0, 1.0);
+	float foam = clamp(teinte.r + ripple_height(wpos.xz) * 2.2, 0.0, 1.0);
 	vec4 thread = carried(UV + 0.17, vec2(1.10, 0.16), speed);      // filets étirés par le courant
 	vec4 lace = carried(UV + 0.53, vec2(2.60, 0.95), speed);        // mousse
 	float strands = thread.b * 0.40 + fine.b * 0.18 + tiny.b * 0.18 + lace.b * 0.24;
@@ -128,22 +131,22 @@ void fragment() {
 	rd = normalize(rd);
 	vec3 m = mix(sky_horizon, sky_zenith, smoothstep(0.0, 0.65, rd.y));
 	// Les berges de neige bouchent le bas du ciel d'un torrent encaissé.
-	float banks = (1.0 - v_far) * (1.0 - smoothstep(0.10, 0.60, rd.y)) * mix(0.8, 0.35, UV2.y);
+	float banks = (1.0 - v_far) * (1.0 - smoothstep(0.10, 0.60, rd.y)) * mix(0.8, 0.35, calme);
 	m = mix(m, mix(snow_blue, snow_col, 0.35) * dot(sky_horizon, vec3(0.33)), banks);
-	if (UV2.y > 0.3 && f > 0.04 && dist < 700.0) {
+	if (calme > 0.3 && f > 0.04 && dist < 700.0) {
 		// Le relief se reflète dans la houle seule : les petites rides le feraient grésiller.
 		vec3 soft = reflect(-view, normalize(base + vec3(-slope.x, 0.0, -slope.y) * 0.25));
 		soft.y = abs(soft.y) + 0.02;
 		soft = normalize(soft);
-		m = mix(m, mirror(wpos + vec3(0.0, 0.8, 0.0), soft, dist), UV2.y * (1.0 - banks));
+		m = mix(m, mirror(wpos + vec3(0.0, 0.8, 0.0), soft, dist), calme * (1.0 - banks));
 	}
-	float lit = mix(0.12, 1.0, COLOR.a);       // sous le pont de neige l'eau s'éteint
+	float lit = mix(0.12, 1.0, teinte.a);       // sous le pont de neige l'eau s'éteint
 	ALBEDO = col * (1.0 - f) * lit;
-	EMISSION = m * f * COLOR.a;
+	EMISSION = m * f * teinte.a;
 	ROUGHNESS = 1.0;
 	g_rough = mix(0.10 + rough_water * 0.35 + min(dist * 0.0012, 0.2), 0.7, white);
 	g_white = max(white, upright);
-	g_sun = far_sun(wpos.xz, 0.5) * COLOR.a;
+	g_sun = far_sun(wpos.xz, 0.5) * teinte.a;
 	NORMAL = normalize((VIEW_MATRIX * vec4(n, 0.0)).xyz);
 }
 

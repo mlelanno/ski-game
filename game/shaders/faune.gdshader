@@ -33,9 +33,10 @@ void vertex() {
 }
 
 void fragment() {
-	vec3 f = normalize(cross(dFdx(VERTEX), dFdy(VERTEX)));
+	vec3 f = cross(dFdx(VERTEX), dFdy(VERTEX));
+	f = dot(f, f) > 1e-24 ? normalize(f) : VIEW;   // triangle vu par la tranche : aucune valeur invalide
 	f = dot(f, VIEW) < 0.0 ? -f : f;
-	vec3 n = normalize(NORMAL);
+	vec3 n = dot(NORMAL, NORMAL) > 1e-12 ? normalize(NORMAL) : f;
 	n = dot(n, f) < 0.0 ? -n : n;
 	n = dot(n, f) < 0.25 ? f : n;
 	vec3 nw = (INV_VIEW_MATRIX * vec4(n, 0.0)).xyz;
