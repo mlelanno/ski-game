@@ -59,6 +59,8 @@ func setup(data: StationData, height_tex: Texture2D) -> void:
 	_shakes.resize(8)
 	_shakes.fill(Vector4(0, 0, -100, 0))
 	trees.materials[0].set_shader_parameter("lively", true)
+	for s: Scatter in [small, large]:
+		s.materials[2].set_shader_parameter("shrinks", true)
 	_setup_far(dress)
 	for i in 4:
 		_bursts.append(_burst())
@@ -180,9 +182,9 @@ func _set_ranges(d: int) -> void:
 	var last: float = LAST[d]
 	var far: float = FAR[d]
 	var end: float = HORIZON[_quality]
-	_far[0].set_shader_parameter("band", Vector4(last * 0.86, last, far * 0.85, far))
+	_far[0].set_shader_parameter("band", Vector4(last * 0.84, last * 0.92, far * 0.92, far))
 	_far[0].set_shader_parameter("cast_from", shade - 3.0)
-	_far[1].set_shader_parameter("band", Vector4(far * 0.85, far, end * 0.85, end))
+	_far[1].set_shader_parameter("band", Vector4(far * 0.85, far * 0.92, end * 0.85, end))
 	var margin := float(station.nature.block) * 1.5
 	for lod in 2:
 		for node: MultiMeshInstance3D in _far_nodes[lod]:

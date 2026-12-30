@@ -12,6 +12,7 @@ uniform sampler2DArray bark_relief : filter_linear_mipmap_anisotropic, repeat_en
 uniform vec3 rock_a : source_color = vec3(0.4);
 uniform vec3 rock_b : source_color = vec3(0.6);
 uniform bool detail = true;    // normales fines : inutiles au loin
+uniform bool shrinks = false;  // dernier niveau d'un objet sans image lointaine : il rapetisse, sans trame
 uniform bool lively = false;   // secousses : seulement pour ce qui est tout près
 uniform vec4 shakes[8];        // x, z, instant, force
 
@@ -37,6 +38,7 @@ void vertex() {
 		v_fade = step(0.5, v_fade);
 	}
 	v_flex = rock ? 0.0 : UV.y;
+	float size = shrinks ? v_fade.y : 1.0;
 	if (v_fade.x <= 0.0 || v_fade.y <= 0.0) {
 		VERTEX = origin;  // triangle dégénéré
 	} else {
@@ -63,6 +65,10 @@ void vertex() {
 		if (INSTANCE_CUSTOM.y < 0.5 && h < 1.8) {  // le pied épouse la pente
 			VERTEX.y += (height_at(VERTEX.xz) - height_at(origin.xz)) * (1.0 - smoothstep(0.5, 1.8, h));
 		}
+		if (shrinks) {
+			VERTEX = mix(origin, VERTEX, size);
+			v_fade.y = 1.0;
+		}
 	}
 }
 
@@ -87,7 +93,6 @@ void fragment() {
 	ALPHA = 1.0;
 	ALPHA_SCISSOR_THRESHOLD = 0.5;
 	ALPHA_ANTIALIASING_EDGE = 0.35;
-	ALPHA_TEXTURE_COORDINATE = UV2 * vec2(textureSize(twig_tint, 0));
 	vec3 n = FRONT_FACING ? NORMAL : -NORMAL;  // les normales sont sculptées, pas celles des cartes
 	vec3 wp = (INV_VIEW_MATRIX * vec4(VERTEX, 1.0)).xyz;
 	vec3 wn = normalize(mat3(INV_VIEW_MATRIX) * n);

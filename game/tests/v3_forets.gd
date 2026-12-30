@@ -1,6 +1,6 @@
 extends Node
 ## Contrôle de la végétation : chaque modèle, puis chaque exemplaire posé dans chaque station.
-## godot --headless --path game res://tests/v3_forets.tscn [-- station,station]
+## godot --headless --path game res://tests/v3_forets.tscn [-- station,station [une cellule sur N]]
 
 const STATIONS := ["zermatt", "tignes_val_disere", "poiana_brasov", "niseko", "markstein", "jackson_hole"]
 const SECTORS := 10
@@ -8,12 +8,15 @@ const SECTORS := 10
 var _bad := 0
 var _feet := {}     ## modèle -> point le plus bas de chaque secteur, à l'échelle 1
 var _seen := {}
+var _step := 1
 
 
 func _ready() -> void:
 	Save.persistent = false
 	var a := OS.get_cmdline_user_args()
+	_step = int(a[1]) if a.size() > 1 else 1
 	_models()
+	_margins()
 	for id: String in (a[0].split(",") if a.size() > 0 else PackedStringArray(STATIONS)):
 		_station(id)
 	print("FORÊTS : %s" % ("tout est bon" if _bad == 0 else "%d DÉFAUTS" % _bad))
@@ -25,6 +28,23 @@ func _note(kind: String, where: String) -> void:
 	_seen[kind] = int(_seen.get(kind, 0)) + 1
 	if _seen[kind] <= 6:
 		print("   DÉFAUT %s : %s" % [kind, where])
+
+
+## Chaque case de l'atlas lointain garde une marge vide : sinon un tiret du voisin flotte au-dessus des cimes.
+func _margins() -> void:
+	var im: Image = (load(Models.FOLDER + "atlas_teinte.png") as Texture2D).get_image()
+	im.clear_mipmaps()
+	im.decompress()
+	var trees := Models.catalogue()
+	for m: String in trees:
+		for view in 8:
+			var tile := int(trees[m].tile) + view
+			var box := Rect2i(tile % 32 * 128, tile / 32 * 256, 128, 256)
+			for i in 256:
+				var edge := [Vector2i(i / 2, 0), Vector2i(i / 2, 255), Vector2i(0, i), Vector2i(127, i)]
+				if edge.any(func(p: Vector2i) -> bool: return im.get_pixelv(box.position + p).a > 0.1):
+					_note("case d'atlas sans marge", "%s, vue %d" % [m, view])
+					break
 
 
 func _models() -> void:
@@ -103,9 +123,11 @@ func _station(id: String) -> void:
 	var plants := 0
 	var volumes := w.solids.count
 	var spent := 0
+	var cells := 0
+	var shown := 0
 	var last := Vector2i((st.half * 2.0 / 64.0).ceil())
 	for i in last.x:
-		for j in last.y:
+		for j in range(i % _step, last.y, _step):
 			var key := Vector2i(i, j)
 			var trunks: Array[Vector3] = []
 			var found := st.trees_in(key)
@@ -117,6 +139,9 @@ func _station(id: String) -> void:
 			var t := Time.get_ticks_usec()
 			var cell := under.cell(key)
 			spent += Time.get_ticks_usec() - t
+			cells += 1
+			if not cell.hard.is_empty() and shown < 200:
+				shown += _drawn(w, cell.hard, id)
 			var parts: Array[Array] = []
 			for part: Array in cell.hard:
 				hard += 1
@@ -130,9 +155,33 @@ func _station(id: String) -> void:
 					var p := Vector2(items[k + 3], items[k + 11])
 					if st.free_at(p.x, p.y) < 1.0 or st.is_water(p.x, p.y):
 						_note("plante sur un passage ou l'eau", "%s %s %s" % [id, under._small[m], p])
-	print("%s : %d arbres, %d rochers et bois durs, %d plantes contrôlés ; %d volumes durs ; monde bâti en %.1f s, cellule en %.2f ms ; défauts : %s" % [
-		id, trees, hard, plants, w.solids.count - volumes, built / 1000.0, spent / 1000.0 / (last.x * last.y), _seen if not _seen.is_empty() else "aucun"])
+	print("%s : une cellule sur %d ; %d pièces dures retrouvées à l'image ; %d arbres, %d rochers et bois durs, %d plantes contrôlés ; %d volumes durs ; monde bâti en %.1f s, cellule en %.2f ms ; défauts : %s" % [
+		id, _step, shown, trees, hard, plants, w.solids.count - volumes, built / 1000.0, spent / 1000.0 / maxi(cells, 1), _seen if not _seen.is_empty() else "aucun"])
 	w.free()
+
+
+## Ce qui arrête le skieur est dessiné : chaque pièce dure d'une cellule figure dans la pose autour d'elle.
+func _drawn(w: World, hard: Array, id: String) -> int:
+	var cam: Vector3 = hard[0][2] + Vector3(0, 2, 0)
+	var places := {}
+	for s: Scatter in [w.forest.small, w.forest.large]:
+		s._gather(cam)
+		while s._partial:
+			s._gather(cam)
+		for level in 3:
+			for b: PackedFloat32Array in s._result[0][level]:
+				for i in range(0, b.size(), Scatter.STRIDE):
+					places[Vector3(b[i + 3], b[i + 7], b[i + 11]).snapped(Vector3.ONE * 0.01)] = true
+	var found := 0
+	for part: Array in hard:
+		var pos: Vector3 = part[2]
+		if pos.distance_to(cam) > w.forest.small._reach[2]:
+			continue
+		if places.has(pos.snapped(Vector3.ONE * 0.01)):
+			found += 1
+		else:
+			_note("dur mais pas dessiné", "%s %s %s" % [id, part[0], pos])
+	return found
 
 
 func _tree(st: StationData, fixed: Solids, trunks: Array[Vector3], id: String) -> void:

@@ -5,6 +5,7 @@ extends Node3D
 ## quarts qui sont derrière la caméra.
 
 const CELL := 64.0
+const HASTE := 60      ## millisecondes de composition avant de montrer ce qui est déjà prêt
 const SLACK := 12.0   ## avance prise sur le déplacement de la caméra
 const STRIDE := 16    ## transformation (12) + données libres (4)
 const LEVELS := 4     ## trois niveaux de détail, puis les ombres seules
@@ -26,6 +27,7 @@ var _step := LEVELS                         ## niveau à poser à la prochaine i
 var _result: Array = []
 var _built := Vector3(1e9, 0, 0)
 var _stamp := -1
+var _partial := false                       ## des cellules lointaines restent à composer
 
 
 ## `models` : noms des modèles ; `source` est appelée hors du fil principal.
@@ -56,12 +58,13 @@ func setup(models: Array, source: Callable, shader_setup: Callable) -> void:
 ## Fin de chaque niveau de détail, puis portée des ombres vraies, en mètres.
 func set_range(near: float, mid: float, far: float, shade: float) -> void:
 	_reach = PackedFloat32Array([near, mid, far, shade])
-	var a := near - minf(near * 0.3, 7.0)
-	var b := mid * 0.86
-	_from = PackedFloat32Array([0.0, a, b, 0.0])
-	materials[0].set_shader_parameter("band", Vector4(-2, -1, a, near))
-	materials[1].set_shader_parameter("band", Vector4(a, near, b, mid))
-	materials[2].set_shader_parameter("band", Vector4(b, mid, far * 0.86, far))
+	# Le niveau suivant apparaît dans la première moitié de la bande, le précédent part dans la seconde.
+	var a := minf(near * 0.3, 6.0)
+	var b := minf(mid * 0.2, 10.0)
+	_from = PackedFloat32Array([0.0, near - a, mid - b, 0.0])
+	materials[0].set_shader_parameter("band", Vector4(-2, -1, near - a * 0.5, near))
+	materials[1].set_shader_parameter("band", Vector4(near - a, near - a * 0.5, mid - b * 0.5, mid))
+	materials[2].set_shader_parameter("band", Vector4(mid - b, mid - b * 0.5, far * 0.92, far))
 	materials[SHADE].set_shader_parameter("band", Vector4(-2, -1, shade - 6.0, shade))
 	refresh()
 
@@ -71,9 +74,9 @@ func refresh() -> void:
 	_built = Vector3(1e9, 0, 0)
 
 
-## Tout ce qui entoure la caméra est en place.
-func settled() -> bool:
-	return _task < 0 and _step >= LEVELS
+## Tout ce qui entoure ce point est en place.
+func settled(cam: Vector3) -> bool:
+	return _task < 0 and _step >= LEVELS and not _partial and Vector2(cam.x - _built.x, cam.z - _built.z).length() <= SLACK * 0.5
 
 
 func update_view(cam: Vector3) -> void:
@@ -88,7 +91,7 @@ func update_view(cam: Vector3) -> void:
 		_apply(_step)
 		_step += 1
 		return
-	if Vector2(cam.x - _built.x, cam.z - _built.z).length() > SLACK * 0.5:
+	if _partial or Vector2(cam.x - _built.x, cam.z - _built.z).length() > SLACK * 0.5:
 		_built = cam
 		_task = WorkerThreadPool.add_task(_gather.bind(cam), true, "végétation proche")
 
@@ -109,19 +112,27 @@ func _gather(cam: Vector3) -> void:
 	var home := Vector2i((eye / CELL).floor())
 	var far := _reach[2] + SLACK
 	var span := ceili(far / CELL)
+	var near: Array[Vector3] = []   # distance, puis case : les plus proches d'abord
 	for j in range(home.y - span, home.y + span + 1):
 		for i in range(home.x - span, home.x + span + 1):
 			var lo := Vector2(i, j) * CELL
 			var gap := (lo - eye).max(eye - lo - Vector2(CELL, CELL)).max(Vector2.ZERO).length()
-			if gap > far:
+			if gap <= far:
+				near.append(Vector3(gap, i, j))
+	near.sort()
+	var start := Time.get_ticks_msec()
+	_partial = false
+	for c in near:
+		var key := Vector2i(int(c.y), int(c.z))
+		if not _cells.has(key):
+			if Time.get_ticks_msec() - start > HASTE:
+				_partial = true
 				continue
-			var key := Vector2i(i, j)
-			if not _cells.has(key):
-				_cells[key] = [0, _source.call(key)]
-			_cells[key][0] = _stamp
-			var content: Dictionary = _cells[key][1]
-			for m: int in content:
-				_share(content[m], cam, m * 4, gap, out)
+			_cells[key] = [0, _source.call(key)]
+		_cells[key][0] = _stamp
+		var content: Dictionary = _cells[key][1]
+		for m: int in content:
+			_share(content[m], cam, m * 4, c.x, out)
 	if _cells.size() > 400:
 		for key: Vector2i in _cells.keys():
 			if _stamp - int(_cells[key][0]) > 20:
@@ -148,7 +159,8 @@ func _share(items: PackedFloat32Array, cam: Vector3, slot: int, gap: float, out:
 		var place := slot + (1 if dx >= 0.0 else 0) + (2 if dz >= 0.0 else 0)
 		for level in LEVELS:
 			if d < hi[level] and d >= lo[level]:
-				(out[level][place] as PackedFloat32Array).append_array(items.slice(i, i + STRIDE))
+				# Sans « as » : la conversion ferait une copie, et l'ajout serait perdu.
+				out[level][place].append_array(items.slice(i, i + STRIDE))
 
 
 func _apply(level: int) -> void:

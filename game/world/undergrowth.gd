@@ -57,6 +57,7 @@ var _houses := {}            ## Vector2i -> bâtiments [x, z, longueur, largeur,
 var _noise := FastNoiseLite.new()
 var _layers := {}            ## modèle -> couche de roche
 var _cache := {}             ## Vector2i -> cellule composée
+var _bases := {}             ## Vector2i -> grandes pièces d'une cellule
 var _lock := Mutex.new()
 
 
@@ -141,30 +142,67 @@ func _pool(role: String) -> Array:
 ## Cellule composée : {large, small} au format des Scatter, et `hard` : [modèle, base, position] de tout
 ## ce qui arrête un skieur. Gardée en mémoire : le fil de pose et les volumes durs lisent la même.
 func cell(key: Vector2i) -> Dictionary:
-	_lock.lock()
-	var found: Dictionary = _cache.get(key, {})
-	_lock.unlock()
+	var found := _kept(_cache, key)
+	if found.is_empty():
+		var b := _base(key)
+		found = {"large": b.large, "small": {}, "hard": b.hard.duplicate()}
+		if b.inside:
+			_carpet(key, Vector2(key) * CELL - station.half, b.trees, b.scenes, b.taken.duplicate(true), found)
+		_keep(_cache, key, found)
+	return found
+
+
+## Grandes pièces seules. On les voit de bien plus loin que les plantes : leur tapis n'est semé que de près.
+func _base(key: Vector2i) -> Dictionary:
+	var found := _kept(_bases, key)
 	if not found.is_empty():
 		return found
-	found = {"large": {}, "small": {}, "hard": []}
 	var corner := Vector2(key) * CELL - station.half
-	if station.inside(corner.x + CELL / 2, corner.y + CELL / 2, CELL):
-		var taken: Array[Vector3] = []
+	found = {"large": {}, "hard": [], "taken": {}, "inside": station.inside(corner.x + CELL / 2, corner.y + CELL / 2, CELL)}
+	if found.inside:
 		var trees := station.trees_in(key)
 		for i in range(0, trees.size(), 4):
-			taken.append(Vector3(trees[i], trees[i + 1], 0.12 + float(station.nature.trunk[int(trees[i + 3]) >> 3]) * StationData.tree_size(int(trees[i + 2]))))
-		var scenes := _scenes(key, corner, taken, found)
-		_carpet(key, corner, trees, scenes, taken, found)
+			_take(found.taken, Vector3(trees[i], trees[i + 1], 0.12 + float(station.nature.trunk[int(trees[i + 3]) >> 3]) * StationData.tree_size(int(trees[i + 2]))))
+		found.trees = trees
+		found.scenes = _scenes(key, corner, found.taken, found)
+	_keep(_bases, key, found)
+	return found
+
+
+func _kept(store: Dictionary, key: Vector2i) -> Dictionary:
 	_lock.lock()
-	if _cache.size() > 1500:
-		_cache.clear()
-	_cache[key] = found
+	var found: Dictionary = store.get(key, {})
 	_lock.unlock()
 	return found
 
 
+func _keep(store: Dictionary, key: Vector2i, found: Dictionary) -> void:
+	_lock.lock()
+	if store.size() > 1500:
+		store.clear()
+	store[key] = found
+	_lock.unlock()
+
+
+## Cases de 4 m touchées par un disque au sol (x, z, rayon).
+func _tiles(disc: Vector3) -> Rect2i:
+	var lo := Vector2i(((Vector2(disc.x, disc.y) - Vector2(disc.z, disc.z)) / 4.0).floor())
+	return Rect2i(lo, Vector2i(((Vector2(disc.x, disc.y) + Vector2(disc.z, disc.z)) / 4.0).floor()) - lo + Vector2i.ONE)
+
+
+## Réserve un disque : il est rangé dans toutes les cases qu'il touche.
+func _take(taken: Dictionary, disc: Vector3) -> void:
+	var r := _tiles(disc + Vector3(0, 0, 0.12))
+	for x in range(r.position.x, r.end.x):
+		for z in range(r.position.y, r.end.y):
+			var tile := Vector2i(x, z)
+			if not taken.has(tile):
+				taken[tile] = []
+			taken[tile].append(disc)
+
+
 func large_cell(key: Vector2i) -> Dictionary:
-	return cell(key).large
+	return _base(key).large
 
 
 func small_cell(key: Vector2i) -> Dictionary:
@@ -172,7 +210,7 @@ func small_cell(key: Vector2i) -> Dictionary:
 
 
 ## Scènes d'une cellule : grandes pièces posées, et ce qu'il faut pour semer les petites autour.
-func _scenes(key: Vector2i, corner: Vector2, taken: Array[Vector3], out: Dictionary) -> Array:
+func _scenes(key: Vector2i, corner: Vector2, taken: Dictionary, out: Dictionary) -> Array:
 	var scenes := []
 	var rng := RandomNumberGenerator.new()
 	rng.seed = hash([station.id, key])
@@ -211,16 +249,19 @@ func _scenes(key: Vector2i, corner: Vector2, taken: Array[Vector3], out: Diction
 
 ## Place libre pour une pièce posée : dans sa cellule, hors des pistes, des rues et de l'eau, sans croiser
 ## un tronc, une pièce déjà posée (`taken`) ni un objet dur de la station. `spots` : ses disques au sol.
-func _fits(spots: Array[Vector3], margin: float, corner: Vector2, taken: Array[Vector3]) -> bool:
+func _fits(spots: Array[Vector3], margin: float, corner: Vector2, taken: Dictionary) -> bool:
 	for s in spots:
 		var l := Vector2(s.x, s.y) - corner
 		if minf(l.x, l.y) < s.z or maxf(l.x, l.y) > CELL - s.z:
 			return false
 		if station.free_at(s.x, s.y) < s.z + margin or station.is_water(s.x, s.y) or _in_street(Vector2(s.x, s.y)):
 			return false
-		for t in taken:
-			if Vector2(t.x - s.x, t.y - s.y).length() < t.z + s.z + 0.12:
-				return false
+		var r := _tiles(s)
+		for x in range(r.position.x, r.end.x):
+			for z in range(r.position.y, r.end.y):
+				for t: Vector3 in taken.get(Vector2i(x, z), []):
+					if Vector2(t.x - s.x, t.y - s.y).length() < t.z + s.z + 0.12:
+						return false
 		if fixed and fixed.touch(station.ground(s.x, s.y), s.z + 0.3, 2.0) != null:
 			return false
 	return true
@@ -250,7 +291,7 @@ func _wet(p: Vector2, reach: float) -> bool:
 
 
 ## Petites pièces : autour des scènes, au pied des arbres, sur les berges, puis par plaques.
-func _carpet(key: Vector2i, corner: Vector2, trees: PackedFloat32Array, scenes: Array, taken: Array[Vector3], out: Dictionary) -> void:
+func _carpet(key: Vector2i, corner: Vector2, trees: PackedFloat32Array, scenes: Array, taken: Dictionary, out: Dictionary) -> void:
 	var rng := RandomNumberGenerator.new()
 	var grow := _grow.bind(rng, corner, taken, out)
 	for scene: Dictionary in scenes:
@@ -290,7 +331,7 @@ func _carpet(key: Vector2i, corner: Vector2, trees: PackedFloat32Array, scenes: 
 					grow.call("herbe" if fmod(roll * 97.0, 1.0) < 0.62 else ("tapis" if roll * 50.0 < 9.0 else "roc"), p)
 
 
-func _grow(role: String, at: Vector2, rng: RandomNumberGenerator, corner: Vector2, taken: Array[Vector3], out: Dictionary) -> void:
+func _grow(role: String, at: Vector2, rng: RandomNumberGenerator, corner: Vector2, taken: Dictionary, out: Dictionary) -> void:
 	var pool := _pool(role)
 	var model: String = pool[rng.randi() % pool.size()]
 	var turn := rng.randf() * TAU
@@ -299,7 +340,7 @@ func _grow(role: String, at: Vector2, rng: RandomNumberGenerator, corner: Vector
 
 ## Pose un modèle s'il a la place. Ce qui pousse reste droit et son pied épouse la pente dans le shader ;
 ## rochers, éboulis et bois mort se couchent sur elle, puis descendent jusqu'à ne laisser aucun vide.
-func _put(out: Dictionary, large: bool, model: String, at: Vector2, turn: float, size: float, corner: Vector2, taken: Array[Vector3]) -> bool:
+func _put(out: Dictionary, large: bool, model: String, at: Vector2, turn: float, size: float, corner: Vector2, taken: Dictionary) -> bool:
 	var discs := Models.discs(model)
 	var solid := not Models.volumes(model).is_empty()
 	var hard := solid and not model.begins_with("pousse")   # un jeune arbre plie
@@ -316,7 +357,7 @@ func _put(out: Dictionary, large: bool, model: String, at: Vector2, turn: float,
 	for d in discs:
 		var w := frame * Vector3(d.x, 0.0, d.y)
 		spots.append(Vector3(at.x + w.x, at.y + w.z, d.z * size))
-	if not _fits(spots, 0.8 if solid else 1.3, corner, taken):
+	if not _fits(spots, 0.8 if hard else 1.3, corner, taken):
 		return false
 	var pos := station.ground(at.x, at.y)
 	if lean > 0.0:
@@ -331,7 +372,8 @@ func _put(out: Dictionary, large: bool, model: String, at: Vector2, turn: float,
 			return false
 		pos.y -= sink
 	if hard:
-		taken.append_array(spots)
+		for s in spots:
+			_take(taken, s)
 		out.hard.append([model, frame, pos])
 	var m := (_large if large else _small).find(model)
 	var to: Dictionary = out.large if large else out.small

@@ -211,7 +211,7 @@ def fourche(seed: int):
     """Ramille de feuillu : le bois se divise de fourche en fourche, contour ouvert et irrégulier, bourgeons effilés."""
     c = Dessin("ramille", seed)
     g, w, h = c.g, c.w, c.h
-    wood, tip = hexa("6b5d52"), hexa("907a68")
+    wood, tip = hexa("665f59"), hexa("857b72")
 
     def grow(p, a, length, width, depth):
         s = depth / 6
@@ -326,7 +326,7 @@ def rameaux() -> None:
         "sapin": palme("sapin", 3, hexa("26443a"), hexa("55806a"), hexa("6a5a50"), 24, 0.85, 1.0, 0.15, 36, 1.15),
         "pin_a": pin("pin_a", 4, hexa("29482f"), hexa("6f9052"), hexa("6d5140")),
         "pin_b": pin("pin_b", 5, hexa("26422f"), hexa("658a55"), hexa("6d5140")),
-        "meleze": nu("meleze", 6, hexa("665a50"), hexa("8c7b68"), 0.95, 1.0),
+        "meleze": nu("meleze", 6, hexa("635d57"), hexa("827a71"), 0.95, 1.0),
         "ramille": fourche(7),
         "genevrier": genevrier(8), "rhodo": rhodo(9), "herbe": herbe(10), "sasa": sasa(11),
     }

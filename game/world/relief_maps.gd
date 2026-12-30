@@ -11,22 +11,30 @@ var forms: SubViewport
 var shade: SubViewport
 var ready_frames := 0
 var _last := Vector3.ZERO
+var _screen := OccluderInstance3D.new()
+var _task := -1
 
 
 func setup(data: StationData, height_tex: Texture2D) -> void:
 	forms = _view(data, height_tex, 0)
 	shade = _view(data, height_tex, 1)
-	var mask := OccluderInstance3D.new()
-	mask.occluder = _mask(data)
-	add_child(mask)
+	add_child(_screen)
+	_task = WorkerThreadPool.add_task(_mask.bind(data), false, "écran d'occlusion")
 
 
 func _enter_tree() -> void:
 	get_viewport().use_occlusion_culling = true
 
 
+func _exit_tree() -> void:
+	if _task >= 0:
+		WorkerThreadPool.wait_for_task_completion(_task)
+		_task = -1
+
+
 ## Relief grossier, toujours sous le vrai sol : ce qu'il cache est derrière une montagne et n'est pas dessiné.
-func _mask(data: StationData) -> ArrayOccluder3D:
+## Bâti hors du fil principal : une seconde de moins au chargement.
+func _mask(data: StationData) -> void:
 	var nx := (data.cols - 1) / MASK_CELLS
 	var nz := (data.rows - 1) / MASK_CELLS
 	var low := PackedFloat32Array()   # minimum de chaque maille, bords compris
@@ -54,7 +62,7 @@ func _mask(data: StationData) -> ArrayOccluder3D:
 				index.append_array(PackedInt32Array([k, k + 1, k + nx + 1, k + 1, k + nx + 2, k + nx + 1]))
 	var out := ArrayOccluder3D.new()
 	out.set_arrays(points, index)
-	return out
+	_screen.set_deferred("occluder", out)
 
 
 func _view(data: StationData, height_tex: Texture2D, pass_: int) -> SubViewport:

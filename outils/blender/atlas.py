@@ -77,6 +77,8 @@ def bleed(path: Path) -> None:
             want = 1 - cover.mean()
             if want < 1:
                 cover *= np.clip(0.5 / max(float(np.quantile(cover, want)), 1e-3), 1, 5)
+            for side in (np.s_[:3], np.s_[-3:], np.s_[:, :3], np.s_[:, -3:]):   # marge vide autour de la case
+                cover[side] = 0
     a[..., 3] = np.clip(a[..., 3], 0, 1)
     rgb, known = a[..., :3].copy(), a[..., 3] > 0.35
     rgb[~known] = 0

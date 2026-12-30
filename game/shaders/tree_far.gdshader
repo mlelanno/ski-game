@@ -6,12 +6,13 @@ render_mode skip_vertex_transform, cull_disabled, specular_disabled;
 
 const int BATCH = 64;                  // images par exemplaire du maillage
 const vec2 GRID = vec2(32.0, 15.0);     // cases de l'atlas
-const vec2 PAD = vec2(4.0 / 128.0, 4.0 / 256.0);
+const vec2 TILE = vec2(128.0, 256.0);
+const vec2 PAD = 4.0 / TILE;
 const float SINK = 0.4;
 
 uniform sampler2D tree_data : filter_nearest, repeat_disable;
-uniform sampler2D atlas_tint : source_color, filter_linear_mipmap_anisotropic, repeat_disable;
-uniform sampler2D atlas_relief : filter_linear_mipmap_anisotropic, repeat_disable;
+uniform sampler2D atlas_tint : source_color, filter_linear_mipmap, repeat_disable;
+uniform sampler2D atlas_relief : filter_linear_mipmap, repeat_disable;
 uniform vec4 frames[32];               // première case, demi-largeur, hauteur
 uniform float grow = 1.0;
 uniform float cast_from = 60.0;        // en deçà, les vrais arbres portent leur ombre
@@ -20,6 +21,7 @@ instance uniform int count = 0;
 
 varying flat vec3 v_right;
 varying flat vec3 v_front;
+varying flat vec2 v_tile;
 
 void vertex() {
 	int index = INSTANCE_ID * BATCH + VERTEX_ID / 4;
@@ -54,7 +56,8 @@ void vertex() {
 				vec2 in_tile = mix(PAD, 1.0 - PAD, vec2(UV.x, 1.0 - UV.y));
 				vec3 p = foot + v_right * (UV.x * 2.0 - 1.0) * f.y * size + vec3(0.0, (UV.y * (f.z + SINK) - SINK) * size, 0.0);
 				p.xz += sway(foot, UV.y * f.z * size, seed);
-				UV = (vec2(mod(tile, GRID.x), floor(tile / GRID.x)) + in_tile) / GRID;
+				v_tile = vec2(mod(tile, GRID.x), floor(tile / GRID.x));
+				UV = (v_tile + in_tile) / GRID;
 				v_tone = tone_of(seed);
 				VERTEX = (VIEW_MATRIX * vec4(p, 1.0)).xyz;
 			}
@@ -63,12 +66,18 @@ void vertex() {
 }
 
 void fragment() {
-	vec4 t = texture(atlas_tint, UV);
-	float mip = textureQueryLod(atlas_tint, UV).y;
-	if (t.a * (1.0 + max(mip, 0.0) * 0.35) < 0.5 || faded(FRAGCOORD.xy)) {
+	// lecture bornée à sa case, à chaque niveau : sinon la neige du voisin fait un tiret au-dessus de la cime
+	float mip = max(textureQueryLod(atlas_tint, UV).y, 0.0);
+	vec2 inset = min(exp2(ceil(mip)) * 0.5 / TILE, vec2(0.5));
+	vec2 at = (v_tile + clamp(UV * GRID - v_tile, inset, 1.0 - inset)) / GRID;
+	vec4 t = textureLod(atlas_tint, at, mip);
+	// seuil propre à chaque texel lu, fixe sur l'arbre : un houppier à demi vide reste à demi vide de loin
+	vec2 texel = floor(at * GRID * TILE / exp2(floor(mip + 0.5)));
+	float grain = fract(52.9829189 * fract(dot(texel, vec2(0.06711056, 0.00583715))));
+	if (t.a < mix(0.2, 0.8, grain) || faded(FRAGCOORD.xy)) {
 		discard;
 	}
-	vec3 r = texture(atlas_relief, UV).rgb;
+	vec3 r = textureLod(atlas_relief, at, mip).rgb;
 	vec2 n = r.xy * 2.0 - 1.0;
 	vec3 wn = normalize(v_right * n.x + vec3(0.0, n.y, 0.0) + v_front * sqrt(max(1.0 - dot(n, n), 0.02)));
 	g_brush = 0.5;
