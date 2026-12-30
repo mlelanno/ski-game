@@ -369,6 +369,69 @@ func _others() -> void:
 		await wait(0.3)
 		check(main.hud._map.visible == (mode < 2), "informations en skiant, choix %d : petite carte %s" % [mode, "montrée" if mode < 2 else "cachée"])
 	Save.settings.hud_mode = 0
+	await _effects()
+
+
+## Ce que changent vraiment les réglages de son, de caméra et de confort.
+func _effects() -> void:
+	var s := Save.settings
+	Save.settings.music = 0.0
+	await wait(2.5)
+	var silent := not Sfx._music.playing
+	Save.settings.music = 0.5
+	await wait(0.6)
+	check(silent and Sfx._music.playing, "musique à zéro : coupée, puis elle revient")
+	var cam := main.cam
+	var turned := []
+	for x: Array in [[1.0, false], [2.0, false], [1.0, true]]:
+		s.sensitivity = x[0]
+		s.invert_y = x[1]
+		cam.orbit = Vector2.ZERO
+		cam.look(Vector2(20, 20))
+		turned.append(cam.orbit)
+	s.sensitivity = 1.0
+	s.invert_y = false
+	check(is_equal_approx(turned[1].x, turned[0].x * 2.0), "vitesse de la caméra × 2 : elle tourne deux fois plus")
+	check(turned[2].y == -turned[0].y and turned[2].x == turned[0].x, "haut et bas inversés, gauche et droite inchangées")
+	get_tree().paused = true
+	var moved := []
+	for on: bool in [false, true]:
+		s.camera_shake = on
+		var seen := []
+		for trauma: float in [0.0, 1.0]:
+			cam.snap(main.skier.pos, main.skier.yaw)
+			cam._trauma = trauma
+			cam.follow(main.skier.pos, main.skier.yaw, 0.0, 1.0 / 60.0)
+			seen.append(cam.global_transform)
+		moved.append(seen[0].origin.distance_to(seen[1].origin) + seen[0].basis.z.distance_to(seen[1].basis.z) + seen[0].basis.x.distance_to(seen[1].basis.x))
+	check(moved[0] < 1e-4 and moved[1] > 1e-3, "secousses coupées : %.4f ; permises : %.4f" % moved)
+	get_tree().paused = false
+	main.open_map()
+	var plans: Array[Image] = []
+	for on: bool in [false, true]:
+		s.color_shapes = on
+		main.map.queue_redraw()
+		for c in main.map.find_children("*", "CanvasItem", true, false):
+			(c as CanvasItem).queue_redraw()
+		await wait(0.3)
+		await RenderingServer.frame_post_draw
+		plans.append(get_viewport().get_texture().get_image())
+	s.color_shapes = false
+	check(_gap(plans[0], plans[1]) > 0.02, "les symboles apparaissent sur le plan (écart %.2f)" % _gap(plans[0], plans[1]))
+	main.close_screen()
+	main.open_gear()
+	await wait(1.5)
+	var stage: Wardrobe.Stage = (main._stack[-1] as Wardrobe)._stage
+	var left := []
+	for calm: bool in [false, true]:
+		s.reduce_motion = calm
+		stage.turn(1.0)
+		await get_tree().process_frame
+		await get_tree().process_frame
+		left.append(absf(stage._yaw_to - stage._yaw))
+	s.reduce_motion = false
+	check(left[0] > 0.1 and left[1] < 1e-3, "animations coupées : le mouvement est immédiat")
+	main.close_screen()
 
 
 # ---------------------------------------------------------------- vestiaire
@@ -463,15 +526,8 @@ func _resume() -> void:
 
 func _death() -> void:
 	print("Mort")
-	if not main.skier.has_signal("died"):
-		main._on_died("Tombé de la falaise")
-		check(main.hud._end.visible, "l'écran de mort s'affiche")
-		main._on_rescued()
-		check(not main.hud._end.visible, "l'écran de mort s'enlève")
-		print("  touche de reprise : à vérifier après la fusion de la glisse")
-		return
-	main.skier.set("death_time", 0.0)
-	main.skier.emit_signal("died", "Un arbre")
+	main.skier.death_time = 0.0
+	main.skier.died.emit("Un arbre")
 	await key(KEY_SPACE)
 	check(main.dead() and main.hud._end.visible, "l'appui des premières images ne coupe pas l'écran de mort")
 	await wait(0.7)

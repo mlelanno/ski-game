@@ -65,8 +65,7 @@ func _ready() -> void:
 	skier.crashed.connect(_on_crashed)
 	skier.jumped.connect(func() -> void: Sfx.play("jump", 0.7))
 	skier.rescued.connect(_on_rescued)
-	if skier.has_signal("died"):
-		skier.connect("died", _on_died)
+	skier.died.connect(_on_died)
 	menu.chosen.connect(request_station)
 	menu.play.connect(start)
 	get_window().size_changed.connect(_fit_text)
@@ -324,12 +323,7 @@ func _on_crashed(reason: String) -> void:
 
 
 func dead() -> bool:
-	return _death_time() >= 0.0
-
-
-func _death_time() -> float:
-	var t: Variant = skier.get("death_time")
-	return float(t) if t != null else -1.0
+	return skier.death_time >= 0.0
 
 
 func _on_died(cause: String) -> void:
@@ -487,8 +481,8 @@ func _unhandled_input(e: InputEvent) -> void:
 		# un court délai : la touche tenue au moment du choc ne doit pas faire sauter l'écran
 		var go := ["jump", "interact", "respawn", "ui_accept"].any(func(a: String) -> bool: return e.is_action_pressed(a))
 		var click := e as InputEventMouseButton
-		if _death_time() > 0.5 and (go or (click and click.pressed and click.button_index == MOUSE_BUTTON_LEFT)):
-			skier.call("revive")
+		if skier.death_time > 0.5 and (go or (click and click.pressed and click.button_index == MOUSE_BUTTON_LEFT)):
+			skier.revive()
 	elif e.is_action_pressed("interact"):
 		_interact()
 	elif e.is_action_pressed("map"):
@@ -596,14 +590,8 @@ func open_map() -> void:
 
 func _on_travel(p: Vector3, heading: Vector3) -> void:
 	_leave_lift()
-	if cam.has_method("landing_spot"):
-		var spot: Dictionary = cam.call("landing_spot", p, heading)
-		p = spot.pos
-		heading = spot.heading
-	elif heading == Vector3.ZERO:
-		var n := world.station.normal_at(p.x, p.z, 8.0)
-		heading = Vector3(n.x, 0, n.z).normalized()
-	place(p, heading)
+	var spot := cam.landing_spot(p, heading)
+	place(spot.pos, spot.heading)
 	close_screen()
 
 
@@ -658,10 +646,9 @@ func set_graphic(key: String, value: Variant) -> void:
 	Save.store()
 
 
-## Les gerbes vivent hors du monde. Méthode livrée par la neige.
+## Les gerbes vivent hors du monde.
 func _spray_graphics() -> void:
-	if spray.has_method("apply_graphics"):
-		spray.call("apply_graphics", Graphics.values())
+	spray.apply_graphics(Graphics.values())
 
 
 ## Touches changées : tout ce qui en affiche une se réécrit.
@@ -680,6 +667,7 @@ func apply_settings() -> void:
 	_fit_text()
 	_fps.visible = false
 	Graphics.apply_window(get_viewport(), not scripted)
+	_spray_graphics()
 	if not scripted:
 		var mode := DisplayServer.WINDOW_MODE_FULLSCREEN if Save.settings.fullscreen else DisplayServer.WINDOW_MODE_WINDOWED
 		var now := DisplayServer.window_get_mode()
