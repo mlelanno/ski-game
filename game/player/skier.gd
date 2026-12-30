@@ -33,7 +33,10 @@ var snow: SnowField
 var sky: SkyCycle
 var village: Village
 var lifts: LiftSystem
-var props: Props
+var props: Props:
+	set(p):
+		props = p
+		_ramp_high = p != null and p.get_method_argument_count("ramp_height") > 2
 var solids: Solids       ## obstacles durs : voir world/solids.gd
 var water: Object        ## world.water s'il existe (contrat : DIRECTION.md, chapitre 8)
 
@@ -103,6 +106,7 @@ var _leg_v := 0.0
 var _sink_v := 0.0
 var _trace := 0.0
 var _on_ramp := 0.0
+var _ramp_high := false       ## les ponts tiennent compte de la hauteur : on passe dessous
 var _has_relief := false
 var _tilt := Vector3.ZERO      ## pente des bosses et des rides
 var _before := Vector3.ZERO
@@ -133,7 +137,12 @@ func ground(x: float, z: float) -> float:
 	var y := station.height_at(x, z)
 	if water_kind != Wet.NONE:
 		return water_y - wade * clampf(water_depth, 0.5, 1.0)
-	return y + _relief(x, z) + (props.ramp_height(x, z) if props else 0.0)
+	return y + _relief(x, z) + (_ramp(x, z) if props else 0.0)
+
+
+## Épaisseur d'un tremplin, pont ou plancher sous les pieds ; 0 pour qui passe dessous.
+func _ramp(x: float, z: float) -> float:
+	return props.call("ramp_height", x, z, pos.y) if _ramp_high else props.ramp_height(x, z)
 
 
 ## Sol, ou dessus d'un volume dur assez large pour porter le skieur : toit, table, rocher.
@@ -184,7 +193,9 @@ func place(x: float, z: float, heading: Vector3 = Vector3.ZERO) -> void:
 		if s and int(s.get("kind")) != Wet.NONE:
 			water_kind = int(s.get("kind")) as Wet
 			water_y = s.get("height")
+	pos.y = 1e6     # sur le pont ou la terrasse, pas dessous
 	pos = Vector3(x, ground(x, z), z)
+	_soaked = -100000
 	vel = Vector3.ZERO
 	airborne = false
 	fall_timer = 0.0
@@ -363,7 +374,6 @@ func _climb_out() -> void:
 	var heading := away
 	var low := INF
 	var wider := 3.0 if _ticks - _soaked < int(8.0 / Tuning.STEP) else 1.0     # retombé aussitôt : on cherche plus loin
-	_soaked = _ticks
 	for k in range(0 if wider == 1.0 else 8, 80):      # assez loin du bord, et en travers de la pente pour ne pas y glisser de nouveau
 		var q := bank + away.rotated(Vector3.UP, k * 2.4) * sqrt(k) * 2.2 * wider
 		var n := station.normal_at(q.x, q.z, 4.0)
@@ -385,6 +395,7 @@ func _climb_out() -> void:
 			to = q
 			heading = face
 	place(to.x, to.z, heading)
+	_soaked = 0
 	rescued.emit()
 
 
@@ -490,10 +501,10 @@ func _surface(p: Vector3) -> Vector3:
 		n = (n / n.y + _tilt).normalized()
 	if props == null or (_ticks % 2 == 1 and _on_ramp == 0.0):
 		return n
-	_on_ramp = props.ramp_height(p.x, p.z)
+	_on_ramp = _ramp(p.x, p.z)
 	if _on_ramp > 0.0 and vel.length() > 0.5:
 		var d := Vector3(vel.x, 0, vel.z).normalized()
-		var rise := (_on_ramp - props.ramp_height(p.x - d.x * 0.4, p.z - d.z * 0.4)) / 0.4
+		var rise := (_on_ramp - _ramp(p.x - d.x * 0.4, p.z - d.z * 0.4)) / 0.4
 		n = (n / n.y - d * clampf(rise, -0.8, 0.8)).normalized()
 	return n
 
