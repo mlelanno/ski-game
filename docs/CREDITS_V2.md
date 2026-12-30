@@ -43,7 +43,7 @@ Mentions à afficher dans le jeu. Les données ont été transformées (grille, 
 Aucune ressource extérieure.
 
 - Skieur, tenues, skis, planche et bâtons : modèle original, fabriqué par `outils/blender/skieur.py`.
-- Tous les sons de `game/audio/` (glisse, carre, dérapage, vent, forêt, sommet, remontées, eau, chocs) : synthèse par `pipeline/audio.py`, sans enregistrement ni banque de sons.
+- Sons de `game/audio/` : vrais enregistrements libres depuis la V3, voir [credits/v3_son.md](credits/v3_son.md).
 - Gerbes de neige, givre sur l'objectif et animation : calculés par les scripts et shaders du projet.
 
 ## Végétation, rochers et sous-bois
