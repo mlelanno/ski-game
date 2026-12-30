@@ -12,11 +12,13 @@ func _station(id: String) -> void:
 	s.lifts = w.lifts
 	s.props = w.props
 	s.water = w.get("water")
+	s.solids = w.solids
 	var cam := ChaseCamera.new()
 	add_child(cam)
 	cam.setup(w.station)
 	cam.village = w.village
 	cam.lifts = w.lifts
+	cam.solids = w.solids
 	cam.skier = s
 	var bad := {"caméra dans un mur": 0, "skieur dans un mur": 0, "skieur caché": 0, "vue bouchée": 0, "vue à la verticale": 0}
 	var shown := 0
@@ -73,7 +75,7 @@ func _station(id: String) -> void:
 
 func _solid(w: World, p: Vector3, r: float) -> bool:
 	var over := 0.9 if p.y > w.station.height_at(p.x, p.z) + 2.6 else 0.0   # débord des toits
-	return w.village.blocks(p, r + over) or w.lifts.blocks(p, r)
+	return w.village.blocks(p, r + over) or w.lifts.blocks(p, r) or w.solids.blocks(p, r)
 
 
 ## Part du trajet sans mur, 0..1.

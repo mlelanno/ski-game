@@ -44,13 +44,14 @@ const ROCK_GLIDE := 0.50         ## frottement des skis sur la roche (g)
 const ROCK_GRIP := 0.40          ## accroche restante sur la roche
 const ROCK_UPSET := 0.09         ## équilibre perdu par seconde et par m/s
 const WALL_UPSET := 3.0          ## équilibre perdu par seconde sur une paroi (au-delà de 50° environ)
+const WALL_STAND := 0.64         ## normal.y sous lequel on ne se relève pas dans la roche (50°)
 const ROCK_DEATH := 60.0         ## mètres de chute dans les rochers avant la mort
 
 # ------------------------------------------------------------ virage
 const RADIUS := 9.5             ## rayon de coupe minimal (m), carre à fond
 const OVERTURN := 1.0            ## 1 = le ski demande juste ce que la neige sait tenir
-const INSIST := Vector2(0.45, 1.3) ## touche à fond gardée : le dérapage naît, puis est entier (s)
-const SKID_TURN := 0.85          ## pivotement ajouté aux skis en dérapage : ils passent en travers et freinent
+const INSIST := Vector2(0.7, 2.2) ## touche à fond gardée : le dérapage naît, puis est entier (s)
+const SKID_TURN := 0.60          ## pivotement ajouté aux skis en dérapage : ils passent en travers et freinent
 const TURN_DRAG := 0.04          ## vitesse perdue en virage coupé, par m/s² d'appui latéral
 const ICE_TURN := 1.0           ## sur la glace, les skis tournent plus vite qu'ils n'accrochent (g)
 const EDGE_RATE := 4.6           ## passage de carre (1/s)

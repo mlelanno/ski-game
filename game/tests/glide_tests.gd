@@ -349,9 +349,8 @@ func _water() -> void:
 	check(absf(wrapf(course - h, -PI, PI)) < 0.5 and ice[0].slip > 2.0, "lac gelé : les skis tournent, la course à peine")
 	check(ice[1].touches > 20, "la glace est prévenue du passage")
 	var skim := _on_lake(3, 16.0)
-	_run(skim[0], Skier.Controls.new(), 7.0)
-	check(skim[0].pos.z > 60.0 and skim[2][0] == 0, "eau peu profonde : on traverse en effleurant (%.0f m)" % skim[0].pos.z)
-	check(skim[0].speed() < 13.0, "l'eau freine")
+	_run(skim[0], Skier.Controls.new(), 4.0)
+	check(skim[2][0] == 1 and skim[0].pos.z < 10.0, "eau libre, même lancé : on y tombe, puis retour sur la berge (%.0f m)" % skim[0].pos.z)
 	var slow := _on_lake(3, 5.5, 2.0)
 	_run(slow[0], Skier.Controls.new(), 8.0)
 	check(slow[2][0] == 1 and slow[0].pos.z < 10.0, "eau profonde à petite vitesse : retour sur la berge")
@@ -526,6 +525,7 @@ func _station(id: String) -> void:
 	s.lifts = w.lifts
 	s.props = w.props
 	s.water = w.get("water")
+	s.solids = w.solids
 	_walls(w, s)
 	_gares(w, s)
 	var rng := RandomNumberGenerator.new()

@@ -112,6 +112,7 @@ var _battered := 0.0           ## mètres dévalés dans les rochers pendant une
 var _deck := -INF              ## dessus du volume dur sous les skis
 var _safe: Array[Vector4] = [] ## derniers endroits sûrs : position et cap
 var _safe_tick: Array[int] = []
+var _mishap := 0               ## pas où la chute ou le choc a commencé
 var _trees: Array = []
 var _trees_cell := Vector2i(1 << 30, 0)
 var _skirt_side := 1.0
@@ -352,18 +353,42 @@ func _read_water(dt: float) -> void:
 
 ## Remet le skieur au sec, dos à l'eau.
 func _climb_out() -> void:
-	var to := _dry_bank()
+	var bank := _dry_bank()
+	var to := bank
 	var away := Vector3(to.x - pos.x, 0, to.z - pos.z)
 	if away.length() < 0.3:
 		away = -Vector3(vel.x, 0, vel.z)
 	away = away.normalized() if away.length() > 0.01 else -forward()
-	for k in 8:       # assez loin du bord pour repartir sans y retomber
-		var q := to + away * k
-		if _is_dry(q) and _is_dry(q + away * 1.5) and _roomy(q):
+	var heading := away
+	var low := INF
+	for k in 80:      # assez loin du bord, et en travers de la pente pour ne pas y glisser de nouveau
+		var q := bank + away.rotated(Vector3.UP, k * 2.4) * sqrt(k) * 2.2
+		var n := station.normal_at(q.x, q.z, 4.0)
+		var bad := sqrt(k) * 0.3 + maxf(0.96 - n.y, 0.0) * 25.0
+		if bad >= low or not _is_dry(q) or not _roomy(q):
+			continue
+		var face := away
+		if n.y < 0.997:
+			face = Vector3(n.z, 0, -n.x).normalized()
+			if _dry_ahead(q, -face) > _dry_ahead(q, face):
+				face = -face
+		bad += (6.0 - _dry_ahead(q, face)) * 0.8
+		for d: Vector3 in [Vector3(1.5, 0, 0), Vector3(-1.5, 0, 0), Vector3(0, 0, 1.5), Vector3(0, 0, -1.5)]:
+			bad += 0.0 if _is_dry(q + d) else 2.0
+		if bad < low:
+			low = bad
 			to = q
-			break
-	place(to.x, to.z, away)
+			heading = face
+	place(to.x, to.z, heading)
 	rescued.emit()
+
+
+## Mètres au sec droit devant, 6 au plus.
+func _dry_ahead(q: Vector3, d: Vector3) -> float:
+	for i in range(1, 5):
+		if not _is_dry(q + d * i * 1.5):
+			return (i - 1) * 1.5
+	return 6.0
 
 
 func _is_dry(p: Vector3) -> bool:
@@ -409,7 +434,7 @@ func _note_safe() -> void:
 ## Le plus récent des endroits quittés assez tôt : ni au bord du trou, ni face à l'arbre.
 func _last_safe() -> Vector4:
 	for i in range(_safe.size() - 1, -1, -1):
-		if _safe_tick[i] <= _ticks - int(Tuning.SAFE_BACK / Tuning.STEP):
+		if _safe_tick[i] <= _mishap - int(Tuning.SAFE_BACK / Tuning.STEP):
 			return _safe[i]
 	return _safe[0]
 
@@ -426,6 +451,8 @@ func revive() -> void:
 func _die(cause: String) -> void:
 	if death_time >= 0.0:
 		return
+	if fall_timer <= 0.0:
+		_mishap = _ticks
 	death_time = 0.0
 	death_impact = vel
 	fall_timer = Tuning.FALL_TIME
@@ -597,6 +624,7 @@ func _slide(dt: float, v: float, c: Controls) -> void:
 ## Roche nue : elle secoue et déséquilibre ; une paroi ne se skie pas.
 func _on_rock(dt: float, v: float) -> void:
 	if rock < 0.05 or water_kind != Wet.NONE:
+		_battered = 0.0
 		return
 	chatter = maxf(chatter, rock * clampf(v / 8.0, 0.0, 1.0))
 	if fall_timer > 0.0:
@@ -604,7 +632,7 @@ func _on_rock(dt: float, v: float) -> void:
 		if _battered > Tuning.ROCK_DEATH:
 			_die("Les rochers")
 		return
-	_battered = 0.0
+	_battered = maxf(_battered - dt * 5.0, 0.0)
 	balance -= rock * (Tuning.ROCK_UPSET * v + Tuning.WALL_UPSET * smoothstep(0.68, 0.58, normal.y)) * dt
 	_wobble(0.0, "La roche nue")
 
@@ -744,7 +772,7 @@ func _wobble(amount: float, reason := "Perte d'équilibre") -> void:
 func _crash(reason: String) -> void:
 	if fall_timer > 0.0:
 		return
-	_battered = 0.0
+	_mishap = _ticks
 	fall_timer = Tuning.FALL_TIME
 	fall_age = 0.0
 	fall_side = signf(edge) if absf(edge) > 0.05 else (1.0 if _ticks % 2 == 0 else -1.0)
@@ -756,10 +784,13 @@ func _crash(reason: String) -> void:
 ## Pendant la chute : le corps freine, puis on se relève dès que la vitesse retombe.
 func _fall(dt: float) -> Controls:
 	fall_age += dt
-	if fall_timer > Tuning.RISE_TIME or vel.length() < 4.0 or fall_age > 4.0:
+	var wall := rock > 0.5 and normal.y < Tuning.WALL_STAND and not airborne and water_kind == Wet.NONE
+	if wall:      # personne ne se relève dans une paroi : on dévale jusqu'au pied
+		fall_timer = maxf(fall_timer, Tuning.RISE_TIME + 0.1)
+	elif fall_timer > Tuning.RISE_TIME or vel.length() < 4.0 or fall_age > 4.0:
 		fall_timer -= dt
 	if not airborne and fall_timer > Tuning.RISE_TIME * 0.5:
-		vel = vel.move_toward(Vector3.ZERO, (Tuning.FALL_SLIDE * maxf(load_, 0.5) * G + 0.02 * vel.length_squared()) * dt)
+		vel = vel.move_toward(Vector3.ZERO, (Tuning.FALL_SLIDE * (1.0 - 0.5 * rock) * maxf(load_, 0.5 - 0.3 * rock) * G + 0.02 * vel.length_squared()) * dt)
 	var c := Controls.new()
 	c.brake = 0.8 if fall_timer <= Tuning.RISE_TIME else 0.0
 	return c
