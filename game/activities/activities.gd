@@ -23,12 +23,29 @@ var _grid := {}                          ## Vector2i(64 m) -> Array[[run, index]
 var _tick := 0.0
 var _last_slalom_exit := 0.0
 var repere := Repere.new()
+var objectifs := Objectifs.new()
+var objets := Objets.new()
+var legendes := Legendes.new()
+var solids: Solids                       ## registre des murs, donné par World
+var sky: SkyCycle
+var _pas := 0.0
 
 
 func setup(data: StationData, p: Props) -> void:
 	station = data
 	props = p
 	add_child(repere)
+	add_child(objets)
+	objets.solids = solids
+	add_child(legendes)
+	legendes.setup(data)
+	legendes.vue.connect(func(f: Dictionary) -> void:
+		toast.emit(f.nom, "En souvenir. Suis sa trace." if f.get("memoire", false) else "Suis sa trace ou prends une photo.", UiKit.ACCENT)
+		Sfx.play("secret"))
+	legendes.croisee.connect(func(f: Dictionary) -> void:
+		toast.emit("Dans la collection", f.nom, UiKit.TEAL)
+		Sfx.play("chime")
+		progressed.emit())
 	var used := {}
 	for r: Dictionary in data.doc.pistes:
 		if not r.tracked:
@@ -56,6 +73,12 @@ func setup(data: StationData, p: Props) -> void:
 				walked += CHECK
 			walked -= length
 		runs.append(run)
+	add_child(objectifs)
+	objectifs.setup(self)
+	objectifs.fini.connect(func(o: Dictionary) -> void:
+		toast.emit("Objectif atteint", o.titre, UiKit.TEAL)
+		Sfx.play("chime")
+		progressed.emit())
 
 
 func total(category: String) -> int:
@@ -82,6 +105,7 @@ func percent() -> float:
 
 func update(delta: float, s: Skier, riding: bool) -> void:
 	_tick -= delta
+	_pas += delta
 	if repere.follow(station, s.pos):
 		toast.emit("Repère atteint", "Pose le suivant sur le plan.", UiKit.ACCENT)
 		Sfx.play("chime")
@@ -97,6 +121,9 @@ func update(delta: float, s: Skier, riding: bool) -> void:
 		if slalom < 0 and Time.get_ticks_msec() / 1000.0 - _last_slalom_exit > 4.0:
 			_check_slalom_start(p, s)
 	_check_places(s)
+	legendes.suivre(_pas, s)
+	_pas = 0.0
+	objectifs.suivre(s, riding, sky != null and sky.is_night())
 
 
 func _check_runs(p: Vector2, s: Skier) -> void:
@@ -111,6 +138,8 @@ func _check_runs(p: Vector2, s: Skier) -> void:
 					var run: Dictionary = e[0]
 					if not run.seen.has(e[1]):
 						run.seen[e[1]] = true
+						if run.seen.size() == ceili(run.points.size() * NEEDED):
+							objectifs.piste_finie()
 						if run.seen.size() >= ceili(run.points.size() * NEEDED) and Save.complete(station.id, "pistes", run.key):
 							toast.emit("Piste descendue", run.name, StationData.DIFF_COLORS[run.difficulty])
 							Sfx.play("chime")
@@ -134,6 +163,11 @@ func _check_places(s: Skier) -> void:
 
 
 func _check_secrets(s: Skier) -> void:
+	var rare := objets.cherche(s.pos)
+	if not rare.is_empty():
+		toast.emit("Objet rare", "%s, %d sur %d ici" % [rare.nom, Objets.trouves(station.id), objets.poses.size()], UiKit.TEAL)
+		Sfx.play("secret")
+		progressed.emit()
 	for i in props.snowmen.size():
 		var n := props.snowmen[i]
 		if n.position.distance_squared_to(s.pos) < 16.0 and Save.complete(station.id, "bonshommes", str(i)):
@@ -177,6 +211,8 @@ func _slalom_step(s: Skier) -> void:
 		if slalom_gate >= gates.size():
 			var perfect := slalom_ok == gates.size()
 			var best := int(Save.items(station.id, "slaloms").get(str(slalom), 0))
+			if perfect:
+				objectifs.record("slalom_net", 1.0)
 			if slalom_ok * 2 >= gates.size():
 				Save.complete(station.id, "slaloms", str(slalom), maxi(best, slalom_ok))
 				Save.store()
@@ -208,6 +244,8 @@ func photo_taken(cam: Camera3D) -> Array[String]:
 		if Save.complete(station.id, "photos", k):
 			toast.emit("Belle rencontre", "Tu as photographié %s." % Props.FAUNA_LABELS[k], Color("8a6bbf"))
 			progressed.emit()
+	if legendes.dans_le_cadre(cam) and legendes.prendre():
+		found.append(str(legendes.fiche.id))
 	return found
 
 

@@ -21,7 +21,9 @@ const RELIEF := {
 const GAME_CREDITS := [
 	["Moteur", "Godot Engine, licence MIT. godotengine.org"],
 	["Polices", "Sofia Sans, © The Sofia Sans Project Authors, SIL Open Font License 1.1"],
-	["Dessins et icônes", "Créés pour ce jeu"],
+	["Dessins, icônes et modèles 3D", "Créés pour ce jeu"],
+	["Matières de neige, de roche et d'écorce", "Poly Haven (Amal Kumar, Dario Barresi, Rico Cilliers, Rob Tuytel) et ambientCG (Lennart Demes), CC0. polyhaven.com, ambientcg.com"],
+	["Légendes et objets rares", "Faits publics, sources citées sur chaque fiche de la collection. Les personnes nommées ne sont pas associées au jeu. Les objets sont des évocations ou des répliques."],
 	["Sons sous licence Creative Commons Attribution", "HerbertBoland, Percy Duke, Motion_S, CRAFTCREST.com, dheming, AudioAlchemyDesigns, YleArkisto, klankbeeld, Dan_AudioFile, zanox, cgiFox9, tosha73, dobroide (freesound.org). Coupés et mixés pour le jeu.\nPercy Duke : creativecommons.org/licenses/by/3.0. Les autres : creativecommons.org/licenses/by/4.0"],
 	["Autres sons et musiques", "Domaine public (CC0), dont Yoiyami et pmiller pour la musique"],
 	["Projet", "Personnel et non commercial, sans lien avec les stations représentées. Leurs noms appartiennent à leurs exploitants."],
@@ -209,6 +211,8 @@ static func journal(main: Node, act: Activities) -> Control:
 	_day_summary(right, act, done)
 	var foot: HBoxContainer = m[2]
 	foot.add_child(UiKit.button("Fermer", main.back, true))
+	foot.add_child(UiKit.button("Objectifs", main.open_objectifs, false, "repere"))
+	foot.add_child(UiKit.button("Collection", main.open_collection, false, "carnet"))
 	return m[0]
 
 
@@ -222,6 +226,13 @@ static func _day_summary(v: VBoxContainer, act: Activities, done: int) -> void:
 		h.add_child(UiKit.soft(Activities.CATEGORIES[c]))
 		h.add_child(UiKit.spacer())
 		h.add_child(UiKit.text("%d sur %d" % [act.count(c), act.total(c)], UiKit.T_SMALL, 700))
+		v.add_child(h)
+	for c: Array in [["Objets rares", Objets.trouves(act.station.id), Objets.de(act.station.id).size()],
+			["Légendes croisées", Legendes.trouvees(act.station.id), Legendes.de(act.station.id).size()]]:
+		var h := UiKit.hbox(UiKit.S2)
+		h.add_child(UiKit.soft(c[0]))
+		h.add_child(UiKit.spacer())
+		h.add_child(UiKit.text("%d sur %d" % [c[1], c[2]], UiKit.T_SMALL, 700))
 		v.add_child(h)
 	var jump := float(Save.items(act.station.id, "records").get("saut", 0.0))
 	if jump > 0.0:
