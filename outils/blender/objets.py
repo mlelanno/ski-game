@@ -429,10 +429,11 @@ def montagne() -> None:
         f.tube([(d[0], 0.3, d[2]), (0, 3.2, 0)], 0.01, 4, GALVA, neige=0)
     f.coussin((0, 3.82, 0), 1.9, 0.17, 0.1, 5, 1)
     f = forme("croix_bois")
-    f.boite((0, 1.6, 0), (0.24, 4.2, 0.2), VIEUX, BARDAGE, ch=0.02)
+    f.boite((0, 1.675, 0), (0.24, 4.35, 0.2), VIEUX, BARDAGE, ch=0.02)
     f.boite((0, 2.85, 0.04), (1.6, 0.22, 0.18), VIEUX, PLANCHES, ch=0.02)
     for s in (-1, 1):  # petit toit de protection
         f.boite((s * 0.42, 3.62, 0.03), (1.0, 0.05, 0.4), BOIS_NOIR, r=rot("z", -s * 38))
+        f.poutre((s * 0.08, 3.12, 0.03), (s * 0.60, 3.465, 0.03), 0.07, 0.07, VIEUX, neige=0.2)
         f.coussin((s * 0.42, 3.65, 0.03), 1.02, 0.42, 0.14, 3, 1, r=rot("z", -s * 38))
     f.coussin((0, 2.96, 0.04), 1.5, 0.18, 0.1, 4, 1)
     pierre_seche(f, (0, -1.3, 0), 0.9, 1.0, 3)
@@ -539,6 +540,12 @@ def jeu() -> None:
         for k in range(3):
             f.boite((x, 0.2 + k * 0.3, 0), (0.62 - k * 0.03, 0.28, 0.62 - k * 0.03), (UNI, BLANC, UNI)[k], (TEINTE_B, FIXE, TEINTE_B)[k], ch=0.06)
     f.boite((0, 4.32, 0), (10.8, 0.24, 0.26), BOIS, PLANCHES)
+    f.boite((0, 4.70, 0), (11.0, 0.14, 0.12), BOIS, PLANCHES, neige=0)  # faîtière, portée par des poinçons
+    for x in (-5.0, -2.5, 0, 2.5, 5.0):
+        f.boite((x, 4.55, 0), (0.14, 0.32, 0.14), BOIS, neige=0)
+        for s in (-1, 1):
+            f.poutre((x, 4.745, 0), (x, 4.375, s * 0.70), 0.08, 0.08, BOIS, neige=0)
+            f.poutre((x, 4.42, s * 0.08), (x, 4.50, s * 0.42), 0.07, 0.07, BOIS, neige=0)
     f.boite((0, 3.7, 0.0), (7.2, 0.95, 0.06), UNI, TEINTE_B, neige=0.3)
     for i in range(7):  # sangles entre la poutre et la banderole
         f.boite((-3.3 + i * 1.1, 4.19, 0), (0.06, 0.12, 0.08), ACIER_NOIR, neige=0, ch=0)
