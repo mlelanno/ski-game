@@ -1,8 +1,19 @@
-GRAND DOMAINE (V3)
+GRAND DOMAINE 3.1
 
-Lancer Jouer.bat, puis choisir une station et cliquer sur « Chausser les skis ».
-Jouer.bat garde les sauvegardes, les photos et le cache dans ce dossier.
-Windows peut afficher un avertissement : le jeu n'est pas signé.
+INSTALLER
+1. Clic droit sur le zip, « Extraire tout ».
+2. Ouvrir le dossier GrandDomaine et double-cliquer sur Installer.bat.
+3. Choisir le dossier. Un raccourci « Grand Domaine » apparaît sur le bureau.
+Une version déjà installée est remplacée, la partie est gardée.
+Windows peut afficher un avertissement, car le jeu n'est pas signé :
+« Informations complémentaires », puis « Exécuter quand même ».
+
+Sans installer : Jouer.bat lance le jeu directement depuis ce dossier.
+Les sauvegardes et les photos restent dans le dossier « sauvegarde » du jeu.
+Pour retirer le jeu : Desinstaller.bat (les sauvegardes restent).
+
+JOUER
+Choisir une station sur la carte du monde, puis « Chausser les skis ».
 Si l'image saccade : Réglages, page Image, « Qualité générale » plus basse.
 La même page affiche les images par seconde pendant que tu règles.
 

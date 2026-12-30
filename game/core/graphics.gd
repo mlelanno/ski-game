@@ -15,7 +15,7 @@ const COMMON := {
 ## Légère, Moyenne, Haute, Ultra.
 const PRESETS := {
 	"render_scale": [0.8, 1.0, 1.0, 1.0],
-	"antialiasing": [1, 2, 3, 3],       ## 0 aucun, 1 SMAA, 2 MSAA 2x, 3 MSAA 4x, 4 TAA
+	"antialiasing": [1, 3, 3, 3],       ## 0 aucun, 1 SMAA, 3 MSAA 4x, 4 TAA
 	"shadows": [0, 1, 2, 3],            ## 0 = simples, 3 = très fines
 	"shadow_distance": [180.0, 320.0, 480.0, 700.0],
 	"ambient_occlusion": [0, 1, 2, 3],  ## 0 aucune
@@ -40,6 +40,8 @@ static func values() -> Dictionary:
 	for key: String in own:
 		if g.has(key):
 			g[key] = type_convert(own[key], typeof(g[key]))   # le JSON ne connaît que les réels
+	if g.antialiasing == 2:
+		g.antialiasing = 3   # MSAA 2x retiré : il hachait la neige de lignes grises
 	g.particles = mini(g.particles, 2)                       # ancien niveau 3, identique au 2
 	return g
 
@@ -71,7 +73,7 @@ static func apply_window(view: Viewport, pace := true) -> void:
 	var g := values()
 	var aa: int = g.antialiasing
 	view.scaling_3d_scale = clampf(g.render_scale, 0.5, 1.5)
-	view.msaa_3d = {2: Viewport.MSAA_2X, 3: Viewport.MSAA_4X}.get(aa, Viewport.MSAA_DISABLED)
+	view.msaa_3d = Viewport.MSAA_4X if aa == 3 else Viewport.MSAA_DISABLED
 	view.screen_space_aa = Viewport.SCREEN_SPACE_AA_SMAA if aa == 1 else Viewport.SCREEN_SPACE_AA_DISABLED
 	view.use_taa = aa == 4
 	if not pace:

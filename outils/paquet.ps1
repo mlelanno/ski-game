@@ -25,13 +25,18 @@ Lancer '--headless', '--path', "$racine\game", '-s', "$racine\outils\licences.gd
 
 Get-ChildItem "$racine\game\fonts" -Filter '*OFL*.txt' | Copy-Item -Destination "$sortie\licences"
 $utf8 = New-Object System.Text.UTF8Encoding $false
-foreach ($nom in 'Jouer.bat', 'LISEZMOI.txt') {
+foreach ($nom in 'Jouer.bat', 'Installer.bat', 'Desinstaller.bat', 'LISEZMOI.txt') {
     $texte = [IO.File]::ReadAllText("$racine\outils\$nom", $utf8) -replace "`r?`n", "`r`n"
     [IO.File]::WriteAllText("$sortie\$nom", $texte, $utf8)
 }
 foreach ($nom in 'GrandDomaine.exe', 'GrandDomaine.pck', 'Jouer.bat') {
     if (-not (Test-Path "$sortie\$nom")) { throw "Fichier manquant : $nom" }
 }
+
+# installer.ps1 garde son BOM : sans lui, PowerShell 5.1 abîme les accents.
+Copy-Item "$racine\outils\installer.ps1" $sortie
+$empreintes = Get-ChildItem $sortie -Recurse -File | ForEach-Object { "$((Get-FileHash $_.FullName).Hash)  $($_.FullName.Substring($sortie.Length + 1))" }
+[IO.File]::WriteAllLines("$sortie\empreintes.txt", [string[]]$empreintes, $utf8)
 
 # tar.exe, fourni avec Windows, écrit un zip classique avec des / dans les chemins.
 & "$env:SystemRoot\System32\tar.exe" -a -c -f $zip -C $build GrandDomaine
@@ -47,6 +52,23 @@ foreach ($fichier in $originaux) {
     if (-not (Test-Path $copie)) { throw "Absent après extraction : $copie" }
     if ((Get-FileHash $fichier.FullName).Hash -ne (Get-FileHash $copie).Hash) { throw "Différent après extraction : $copie" }
 }
+# L'installateur lui-même, depuis le zip extrait : installation, puis mise à jour qui garde la partie.
+$jeu = Join-Path $essai "Un dossier d'été & co"
+foreach ($tour in 1, 2) {
+    & cmd.exe /c "`"$essai\GrandDomaine\Installer.bat`" -Silencieux -SansRaccourci -Dossier `"$jeu`"" | Out-Null
+    if ($LASTEXITCODE -ne 0) { throw "Installateur en échec (tour $tour)" }
+    foreach ($ligne in $empreintes) {
+        $h, $nom = $ligne -split '  ', 2
+        if ((Get-FileHash -LiteralPath (Join-Path $jeu $nom)).Hash -ne $h) { throw "Mal installé : $nom" }
+    }
+    if ($tour -eq 1) {
+        New-Item -ItemType Directory -Force "$jeu\sauvegarde" | Out-Null
+        [IO.File]::WriteAllText("$jeu\sauvegarde\sauvegarde.json", 'partie')
+    }
+}
+& cmd.exe /c "`"$jeu\Desinstaller.bat`" -Silencieux" | Out-Null
+if ([IO.File]::ReadAllText("$jeu\sauvegarde\sauvegarde.json") -ne 'partie') { throw 'Sauvegarde perdue' }
+if (Test-Path -LiteralPath "$jeu\GrandDomaine.exe") { throw 'Désinstallation incomplète' }
 Remove-Item -Recurse -Force $essai
 $taille = [math]::Round((Get-Item $zip).Length / 1MB, 1)
 "ZIP OK : $($originaux.Count) fichiers, $taille Mo, SHA-256 $((Get-FileHash $zip).Hash)"

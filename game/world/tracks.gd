@@ -90,10 +90,14 @@ func setup(data: StationData) -> void:
 
 ## Finesse des cartes, 0..3 (`snow_detail` des réglages graphiques).
 func set_quality(q: int) -> void:
-	near.size = Vector2i.ONE * int(NEAR_SIZE[q])
-	mid.size = Vector2i.ONE * int(MID_SIZE[q])
-	far.size = Vector2i.ONE * int(FAR_SIZE[q])
-	_stale = [999, 999, 999]
+	var cotes := [NEAR_SIZE[q], MID_SIZE[q], FAR_SIZE[q]]
+	var cartes: Array[SubViewport] = [near, mid, far]
+	var cadres := [near_rect, mid_rect, far_rect]
+	for i in 3:
+		if cartes[i].size.x != int(cotes[i]):
+			cartes[i].size = Vector2i.ONE * int(cotes[i])
+			_dessiner(cartes[i], cadres[i])   # tout de suite : le jeu peut être en pause
+			_stale[i] = 999
 
 
 func apply_graphics(g: Dictionary) -> void:
@@ -341,7 +345,11 @@ func _aim(i: int, v: SubViewport, rect: Vector3, slack: float, wait: int, focus:
 	if moved:
 		var texel := rect.z / v.size.x * 4.0   # au pixel près, pour ne pas trembler
 		rect = Vector3(snappedf(focus.x, texel), snappedf(focus.z, texel), rect.z)
+	_dessiner(v, rect)
+	return rect
+
+
+func _dessiner(v: SubViewport, rect: Vector3) -> void:
 	var k := v.size.x / rect.z
 	v.canvas_transform = Transform2D(Vector2(k, 0), Vector2(0, k), (Vector2.ONE * rect.z * 0.5 - Vector2(rect.x, rect.y)) * k)
 	v.render_target_update_mode = SubViewport.UPDATE_ONCE
-	return rect

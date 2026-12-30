@@ -11,11 +11,16 @@ ouvertes.
 ## Jouer
 
 1. Télécharger `GrandDomaine-windows.zip` dans les
-   [versions publiées](https://github.com/mlelanno/ski-game/releases).
-2. Le décompresser sur le disque D, par exemple dans `D:\GrandDomaine`.
-3. Lancer `Jouer.bat`. Il garde les sauvegardes, les photos et le cache du jeu
-   dans ce même dossier. Lancer directement `GrandDomaine.exe` fonctionne aussi,
-   mais Godot écrit alors son cache dans `AppData`, sur C.
+   [versions publiées](https://github.com/mlelanno/grand-domaine/releases/latest).
+2. Clic droit, « Extraire tout ».
+3. Double-cliquer sur `Installer.bat` : il choisit le dossier, vérifie les
+   fichiers et pose un raccourci sur le bureau. Relancé avec un zip plus récent,
+   il met le jeu à jour et garde la partie.
+
+Sans installer, `Jouer.bat` lance le jeu depuis le dossier extrait. Sauvegardes,
+photos et cache restent dans le dossier du jeu. Lancer directement
+`GrandDomaine.exe` fonctionne aussi, mais Godot écrit alors son cache dans
+`AppData`, sur C.
 
 Il faut une carte graphique compatible Vulkan. Le jeu n'est pas signé : Windows
 peut afficher un avertissement au premier lancement.
