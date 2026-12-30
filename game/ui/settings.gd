@@ -47,6 +47,10 @@ const IMAGE := [
 		["particles", "Flocons et neige projetée", ["Peu", "Moyen", "Beaucoup"], [0, 1, 2],
 			"Nombre de flocons et de grains de neige levés par les skis. Fluidité : petit effet, plus marqué quand il neige."],
 	]],
+	["Vie de la station", [
+		["frequentation", "Fréquentation", ["Aucune", "Faible", "Normale", "Forte"], [0, 1, 2, 3],
+			"Skieurs, piétons et voitures autour de toi. L'heure, la météo et la difficulté de la piste jouent aussi. Fluidité : petit effet."],
+	]],
 	["Flou", [
 		["motion_blur", "Flou de vitesse", Vector3(0.0, 1.0, 0.05), [],
 			"Étire légèrement le paysage quand tu vas vite. À 0\u00a0%, l'image reste nette. Fluidité : petit effet."],

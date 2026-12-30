@@ -65,6 +65,7 @@ var leg := 0.0           ## flexion (-) ou extension (+) des jambes (m)
 var load_ := 1.0         ## appui en g : > 1 compression, < 1 allègement
 var slip := 0.0          ## vitesse de dérapage (m/s)
 var balance := 1.0       ## 1 = stable, 0 = chute
+var plow := 0.0          ## chasse-neige tenu, pour les débutants non-joueurs
 var push_phase := 0.0    ## cadence des bâtons ou des peaux
 var pushing := 0.0
 var chatter := 0.0       ## vibrations sous les skis, 0..1

@@ -3,7 +3,8 @@ extends RefCounted
 ## Les gens vus d'un peu loin : le modèle allégé du skieur, cuit en maillages à trois poses clés.
 ## Le shader glisse d'une pose à l'autre (de -1 à +1) ; toute une foule tient ainsi en quelques appels de dessin.
 
-enum { SKI, SURF, CHASSE, DEBOUT, DEBOUT_SURF, POUSSE, ASSIS, ASSIS_SURF, TIRE, MARCHE, ARRET, NOMBRE }
+enum { SKI, SURF, CHASSE, DEBOUT, DEBOUT_SURF, POUSSE, ASSIS, ASSIS_SURF, TIRE, ASSEOIR,
+	MARCHE, MARCHE_2, MARCHE_3, MARCHE_4, ARRET, PORTE, PORTE_2, PORTE_3, PORTE_4, ARRET_PORTE, NOMBRE }
 
 const CORPS := ["VesteSobre", "PantalonSobre", "Gants", "Tete", "TourDeCou"]
 const SKIEUR := ["CasqueLisse", "Masque"]
@@ -49,10 +50,16 @@ static func _cuire() -> void:
 	m.free()
 
 
+## Allure d'un piéton pour une phase de pas de 0 à 1 : quatre maillages se partagent huit poses clés du cycle.
+static func marche(phase: float, porte: bool) -> Vector2:
+	var q := fposmod(phase, 1.0) * 4.0
+	return Vector2((PORTE if porte else MARCHE) + mini(int(q), 3), fposmod(q, 1.0) * 2.0 - 1.0)
+
+
 ## Met le modèle dans la pose `t` d'une allure.
 static func _tenir(m: SkierModel, genre: int, t: float) -> void:
 	m.board = genre in [SURF, DEBOUT_SURF, ASSIS_SURF]
-	for v: String in ["_lean", "_tuck", "_skid", "_plow", "_air", "_push", "_leg", "_look", "_counter", "_wild", "_lie", "_roll", "_seat", "_tow", "_idle", "_plant", "_fast", "_time"]:
+	for v: String in ["_lean", "_tuck", "_skid", "_plow", "_air", "_push", "_leg", "_look", "_counter", "_wild", "_lie", "_roll", "_seat", "_tow", "_idle", "_plant", "_fast", "_time", "_skate", "_walk", "_pace"]:
 		m.set(v, 0.0)
 	m._plumb = Vector3.UP
 	m._still = 0.0
@@ -74,6 +81,8 @@ static func _tenir(m: SkierModel, genre: int, t: float) -> void:
 			m._counter = t * 0.1
 		POUSSE:
 			m._push = 1.0
+			m._skate = 1.0
+			m._fast = 0.08
 			phase = 0.25 * t
 		ASSIS, ASSIS_SURF:
 			m._seat = 1.0
@@ -82,56 +91,25 @@ static func _tenir(m: SkierModel, genre: int, t: float) -> void:
 			m._tow = 1.0
 			m._look = t * 0.4
 			m._lean = t * 0.06
-	if genre in [MARCHE, ARRET]:
-		_marcher(m, t if genre == MARCHE else t * 0.05)
-	else:
-		m._solve(phase, false, 1.0)
-
-
-## Pas de marche : une jambe devant, l'autre derrière, les bras à l'opposé.
-static func _marcher(m: SkierModel, t: float) -> void:
-	var j := m._j
-	var mid := Vector3(0, (j.hanche_g as Vector3).y, 0)
-	var hip := Vector3(0, 0.885 - 0.035 * absf(t), 0)
-	var pelvis := SkierModel._turned(hip, Basis.from_euler(Vector3(-0.04, t * 0.12, 0)), mid)
-	var dos := Basis.from_euler(Vector3(-0.07, -t * 0.14, 0))
-	var waist := SkierModel._turned(pelvis * (j.taille as Vector3), dos, j.taille)
-	var chest := SkierModel._turned(waist * (j.buste as Vector3), dos, j.buste)
-	var neck := SkierModel._turned(chest * (j.cou as Vector3), Basis.IDENTITY, j.cou)
-	m._put("bassin", pelvis)
-	m._put("taille", waist)
-	m._put("buste", chest)
-	m._put("cou", neck)
-	m._put("tete", SkierModel._turned(neck * (j.tete as Vector3), Basis.IDENTITY, j.tete))
-	var l1: float = (j.hanche_g as Vector3).distance_to(j.genou_g)
-	var l2: float = (j.genou_g as Vector3).distance_to(j.pied_g)
-	var upper: float = (j.epaule_g as Vector3).distance_to(j.coude_g)
-	var fore: float = (j.coude_g as Vector3).distance_to(j.main_g)
-	for i in 2:
-		var s := "_g" if i == 0 else "_d"
-		var k := -1.0 if i == 0 else 1.0
-		var pas := t * k                       # > 0 : cette jambe est devant
-		var rest: Vector3 = j["pied" + s]
-		var talon := Basis(Vector3.RIGHT, 0.18 * maxf(pas, 0.0) - 0.45 * maxf(-pas, 0.0))
-		var ankle := Vector3(k * 0.085, rest.y - 0.021 + 0.07 * maxf(-pas, 0.0) + 0.02 * maxf(pas, 0.0), -0.33 * pas)
-		var h := pelvis * (j["hanche" + s] as Vector3)
-		var knee := SkierModel._joint(h, ankle, l1, l2, Vector3(k * 0.05, 0.1, -1.0))
-		m._put("hanche" + s, SkierModel._aim(h, knee, Vector3.FORWARD) * SkierModel._aim(j["hanche" + s], j["genou" + s], Vector3.FORWARD).affine_inverse())
-		m._put("genou" + s, SkierModel._aim(knee, ankle, Vector3.FORWARD) * SkierModel._aim(j["genou" + s], j["pied" + s], Vector3.FORWARD).affine_inverse())
-		m._put("pied" + s, SkierModel._turned(ankle, talon, rest))
-		var bend := Vector3(k * 0.3, -0.2, 0.9)
-		var sh := chest * (j["epaule" + s] as Vector3)
-		var hand := sh + Vector3(k * 0.07, -(upper + fore) * 0.93, 0.02 + 0.24 * pas)
-		var elbow := SkierModel._joint(sh, hand, upper, fore, bend)
-		m._put("epaule" + s, SkierModel._aim(sh, elbow, bend) * SkierModel._aim(j["epaule" + s], j["coude" + s], bend).affine_inverse())
-		m._put("coude" + s, SkierModel._aim(elbow, hand, bend) * SkierModel._aim(j["coude" + s], j["main" + s], bend).affine_inverse())
-		m._put("main" + s, SkierModel._aim(hand, hand * 2.0 - elbow, bend) * SkierModel._aim(j["main" + s], (j["main" + s] as Vector3) * 2.0 - (j["coude" + s] as Vector3), bend).affine_inverse())
-	m._skeleton.transform = Transform3D.IDENTITY
+		ASSEOIR:                        # debout, accroupi, assis
+			m._idle = clampf(-t, 0.0, 1.0)
+			m._seat = clampf(t, 0.0, 1.0)
+			m._leg = -0.34 * (1.0 - absf(t))
+			m._tuck = 0.25 * (1.0 - absf(t))
+	if genre >= MARCHE:
+		m._walk = 1.0
+		m.porte = genre >= PORTE
+		if genre in [ARRET, ARRET_PORTE]:
+			m._look = t * 0.7
+		else:
+			m._pace = 1.3
+			phase = ((genre - (PORTE if m.porte else MARCHE)) + 0.5 + 0.5 * t) * 0.25
+	m._solve(phase, false, 1.0)
 
 
 ## Toutes les pièces d'une allure dans leur pose : [nom, sommets, normales, tableaux de repos].
 static func _relever(m: SkierModel, genre: int) -> Array:
-	var pieton := genre in [MARCHE, ARRET]
+	var pieton := genre >= MARCHE
 	var surf := genre in [SURF, DEBOUT_SURF, ASSIS_SURF]
 	var out := []
 	for nom: String in CORPS + (["CasqueLisse"] if pieton else SKIEUR) + (["ChaussuresSouple"] if surf or pieton else ["ChaussuresPiste"]):
@@ -156,7 +134,7 @@ static func _relever(m: SkierModel, genre: int) -> Array:
 			var d := Vector3.ZERO
 			var r := v[i]
 			if bonnet:                          # un bonnet : le casque, plus près du crâne
-				r = Vector3(r.x * 0.86, 1.60 + (r.y - 1.60) * 0.90, 0.01 + (r.z - 0.01) * 0.86)
+				r = _crane(r)
 			for w in par:
 				var f := poids[i * par + w]
 				if f > 0.004:
@@ -166,10 +144,10 @@ static func _relever(m: SkierModel, genre: int) -> Array:
 			v2.append(p)
 			q2.append(d.normalized())
 		out.append(["Bonnet" if bonnet else nom, v2, q2, a])
-	if pieton:
+	if pieton and genre < PORTE:
 		return out
 	var objets: Array = [m._plank, m._fixes[2]] if surf else m._skis + [m._fixes[0], m._fixes[1]]
-	if not surf and genre != ASSIS:
+	if not surf:
 		objets += m._poles
 	for n: MeshInstance3D in objets:
 		if n.mesh == null:
@@ -235,3 +213,26 @@ static func _cle(out: PackedFloat32Array, p: Vector3, n: Vector3) -> void:
 	out.append(p.y)
 	out.append(p.z)
 	out.append(floorf(o.x * 4095.0) * 4096.0 + floorf(o.y * 4095.0))
+
+
+static func _crane(r: Vector3) -> Vector3:
+	return Vector3(r.x * 0.86, 1.60 + (r.y - 1.60) * 0.90, 0.01 + (r.z - 0.01) * 0.86)
+
+
+static var _bonnet: Mesh
+
+## Le casque lisse resserré en bonnet de laine, pour les piétons animés.
+static func bonnet(casque: Mesh) -> Mesh:
+	if _bonnet == null:
+		var a := casque.surface_get_arrays(0)
+		var v: PackedVector3Array = a[Mesh.ARRAY_VERTEX]
+		var uv: PackedVector2Array = a[Mesh.ARRAY_TEX_UV]
+		for i in v.size():
+			v[i] = _crane(v[i])
+			uv[i].x = 14.5 / 32.0
+		a[Mesh.ARRAY_VERTEX] = v
+		a[Mesh.ARRAY_TEX_UV] = uv
+		var m := ArrayMesh.new()
+		m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a, [], {}, casque.surface_get_format(0) & ~Mesh.ARRAY_FLAG_COMPRESS_ATTRIBUTES)
+		_bonnet = m
+	return _bonnet

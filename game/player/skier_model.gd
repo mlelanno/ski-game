@@ -65,6 +65,7 @@ var _plumb := Vector3.UP        ## verticale du monde, dans le repère du skieur
 var _skate := 0.0              ## pas de patineur, dès qu'on a pris un peu d'élan
 var _walk := 0.0               ## 1 = à pied, skis sur l'épaule ; entre les deux, on déchausse
 var _pace := 0.0               ## vitesse à pied (m/s)
+var porte := true              ## à pied : skis sur l'épaule, sinon mains libres (piétons)
 var _still := 1.0              ## 1 à l'arrêt, 0 lancé
 var _tips: Array[Vector3] = [Vector3.BACK, Vector3.BACK]      ## direction des bâtons
 var _tips_v: Array[Vector3] = [Vector3.ZERO, Vector3.ZERO]
@@ -320,7 +321,7 @@ func pose_from(s: Skier, c: Skier.Controls, delta: float) -> void:
 		_skid_side = signf(s.edge)
 	var stop := s.braking * float(not s.airborne)
 	_skid = lerpf(_skid, stop * _s(3.5, 8.0, v) * _skid_side, _ease(9.0, delta))
-	_plow = lerpf(_plow, stop * _s(7.0, 3.5, v), _ease(8.0, delta))
+	_plow = lerpf(_plow, maxf(stop * _s(7.0, 3.5, v), s.plow), _ease(8.0, delta))
 	var drift := 0.0
 	if v > 3.0:
 		drift = clampf(wrapf(atan2(-s.vel.x, -s.vel.z) - s.view_yaw, -PI, PI), -1.2, 1.2)
@@ -664,7 +665,7 @@ func _solve(phase: float, climbing: bool, dt: float) -> void:
 		_put("pied" + s, _turned(soles[i].origin, soles[i].basis, Vector3(rest.x, 0.021, 0)))
 
 	_arms(chest, legs, lean, phase, climbing, wave, dt, calm, walk, run)
-	if walk > 0.0:
+	if walk > 0.0 and porte:
 		_carry(chest, walk)
 
 	# --- culbute et position couchée : tout le corps tourne autour du bassin
@@ -759,9 +760,9 @@ func _arms(chest: Transform3D, legs: Array, lean: float, phase: float, climbing:
 			var loose := Vector3(k * lerpf(0.44, 0.30, calm), lerpf(-0.28, -0.44, calm) - 0.12 * absf(lean) * float(i == 0), -0.10)
 			goal = goal.lerp(heart + Basis(Vector3.UP, -0.95) * loose, 1.0 - maxf(_wild, _lie))
 		if walk > 0.0:
-			var free := Vector3(k * (0.27 - 0.03 * run), lerpf(-0.46, -0.30, run), -0.08 - 0.10 * run + (0.17 + 0.08 * run) * _s(0.1, 1.2, _pace) * cos(phase * TAU))      # à l'opposé de la jambe gauche
+			var free := Vector3(k * (0.27 - 0.03 * run), lerpf(-0.46, -0.30, run), -0.08 - 0.10 * run + (0.17 + 0.08 * run) * _s(0.1, 1.2, _pace) * cos(phase * TAU) * -k)      # à l'opposé de la jambe du même côté
 			var hold_ := Vector3(0.30, -0.52, -0.04) if board else Vector3(0.17, 0.045, -0.36)
-			goal = goal.lerp(heart + (free if i == 0 else chest.basis * hold_), walk * (1.0 - _lie))
+			goal = goal.lerp(heart + (free if i == 0 or not porte else chest.basis * hold_), walk * (1.0 - _lie))
 		if _seat > 0.0:
 			goal = Vector3(k * 0.20, 0.27, -0.24)
 		if _tow > 0.0:
@@ -805,7 +806,7 @@ func _grip(i: int, hand: Vector3, fore: Vector3, k: float, phase: float, climbin
 	elif board:   # mains libres, à demi ouvertes
 		dir = fore.cross(Vector3(k, 0.3, 0.0))
 	elif walk > 0.0:      # bâtons à gauche, traînés en arrière ; main droite sur la spatule des skis
-		dir = dir.lerp(Vector3(k * 0.12, -0.62, 0.70) if i == 0 else Vector3(0.0, 0.10, -1.0), walk)
+		dir = dir.lerp(Vector3(k * 0.12, -0.62, 0.70) if i == 0 or not porte else Vector3(0.0, 0.10, -1.0), walk)
 	dir = dir.normalized()
 	# La tige balance avec un peu de retard autour de la main.
 	if dt >= 0.5 or _seat > 0.0:
