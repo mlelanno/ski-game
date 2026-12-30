@@ -93,8 +93,10 @@ func _coast() -> void:
 
 
 ## Le schuss ne dépasse jamais ce que donne la pente : g × (sin - frottement × cos), plus les bâtons au départ.
+## En pente douce on patine aussi : la limite devient la pente plus la vitesse du patineur sur le plat au même instant.
 func _schuss() -> void:
 	print("Schuss départ arrêté, damée : vitesse après 1, 3, 5, 10 et 30 s (km/h)")
+	var flat := {}
 	for deg: float in [0.0, 6.0, 12.0, 18.0, 25.0]:
 		var s := _on(deg, "damée")
 		var c := Skier.Controls.new()
@@ -106,7 +108,11 @@ func _schuss() -> void:
 			t = until
 			line += "  %3.0f" % (s.speed() * 3.6)
 			var free := (9.81 * sin(deg_to_rad(deg)) * t + 3.0) * 3.6
-			if deg > 0.0:
+			if deg == 0.0:
+				flat[until] = s.speed()
+			else:
+				if deg < 10.0:
+					free += maxf(flat[until] - 3.0, 0.0) * 3.6
 				check(s.speed() * 3.6 < free, "schuss à %.0f° : plus vite que la pente ne le permet après %.0f s" % [deg, t])
 		print(line)
 		if deg == 12.0:
