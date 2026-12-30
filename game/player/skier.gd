@@ -615,7 +615,7 @@ func _slide(dt: float, v: float, c: Controls) -> void:
 	vf += along * dt
 	vs += across * dt
 	# Frottements dans l'axe du ski.
-	var rub := (lerpf(Tuning.by_hardness(Tuning.GLIDE, hardness), Tuning.SLICK_GLIDE, bare) + Tuning.WET_GLIDE * wet + Tuning.ROCK_GLIDE * rock) * weight
+	var rub := (lerpf(Tuning.by_hardness(Tuning.GLIDE, hardness), Tuning.SLICK_GLIDE, bare) + Tuning.WET_GLIDE * wet + Tuning.ROCK_GLIDE * rock * (1.0 - 0.8 * pushing)) * weight     # aux bâtons, on enjambe
 	rub += Tuning.TURN_DRAG * absf(v * turn)
 	rub += sink * (1.0 + 0.6 * wet) * (Tuning.POWDER_DRAG + Tuning.POWDER_DRAG_V2 * v * v)
 	if v < 0.6 and c.tuck < 0.1 and absf(along) < 1.2:  # à l'arrêt, on tient sur ses carres
