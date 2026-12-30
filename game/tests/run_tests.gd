@@ -161,10 +161,12 @@ func _test_panneaux(w: World) -> void:
 
 func _skier(w: World) -> Skier:
 	var s := Skier.new()
-	s.setup(w.station)
+	s.setup(w.station, w.snow)
 	s.village = w.village
 	s.lifts = w.lifts
 	s.props = w.props
+	s.solids = w.solids
+	s.water = w.water
 	return s
 
 

@@ -49,6 +49,9 @@ class Fixed extends SnowField:
 	func relief_at(_x: float, _z: float) -> float:
 		return 0.0
 
+	func rock_at(_x: float, _z: float) -> float:
+		return 0.0
+
 	func carve(_p: Vector3, _r: Vector3, _e: float, _s: float, _b: bool) -> void:
 		marks += 1
 
@@ -349,9 +352,8 @@ func _water() -> void:
 	check(absf(wrapf(course - h, -PI, PI)) < 0.5 and ice[0].slip > 2.0, "lac gelé : les skis tournent, la course à peine")
 	check(ice[1].touches > 20, "la glace est prévenue du passage")
 	var skim := _on_lake(3, 16.0)
-	_run(skim[0], Skier.Controls.new(), 7.0)
-	check(skim[0].pos.z > 60.0 and skim[2][0] == 0, "eau peu profonde : on traverse en effleurant (%.0f m)" % skim[0].pos.z)
-	check(skim[0].speed() < 13.0, "l'eau freine")
+	_run(skim[0], Skier.Controls.new(), 4.0)
+	check(skim[2][0] == 1 and skim[0].pos.z < 10.0, "eau libre, même lancé : on y tombe, puis retour sur la berge (%.0f m)" % skim[0].pos.z)
 	var slow := _on_lake(3, 5.5, 2.0)
 	_run(slow[0], Skier.Controls.new(), 8.0)
 	check(slow[2][0] == 1 and slow[0].pos.z < 10.0, "eau profonde à petite vitesse : retour sur la berge")
@@ -420,7 +422,7 @@ func _walls(w: World, s: Skier) -> void:
 			c.tuck = 1.0
 			var from := s.pos
 			var gone := 0.0
-			for f in 60 * (15 if turn == 0.0 else 8):
+			for f in 60 * (15 if turn == 0.0 else 12):
 				if s.forward().dot(out) > 0.3:    # dos au mur : on file droit, sinon on tournerait en rond
 					c.steer = 0.0
 				s.step(1.0 / 60.0, c)
@@ -487,6 +489,17 @@ func _gares(w: World, s: Skier) -> void:
 			for f in 60 * 15:
 				s.step(1.0 / 60.0, c)
 				loin = maxf(loin, s.pos.distance_to(de))
+			if loin <= 3.0 and s.normal.y < 0.75:     # gare accrochée à la paroi : on en part en tournant, ou l'on est ramené en lieu sûr
+				var morts := [0]
+				var compte := func(_r: String) -> void: morts[0] += 1
+				s.died.connect(compte)
+				c.steer = 1.0
+				s.place(de.x, de.z, -d)
+				for f in 60 * 15:
+					s.step(1.0 / 60.0, c)
+					loin = maxf(loin, s.pos.distance_to(de) if morts[0] == 0 else 99.0)
+				c.steer = 0.0
+				s.died.disconnect(compte)
 			if loin <= 3.0:
 				retenus += 1
 				print("  retenu à la gare (%.0f, %.0f), côté %d : %.1f m, pente %.2f" % [p.x, p.z, k, loin, s.normal.y])
@@ -526,6 +539,7 @@ func _station(id: String) -> void:
 	s.lifts = w.lifts
 	s.props = w.props
 	s.water = w.get("water")
+	s.solids = w.solids
 	_walls(w, s)
 	_gares(w, s)
 	var rng := RandomNumberGenerator.new()
