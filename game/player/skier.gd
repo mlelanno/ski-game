@@ -112,6 +112,7 @@ var _battered := 0.0           ## mètres dévalés dans les rochers pendant une
 var _deck := -INF              ## dessus du volume dur sous les skis
 var _safe: Array[Vector4] = [] ## derniers endroits sûrs : position et cap
 var _safe_tick: Array[int] = []
+var _soaked := -100000         ## pas de la dernière sortie de l'eau
 var _mishap := 0               ## pas où la chute ou le choc a commencé
 var _trees: Array = []
 var _trees_cell := Vector2i(1 << 30, 0)
@@ -361,8 +362,10 @@ func _climb_out() -> void:
 	away = away.normalized() if away.length() > 0.01 else -forward()
 	var heading := away
 	var low := INF
-	for k in 80:      # assez loin du bord, et en travers de la pente pour ne pas y glisser de nouveau
-		var q := bank + away.rotated(Vector3.UP, k * 2.4) * sqrt(k) * 2.2
+	var wider := 3.0 if _ticks - _soaked < int(8.0 / Tuning.STEP) else 1.0     # retombé aussitôt : on cherche plus loin
+	_soaked = _ticks
+	for k in range(0 if wider == 1.0 else 8, 80):      # assez loin du bord, et en travers de la pente pour ne pas y glisser de nouveau
+		var q := bank + away.rotated(Vector3.UP, k * 2.4) * sqrt(k) * 2.2 * wider
 		var n := station.normal_at(q.x, q.z, 4.0)
 		var bad := sqrt(k) * 0.3 + maxf(0.96 - n.y, 0.0) * 25.0
 		if bad >= low or not _is_dry(q) or not _roomy(q):
@@ -372,7 +375,9 @@ func _climb_out() -> void:
 			face = Vector3(n.z, 0, -n.x).normalized()
 			if _dry_ahead(q, -face) > _dry_ahead(q, face):
 				face = -face
-		bad += (6.0 - _dry_ahead(q, face)) * 0.8
+		bad += (12.0 - _dry_ahead(q, face)) * 0.4
+		if n.y < 0.997:
+			bad += (12.0 - _dry_ahead(q, Vector3(n.x, 0, n.z).normalized())) * 0.25     # l'eau juste en contrebas
 		for d: Vector3 in [Vector3(1.5, 0, 0), Vector3(-1.5, 0, 0), Vector3(0, 0, 1.5), Vector3(0, 0, -1.5)]:
 			bad += 0.0 if _is_dry(q + d) else 2.0
 		if bad < low:
@@ -383,12 +388,12 @@ func _climb_out() -> void:
 	rescued.emit()
 
 
-## Mètres au sec droit devant, 6 au plus.
+## Mètres au sec droit devant, 12 au plus.
 func _dry_ahead(q: Vector3, d: Vector3) -> float:
-	for i in range(1, 5):
+	for i in range(1, 9):
 		if not _is_dry(q + d * i * 1.5):
 			return (i - 1) * 1.5
-	return 6.0
+	return 12.0
 
 
 func _is_dry(p: Vector3) -> bool:
@@ -628,7 +633,7 @@ func _on_rock(dt: float, v: float) -> void:
 		return
 	chatter = maxf(chatter, rock * clampf(v / 8.0, 0.0, 1.0))
 	if fall_timer > 0.0:
-		_battered += rock * v * dt
+		_battered += rock * maxf(v, Tuning.ROCK_STUCK if normal.y < Tuning.WALL_STAND else 0.0) * dt     # coincé en paroi : on n'y reste pas
 		if _battered > Tuning.ROCK_DEATH:
 			_die("Les rochers")
 		return

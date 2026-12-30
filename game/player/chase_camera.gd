@@ -246,11 +246,23 @@ func _seat(more: float, behind: Vector3) -> Vector3:
 	var high := _high.x + _rise.x
 	var tilt := clampf(atan2(high, _back.x) + orbit.y + more, -0.15, 1.45)
 	var reach := sqrt(_back.x * _back.x + high * high)
-	var want := _focus + behind * cos(tilt) * reach + Vector3(0, sin(tilt) * reach, 0)
+	var flat := cos(tilt) * reach
+	# Paroi : le terrain derrière monte plus vite que la caméra ; elle se serre alors au-dessus du skieur.
+	var roof := _focus.y + reach * Tuning.CAM_CLIFF
+	if station.height_at(_focus.x + behind.x * flat, _focus.z + behind.z * flat) + 1.5 > roof:
+		var least := 0.0
+		for i in 7:
+			var half := (least + flat) * 0.5
+			if station.height_at(_focus.x + behind.x * half, _focus.z + behind.z * half) + 1.5 > roof:
+				flat = half
+			else:
+				least = half
+		flat = least
+	var want := _focus + behind * flat + Vector3(0, sin(tilt) * reach, 0)
 	# Le fond suffit ici : la neige visible, 40 cm au plus, tient dans la marge.
 	want.y = maxf(want.y, station.height_at(want.x, want.z) + 1.5)
 	var mid := (_focus + want) * 0.5
-	want.y += maxf(station.height_at(mid.x, mid.z) + 1.0 - mid.y - 0.7, 0.0) * 2.0
+	want.y = minf(want.y + maxf(station.height_at(mid.x, mid.z) + 1.0 - mid.y - 0.7, 0.0) * 2.0, maxf(want.y, roof))
 	return want
 
 
@@ -387,7 +399,10 @@ func landing_spot(p: Vector3, heading: Vector3) -> Dictionary:
 			bad += maxf(deg - 12.0, 0.0) * 0.25 + maxf(deg - 22.0, 0.0) * 1.5 + (0.0 if station.piste_distance(q.x, q.z) > 3.0 else 1.6)
 			bad += absf(q.y - best.y) * 0.02 if ring > 0.0 else 0.0
 			if bad < low:
-				bad += _crowding(q, _downhill(q, heading), q.y)
+				var f := _downhill(q, heading)
+				bad += _crowding(q, f, q.y)
+				for far: float in [9.0, 12.0, 15.0]:     # pas le nez sur une façade
+					bad += 0.8 if _hits(station.ground(q.x + f.x * far, q.z + f.z * far) + Vector3(0, 1.4, 0), 0.9) else 0.0
 			if bad < low:
 				low = bad
 				best = q

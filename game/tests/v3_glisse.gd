@@ -20,6 +20,7 @@ func _ready() -> void:
 	_skins()
 	_death()
 	_reverse()
+	_camera()
 	var a := OS.get_cmdline_user_args()
 	var ids := StationData.list_ids()
 	if not a.is_empty():
@@ -286,6 +287,91 @@ func _reverse() -> void:
 	cam.free()
 
 
+## La caméra devant et à côté de chaque type d'objet, à plusieurs vitesses, au sol et en saut, puis en paroi.
+func _camera() -> void:
+	var tries := 0
+	var inside := 0
+	var lost := 0
+	var hidden := 0
+	var frames := 0
+	for kind: String in SHAPES:
+		for kmh: float in [15.0, 40.0, 80.0, 120.0]:
+			for angle: float in [0.0, 0.8]:
+				for beside: bool in [false, true]:
+					for jump: bool in [false, true]:
+						var s := _on(8.0, "damée", kmh / 3.6)
+						var d: Array = SHAPES[kind]
+						var x := (Vector2(d[0], d[1]).length() * 0.5 if d[1] > 0.0 else float(d[0])) + 0.7 if beside else 0.0
+						var z := maxf(kmh / 3.6, 8.0)
+						s.solids = Solids.new()
+						var y := s.station.height_at(x, z)
+						if d[1] == 0.0:
+							s.solids.add_round(x, z, d[0], y - 2.0, y + d[2], kind)
+						else:
+							s.solids.add_box(x, z, d[0], d[1], angle, y - 2.0, y + d[2], kind)
+						if jump:
+							s.airborne = true
+							s.pos.y += 1.2
+							s.vel.y = 2.0
+						var block: Solids.Solid = s.solids.near(x, z, 1.0)[0]
+						var thin := maxf(block.half.x, block.half.y) < ChaseCamera.THIN
+						var cam := ChaseCamera.new()
+						add_child(cam)
+						cam.setup(s.station)
+						cam.skier = s
+						cam.solids = s.solids
+						cam.snap(s.pos, s.yaw)
+						var bad := [0, 0, 0]
+						for i in 180:
+							s.step(1.0 / 60.0, Skier.Controls.new())
+							cam.follow(s.view_pos, s.view_yaw, s.speed(), 1.0 / 60.0)
+							frames += 1
+							var at := cam.global_position
+							bad[0] += int(_holds(block, at, 0.1))
+							var him := s.view_pos + Vector3(0, 0.9, 0)
+							bad[1] += int((-cam.global_basis.z).angle_to(him - at) > deg_to_rad(cam.fov * 0.5) or at.distance_to(him) > 16.0)
+							var veiled := false
+							for k in range(1, 20):
+								veiled = veiled or (not thin and _holds(block, at.lerp(him + Vector3(0, 0.5, 0), k / 20.0), -0.05))
+							bad[2] += int(veiled)
+						tries += 1
+						inside += int(bad[0] > 0)
+						lost += int(bad[1] > 0)
+						hidden += bad[2]
+						if bad[0] > 0 or bad[1] > 0 or bad[2] > 20:
+							print("  caméra : %s à %.0f km/h, angle %.1f, à côté %s, saut %s : %d images dedans, %d hors cadre, %d masquées" % [kind, kmh, angle, beside, jump, bad[0], bad[1], bad[2]])
+						cam.free()
+	print("Caméra près des objets : %d essais, dedans %d, skieur hors cadre %d, images masquées %d sur %d" % [tries, inside, lost, hidden, frames])
+	check(inside == 0, "la caméra n'entre dans aucun objet (%d sur %d)" % [inside, tries])
+	check(lost == 0, "le skieur reste dans le cadre (%d sur %d)" % [lost, tries])
+	check(hidden < frames * 0.01, "aucun objet large ne cache durablement le skieur (%d images sur %d)" % [hidden, frames])
+	for deg: float in [35.0, 50.0, 65.0, 80.0, 85.0]:
+		var wild := Wild.new(deg)
+		var s := _on(deg, "damée", 3.0)
+		s.setup(wild, null)
+		s.place(0, 0, Vector3.BACK)
+		var cam := ChaseCamera.new()
+		add_child(cam)
+		cam.setup(wild)
+		cam.skier = s
+		cam.snap(s.pos, s.yaw)
+		var far := 0.0
+		var off := 0.0
+		for i in 240:
+			s.step(1.0 / 60.0, Skier.Controls.new())
+			cam.follow(s.view_pos, s.view_yaw, s.speed(), 1.0 / 60.0)
+			far = maxf(far, cam.global_position.distance_to(s.view_pos))
+			off = maxf(off, (-cam.global_basis.z).angle_to(s.view_pos + Vector3(0, 0.9, 0) - cam.global_position))
+		print("Caméra en paroi à %.0f° : à %.1f m au plus, skieur à %.0f° de l'axe au plus" % [deg, far, rad_to_deg(off)])
+		check(far < 20.0, "en paroi à %.0f°, la caméra reste près du skieur (%.0f m)" % [deg, far])
+		check(rad_to_deg(off) < 32.0, "en paroi à %.0f°, le skieur reste dans le cadre (%.0f°)" % [deg, rad_to_deg(off)])
+		cam.free()
+
+
+func _holds(s: Solids.Solid, p: Vector3, margin: float) -> bool:
+	return p.y < s.top + margin and p.y > s.bottom - margin and Solids._overlap(s, Vector2(p.x, p.z), margin) != null
+
+
 # ---------------------------------------------------------------- stations réelles
 
 func _station(id: String) -> void:
@@ -382,6 +468,7 @@ func _every_solid(w: World, s: Skier) -> void:
 ## Chaque bâtiment, sur ses deux façades, à 100 km/h (ancien contrôle par push_out, jusqu'à la fusion).
 func _every_building(w: World, s: Skier) -> void:
 	var tried := 0
+	var flown := 0
 	var through := 0
 	for b: Array in w.station.doc.buildings:
 		var o := Vector3(b[0], 0, b[1])
@@ -395,14 +482,19 @@ func _every_building(w: World, s: Skier) -> void:
 			s.place(p.x, p.z, -d)
 			s.vel = -d * 28.0
 			tried += 1
+			var roof := w.station.height_at(o.x, o.z) + float(b[5])
+			var over := false      # bâtiment en contrebas : on le survole vraiment
 			for i in 60:
 				s.step(1.0 / 120.0, Skier.Controls.new())
-			var past := (s.pos - o).dot(d) < -float(b[3]) * 0.5
-			var deep := w.village.push_out(s.pos, 0.0).length() > 0.05
+				if absf((s.pos - o).dot(d)) < 0.3 and s.pos.y > roof:
+					over = true
+			flown += int(over)
+			var past := not over and (s.pos - o).dot(d) < -float(b[3]) * 0.5
+			var deep := not over and w.village.push_out(s.pos, 0.0).length() > 0.05
 			through += int(past or deep)
 			if past or deep:
 				print("  façade traversée : (%.1f, %.1f), %.1f × %.1f, sens %.0f, derrière %s, dedans %s, arrivé à %s, %.1f m au-dessus du sol, chute %.1f, mort %.1f" % [o.x, o.z, b[2], b[3], way, past, deep, s.pos - o, s.pos.y - w.station.height_at(s.pos.x, s.pos.z), s.fall_timer, s.death_time])
-	print("%s : %d façades à 100 km/h, %d traversées" % [w.station.id, tried, through])
+	print("%s : %d façades à 100 km/h, %d traversées, %d survolées depuis plus haut" % [w.station.id, tried, through, flown])
 	check(through == 0, "%s : façades traversées (%d sur %d)" % [w.station.id, through, tried])
 
 

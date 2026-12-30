@@ -419,7 +419,7 @@ func _walls(w: World, s: Skier) -> void:
 			c.tuck = 1.0
 			var from := s.pos
 			var gone := 0.0
-			for f in 60 * (15 if turn == 0.0 else 8):
+			for f in 60 * (15 if turn == 0.0 else 12):
 				if s.forward().dot(out) > 0.3:    # dos au mur : on file droit, sinon on tournerait en rond
 					c.steer = 0.0
 				s.step(1.0 / 60.0, c)
@@ -486,6 +486,17 @@ func _gares(w: World, s: Skier) -> void:
 			for f in 60 * 15:
 				s.step(1.0 / 60.0, c)
 				loin = maxf(loin, s.pos.distance_to(de))
+			if loin <= 3.0 and s.normal.y < 0.75:     # gare accrochée à la paroi : on en part en tournant, ou l'on est ramené en lieu sûr
+				var morts := [0]
+				var compte := func(_r: String) -> void: morts[0] += 1
+				s.died.connect(compte)
+				c.steer = 1.0
+				s.place(de.x, de.z, -d)
+				for f in 60 * 15:
+					s.step(1.0 / 60.0, c)
+					loin = maxf(loin, s.pos.distance_to(de) if morts[0] == 0 else 99.0)
+				c.steer = 0.0
+				s.died.disconnect(compte)
 			if loin <= 3.0:
 				retenus += 1
 				print("  retenu à la gare (%.0f, %.0f), côté %d : %.1f m, pente %.2f" % [p.x, p.z, k, loin, s.normal.y])

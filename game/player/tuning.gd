@@ -46,6 +46,7 @@ const ROCK_UPSET := 0.09         ## équilibre perdu par seconde et par m/s
 const WALL_UPSET := 3.0          ## équilibre perdu par seconde sur une paroi (au-delà de 50° environ)
 const WALL_STAND := 0.64         ## normal.y sous lequel on ne se relève pas dans la roche (50°)
 const ROCK_DEATH := 60.0         ## mètres de chute dans les rochers avant la mort
+const ROCK_STUCK := 10.0         ## m/s comptés au moins pour qui gît, coincé, en paroi : 6 s au plus
 
 # ------------------------------------------------------------ virage
 const RADIUS := 9.5             ## rayon de coupe minimal (m), carre à fond
@@ -103,6 +104,7 @@ const CAM_LEAD := 0.24           ## secondes de virage anticipées : au-delà, o
 const CAM_REAR := Vector2(1.2, 2.5) ## m/s : sous x on regarde devant les skis, au-dessus de y on suit la marche arrière
 const CAM_SWING := 2.8           ## vitesse maximale du tour de la caméra (rad/s)
 const CAM_SLOPE := 0.55          ## part de la pente suivie par le regard
+const CAM_CLIFF := 1.5           ## en paroi, hauteur maximale au-dessus du skieur, en part du recul
 const CAM_ROLL := 0.10           ## inclinaison avec le skieur
 const CAM_SHAKE := 1.0           ## force générale des secousses (le réglage du joueur s'y ajoute)
 const LENS := 1.0                ## neige et givre sur l'objectif en tempête, 0 = jamais
