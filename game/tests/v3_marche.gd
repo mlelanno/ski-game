@@ -36,10 +36,23 @@ func _skating() -> void:
 			print("Patineur, %s, %.0f° : %.1f km/h" % [kind, deg, s.speed() * 3.6])
 			if kind == "damée" and deg == 0.0:
 				flat = s.speed()
-				check(flat * 3.6 > 18.0 and flat * 3.6 < 20.0, "18 à 20 km/h sur plat damé")
+				check(flat * 3.6 > 31.0 and flat * 3.6 < 37.0, "31 à 37 km/h sur plat damé")
 				check(s.pushing > 0.9, "le patineur dure tant qu'on le demande")
 			elif kind == "damée":
 				check(s.speed() > 2.0 and s.speed() < flat - 0.2 and s.pos.y > 1.0, "il monte une pente légère, moins vite")
+	# Ce que rapporte une poussée (un demi-cycle), et ce qu'on aurait perdu sans elle.
+	var gains: Array[float] = []
+	for kmh: float in [5.0, 20.0, 30.0, 38.0]:
+		var s := _on(0.0, "damée", kmh / 3.6)
+		s.pushing = 1.0
+		var from := s.speed()
+		var half := 0.5 / Gait.skate_rate(from)
+		_run(s, _keys(1.0), half)
+		var idle := _on(0.0, "damée", kmh / 3.6)
+		_run(idle, _keys(0.0), half)
+		gains.append((s.speed() - from) * 3.6)
+		print("Poussée à %.0f km/h : %+.2f km/h en %.2f s (sans pousser %+.2f)" % [kmh, gains[-1], half, (idle.speed() - from) * 3.6])
+	check(gains[0] > gains[1] and gains[1] > gains[2] and gains[2] > 0.2 and gains[3] < 0.0, "chaque poussée rapporte, de moins en moins")
 	var down := _on(9.0, "damée", 3.0)
 	_run(down, _keys(1.0), 6.0)
 	check(down.pushing == 0.0 and down.speed() > 8.0, "il s'efface quand la pente porte")
@@ -211,3 +224,46 @@ func _captures(folder: String) -> void:
 		get_viewport().get_texture().get_image().save_png("%s/%s.png" % [folder, c[0]])
 	main.controls.tuck = 0.0
 	main.controls.jump_held = false
+	await _tracks(folder)
+
+
+## Vue de dessus : patineur, puis marche à côté, sur le replat le plus proche.
+func _tracks(folder: String) -> void:
+	var s := main.skier
+	var data := main.world.station
+	var from := main.world.spawn()
+	var spot := Vector3.INF
+	var best := 1.0
+	for x in range(-400, 401, 8):
+		for z in range(-400, 401, 8):
+			var at := Vector2(from.x + x, from.z + z)
+			if not main.world.snow.sample(at.x, at.y).piste or s.solids.near(at.x, at.y, 22.0).size() > 0:
+				continue
+			var tilt := 0.0
+			for d: Vector2 in [Vector2.ZERO, Vector2(0, -8), Vector2(0, -16), Vector2(0, 8)]:
+				tilt = maxf(tilt, 1.0 - data.normal_at(at.x + d.x, at.y + d.y).y)
+			if tilt < best:
+				best = tilt
+				spot = Vector3(at.x, 0, at.y)
+	print("Replat à %.1f°" % rad_to_deg(acos(1.0 - best)))
+	var eye := Camera3D.new()
+	add_child(eye)
+	eye.projection = Camera3D.PROJECTION_ORTHOGONAL
+	eye.size = 9.0
+	eye.far = 200.0
+	for c: Array in [["traces_patineur", Skier.Mode.GLISSE, 2.5, 13.0], ["traces_marche", Skier.Mode.MARCHE, 0.0, 6.0]]:
+		main.place(spot + Vector3(0, 0, 5), Vector3.FORWARD)
+		s.mode = c[1]
+		s.vel = s.forward() * float(c[2])
+		var start := s.pos
+		main.controls.tuck = 1.0
+		while s.pos.distance_to(start) < float(c[3]):
+			await get_tree().process_frame
+		main.controls.tuck = 0.0
+		eye.current = true
+		eye.look_at_from_position(start.lerp(s.pos, 0.58) + Vector3(0, 40, 0), start.lerp(s.pos, 0.58), s.forward().cross(Vector3.UP))
+		await _frames_(3)
+		await RenderingServer.frame_post_draw
+		get_viewport().get_texture().get_image().save_png("%s/%s.png" % [folder, c[0]])
+		main.cam.current = true
+	eye.free()

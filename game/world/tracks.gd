@@ -29,12 +29,13 @@ class Point:
 	var out: float            ## côté du bourrelet, -1..1
 	var skid: float           ## 0 = carre, 1 = plein travers
 	var total: float          ## neige tombée à cet instant
+	var opens := false        ## premier point d'une marque seule
 
 class Stroke:
 	var points: Array[Point] = []
 	var starts := true        ## bouts arrondis ; faux quand le ruban continue le précédent
 	var ends := false
-	var steps := false        ## empreintes : chaque paire de points est une marque seule
+	var steps := false        ## marques seules bout à bout : empreintes, traits de patineur, trous de bâton
 
 ## Ce qui survit au rechargement d'une station : id -> {strokes, lines}.
 static var memory := {}
@@ -54,6 +55,7 @@ var _lines: Array[PackedVector2Array] = []
 var _live := MeshInstance2D.new()
 var _now := Stroke.new()
 var _last := Vector2.INF
+var _skis: Array = [[], []]   ## trait en cours de chaque ski du patineur
 var _travel := Vector2.ZERO
 var _dirty := false
 var _stale: Array[int] = [999, 999, 999]     ## images depuis le dernier dessin de chaque carte
@@ -105,6 +107,8 @@ func lines() -> Array[PackedVector2Array]:
 
 ## Coupe la trace (saut, téléportation) sans rien effacer.
 func cut() -> void:
+	for i in 2:
+		lift(i)
 	_commit(true)
 	_now = Stroke.new()
 	_last = Vector2.INF
@@ -113,7 +117,7 @@ func cut() -> void:
 
 ## Voir SnowField.carve(). `total` : neige tombée depuis le début (m). Rend vrai si un point est posé.
 func mark(p: Vector3, right: Vector3, edge: float, sink: float, board: bool, total: float) -> bool:
-	if _now.steps:
+	if _now.steps or not (_skis[0].is_empty() and _skis[1].is_empty()):
 		cut()
 	var here := Vector2(p.x, p.z)
 	if _last != Vector2.INF:
@@ -147,27 +151,60 @@ func mark(p: Vector3, right: Vector3, edge: float, sink: float, board: bool, tot
 	return true
 
 
-## Marque seule, d'un point à l'autre : pas à pied, ou poussée d'un ski de patineur.
+## Marque seule, d'un point à l'autre : empreinte ou trou de bâton.
 func step(from: Vector2, to: Vector2, sink: float, half: float, total: float) -> void:
-	if not _now.steps:
-		cut()
-		_now.steps = true
-	if _last == Vector2.INF or to.distance_to(_last) > 6.0:
-		_lines.append(PackedVector2Array([to]))
-	elif _lines[-1][-1].distance_to(to) > 3.0:
-		var line := _lines[-1]
-		line.append(to)
-		_lines[-1] = line
-	_last = to
+	_alone(to)
 	var ahead := (to - from).normalized()
 	for at: Vector2 in [from, to]:
 		var q := _shape(at, ahead, Vector3(-ahead.y, 0, ahead.x), 0.0, sink, false, total)
 		q.half = half + 0.02 * smoothstep(0.05, 0.16, sink)
 		q.spread = 0.0
+		q.opens = at == from
 		_now.points.append(q)
 	_dirty = true
-	if _now.points.size() >= POINTS:
+	if _now.points.size() >= POINTS * 2:
 		_commit(true)
+
+
+## Trait d'un seul ski de patineur, tant qu'il est posé. `edge` : appui sur la carre intérieure, 0..1.
+func ski(i: int, at: Vector2, heading: float, edge: float, sink: float, total: float) -> void:
+	var line: Array = _skis[i]
+	if not line.is_empty() and at.distance_to(line[-1].at) < STEP:
+		return
+	_alone(at)
+	var ahead := Vector2(-sin(heading), -cos(heading))
+	var q := _shape(at, ahead, Vector3(-ahead.y, 0, ahead.x), 0.0, sink * (1.0 + 0.8 * edge), false, total)
+	q.half = lerpf(0.042, 0.055, edge) + 0.045 * smoothstep(0.05, 0.16, sink)
+	q.spread = 0.0
+	q.rim += 0.012 * edge
+	q.out = (-0.9 if i == 0 else 0.9) * edge
+	q.opens = line.is_empty()
+	line.append(q)
+	_dirty = true
+
+
+## Le ski quitte la neige : son trait est fini.
+func lift(i: int) -> void:
+	if _skis[i].size() > 1:
+		_now.points.append_array(_skis[i])
+	_skis[i].clear()
+	if _now.steps and _now.points.size() >= POINTS * 2:
+		_commit(true)
+
+
+## Passe aux marques seules, et note le passage pour le plan.
+func _alone(at: Vector2) -> void:
+	if not _now.steps:
+		cut()
+		_now.steps = true
+	if _last == Vector2.INF or at.distance_to(_last) > 6.0:
+		_lines.append(PackedVector2Array([at]))
+		_last = at
+	elif _last.distance_to(at) > 3.0:
+		var line := _lines[-1]
+		line.append(at)
+		_lines[-1] = line
+		_last = at
 
 
 ## Section de la trace en un point : fine et nette sur la carre, large et peu profonde en dérapage,
@@ -226,25 +263,32 @@ func _build(m: ArrayMesh, s: Stroke) -> void:
 	var c0 := PackedFloat32Array()
 	var c1 := PackedFloat32Array()
 	var idx := PackedInt32Array()
-	var last := s.points.size() - 1
+	var points := s.points
+	if s == _now and s.steps:
+		points = s.points.duplicate()
+		for line: Array in _skis:
+			if line.size() > 1:
+				points.append_array(line)
+	var last := points.size() - 1
 	for lane: float in ([0.0] if s.steps else [-1.0, 1.0]):
 		var along := 0.0
 		var rows := 0
 		var base := v.size()
 		for i in last + 1:
-			var q := s.points[i]
-			var opens := s.steps and i % 2 == 0
+			var q := points[i]
+			var opens := s.steps and q.opens
+			var closes := i == last or points[i + 1].opens if s.steps else i == last and s.ends
 			if i > 0:
-				along += q.at.distance_to(s.points[i - 1].at)
+				along += q.at.distance_to(points[i - 1].at)
 			var ahead := Vector2(q.side.y, -q.side.x)
-			var a := i - i % 2 if s.steps else maxi(i - 1, 0)
-			var b := a + 1 if s.steps else mini(i + 1, last)
-			if ahead.dot(s.points[b].at - s.points[a].at) < 0.0:
+			var a := i if opens else maxi(i - 1, 0)
+			var b := i if closes else mini(i + 1, last)
+			if ahead.dot(points[b].at - points[a].at) < 0.0:
 				ahead = -ahead
 			var stops := [0.0]
 			if opens or (i == 0 and s.starts):
 				stops = [-1.0, 0.0]
-			elif s.steps or (i == last and s.ends):
+			elif closes:
 				stops = [0.0, 1.0]
 			if opens:
 				base = v.size()
@@ -274,7 +318,7 @@ func _build(m: ArrayMesh, s: Stroke) -> void:
 
 ## Suit le joueur. Une carte n'est redessinée que si elle a changé, les plus larges moins souvent.
 func advance(focus: Vector3) -> void:
-	if _dirty and _now.points.size() > 1:
+	if _dirty and (_now.points.size() > 1 or _skis[0].size() > 1 or _skis[1].size() > 1):
 		_build(_live.mesh as ArrayMesh, _now)
 		_dirty = false
 		_behind = [true, true, true]
