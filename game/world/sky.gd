@@ -34,14 +34,17 @@ const CLIMATES := {
 }
 const DEFAULT_CLIMATE := {"temp": -8.0, "loose": 0.3, "drift": 0.1, "crust": 0.2, "glaze": 0.2, "wind": 30.0, "odds": [4, 2, 1, 2, 1, 1, 1]}
 
-# hauteur du soleil (0 = horizon, 1 = midi) -> zénith, horizon, soleil, ombre, énergie soleil, énergie ombre
+# hauteur du soleil (0 = horizon, 1 = midi) -> zénith, horizon, soleil, ombre, énergie de l'astre.
+# Presque nulle à -0.04, où la lune prend le relais : la lumière change de côté sans éclair.
 const KEYS := [
-	[-0.32, Color("0d1535"), Color("26356a"), Color("a9bcf2"), Color("4b62b4"), 0.12, 0.46],
-	[-0.10, Color("243266"), Color("b77f9c"), Color("ff9d8a"), Color("5f76c4"), 0.05, 0.60],
-	[0.02, Color("4a67ab"), Color("ffb48c"), Color("ff8a4c"), Color("6c84d0"), 1.10, 0.72],
-	[0.20, Color("4381cb"), Color("ffdcb6"), Color("ffcd96"), Color("7f95da"), 2.10, 0.82],
-	[0.55, Color("2b74cc"), Color("cfe2f3"), Color("fff0d0"), Color("8ea6e2"), 2.60, 0.86],
-	[1.00, Color("2068c4"), Color("d3e6f5"), Color("fff4dc"), Color("90a9e4"), 2.70, 0.86],
+	[-0.45, Color("0d1535"), Color("26356a"), Color("a9bcf2"), Color("4b62b4"), 0.12],
+	[-0.10, Color("243766"), Color("9c86a0"), Color("d9a8a4"), Color("5f76c4"), 0.05],
+	[-0.04, Color("33507f"), Color("d3a596"), Color("ffa27c"), Color("667dca"), 0.03],
+	[0.02, Color("44699f"), Color("f3bf9a"), Color("ff9a60"), Color("6c84d0"), 0.55],
+	[0.10, Color("4377b6"), Color("f8d0ac"), Color("ffb47c"), Color("768dd5"), 1.45],
+	[0.20, Color("4381cb"), Color("ffdcb6"), Color("ffcd96"), Color("7f95da"), 2.10],
+	[0.55, Color("2b74cc"), Color("cfe2f3"), Color("fff0d0"), Color("8ea6e2"), 2.60],
+	[1.00, Color("2068c4"), Color("d3e6f5"), Color("fff4dc"), Color("90a9e4"), 2.70],
 ]
 
 var hour := 10.0
@@ -180,7 +183,8 @@ func apply_graphics(g: Dictionary) -> void:
 	var ao := clampi(int(g.ambient_occlusion), 0, 3)
 	env.ssao_enabled = ao > 0     # impose une passe de profondeur complète
 	env.ssao_radius = 1.6
-	env.ssao_intensity = 1.6
+	env.ssao_intensity = 2.4
+	env.ssao_light_affect = 0.12   # un peu d'ombre de contact même au soleil
 	RenderingServer.environment_set_ssao_quality(
 		[RenderingServer.ENV_SSAO_QUALITY_LOW, RenderingServer.ENV_SSAO_QUALITY_LOW, RenderingServer.ENV_SSAO_QUALITY_MEDIUM, RenderingServer.ENV_SSAO_QUALITY_HIGH][ao],
 		ao < 3, 0.5, 2, 60.0, 220.0)
@@ -403,9 +407,8 @@ func apply() -> void:
 	var sun := (a[3] as Color).lerp(b[3], t)
 	var shade := (a[4] as Color).lerp(b[4], t)
 	var sun_e := lerpf(a[5], b[5], t)
-	var amb_e := lerpf(a[6], b[6], t)
 	var day := smoothstep(0.05, 0.45, h)
-	var night := smoothstep(0.02, -0.2, h)
+	var night := smoothstep(0.04, -0.42, h)   # du coucher à la nuit noire : une heure et demie de jeu
 	# Lumière propre à la station ; le matin tire vers le rose, le soir vers l'orange.
 	sun = sun.lerp(sun * (_station_colors.sun as Color).lerp(Color("fff1e6"), 0.6) * 1.06, day * 0.3)
 	shade = shade.lerp(_station_colors.shade, day * 0.55).lerp(Palette.SNOW_SHADE, 0.4 * (1.0 - night))   # cobalt, jamais lilas
@@ -413,7 +416,7 @@ func apply() -> void:
 	if hour < 12.0:
 		var dawn := smoothstep(0.35, 0.0, absf(h - 0.03))
 		sun = sun.lerp(Color("ffb0a0"), dawn * 0.18)
-		horizon = horizon.lerp(Color("f7b3b8"), dawn * 0.4)
+		horizon = horizon.lerp(Color("f3b9b4"), dawn * 0.25)
 	var cover := _now[COVER]
 	var thick := smoothstep(0.35, 0.95, cover)
 	var grey := Color("c3cfe0") if night < 0.01 else Color("c3cfe0").lerp(Color("2a3558"), night)
@@ -435,21 +438,26 @@ func apply() -> void:
 	_sun.light_color = sun
 	_sun.light_energy = sun_e * lerpf(1.0, 0.24, thick)
 	# Le passage du soleil à la lune change la lumière de côté : elle s'éteint avant, se rallume après.
-	_sun.light_energy *= smoothstep(0.0, 0.05, absf(h + 0.04))
+	_sun.light_energy *= smoothstep(0.0, 0.03, absf(h + 0.04))
 	# Éclairement d'un sol plat (soleil + ciel). La neige en renvoie l'essentiel ; l'exposition s'y adapte à moitié,
 	# comme un œil : midi n'éblouit pas, la nuit reste sombre mais lisible.
 	var dome := zenith.srgb_to_linear() * 0.55 + horizon.srgb_to_linear() * 0.45
 	var grey_light := dome.get_luminance()
 	env.ambient_light_color = Color(grey_light, grey_light, grey_light).linear_to_srgb()
+	env.ambient_light_energy = lerpf(1.0, 1.7, night)   # sapins et rochers lisibles hors de la lune
 	var direct := sun.srgb_to_linear() * (_sun.light_energy * light_dir.y)
 	var ground := (dome + direct) * 0.55
 	_sky_mat.set_shader_parameter("ground", Vector3(ground.r, ground.g, ground.b))
 	env.tonemap_exposure = exposure * lerpf(1.0, 0.6, night) / sqrt(maxf((dome + direct).get_luminance(), 0.02))
 	if _volumetric > 0:   # brume qui prend le soleil : rayons sous les arbres, plus nets quand l'astre est bas
 		env.volumetric_fog_density = lerpf(0.0010, 0.0008, day) + minf(_now[HAZE] * 0.5, 0.004)
-		env.volumetric_fog_albedo = sun
-	_sun.shadow_opacity = lerpf(1.0, 0.6, thick)
-	_sun.shadow_blur = lerpf(shadow_softness, 4.0, thick)
+		env.volumetric_fog_albedo = sun.lerp(Color.WHITE, 0.6)   # sinon le lointain jaunit sous un ciel bleu
+		# L'énergie éclaire les rayons sans épaissir l'air : le lointain garde sa clarté.
+		_sun.light_volumetric_fog_energy = lerpf(0.8, 0.5, smoothstep(0.12, 0.60, light_dir.y))
+	# Brouillard et neige dispersent la lumière : il n'y reste presque pas d'ombre portée.
+	var diffuse := maxf(thick * 0.75, smoothstep(0.0004, 0.004, _now[HAZE]))
+	_sun.shadow_opacity = lerpf(1.0, 0.15, diffuse)
+	_sun.shadow_blur = lerpf(shadow_softness, 4.0, diffuse)
 
 	_sky_mat.set_shader_parameter("zenith", zenith)
 	_sky_mat.set_shader_parameter("horizon", horizon)
@@ -470,7 +478,10 @@ func apply() -> void:
 	_fog.set_shader_parameter("sun_dir", dir)
 	_fog.set_shader_parameter("glow", (1.0 - thick) * (1.0 - night))
 	_fog.set_shader_parameter("dark", night)
-	_flakes.tint(sun.lerp(shade, 0.35).lerp(Color.WHITE, 0.45 * (1.0 - night)), shade.lerp(Color.WHITE, 0.3 * (1.0 - night)))
+	# Les flocons n'ont pas d'éclairage propre : la nuit, ils prennent la clarté de la neige au sol.
+	var flake := ((dome + direct) * 0.9).linear_to_srgb()
+	flake.a = 1.0
+	_flakes.tint(sun.lerp(shade, 0.35).lerp(Color.WHITE, 0.45).lerp(flake, night), shade.lerp(Color.WHITE, 0.3).lerp(flake, night))
 
 	var w := mean_wind()
 	RenderingServer.global_shader_parameter_set("brume", Vector4(_now[HAZE], _fog.get_shader_parameter("low_y"), _fog.get_shader_parameter("thickness"), _now[SEA]))

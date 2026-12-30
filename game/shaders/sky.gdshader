@@ -58,7 +58,8 @@ void sky() {
 	float low = 1.0 - smoothstep(0.0, 0.35, sun.y);   // soleil bas : couleurs chaudes, côté soleil seulement
 
 	// Épaisseur d'air : le bleu vient d'en haut, l'horizon blanchit sur les derniers degrés.
-	float air = exp(-up * 5.2) * 0.80 + exp(-up * 22.0) * 0.20;
+	// Soleil bas : la bande chaude reste près de l'horizon, sinon tout le ciel vire au mauve.
+	float air = exp(-up * mix(5.2, 9.0, low)) * 0.80 + exp(-up * 22.0) * 0.20;
 	vec3 cold = mix(horizon, shade_col, 0.45);         // à l'opposé du soleil couchant, l'air reste froid
 	vec3 rim = mix(horizon, cold, low * open * (0.5 - 0.5 * cs) * 0.75);
 	vec3 col = mix(zenith * mix(1.0, 0.82, up), rim, air);
@@ -77,10 +78,10 @@ void sky() {
 		float far = smoothstep(0.01, 0.16, dir.y);
 		vec2 along = vec2(dot(p, drift), dot(p, vec2(-drift.y, drift.x)));
 		// Cirrus : fibres étirées par le vent d'altitude, courbées, en bancs séparés.
-		vec2 q = along * vec2(0.55, 1.5) - vec2(TIME * 0.0012, 0.0);
-		q += (vec2(fbm(along * 0.7, 2), fbm(along * 0.7 + 9.0, 2)) - 0.5) * 1.1;
+		vec2 q = along * vec2(0.75, 1.3) - vec2(TIME * 0.0012, 0.0);
+		q += (vec2(fbm(along * 0.7, 2), fbm(along * 0.7 + 9.0, 2)) - 0.5) * 1.9;
 		float bank = smoothstep(0.42 - overcast * 0.30, 0.78, fbm(along * 0.42 + 3.0, 2));
-		float wisps = smoothstep(0.38, 0.95, fbm(q * vec2(1.0, 3.6), fine)) * bank * far;
+		float wisps = smoothstep(0.38, 0.95, fbm(q * vec2(1.0, 2.5), fine)) * bank * far;
 		wisps *= mix(0.40, 0.95, smoothstep(0.1, 0.6, overcast));
 		vec3 veil_col = mix(horizon, sun_col, 0.45 * open) * mix(1.05, 0.35, night) + sun_col * pow(sd, 10.0) * 0.7 * open * day;
 		col = mix(col, veil_col, clamp(wisps, 0.0, 0.92));

@@ -231,6 +231,105 @@ func _sheet(title: String, looks: Array) -> void:
 	sheet.save_jpg("%s/%s_%s.jpg" % [out, id, title], 0.92)
 
 
+## Rue et toits du plus gros village, à trois heures : ombres sur les murs et sur les toits.
+func _v_murs() -> void:
+	var w := 960
+	var h := 540
+	var sheet := Image.create(w * 2, h * 3, false, Image.FORMAT_RGB8)
+	for col in 2:
+		if col == 0:
+			await _bati(2.4, 26.0)
+		else:
+			await _bati(16.0, 60.0, 1.0)
+		main.world.sky.speed = 0.0
+		for row in 3:
+			main.world.sky.hour = [9.85, 12.4, 16.2][row]
+			main.world.sky.apply()
+			for f in 30:
+				await RenderingServer.frame_post_draw
+			var img := _grab()
+			if col == 0:
+				img.save_png("%s/%s_mur_%d.png" % [out, id, row])
+			img.resize(w, h, Image.INTERPOLATE_LANCZOS)
+			sheet.blit_rect(img, Rect2i(0, 0, w, h), Vector2i(col * w, row * h))
+	sheet.save_jpg("%s/%s_murs.jpg" % [out, id], 0.92)
+
+
+## Les 24 heures par les 7 temps : l'image reste lisible, ni bouchée ni brûlée.
+func _v_balayage() -> void:
+	main.set_process(false)
+	main.set_physics_process(false)
+	main.model.visible = true
+	var sky := main.world.sky
+	var cam := get_viewport().get_camera_3d()
+	var at := main.skier.pos
+	var ahead := main.skier.forward()
+	var eye := at - ahead * 7.0 + Vector3.UP * 3.0
+	eye.y = maxf(eye.y, main.world.station.height_at(eye.x, eye.z) + 2.0)
+	cam.look_at_from_position(eye, at + ahead * 12.0 + Vector3.UP * 1.5)
+	sky.speed = 0.0
+	var bad := PackedStringArray()
+	var lows := PackedFloat32Array()
+	var highs := PackedFloat32Array()
+	for w in 7:
+		var low := 255.0
+		var high := 0.0
+		for h in 24:
+			sky.hour = h + 0.5
+			sky.set_weather(w, true)
+			for f in 8:
+				main.world.advance(1.0 / 60.0, at)
+				main.world.update_view(cam)
+				await RenderingServer.frame_post_draw
+			var px := _thin(_grab())
+			var sum := 0
+			var burnt := 0
+			var black := 0
+			for v in px:
+				sum += v
+				burnt += int(v >= 253)
+				black += int(v <= 6)
+			var mean := float(sum) / px.size()
+			low = minf(low, mean)
+			high = maxf(high, mean)
+			if mean < 30.0 or mean > 225.0 or burnt > px.size() / 50 or black > px.size() / 50:
+				bad.append("%s %dh30 (clarté %.0f, brûlé %.1f %%, bouché %.1f %%)" % [SkyCycle.WEATHER_NAMES[w], h, mean, 100.0 * burnt / px.size(), 100.0 * black / px.size()])
+		lows.append(snappedf(low, 1.0))
+		highs.append(snappedf(high, 1.0))
+	print("BALAYAGE %s : 168 cas, %d hors bornes ; clarté la plus basse par temps %s, la plus haute %s" % [id, bad.size(), str(lows), str(highs)])
+	for b in bad:
+		print("  HORS BORNES " + b)
+
+
+## Les bords de l'écran ont la même clarté que leurs voisins, avec chaque effet coupé tour à tour.
+func _v_bord() -> void:
+	main.set_process(false)
+	main.set_physics_process(false)
+	_calm(9.85)
+	var cam := get_viewport().get_camera_3d()
+	var env := main.world.sky.env
+	for off: String in ["rien", "ssao_enabled", "ssr_enabled", "volumetric_fog_enabled", "glow_enabled", "msaa", "brume"]:
+		var kept: Variant = env.get(off) if off in env else null
+		var msaa := get_viewport().msaa_3d
+		if off in env:
+			env.set(off, false)
+		elif off == "msaa":
+			get_viewport().msaa_3d = Viewport.MSAA_DISABLED
+		main.world.sky._fog_node.visible = off != "brume"
+		for f in 20:
+			await _tick(cam, 1.0 / 60.0)
+		var img := _grab()
+		var worst := 0.0
+		for x in range(0, img.get_width(), 4):
+			var y := img.get_height() - 1
+			worst += absf(img.get_pixel(x, y).get_luminance() - img.get_pixel(x, y - 1).get_luminance()) * 1020.0 / img.get_width()
+		print("BORD %s sans %s : écart de la dernière ligne %.1f / 255" % [id, off, worst])
+		if off in env:
+			env.set(off, kept)
+		get_viewport().msaa_3d = msaa
+		main.world.sky._fog_node.visible = true
+
+
 ## Fondu demandé par un menu : la clarté de l'image change sans à-coup, et l'arrivée est exacte.
 func _v_fondu() -> void:
 	main.set_process(false)
@@ -286,3 +385,101 @@ func _v_flou() -> void:
 			main.world.update_view(cam)
 			await RenderingServer.frame_post_draw
 		_grab().save_png("%s/%s_flou_%d.png" % [out, id, int(strength * 100)])
+
+
+## Sous-bois à contre-jour, matin et soir, sans puis avec la brume éclairée : les rayons passent entre les troncs.
+func _v_rayons() -> void:
+	await _compare("rayons", "volumetric", [0, 1, 2], [8.6, 15.9], func() -> void:
+		var d := main.world.station
+		var from := main.world.spawn()
+		var light := main.world.sky.light_dir
+		var toward := Vector2(light.x, light.z).normalized()
+		for r in range(20, 2500, 15):
+			for i in 24:
+				var q := Vector2(from.x, from.z) + Vector2.from_angle(TAU * i / 24.0) * r
+				if not d.inside(q.x, q.y, 200.0) or _tree_count(q) + _tree_count(q + toward * 5.0) > 0:
+					continue
+				var near := 0
+				for m: float in [12.0, 19.0, 26.0, 33.0]:
+					near += _tree_count(q + toward * m)
+				if near >= 5:
+					var eye := d.ground(q.x, q.y) + Vector3.UP * 1.8
+					get_viewport().get_camera_3d().look_at_from_position(eye, eye + Vector3(toward.x, 0.12, toward.y) * 10.0)
+					return
+		print("RAYONS %s : pas de sous-bois trouvé" % id))
+
+
+## Façade de près : vitres et métaux, sans puis avec les reflets d'écran.
+func _v_reflets() -> void:
+	await _bati(2.0, 11.0, 2.4)
+	await _compare("reflets", "reflections", [0, 1, 2], [10.0, 16.2], func() -> void: pass)
+
+
+## Planche : une ligne par niveau du réglage, une colonne par heure ; dit la part d'image changée.
+func _compare(title: String, key: String, levels: Array, hours: Array, aim: Callable) -> void:
+	main.set_process(false)
+	main.set_physics_process(false)
+	var cam := get_viewport().get_camera_3d()
+	var w := 960
+	var h := 540
+	var sheet := Image.create(w * hours.size(), h * levels.size(), false, Image.FORMAT_RGB8)
+	for col in hours.size():
+		_calm(hours[col])
+		main.world.sky.speed = 0.0
+		aim.call()
+		var before := PackedByteArray()
+		for row in levels.size():
+			var g := Graphics.values()
+			g[key] = levels[row]
+			main.world.sky.apply_graphics(g)
+			for f in 40:
+				await _tick(cam, 1.0 / 60.0)
+			var img := _grab()
+			var px := _thin(img)
+			var changed := 0
+			for i in before.size():
+				changed += int(absi(px[i] - before[i]) > 3)
+			before = px
+			if row > 0:
+				print("%s %s %.1f h, niveau %s : %.1f %% de l'image change" % [title.to_upper(), id, hours[col], str(levels[row]), 100.0 * changed / px.size()])
+			img.resize(w, h, Image.INTERPOLATE_LANCZOS)
+			sheet.blit_rect(img, Rect2i(0, 0, w, h), Vector2i(col * w, row * h))
+	sheet.save_jpg("%s/%s_%s.jpg" % [out, id, title], 0.92)
+
+## Coût de chaque réglage, en ms de carte graphique, et part de l'image qu'il change (doit être visible).
+func _v_couts() -> void:
+	main.set_process(false)
+	main.set_physics_process(false)
+	main.model.visible = true
+	_calm(9.0)
+	main.world.sky.speed = 0.0
+	var v := _edge_view()
+	var cam := get_viewport().get_camera_3d()
+	if not v.is_empty():
+		cam.look_at_from_position(v[0], v[1] + (v[1] - v[0]) * 0.6)
+	RenderingServer.viewport_set_measure_render_time(get_viewport().get_viewport_rid(), true)
+	Save.settings.quality = 2
+	var usual := Graphics.values()
+	usual.motion_blur = 0.0
+	for key: String in ["shadows", "shadow_distance", "ambient_occlusion", "volumetric", "reflections", "bloom", "motion_blur", "brightness"]:
+		var levels: Array = Graphics.PRESETS.get(key, [0.0, 0.25, 1.0] if key == "motion_blur" else [0.8, 1.0, 1.2])
+		var line := PackedStringArray()
+		var before := PackedByteArray()
+		for level: Variant in levels:
+			var g := usual.duplicate()
+			g[key] = level
+			main.world.sky.apply_graphics(g)
+			var ms := 0.0
+			for f in 75:
+				await _tick(cam, 1.0 / 60.0)
+				if f >= 15:
+					ms += RenderingServer.viewport_get_measured_render_time_gpu(get_viewport().get_viewport_rid()) / 60.0
+			var img := _grab()
+			var px := _thin(img)
+			var changed := 0
+			for i in before.size():
+				changed += int(absi(px[i] - before[i]) > 3)
+			before = px
+			line.append("%s : %.2f ms, change %.1f %%" % [str(level), ms, 100.0 * changed / px.size()])
+			img.save_jpg("%s/%s_%s_%s.jpg" % [out, id, key, str(level)], 0.9)
+		print("COUT %s %s | %s" % [id, key, " | ".join(line)])
