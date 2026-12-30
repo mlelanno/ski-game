@@ -41,6 +41,16 @@ func _skating() -> void:
 				check(s.pushing > 0.9, "le patineur dure tant qu'on le demande")
 			elif kind == "damée":
 				check(s.speed() > 2.0 and s.speed() < flat - 0.2 and s.pos.y > 1.0, "il monte une pente légère, moins vite")
+	# En montée, départ arrêté : aucun creux entre la glisse et le pas en canard.
+	for kind: String in SNOWS:
+		var climbs := {}
+		for deg: float in [2.0, 4.0, 6.0, 8.0, 10.0, 12.0, 15.0]:
+			var s := _on(-deg, kind)
+			_run(s, _keys(1.0), 8.0)
+			climbs[int(deg)] = snappedf(s.speed() * 3.6, 0.1)
+		print("Montée départ arrêté, %s, degrés -> km/h : %s" % [kind, climbs])
+		if kind == "damée":
+			check(climbs.values().min() > 4.0, "on monte partout jusqu'à 15° sur le damé")
 	# Ce que rapporte une poussée (un demi-cycle), et ce qu'on aurait perdu sans elle.
 	var gains: Array[float] = []
 	for kmh: float in [5.0, 20.0, 30.0, 38.0]:

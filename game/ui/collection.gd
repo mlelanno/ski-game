@@ -91,6 +91,11 @@ static func page(main: Node, act: Activities) -> Control:
 	gauche.add_child(Screens._scroller(liste))
 	var fiche := UiKit.vbox(UiKit.S3)
 	fiche.custom_minimum_size.x = 350
+	# Un texte à la ligne sans largeur connue se croit haut de 3 000 px et pousse « Retour » hors de l'écran.
+	fiche.child_entered_tree.connect(func(c: Node) -> void:
+		if c is Label:
+			c.custom_minimum_size.x = 350
+			c.size.x = 350)
 	cols.add_child(fiche)
 	var photo := Photographe.new()
 	(m[0] as Control).add_child(photo)
