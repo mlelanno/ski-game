@@ -2,8 +2,8 @@ class_name Pietons
 extends RefCounted
 ## Les gens à pied du village : ils apparaissent hors de vue sur les chemins et au bord des rues bâties.
 
-const NOMBRE := 16
-const PORTEE := 105.0
+const NOMBRE := 20
+const PORTEE := 80.0
 const CASE := 48.0
 
 var gens: Array[Pieton] = []
@@ -79,7 +79,7 @@ func peupler(delta: float, saut: bool, place: int) -> void:
 	var ici := _f._joueur
 	for n in range(gens.size() - 1, -1, -1):
 		var d := gens[n].s.pos.distance_to(ici)
-		if d > PORTEE + 50.0 or (d > 70.0 and not _f._visible(gens[n].s.pos) and gens.size() > _voulu()):
+		if d > PORTEE + 80.0 or (d > PORTEE + 25.0 and not _f._visible(gens[n].s.pos)) or (d > 70.0 and not _f._visible(gens[n].s.pos) and gens.size() > _voulu()):
 			_f._rendre_modele(gens[n])
 			gens.remove_at(n)
 	_attend -= delta
@@ -91,14 +91,14 @@ func peupler(delta: float, saut: bool, place: int) -> void:
 	if points.size() < 12:
 		return
 	var voulu := mini(_voulu(), mini(points.size() / 6, gens.size() + place))
-	for essai in (60 if saut else 2):
+	for essai in (80 if saut else 3):
 		if gens.size() >= voulu:
 			return
 		var n: Vector2i = points.pick_random()
 		var q := _lignes[n.x][n.y]
 		var o := _f.station.ground(q.x, q.y)
 		var d := o.distance_to(ici)
-		if (d < 12.0) or (not saut and (d < 45.0 or _f._visible(o))) or _f.obstacle(o, 0.5) != Vector3.ZERO \
+		if (d < 12.0) or (not saut and (d < 25.0 or (_f._visible(o) and not _f._masque(o)))) or _f.obstacle(o, 0.5) != Vector3.ZERO \
 				or gens.any(func(g: Pieton) -> bool: return g.s.pos.distance_squared_to(o) < 25.0):
 			continue
 		var p := Pieton.new()

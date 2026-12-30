@@ -168,7 +168,7 @@ func sol(x: float, z: float) -> float:
 func obstacle(p: Vector3, rayon: float) -> Vector3:
 	if solids:
 		var h := solids.touch(p, rayon, 1.8)
-		if h:
+		if h and h.solid.label != "Un siège":     # le siège qu'on vient de quitter pousse dans le dos, il ne freine pas
 			return Vector3(h.push.x, 0.0, h.push.z)
 	if station.piste_distance(p.x, p.z) < 6.0:
 		for a: Vector3 in station.solids_near(p.x, p.z):
@@ -360,6 +360,10 @@ func _masque(o: Vector3) -> bool:
 		var p := _vue.origin.lerp(o + Vector3(0, 2, 0), i / 12.0)
 		if station.height_at(p.x, p.z) > p.y:
 			return true
+	if solids and o.distance_squared_to(_vue.origin) < 14400.0:      # ou un bâtiment
+		for i in range(1, 40):
+			if solids.blocks(_vue.origin.lerp(o + Vector3(0, 1.8, 0), i / 40.0), 0.0):
+				return true
 	return false
 
 
@@ -444,7 +448,7 @@ func _mener(delta: float) -> void:
 			continue
 		p.dette += delta
 		var loin := p.s.pos.distance_squared_to(_vue.origin)
-		var pas := 1 if loin < 300.0 else (2 if loin < 1600.0 else 3)
+		var pas := 1 if loin < 300.0 else (2 if loin < 900.0 else 4)
 		if p.fondu >= 1.0 and (p.assis or p.v < 0.2) and loin > 40.0:      # assis ou immobile : il ne bouge que la tête
 			pas = 4
 		if (_tour + i) % pas == 0:

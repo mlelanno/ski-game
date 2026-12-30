@@ -255,7 +255,7 @@ func _groupe(l: Lift, borne: int) -> Array:
 	if randf() > 0.55 * plein * minf(_f.part(), 1.4):
 		return out
 	var places := clampi(int(l.info.seats), 1, 8) if l.kind == "telesiege" else 1
-	for i in clampi([1, 1, 2, 2, 2, 3].pick_random(), 1, places):
+	for i in mini(clampi([1, 1, 2, 2, 2, 3].pick_random(), 1, places), _f._plafond() - _f._compte()):
 		out.append(_f.habitant(randf_range(0.1, 0.95)))
 	return out
 

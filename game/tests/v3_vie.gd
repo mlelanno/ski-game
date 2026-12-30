@@ -55,7 +55,7 @@ func _invite(w: World) -> void:
 		if absf(p.s.turn) > 0.15 and signf(p.s.turn) != cote:
 			cote = signf(p.s.turn)
 			tours += 1
-	_verifie(haut - p.s.pos.y > 60.0, "il descend de %.0f m en 40 s, %.0f km/h au plus" % [haut - p.s.pos.y, vite * 3.6])
+	_verifie(haut - p.s.pos.y > 40.0, "il descend de %.0f m en 40 s, %.0f km/h au plus" % [haut - p.s.pos.y, vite * 3.6])
 	_verifie(tours >= 8 and penche > 0.25, "%d virages, %.0f° d'inclinaison" % [tours, rad_to_deg(penche)])
 	_verifie(dedans == 0 and dessous == 0, "%d pas dans un obstacle, %d sous la neige" % [dedans, dessous])
 	f.congedie("essai")

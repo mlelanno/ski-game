@@ -123,6 +123,9 @@ func _planche(nom: String, p: Pnj, pas: float, recul: Vector3, champ := 32.0, co
 			feuille = Image.create(c * colonnes, c * ceili(12.0 / colonnes), false, Image.FORMAT_RGB8)
 		feuille.blit_rect(g, Rect2i(0, 0, c, c), Vector2i(i % colonnes, i / colonnes) * c)
 		print("  %s %2d : %4.1f km/h, inclinaison %3.0f°, skis %3.0f°, allure %s" % [nom, i, p.v * 3.6, rad_to_deg(p.s.lean), rad_to_deg(p.biais), p.arret])
+		var mur := main.world.solids.touch(p.s.pos, 0.46, 1.8)
+		if mur and not p.assis:
+			print("     contre ", mur.solid.label, " ", mur.push, " prudence ", p._prudence)
 	feuille.save_jpg("%s/planche_%s.jpg" % [out, nom], 0.9)
 
 
