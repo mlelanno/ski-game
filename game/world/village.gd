@@ -29,8 +29,10 @@ var _ici := Vector2.INF
 
 func setup(data: StationData) -> void:
 	_station = data
-	var quais := _quais(data)
-	data.doc.buildings = _demeler(_degager(data.doc, quais), quais)
+	var gares := []  # sculptées par LiftSystem : elles restent dans la liste, sans maison
+	var poses := _degager(data.doc, _quais(data), gares)
+	poses = _demeler(poses)
+	data.doc.buildings = gares + poses
 	_archi = Architecture.new(data)
 	var g := Architecture.gammes(data.id)
 	_pres = Modeles.matiere(g[0], g[1], Vector2(-1.0, FIN))
@@ -41,17 +43,13 @@ func setup(data: StationData) -> void:
 	for m: ShaderMaterial in [_pres, _moyen, _loin]:
 		m.set_shader_parameter("sky_col", Palette.station(data.id).haze)
 	var lots := {}
-	var poses := []
-	for b: Array in data.doc.buildings:
+	for b: Array in poses:
 		var p := Vector2(b[0], b[1])
-		if quais.any(func(q: Vector2) -> bool: return _contient(b, q)):
-			continue  # gare de remontée, sculptée par LiftSystem
 		_ranger(_cells, Vector2i((p / 64.0).floor()), b)
 		var q := Vector2i((p / QUARTIER).floor())
 		_ranger(_quartiers, q, b)
 		var bord := _ecart_interieur(q, p)
 		_debord[q] = maxf(_debord.get(q, 0.0), Vector2(b[2], b[3]).length() * 0.5 - bord)
-		poses.append(b)
 	_archi.cases = _cells.duplicate(true)  # figé : lu par les tâches de fond
 	_durcir(poses)
 	for b: Array in poses:
@@ -93,7 +91,7 @@ func _durcir(poses: Array) -> void:
 
 ## Les emprises sont des rectangles autour des vrais contours : quand l'axe d'une piste en traverse un,
 ## la piste a raison et le bâtiment s'arrête au bord du passage.
-func _degager(doc: Dictionary, quais: Array[Vector2]) -> Array:
+func _degager(doc: Dictionary, quais: Array[Vector2], gares: Array) -> Array:
 	var axes := {}  # case de 64 m -> points de piste, tous les 2 m
 	for p: Dictionary in doc.pistes:
 		for l: Array in p.lines:
@@ -106,20 +104,18 @@ func _degager(doc: Dictionary, quais: Array[Vector2]) -> Array:
 					_ranger(axes, Vector2i((q / 64.0).floor()), q)
 	var r := []
 	for b: Array in doc.buildings:
-		if quais.any(func(q: Vector2) -> bool: return _contient(b, q)):
-			r.append(b)  # gare : sculptée à part
-		else:
-			r.append_array(_tailler(b, axes, 2))
+		if _est_gare(b, quais):
+			gares.append(b)
+			continue
+		for m: Array in _tailler(b, axes, 2):
+			(gares if not is_same(m, b) and _est_gare(m, quais) else r).append(m)
 	return r
 
 
 ## Les rectangles autour de deux contours voisins se recouvrent parfois : le plus petit bâtiment s'arrête au mur du plus
 ## grand, ou disparaît s'il est presque tout entier dedans. Une église n'est jamais coupée.
-func _demeler(liste: Array, quais: Array[Vector2]) -> Array:
-	var gares := []
-	var suite := []
-	for b: Array in liste:
-		(gares if quais.any(func(q: Vector2) -> bool: return _contient(b, q)) else suite).append(b)
+func _demeler(liste: Array) -> Array:
+	var suite := liste.duplicate()
 	var poids := func(b: Array) -> float: return float(b[2]) * float(b[3]) + (1e7 if b.size() > 6 and int(b[6]) == 4 else 0.0)
 	suite.sort_custom(func(a: Array, b: Array) -> bool: return poids.call(a) > poids.call(b))
 	var cases := {}
@@ -144,7 +140,7 @@ func _demeler(liste: Array, quais: Array[Vector2]) -> Array:
 				continue  # reste d'un doublon
 			r.append(m)
 			_ranger(cases, Vector2i((Vector2(m[0], m[1]) / 64.0).floor()), m)
-	return gares + r
+	return r
 
 
 static func _contour(b: Array, retrait := 0.0) -> PackedVector2Array:
@@ -254,9 +250,17 @@ func _quais(data: StationData) -> Array[Vector2]:
 	return r
 
 
-func _contient(b: Array, q: Vector2) -> bool:
-	var e := (q - Vector2(b[0], b[1])).rotated(-float(b[4]))
-	return absf(e.x) < float(b[2]) * 0.5 + 1.0 and absf(e.y) < float(b[3]) * 0.5 + 1.0 and float(b[2]) * float(b[3]) < 2500.0
+func _est_gare(b: Array, quais: Array[Vector2]) -> bool:
+	var p := Vector2(b[0], b[1])
+	var d := Vector2(b[2], b[3]) * 0.5 + Vector2.ONE
+	if float(b[2]) * float(b[3]) >= 2500.0:
+		return false
+	for q in quais:
+		if p.distance_squared_to(q) < d.length_squared():
+			var e := (q - p).rotated(-float(b[4])).abs()
+			if e.x < d.x and e.y < d.y:
+				return true
+	return false
 
 
 func _ranger(d: Dictionary, c: Vector2i, b: Variant) -> void:

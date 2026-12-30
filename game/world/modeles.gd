@@ -42,7 +42,7 @@ static func matiere(tints_a: Array, tints_b: Array, portee := Vector2(-1.0, 1e9)
 	m.set_shader_parameter("tints_b", _huit(tints_b))
 	m.set_shader_parameter("snow_col", neige())
 	m.set_shader_parameter("stone_col", Palette.STONE)
-	m.set_shader_parameter("glass_col", Palette.INK.lerp(Palette.STONE, 0.25))
+	m.set_shader_parameter("glass_col", Palette.INK.lerp(Palette.WOOD_OLD, 0.4))
 	m.set_shader_parameter("sky_col", Palette.SNOW_HALF)
 	m.set_shader_parameter("portee", portee)
 	return m

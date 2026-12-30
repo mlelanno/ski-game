@@ -27,7 +27,7 @@ func _ready() -> void:
 	_play()
 	main._fade.visible = false
 	main.hud.visible = false
-	main.skier.visible = false
+	main.model.visible = false
 	var planche := Image.create(VIGNETTE.x * 2, VIGNETTE.y * ceili(genres.size() / 2.0), false, Image.FORMAT_RGB8)
 	for i in genres.size():
 		var b := _choix(genres[i])
