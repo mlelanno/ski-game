@@ -41,6 +41,10 @@ func setup(data: StationData, axis: Vector2) -> void:
 	add_child(_plume_node)
 
 
+func apply_graphics(g: Dictionary) -> void:
+	set_quality(int(g.particles))
+
+
 func set_quality(q: int) -> void:
 	_share = [0.35, 0.6, 1.0, 1.0][q]
 	_plumes.visible_instance_count = int(PLUMES * _share)

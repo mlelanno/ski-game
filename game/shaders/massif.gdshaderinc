@@ -107,13 +107,13 @@ vec3 snow_gain(float sun_y) {
 
 // Lumière physique, même signature qu'avant (l'eau s'en sert aussi).
 vec3 massif_light(float ndl, float broad, float flat_, float att, vec3 light_col, float brush, float dry) {
-	return light_col * max(ndl, 0.0) * smoothstep(0.08, 0.92, att) / PI;
+	return light_col * max(ndl, 0.0) * shadow_edge(att) / PI;
 }
 
 // Neige : la lumière entre dans les premiers centimètres et ressort à côté, plus bleue. Le passage
 // à l'ombre est doux, et une crête à contre-jour s'éclaire.
 vec3 snow_glow(float ndl, float against, float att, vec3 light_col) {
-	float lit = smoothstep(0.08, 0.92, att);
+	float lit = shadow_edge(att);
 	float wrap = max((ndl + 0.16) / 1.16, 0.0);
 	float rim = against * against * (1.0 - smoothstep(0.0, 0.5, abs(ndl)));
 	return light_col * lit * (mix(max(ndl, 0.0), wrap, 0.7) * mix(vec3(0.93, 0.97, 1.0), vec3(1.0), smoothstep(0.0, 0.35, ndl)) + rim * vec3(0.05, 0.08, 0.11)) / PI;

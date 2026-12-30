@@ -122,6 +122,8 @@ func _edge(side: int, back := 250.0, up := 12.0) -> void:
 		var z := (d.half.y - back) * (1.0 if side == 0 else -1.0) if side < 2 else t * d.half.y
 		if d.height_at(x, z) > best.y:
 			best = d.ground(x, z)
+	if d.surface[(int((best.z + d.half.y) / d.cell) * d.cols + int((best.x + d.half.x) / d.cell)) * 4 + 1] > 40:
+		up += 34.0                              # au-dessus des cimes
 	var out: Vector3 = [Vector3(0, 0, 1), Vector3(0, 0, -1), Vector3(1, 0, 0), Vector3(-1, 0, 0)][side]
 	await _free(best + Vector3(0, up, 0), best + out * 900.0 + Vector3(0, -60, 0), 9.85)
 
@@ -136,6 +138,45 @@ func _v_bord_ouest() -> void:
 
 func _v_bord_haut() -> void:
 	await _edge(0, 900.0, 260.0)
+
+## Gerbe en plein vol. `side` et `ahead` : place de la caméra autour du skieur (m).
+func _spray(powder: bool, brake: float, side: float, ahead: float, hour := 10.5) -> void:
+	_play()
+	main._fade.visible = false
+	if powder:
+		_off_piste()
+	sim(5.0, 0.9, 0.2)
+	main.set_process(false)
+	main.set_physics_process(false)
+	main.hud.visible = false
+	main.world.sky.hour = hour
+	main.world.sky.set_weather(SkyCycle.Weather.CLAIR, true)
+	var cam := get_viewport().get_camera_3d()
+	for i in 50:
+		var dt := clampf(get_process_delta_time(), 0.004, 0.033)
+		main.controls.steer = 0.9
+		main.controls.tuck = 0.0
+		main.controls.brake = brake if i > 20 else 0.0
+		main._glide_step(dt)
+		var s := main.skier
+		var f := s.forward()
+		cam.look_at_from_position(s.pos + f * ahead + f.cross(Vector3.UP) * side + Vector3(0, 1.5, 0), s.pos + Vector3(0, 0.7, 0))
+		main.world.advance(dt, s.pos)
+		main.world.update_view(cam)
+		await get_tree().process_frame
+	main.controls.brake = 0.0
+
+func _v_gerbe_piste() -> void:
+	await _spray(false, 0.0, -4.0, 3.0)
+func _v_gerbe_derriere() -> void:
+	await _spray(false, 0.0, 1.0, -6.0)
+func _v_gerbe_frein() -> void:
+	await _spray(false, 1.0, 3.0, 5.0)
+func _v_gerbe_poudre() -> void:
+	await _spray(true, 0.0, -4.0, 3.5)
+func _v_gerbe_soir() -> void:
+	await _spray(true, 0.0, 5.0, 2.0, 16.2)
+
 
 ## Départ, soleil bas : ombres longues au sol.
 func _v_ombres() -> void:

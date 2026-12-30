@@ -10,6 +10,7 @@ var _powder: GPUParticles3D        ## nuage
 var _hit_blocks: GPUParticles3D    ## bouffée unique : réception, chute
 var _hit_powder: GPUParticles3D
 var _side := 1.0
+var _share := 1.0                  ## part des particules gardée par les réglages
 var _last := Vector3.ZERO
 
 
@@ -25,6 +26,11 @@ func _init() -> void:
 		_tune(e, {"settle": 0.0, "grow": 2.6, "weight": 1.6, "drag": 2.8})
 		(e.draw_pass_1 as QuadMesh).size = Vector2.ONE * 2.0
 		(e.material_override as ShaderMaterial).set_shader_parameter("nuage", load("res://textures/nuage.webp"))
+
+
+## `particles` des réglages, 0..3.
+func apply_graphics(g: Dictionary) -> void:
+	_share = [0.3, 0.6, 1.0, 1.0][clampi(int(g.particles), 0, 3)]
 
 
 func _emitter(count: int, life: float, mesh: Mesh, shader: String) -> GPUParticles3D:
@@ -127,9 +133,9 @@ func drive(s: Skier, active: bool) -> void:
 		tint = Color("cfe6f2")
 		cloud *= 0.3                     # la glace d'un lac éclate, elle ne poudre pas
 	_blocks.emitting = blocks > 0.03
-	_blocks.amount_ratio = blocks
+	_blocks.amount_ratio = blocks * _share
 	_powder.emitting = cloud > 0.05
-	_powder.amount_ratio = cloud
+	_powder.amount_ratio = cloud * _share
 	_place(_blocks, s, along, out, travel, s.wind)
 	_place(_powder, s, along, out, travel, s.wind)
 	# Le nuage naît aux talons : les jambes restent lisibles.
@@ -158,7 +164,7 @@ func burst(s: Skier, power: float) -> void:
 	_tune(_hit_powder, {"both": 1.0, "size": Vector2(0.09, 0.20 + 0.15 * soft), "carry": s.vel * 0.4, "throw_out": Vector2(0.5, 1.4 + 2.2 * power),
 		"throw_up": Vector2(0.3, 0.9 + 1.6 * power), "half_len": 0.9, "width": 0.4})
 	(_hit_blocks.material_override as ShaderMaterial).set_shader_parameter("tint", tint)
-	_hit_blocks.amount_ratio = clampf(0.25 + power, 0.0, 1.0)
-	_hit_powder.amount_ratio = clampf(0.3 + power * 0.7 + soft * 0.4, 0.0, 1.0)
+	_hit_blocks.amount_ratio = clampf(0.25 + power, 0.0, 1.0) * _share
+	_hit_powder.amount_ratio = clampf(0.3 + power * 0.7 + soft * 0.4, 0.0, 1.0) * _share
 	_hit_blocks.restart()
 	_hit_powder.restart()
