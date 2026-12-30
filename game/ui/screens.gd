@@ -1,6 +1,6 @@
 class_name Screens
 extends RefCounted
-## Pause, réglages, matériel, carnet, crédits. Un volet d'encre à gauche, la montagne reste visible.
+## Pause, carnet, crédits (réglages : settings.gd, vestiaire : wardrobe.gd). Un volet d'encre à gauche, la montagne reste visible.
 ## Chaque fonction renvoie un Control prêt.
 
 const DISCLAIMER := "Relief, pistes et remontées viennent de données réelles, à l'échelle 1. Ce jeu n'est ni un plan officiel, ni un guide de montagne ou de hors-piste."
@@ -21,7 +21,9 @@ const RELIEF := {
 const GAME_CREDITS := [
 	["Moteur", "Godot Engine, licence MIT. godotengine.org"],
 	["Polices", "Sofia Sans, © The Sofia Sans Project Authors, SIL Open Font License 1.1"],
-	["Dessins, icônes, sons et musique", "Créés pour ce jeu"],
+	["Dessins et icônes", "Créés pour ce jeu"],
+	["Sons sous licence Creative Commons Attribution", "HerbertBoland, Percy Duke, Motion_S, CRAFTCREST.com, dheming, AudioAlchemyDesigns, YleArkisto, klankbeeld, Dan_AudioFile, zanox, cgiFox9, tosha73, dobroide (freesound.org). Coupés et mixés pour le jeu.\nPercy Duke : creativecommons.org/licenses/by/3.0. Les autres : creativecommons.org/licenses/by/4.0"],
+	["Autres sons et musiques", "Domaine public (CC0), dont Yoiyami et pmiller pour la musique"],
 	["Projet", "Personnel et non commercial, sans lien avec les stations représentées. Leurs noms appartiennent à leurs exploitants."],
 ]
 
@@ -82,6 +84,9 @@ static func _group(v: VBoxContainer, name_: String) -> void:
 
 ## Donne le focus à la commande principale (indispensable au clavier et à la manette).
 static func focus_first(c: Control) -> void:
+	if c is Wardrobe:
+		(c as Wardrobe).focus_family.call_deferred()
+		return
 	for b in c.find_children("*", "Button", true, false):
 		if b.theme_type_variation == "Primary" and b.is_visible_in_tree():
 			b.grab_focus.call_deferred()
@@ -96,187 +101,28 @@ static func pause(main: Node) -> Control:
 	v.add_child(UiKit.button("Reprendre", main.close_screen, true))
 	v.add_child(UiKit.button("Plan des pistes", main.open_map, false, "plan"))
 	v.add_child(UiKit.button("Carnet", main.open_journal, false, "carnet"))
-	v.add_child(UiKit.button("Matériel et tenue", main.open_gear, false, "materiel"))
+	v.add_child(UiKit.button("Vestiaire", main.open_gear, false, "materiel"))
 	v.add_child(UiKit.button("Réglages", main.open_settings, false, "reglages"))
-	v.add_child(UiKit.button("Changer de station", main.to_menu, false, "stations"))
+	v.add_child(UiKit.button("Menu principal", main.to_menu, false, "stations"))
 	v.add_child(UiKit.rule())
 	var sky: SkyCycle = main.world.sky
+	var now: float = sky.target_hour()
 	var near := 0
 	for i in Menu.HOURS.size():
-		if absf(sky.hour - Menu.HOURS[i][1]) < absf(sky.hour - Menu.HOURS[near][1]):
+		if absf(now - Menu.HOURS[i][1]) < absf(now - Menu.HOURS[near][1]):
 			near = i
 	var hours := UiKit.Dial.new("Heure", near, Menu.HOURS.map(func(h: Array) -> String: return h[0]))
 	hours.changed.connect(func(x: float) -> void:
-		sky.hour = Menu.HOURS[int(x)][1]
-		sky.apply())
+		main.change_sky(Menu.HOURS[int(x)][1], -1 if sky.auto_weather else int(sky.weather)))
 	v.add_child(hours)
 	var w := UiKit.Dial.new("Météo", 0 if sky.auto_weather else int(sky.weather) + 1, ["Changeante"] + SkyCycle.WEATHER_NAMES)
 	w.changed.connect(func(x: float) -> void:
-		sky.auto_weather = int(x) == 0
-		if x > 0.0:
-			sky.set_weather(int(x) - 1, true)
-			sky.apply())
+		main.change_sky(-1.0, int(x) - 1))
 	v.add_child(w)
 	return m[0]
 
 
-# ---------------------------------------------------------------- matériel
-
-static func gear(main: Node) -> Control:
-	var m := sheet("Matériel et tenue", 560)
-	var v: VBoxContainer = m[1]
-	var kit := UiKit.Dial.new("Matériel", 1 if Save.settings.gear == "snowboard" else 0, ["Skis", "Snowboard"])
-	kit.changed.connect(func(x: float) -> void: main.set_gear(["ski", "snowboard"][int(x)], Save.settings.outfit))
-	v.add_child(kit)
-	_group(v, "Tenue")
-	var signs: Array[OutfitSign] = []
-	for i in SkierModel.OUTFITS.size():
-		var o := OutfitSign.new(SkierModel.OUTFITS[i], int(Save.settings.outfit) == i)
-		signs.append(o)
-		o.pressed.connect(func() -> void:
-			for s in signs:
-				s.choose(s == o)
-			main.set_gear(Save.settings.gear, i))
-		v.add_child(o)
-	var out := UiKit.button("Retour", main.back, true)
-	(m[2] as Container).add_child(out)
-	# Page de lecture : les flèches et la croix font défiler le texte, le focus reste sur Retour.
-	out.gui_input.connect(func(e: InputEvent) -> void:
-		var way := int(e.is_action_pressed("ui_down", true)) - int(e.is_action_pressed("ui_up", true))
-		if way != 0:
-			var p := v.get_parent()
-			while not p is ScrollContainer:
-				p = p.get_parent()
-			(p as ScrollContainer).scroll_vertical += way * 90
-			out.accept_event())
-	return m[0]
-
-
-## Une tenue : ses trois tissus et son nom, le choix marqué par une coche.
-class OutfitSign extends Button:
-	var fit: Dictionary
-	var on := false
-
-	func _init(f: Dictionary, chosen: bool) -> void:
-		fit = f
-		on = chosen
-		custom_minimum_size.y = 58
-		mouse_entered.connect(grab_focus)
-		focus_entered.connect(func() -> void: Sfx.play("hover"))
-		pressed.connect(func() -> void: Sfx.play("click"))
-		for s: String in ["normal", "hover", "pressed", "focus"]:
-			add_theme_stylebox_override(s, StyleBoxEmpty.new())
-
-	func choose(yes: bool) -> void:
-		on = yes
-		queue_redraw()
-
-	func _draw() -> void:
-		var ink := UiKit.INK if has_focus() else UiKit.SNOW
-		if has_focus():
-			draw_style_box(UiKit.Sign.new(UiKit.HERE), Rect2(Vector2.ZERO, size))
-		var y := size.y * 0.5
-		var x := 18.0
-		for k: String in ["hat", "coat", "pants"]:
-			var w: float = {"hat": 26.0, "coat": 54.0, "pants": 40.0}[k]
-			draw_rect(Rect2(x, y - 15, w, 30), fit[k])
-			x += w
-		draw_rect(Rect2(18, y - 15, x - 18, 30), ink, false, 2.0)
-		draw_string(UiKit.font(700 if on else 600), Vector2(x + 20, y + 8), fit.name, HORIZONTAL_ALIGNMENT_LEFT, -1, UiKit.T_BODY, ink)
-		if on:
-			UiKit.draw_icon(self, "fait", Vector2(size.x - 62, y - 13), 26, ink)
-
-
-# ---------------------------------------------------------------- réglages
-
-const TABS := ["Image", "Son", "Commandes", "Confort"]
-
-static func settings(main: Node) -> Control:
-	var m := sheet("Réglages", 820)
-	var root: Control = m[0]
-	var v: VBoxContainer = m[1]
-	var tabs := Tabs.new(TABS)
-	var all := v.get_parent().get_parent().get_parent()
-	all.add_child(tabs)
-	all.move_child(tabs, 1)
-	tabs.picked.connect(func(i: int) -> void:
-		for c in v.get_children():
-			v.remove_child(c)
-			c.queue_free()
-		_settings_page(v, i, main))
-	_settings_page(v, 0, main)
-	(m[2] as Container).add_child(UiKit.button("Retour", main.back, true))
-	return root
-
-
-static func _settings_page(v: VBoxContainer, page: int, main: Node) -> void:
-	match page:
-		0:
-			var q := UiKit.Dial.new("Qualité", int(Save.settings.quality), ["Légère", "Moyenne", "Haute", "Ultra"])
-			q.changed.connect(func(x: float) -> void: main.set_quality(int(x)))
-			v.add_child(q)
-			_yes_no(v, "Plein écran", "fullscreen", main)
-			_yes_no(v, "Flou des lointains", "depth_of_field", main)
-			v.add_child(UiKit.wrapped("Le flou imite une photo de maquette. Le couper rend les lointains plus nets."))
-		1:
-			_dial(v, "Volume général", "volume", Vector3(0, 1, 0.05), main)
-			_dial(v, "Musique", "music", Vector3(0, 1, 0.05), main)
-		2:
-			_dial(v, "Sensibilité de la caméra", "sensitivity", Vector3(0.3, 2.5, 0.1), main, _times)
-			_yes_no(v, "Inverser l'axe vertical", "invert_y", main)
-			_group(v, "Touches")
-			var g := GridContainer.new()
-			g.columns = 3
-			g.add_theme_constant_override("h_separation", UiKit.S5)
-			g.add_theme_constant_override("v_separation", UiKit.S2)
-			v.add_child(g)
-			for h: String in ["Action", "Clavier", "Manette"]:
-				g.add_child(UiKit.soft(h))
-			for a: Array in [["Tourner", ["steer_left", "steer_right"]], ["Prendre de la vitesse", ["tuck"]], ["Freiner", ["brake"]], ["Sauter", ["jump"]],
-					["Remontée, action", ["interact"]], ["Peaux de phoque", ["skins"]], ["Plan des pistes", ["map"]], ["Carnet", ["journal"]],
-					["Changer de vue", ["camera"]], ["Photo", ["photo"]], ["Revenir sur la piste", ["respawn"]], ["Réafficher les indices", ["help"]], ["Pause", ["pause"]]]:
-				var l := UiKit.text(a[0])
-				l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-				g.add_child(l)
-				for pad: bool in [false, true]:
-					var keys := UiKit.hbox(UiKit.S1)
-					keys.custom_minimum_size.x = 150
-					for k: String in (a[1] if not pad else [a[1][0]]):
-						keys.add_child(UiKit.KeyCap.new(UiKit.key_name(k, pad), pad))
-					g.add_child(keys)
-		3:
-			_dial(v, "Taille du texte", "ui_scale", Vector3(0.85, 1.3, 0.05), main)
-			_yes_no(v, "Formes en plus des couleurs", "color_shapes", main)
-			_yes_no(v, "Réduire les mouvements", "reduce_motion", main)
-			_yes_no(v, "Tremblements de caméra", "camera_shake", main)
-			var h := UiKit.Dial.new("Affichage en glisse", int(Save.settings.hud_mode), ["S'efface", "Toujours", "Aucun"])
-			h.changed.connect(func(x: float) -> void:
-				Save.settings.hud_mode = int(x)
-				Save.store())
-			v.add_child(h)
-			_dial(v, "Vitesse du temps qui passe", "day_speed", Vector3(0, 4, 0.5), main, _times)
-			v.add_child(UiKit.wrapped("Les formes marquent aussi les pistes sur le plan\u00a0: rond vert, carré bleu, triangle rouge, losange noir."))
-
-
-static func _times(x: float) -> String:
-	return ("×\u00a0%.1f" % x).replace(".", ",")
-
-
-static func _dial(v: VBoxContainer, title: String, key: String, range_: Vector3, main: Node, writer := Callable()) -> void:
-	var d := UiKit.Dial.new(title, Save.settings[key], [], range_, writer)
-	d.changed.connect(func(x: float) -> void:
-		Save.settings[key] = x
-		main.apply_settings())
-	v.add_child(d)
-
-
-static func _yes_no(v: VBoxContainer, title: String, key: String, main: Node) -> void:
-	var d := UiKit.Dial.new(title, 1.0 if Save.settings[key] else 0.0, ["Non", "Oui"])
-	d.changed.connect(func(x: float) -> void:
-		Save.settings[key] = x > 0.5
-		main.apply_settings())
-	v.add_child(d)
-
+# ---------------------------------------------------------------- onglets
 
 ## Onglets : clic, gauche et droite quand ils ont le focus, LB et RB partout.
 class Tabs extends HBoxContainer:
@@ -302,6 +148,8 @@ class Tabs extends HBoxContainer:
 		_mark()
 		if fresh:
 			picked.emit(i)
+			if is_inside_tree() and get_viewport().gui_get_focus_owner() == null:   # il était dans l'ancienne page
+				_buttons[i].grab_focus()
 
 	func _mark() -> void:
 		for i in _buttons.size():

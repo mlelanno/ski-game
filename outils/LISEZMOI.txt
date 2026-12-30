@@ -1,17 +1,19 @@
-GRAND DOMAINE (V2)
+GRAND DOMAINE (V3)
 
 Lancer Jouer.bat, puis choisir une station et cliquer sur « Chausser les skis ».
 Jouer.bat garde les sauvegardes, les photos et le cache dans ce dossier.
 Windows peut afficher un avertissement : le jeu n'est pas signé.
-Si l'image saccade : Réglages, Qualité graphique, « Légère » ou « Moyenne ».
+Si l'image saccade : Réglages, page Image, « Qualité générale » plus basse.
+La même page affiche les images par seconde pendant que tu règles.
 
-COMMANDES (clavier AZERTY, ou manette)
+COMMANDES (clavier AZERTY, ou manette ; toutes modifiables dans Réglages, Commandes)
 Q / D     tourner            Z         pousser, prendre de la vitesse
 S         freiner            Espace    sauter
 E         prendre une remontée
 F         peaux de phoque    M         carte et téléportation
 P         mode photo         R         revenir sur la piste
-H         masquer l'aide     Échap     pause
+C         changer de vue     J         carnet
+H         revoir les conseils Échap     pause
 
 Pistes, remontées et relief viennent de données réelles, à l'échelle 1.
 Ce jeu n'est pas un plan officiel, ni un guide de montagne ou de hors-piste.

@@ -52,6 +52,10 @@ var _hint_time := 0.0
 var _hint_wait := 2.5
 var _skipped := {}
 var _trace_wait := 0.0
+var _end := PanelContainer.new()        ## écran de mort
+var _end_title := UiKit.title("", UiKit.T_SCREEN)
+var _end_keys := UiKit.hbox(UiKit.S3)
+var _edge_said := false
 
 
 func _init() -> void:
@@ -120,6 +124,20 @@ func _ready() -> void:
 	ph.add_child(_prompt_text)
 	_prompt.visible = false
 
+	_plate(_end, layer, Control.PRESET_CENTER)
+	_end.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	_end.grow_vertical = Control.GROW_DIRECTION_BOTH
+	_end.add_theme_stylebox_override("panel", UiKit.flat(UiKit.PLATE, UiKit.RADIUS, Vector2(UiKit.S6, UiKit.S4)))
+	var ev := UiKit.vbox(UiKit.S2)
+	_end.add_child(ev)
+	_end_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	ev.add_child(_end_title)
+	_end_keys.alignment = BoxContainer.ALIGNMENT_CENTER
+	ev.add_child(_end_keys)
+	_end.anchor_top = 0.26          # au-dessus du skieur : on voit ce qui s'est passé
+	_end.anchor_bottom = 0.26
+	_end.visible = false
+
 	_toasts.set_anchors_and_offsets_preset(Control.PRESET_CENTER_RIGHT)
 	_toasts.grow_horizontal = Control.GROW_DIRECTION_BEGIN
 	_toasts.grow_vertical = Control.GROW_DIRECTION_BOTH
@@ -140,6 +158,22 @@ func _plate(p: PanelContainer, layer: Control, where: Control.LayoutPreset) -> v
 func set_pad(pad: bool) -> void:
 	_pad = pad
 	_prompt_shown = ""
+
+
+## Écran de mort : la cause, et la touche pour repartir. Texte vide : on l'enlève.
+func mourn(cause: String) -> void:
+	_end.visible = cause != ""
+	if cause == "":
+		return
+	_end_title.text = cause
+	for c in _end_keys.get_children():
+		_end_keys.remove_child(c)
+		c.queue_free()
+	_end_keys.add_child(UiKit.KeyCap.new(UiKit.key_name("jump", _pad), _pad))
+	_end_keys.add_child(UiKit.text("Repartir", UiKit.T_BODY, 700))
+	_end.reset_size()
+	_end.modulate.a = 0.0
+	_end.create_tween().tween_property(_end, "modulate:a", 1.0, UiKit.time(UiKit.D_SHORT))
 
 
 ## Tout réafficher à la demande, indices compris.
@@ -187,6 +221,13 @@ func refresh(s: Skier, act: Activities, sky: SkyCycle, station: StationData, rid
 	var some := 0.0 if mode == Mode.RIEN else 1.0
 	_speed.get_parent().modulate.a = some
 	_map.visible = some > 0.0
+	var edge: Variant = s.get("edge_near")
+	if edge != null and float(edge) > 0.5 and not _edge_said:
+		toast("Fin du domaine", "La carte s'arrête ici, fais demi-tour.", UiKit.TEAL)
+	_edge_said = edge != null and float(edge) > (0.1 if _edge_said else 0.5)
+	if _end.visible:
+		_prompt.visible = false
+		return
 	_step_hint(delta, pace, riding != null)
 	_show_prompt()
 

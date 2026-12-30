@@ -35,15 +35,16 @@ func _ready() -> void:
 	main.hud.visible = false
 	main.menu.visible = true
 	await wait(0.6)
-	main.menu._go.grab_focus()
-	await _walk("menu", main.menu)
+	for p: String in ["accueil", "depart", "stations"]:
+		main.menu.show_page(p)
+		await _walk("menu, page " + p, main.menu)
 	main.menu.select(a[0])      # le parcours du menu a changé de station
 	await wait(0.5)
 	while not main.loaded():
 		await get_tree().process_frame
 	check(main.world.station.id == a[0], "la station demandée est revenue")
-	main.menu._go.grab_focus()
-	for s: Array in [["réglages", main.open_settings], ["crédits", main.open_credits], ["carnet", main.open_journal]]:
+	main.menu.show_page("accueil")
+	for s: Array in [["réglages", main.open_settings], ["crédits", main.open_credits], ["vestiaire", main.open_gear], ["carnet", main.open_journal]]:
 		s[1].call()
 		await wait(0.3)
 		await _walk(s[0] + " depuis le menu", main._stack[-1])
@@ -70,9 +71,9 @@ func _ready() -> void:
 	check(not main.ui_open(), "Échap referme la pause")
 	main.open_gear()
 	await wait(0.2)
-	await _walk("tenue", main._stack[-1])
+	await _walk("vestiaire", main._stack[-1])
 	await pad(JOY_BUTTON_B)
-	check(not main.ui_open(), "B referme la tenue")
+	check(not main.ui_open(), "B referme le vestiaire")
 
 	await _map()
 	print("INTERFACE %s : %d échec(s)" % [a[0], bad])
@@ -131,6 +132,9 @@ func _map() -> void:
 ## Parcourt un écran aux flèches : tout ce qui peut recevoir le focus doit être atteint et visible.
 func _walk(name_: String, root: Control) -> void:
 	_fits(name_, root)
+	if root is Wardrobe:
+		await _walk_wardrobe(name_, root)
+		return
 	var all := {}
 	for c: Control in root.find_children("*", "Control", true, false):
 		if c.focus_mode == Control.FOCUS_ALL and c.is_visible_in_tree() and not (c is BaseButton and (c as BaseButton).disabled):
@@ -157,6 +161,41 @@ func _walk(name_: String, root: Control) -> void:
 		if not all[c]:
 			lost.append("%s « %s »" % [c.get_class(), c.get("text") if c.get("text") else c.tooltip_text])
 	check(lost.is_empty(), "%s : %d éléments atteints aux flèches%s" % [name_, all.size(), "" if lost.is_empty() else ", perdus : " + ", ".join(lost)])
+
+
+## Vestiaire : les vignettes changent avec la catégorie, on les parcourt donc une catégorie à la fois.
+func _walk_wardrobe(name_: String, w: Wardrobe) -> void:
+	check(_focus() == w._rail.values()[0], name_ + " : focus sur la première catégorie")
+	for i in w._rail.size():
+		var rung: Control = w._rail.values()[i]
+		check(_focus() == rung and w._family == w._rail.keys()[i], "%s : « %s » atteinte aux flèches" % [name_, rung.get("text")])
+		await key(KEY_RIGHT, 1)
+		var seen := {}
+		var todo: Array[Control] = [_focus()]
+		var home := true
+		var tint := w._tint == null             # le coloris, s'il y en a, doit être atteint
+		while not todo.is_empty():
+			var c: Control = todo.pop_back()
+			if seen.has(c) or c.get_parent() != w._grid:
+				continue
+			seen[c] = true
+			for d: Key in DIRS:
+				c.grab_focus()
+				await key(d, 1)
+				if d == KEY_LEFT and c.get_index() % w._grid.columns == 0:
+					home = home and _focus() == rung
+				if _focus() is UiKit.Dial:
+					tint = true
+				if _focus() and _focus().get_parent() == w._grid:
+					todo.append(_focus())
+				elif w._family != w._rail.keys()[i]:
+					break                       # une flèche a changé de catégorie : les vignettes n'existent plus
+			if w._family != w._rail.keys()[i]:
+				break
+		check(seen.size() == w._grid.get_child_count() and home and tint, "%s : %d vignettes sur %d atteintes, retour à la catégorie" % [rung.get("text"), seen.size(), w._grid.get_child_count()])
+		rung.grab_focus()
+		await key(KEY_DOWN, 1)
+	check(_focus() is Button and (_focus() as Button).text == "Retour", name_ + " : Retour atteint sous la dernière catégorie")
 
 
 ## Rien ne sort de l'écran ni n'est coupé, hors zones qui défilent.

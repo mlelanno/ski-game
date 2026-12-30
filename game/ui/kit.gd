@@ -349,23 +349,8 @@ static func draw_difficulty(c: CanvasItem, difficulty: String, m: Vector2, r: fl
 
 # ---------------------------------------------------------------- touches
 
-const PAD_NAMES := {0: "A", 1: "B", 2: "X", 3: "Y", 4: "Vue", 6: "Menu", 9: "LB", 10: "RB", 7: "L3", 8: "R3",
-	11: "Croix haut", 12: "Croix bas", 13: "Croix gauche", 14: "Croix droite"}
-
-
 static func key_name(action: String, pad: bool) -> String:
-	for e in InputMap.action_get_events(action):
-		if pad and e is InputEventJoypadButton:
-			return PAD_NAMES.get((e as InputEventJoypadButton).button_index, "?")
-		if pad and e is InputEventJoypadMotion:
-			var m := e as InputEventJoypadMotion
-			return {JOY_AXIS_TRIGGER_RIGHT: "RT", JOY_AXIS_TRIGGER_LEFT: "LT"}.get(m.axis, "Stick")
-		if not pad and e is InputEventKey:
-			var k := e as InputEventKey
-			if k.physical_keycode != 0:
-				return OS.get_keycode_string(DisplayServer.keyboard_get_label_from_physical(k.physical_keycode))
-			return {KEY_SPACE: "Espace", KEY_ESCAPE: "Échap", KEY_TAB: "Tab", KEY_ENTER: "Entrée"}.get(k.keycode, OS.get_keycode_string(k.keycode))
-	return "?"
+	return GameInput.name_of(action, pad)
 
 
 ## Capuchon de touche : carré au clavier, rond ou gélule à la manette.
@@ -495,6 +480,8 @@ class Dial extends Control:
 	var step := 0.05
 	var value := 0.0
 	var format := Callable()
+	var help := ""              ## une phrase d'explication sous la ligne
+	var suffix := ""            ## ajouté au choix affiché
 	var _hold := false
 
 	func _init(content: String, start: float, choices: Array = [], range_ := Vector3(0, 1, 0.05), writer := Callable()) -> void:
@@ -531,10 +518,25 @@ class Dial extends Control:
 		else:
 			put(fposmod(value + way, names.size()))
 
+	func explain(content: String) -> void:
+		help = content
+		if not resized.is_connected(_measure):
+			resized.connect(_measure)
+		_measure()
+
+	func _measure() -> void:
+		var tall := UiKit.font(500).get_multiline_string_size(help, HORIZONTAL_ALIGNMENT_LEFT, maxf(size.x - 54.0, 200.0), UiKit.T_SMALL).y
+		custom_minimum_size.y = UiKit.TARGET + tall + 10.0
+		queue_redraw()
+
+	## Hauteur de la ligne de réglage, sans l'explication.
+	func _line() -> float:
+		return size.y if help == "" else float(UiKit.TARGET)
+
 	## Le réglage occupe la moitié droite, au plus 340 unités.
 	func _zone() -> Rect2:
 		var w := minf(340.0, size.x * 0.52)
-		return Rect2(size.x - w - 22.0, 0, w, size.y)
+		return Rect2(size.x - w - 22.0, 0, w, _line())
 
 	func _gui_input(e: InputEvent) -> void:
 		if e.is_action_pressed("ui_left", true):
@@ -571,12 +573,14 @@ class Dial extends Control:
 		if on:
 			draw_style_box(UiKit.Sign.new(UiKit.HERE), Rect2(Vector2.ZERO, size))
 		var f := UiKit.font(600)
-		var base := size.y * 0.5 + 8.0
+		var base := _line() * 0.5 + 8.0
 		var z := _zone()
 		draw_string(f, Vector2(18, base), label, HORIZONTAL_ALIGNMENT_LEFT, z.position.x - 24.0, UiKit.T_BODY, ink)
+		if help != "":
+			draw_multiline_string(UiKit.font(500), Vector2(18, UiKit.TARGET + 16), help, HORIZONTAL_ALIGNMENT_LEFT, size.x - 54.0, UiKit.T_SMALL, -1, UiKit.INK if on else UiKit.SNOW_SOFT)
 		if names.is_empty():
 			var t := _track()
-			var y := size.y * 0.5
+			var y := _line() * 0.5
 			var k := (value - lo) / (hi - lo)
 			draw_line(Vector2(t.x, y), Vector2(t.y, y), Color(ink, 0.35), 3.0)
 			draw_line(Vector2(t.x, y), Vector2(lerpf(t.x, t.y, k), y), ink, 5.0)
@@ -586,10 +590,11 @@ class Dial extends Control:
 			var w := f.get_string_size(s, HORIZONTAL_ALIGNMENT_LEFT, -1, UiKit.T_BODY).x
 			draw_string(f, Vector2(z.end.x - w, base), s, HORIZONTAL_ALIGNMENT_LEFT, -1, UiKit.T_BODY, ink)
 		else:
-			var s: String = names[int(value)]
+			var s: String = names[int(value)] + suffix
 			var w := f.get_string_size(s, HORIZONTAL_ALIGNMENT_LEFT, -1, UiKit.T_BODY).x
-			draw_string(f, Vector2(z.get_center().x - w * 0.5, base), s, HORIZONTAL_ALIGNMENT_LEFT, -1, UiKit.T_BODY, ink)
+			var fit := minf(1.0, (z.size.x - 48.0) / w)        # un nom long rapetisse au lieu de toucher les flèches
+			draw_string(f, Vector2(z.get_center().x - w * fit * 0.5, base), s, HORIZONTAL_ALIGNMENT_LEFT, -1, floori(UiKit.T_BODY * fit), ink)
 			for side: float in [-1.0, 1.0]:
 				var x := z.position.x + 10.0 if side < 0.0 else z.end.x - 10.0
-				var y := size.y * 0.5
+				var y := _line() * 0.5
 				draw_polyline(PackedVector2Array([Vector2(x - side * 5, y - 8), Vector2(x + side * 4, y), Vector2(x - side * 5, y + 8)]), Color(ink, 1.0 if on else 0.6), 2.5, true)
