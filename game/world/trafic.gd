@@ -145,7 +145,7 @@ func _troncon(t: Dictionary) -> void:
 			_cases[c] = []
 		_cases[c].append(x)
 	x.sur = -1                                 # aucun mur sur la voie : inconnu tant qu'on n'y passe pas
-	x.auto = x.v >= 4.0 and (x.g != "pedestrian" or station.id == "zermatt")
+	x.auto = station.id == "zermatt" if x.g == "pedestrian" else x.v >= 4.0     # à Zermatt, les taxis électriques roulent dans les rues piétonnes
 	if not x.auto:
 		return
 	for bout: Array in [[x.a, 1], [x.b, -1]]:

@@ -35,7 +35,9 @@ func _verifie(vrai: bool, quoi: String) -> void:
 func _invite(w: World) -> void:
 	var f: Foule = w.foule
 	var longues := f.traces.filter(func(e: Pnj.Trace) -> bool: return e.niveau in ["rouge", "noire"] and e.reste(0) > 700.0)
-	var t: Pnj.Trace = longues[0]
+	var raides := longues.filter(func(e: Pnj.Trace) -> bool:     # un départ qui descend : certaines pistes montent d'abord
+		return w.station.ground(e.pts[0].x, e.pts[0].y).y - w.station.ground(e.pts[35].x, e.pts[35].y).y > 55.0)
+	var t: Pnj.Trace = (raides if not raides.is_empty() else longues)[0]
 	var d := t.sens(0)
 	var n := f.invite("essai", {"niveau": 0.95, "style": "freestyle", "tenue": SkierModel.OUTFITS[1].choix},
 		w.station.ground(t.pts[0].x, t.pts[0].y), Vector3(d.x, 0, d.y))
@@ -75,7 +77,8 @@ func _foule(w: World) -> void:
 		var dedans := 0
 		var dessous := 0
 		var releves := 0
-		var saut := 0.0
+		var saut := 0.0                 # à moins de 90 m
+		var loin := 0.0                 # au-delà, où l'on calcule moins souvent
 		var murs := {}
 		f.advance(1.0 / 60.0, o)
 		for i in 60 * 20:
@@ -91,7 +94,11 @@ func _foule(w: World) -> void:
 			f.advance(1.0 / 60.0, o)
 			for p in f._pnjs + f.files.gens:
 				if places.has(p):
-					saut = maxf(saut, (p.s.pos + p.s.vel * p.retard + Vector3(0, p.elan(), 0)).distance_to(places[p]))
+					var bond: float = (p.s.pos + p.s.vel * p.retard + Vector3(0, p.elan(), 0)).distance_to(places[p])
+					if p.s.pos.distance_to(o) < 90.0:
+						saut = maxf(saut, bond)
+					else:
+						loin = maxf(loin, bond)
 				places[p] = p.s.pos + p.s.vel * p.retard + Vector3(0, p.elan(), 0)
 			if i % 6 > 0:
 				continue
@@ -118,7 +125,7 @@ func _foule(w: World) -> void:
 			tous.size(), f._pnjs.size(), f.files.gens.size(), f.pietons.gens.size(), proches, devant / 8.0, ms])
 		_verifie(tous.size() <= Foule.PLAFOND, "%s : plafond tenu" % lieu)
 		_verifie(dedans * 200 <= releves and dessous * 200 <= releves, "%d relevés : %d dans un obstacle %s, %d sous la neige" % [releves, dedans, murs if dedans else "", dessous])
-		_verifie(ms < 2.0 and saut < 0.9, "%.2f ms par image, plus grand déplacement %.2f m par image" % [ms, saut])
+		_verifie(ms < 2.0 and saut < 0.9 and loin < 1.5, "%.2f ms par image, plus grand déplacement par image : %.2f m de près, %.2f m au-delà de 90 m" % [ms, saut, loin])
 	for i in 3:
 		var l: Array = allures[i]
 		l.sort()
@@ -243,18 +250,19 @@ func _routes(w: World) -> void:
 			vues[a] = true
 			releves += 1
 			vite = maxf(vite, a.v * 3.6)
-			ecart = maxf(ecart, a.p.distance_to(t._voie(a.t, a.sens, a.s)[0]))
+			var ici := t._voie(a.t, a.sens, a.s)
+			ecart = maxf(ecart, absf((a.p - ici[0]).cross(ici[1])))      # de côté
 			for k: float in [-0.35, 0.35]:
 				var h := w.solids.touch(a.xf * Vector3(0, 0.3, k * float(Trafic.COTES[String(a.nom)][0])), 0.6, 1.2)
 				if h and h.solid.label != "Quelqu'un":
 					dedans += 1
 					murs[h.solid.label] = murs.get(h.solid.label, 0) + 1
-	_verifie(vues.size() > 0 and vite > 8.0, "%d voitures passées près du village, %.0f km/h au plus, %.3f ms" % [vues.size(), vite, us / 3540.0 / 1000.0])
-	_verifie(dedans * 100 <= releves and ecart < 3.5, "%d relevés : %d dans un obstacle %s, %.1f m de sa voie au plus" % [releves, dedans, murs if dedans else "", ecart])
+	_verifie(vues.size() > 0 and vite > (5.0 if w.station.id == "zermatt" else 8.0), "%d voitures passées près du village, %.0f km/h au plus, %.3f ms" % [vues.size(), vite, us / 3540.0 / 1000.0])
+	_verifie(dedans * 100 <= releves and ecart < 2.5, "%d relevés : %d dans un obstacle %s, %.1f m de sa voie au plus" % [releves, dedans, murs if dedans else "", ecart])
 	# quelqu'un se tient sur la voie, 30 m devant
 	var prets: Array = []
 	for i in 60 * 60:
-		prets = t.voitures.filter(func(x: Trafic.Voiture) -> bool: return x.v > 3.0 and x.t.long - x.s > 45.0)
+		prets = t.voitures.filter(func(x: Trafic.Voiture) -> bool: return x.v > minf(3.0, x.t.v * 0.5) and x.t.long - x.s > 32.0)
 		if not prets.is_empty():
 			break
 		t.advance(1.0 / 60.0, o)

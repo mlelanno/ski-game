@@ -387,6 +387,8 @@ func _v_nuit_piste() -> void:
 		if not t.eclairee or t.niveau == "liaison":
 			continue
 		for k in range(0, t.pts.size() - 12, 6):
+			if w.solids.touch(w.station.ground(t.pts[k].x, t.pts[k].y), 5.0, 5.0):
+				continue                              # pas de vue depuis l'intérieur d'une gare
 			var n := w.eclairage.masts.filter(func(x: Transform3D) -> bool: return Vector2(x.origin.x, x.origin.z).distance_to(t.pts[k + 10]) < 80.0).size()
 			if n > mieux:
 				mieux = n
