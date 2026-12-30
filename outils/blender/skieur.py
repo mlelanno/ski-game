@@ -215,8 +215,8 @@ class Piece:
             av, ap = (P[i - 1] if i or ferme else P[i]), (P[(i + 1) % len(P)] if i + 1 < len(P) or ferme else P[i])
             n = surf.n(*q)
             cote = unit(np.cross(n, ap - av)) * largeur / 2
-            w = surf.w(*q)
-            rangs.append([self.add(P[i] + cote * x + n * y, w, ombre * o) for x, y, o in ((-1, h0, .7), (-.72, h, 1), (.72, h, 1), (1, h0, .7))])
+            w = lambda p: surf.w(q[0], p[1]) if surf is TORSO else surf.w(*q)      # une sangle large plie comme la veste dessous
+            rangs.append([self.add(P[i] + cote * x + n * y, w(P[i] + cote * x), ombre * o) for x, y, o in ((-1, h0, .7), (-.72, h, 1), (.72, h, 1), (1, h0, .7))])
         faces = []
         for i in range(len(rangs) if ferme else len(rangs) - 1):
             r, t = rangs[i], rangs[(i + 1) % len(rangs)]
@@ -314,7 +314,8 @@ def torse_p(u, y):
 def torse_w(u, y):
     if y < 1.02:
         w = {"bassin": 1 - lisse(.88, 1.02, y), "taille": lisse(.88, 1.02, y)}
-        k = lisse(-.09, .07, HA[1] - y)           # mêmes os que le pantalon dessous (voir jambe_w) : la cuisse ne perce pas
+        av = lisse(-.35, .5, math.cos(TAU * u))   # devant, la cuisse levée pousse aussi le ventre de la veste
+        k = lisse(-.09 - .13 * av, .07 - .08 * av, HA[1] - y)      # ailleurs, mêmes os que le pantalon dessous (voir jambe_w)
         d = lisse(-.28, .28, math.sin(TAU * u))
         return melange(("bassin", w["bassin"] * (1 - k)), ("taille", w["taille"] * (1 - k)), ("hanche_d", k * d), ("hanche_g", k * (1 - d)))
     if y < 1.22:
@@ -582,7 +583,7 @@ def pantalon(genre=""):
     p.panneau(CUISSE, .13, .37, fin - .105, fin - .004, .0060, "encre", 5, 5, .3, .003, 1.1)            # renfort contre les carres
     bouton = lambda u, d, h: p.bloc(CUISSE.at(u, d, h), (.012, .012, .005), "metal", {"hanche_d": 1}, repere((0, 1, 0), CUISSE.n(u, d)), .002)
     if genre in ("", "Ample"):
-        p.ruban(CUISSE, [(.75, .02), (.75, .13)], .010, .0040, "encre", neige=0)                        # aération zippée
+        p.ruban(CUISSE, [(.75, .08), (.75, .13)], .010, .0040, "encre", neige=0)                        # aération zippée
         u, l, d = (.75, .095, .150) if genre == "" else (.80, .125, .165)
         p.panneau(CUISSE, u - l, u + l, d, d + .125 + l * .2, .0090 if genre == "" else .0130, "pantalon", 5, 5, .22, .005, 1.03)     # poche cargo
         p.panneau(CUISSE, u - l - .01, u + l + .01, d - .005, d + .035, .0140 if genre == "" else .0180, "genou" if genre == "" else "pantalon", 5, 2, .2, .003)
@@ -594,8 +595,8 @@ def pantalon(genre=""):
             p.ruban(CUISSE, [(.42, d + .012), (.56, d), (.70, d + .012)], .026, .0040, "genou", neige=.2)
     else:
         long = .27 if genre == "Rando" else .20
-        p.ruban(CUISSE, [(.78, .02), (.75, long)], .012, .0036, "pantalon", .9)
-        p.ruban(CUISSE, [(.78, .02), (.75, long)], .005, .0050, "encre", neige=0)
+        p.ruban(CUISSE, [(.77, .13), (.75, long)], .012, .0036, "pantalon", .9)
+        p.ruban(CUISSE, [(.77, .13), (.75, long)], .005, .0050, "encre", neige=0)
         p.ruban(CUISSE, [(.93, .10), (.86, .25)], .012, .0036, "pantalon", .9)                          # poche de cuisse oblique
         p.ruban(CUISSE, [(.93, .10), (.86, .25)], .005, .0050, "encre", neige=0)
     if Q > .6:
@@ -607,6 +608,10 @@ def pantalon(genre=""):
     s = Surf(lambda u, y: V([tour(u, *prof(y))[0], y, tour(u, *prof(y))[1] + .004]), torse_w, lambda y: V([0, y, .004]))
     us = [i / max(int(20 * Q), 6) for i in range(max(int(20 * Q), 6))]
     p.nappe(s, us, pas(.775, 1.0, 6), "pantalon", ombre=lambda u, y: .85, fonds=((.9, "pantalon"), None))
+    for q in p.v:      # le haut rentre sous la veste : cuisse pliée, il ne ressort plus par l'ourlet
+        r = math.hypot(q[0], q[2])
+        k = 1 - min(.028 * lisse(.69, .80, q[1]) / max(r, 1e-6), .35)
+        q[0], q[2] = q[0] * k, q[2] * k
     AMPLE["jambe"] = AMPLE["mollet"] = 1
     return p
 
