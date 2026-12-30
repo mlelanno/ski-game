@@ -320,6 +320,12 @@ func _masks(x: float, z: float) -> Dictionary:
 
 # ---------------------------------------------------------------- écriture
 
+## Marque seule : une empreinte de chaussure, ou la poussée d'un ski de patineur. `half` : demi-largeur (m).
+func step(from: Vector3, to: Vector3, sink: float, half: float) -> void:
+	if tracks:
+		tracks.step(Vector2(from.x, from.z), Vector2(to.x, to.z), sink, half, total)
+
+
 ## Trace laissée par les skis ou la planche ; un appel par image suffit, les points sont espacés ici.
 ## `p` : contact au sol. `right` : axe latéral des skis. `edge` : prise de carre, -1 (gauche) à 1 (droite).
 ## `sink` : enfoncement sous la surface visible (m). La largeur vient du dérapage réel, mesuré entre deux points.
