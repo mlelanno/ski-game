@@ -9,6 +9,8 @@ uniform int coupe = 0;                   // veste : 0 unie, 1 haut et bas, 2 tro
 uniform float powder = 0.0;              // neige collée au skieur, 0..1
 uniform float flex = 0.0;                // flexion du ski (m aux extrémités)
 uniform float flutter = 0.0;             // le vent fait battre le tissu, 0..1
+uniform float cache_haut = 9.0;          // pantalon : rien au-dessus, sous la veste (m au repos)
+uniform vec4 cache_bras = vec4(0.0, 0.0, 0.0, 1.0);   // manche : rien au-delà de ce plan, sous la manchette du gant
 uniform sampler2D dessus : source_color, repeat_disable, filter_linear_mipmap_anisotropic;
 uniform vec3 dessus_cadre = vec3(0.0);   // longueur, largeur couverte, recul du montage (m)
 uniform sampler2D marques : repeat_disable, filter_linear_mipmap_anisotropic;
@@ -73,6 +75,9 @@ vec3 panneaux(vec3 p, float px) {
 }
 
 void fragment() {
+	if (rest_pos.y > cache_haut || (abs(rest_pos.x) > 0.30 && dot(vec3(abs(rest_pos.x), rest_pos.yz), cache_bras.xyz) > cache_bras.w)) {
+		discard;
+	}
 	vec4 m = MATTER[slot];
 	float px = length(fwidth(rest_pos));
 	vec3 rest_n = normalize(cross(dFdy(rest_pos), dFdx(rest_pos)) + 1e-12);
@@ -133,7 +138,7 @@ void fragment() {
 		vec2 q = vec2(dot(d, marque_sens[i]) / (h * 16.0) + 0.5, 0.5 - dot(d, marque_haut[i]) / h);
 		if (dot(rest_n, n) > 0.25 && abs(dot(d, n)) < 0.09 && abs(q.x - 0.5) < 0.49 && abs(q.y - 0.5) < 0.49) {
 			float lod = max(log2(px / h * 64.0), 0.0);
-			float a = textureLod(marques, vec2(q.x, (q.y + marque_ligne[i]) / 16.0), min(lod, 3.0)).r;
+			float a = textureLod(marques, vec2(q.x, (q.y + marque_ligne[i]) * 64.0 / float(textureSize(marques, 0).y)), min(lod, 3.0)).r;
 			col = mix(col, marque_teinte[i], a);
 		}
 	}
