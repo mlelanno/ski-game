@@ -9,7 +9,7 @@ varying float g_sun;
 uniform float distant = 0.0;           // 1 = version simple du lointain
 uniform float upright = 0.0;           // 1 = filet d'eau d'une cascade
 
-const vec3 ABSORB = vec3(1.15, 0.30, 0.24);        // eau froide et claire, par mètre
+const vec3 ABSORB = vec3(0.62, 0.19, 0.20);        // eau froide et claire, par mètre
 varying vec3 wpos;
 varying float v_far;
 varying float g_rough;
@@ -73,11 +73,11 @@ void fragment() {
 	float near = 1.0 - smoothstep(35.0, 110.0, dist);
 	vec4 s = carried(UV, vec2(0.16, 0.075), speed);
 	vec4 fine = carried(UV, vec2(0.40, 0.21), speed);
-	vec4 tiny = carried(UV.yx * vec2(1.0, 1.0), vec2(0.9, 0.55), 0.0);
+	vec4 tiny = carried(UV + 0.31, vec2(0.83, 0.61), speed);
 
 	// ---- Surface : rides portées par le courant, plus creusées quand il accélère
 	float rough_water = 0.05 + speed * 0.10 + COLOR.r * 0.25;
-	vec2 slope = ripple_slope(wpos.xz) * 1.4 + ((fine.rb - 0.5) + (s.br - 0.5) * 0.8) * rough_water / (1.0 + dist * 0.02);
+	vec2 slope = ripple_slope(wpos.xz) * 1.4 + ((vec2(fine.b, tiny.b) - 0.5) + (vec2(tiny.g, s.b) - 0.5) * 0.7) * rough_water / (1.0 + dist * 0.02);
 	vec3 base = normalize((INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).xyz);
 	vec3 n = normalize(base + vec3(-slope.x, 0.0, -slope.y));
 
@@ -92,12 +92,13 @@ void fragment() {
 		vec2 small = pebbles(at * 4.6 + 3.7);
 		vec2 g = mix(small, big, smoothstep(0.35, 0.6, big.y));
 		vec3 tint = mix(vec3(0.82, 0.86, 0.95), vec3(1.10, 1.0, 0.86), fract(g.y * 7.3));
-		vec3 bed = stone_col * tint * (0.35 + 0.55 * g.y) * mix(0.30, 1.0, g.x) * (0.8 + 0.4 * tiny.r);
+		vec3 bed = stone_col * tint * (0.35 + 0.55 * g.y) * mix(0.30, 1.0, g.x) * (0.8 + 0.4 * texture(brush_tex, at * 0.9).b);
 		stone = mix(stone, bed, near);
 	}
 	float path = deep * (1.0 + 1.0 / max(-r.y, 0.45));
 	vec3 pass = exp(-ABSORB * path);
-	vec3 scatter = mix(ice_deep, ice_turquoise, 0.35) * 0.42;      // farine de roche en suspension
+	vec3 scatter = mix(ice_deep, ice_turquoise, 0.45);              // farine de roche en suspension : gris-vert
+	scatter = mix(vec3(dot(scatter, vec3(0.3, 0.55, 0.15))), scatter, 0.45) * 0.30;
 	vec3 col = stone * pass + scatter * (1.0 - exp(-0.55 * path));
 	col = mix(col, mix(ice_turquoise, foam_col, 0.55), upright * 0.9);
 
@@ -107,12 +108,15 @@ void fragment() {
 
 	// ---- Écume : bulles serrées dans les ruptures, filets étirés ailleurs
 	float foam = clamp(COLOR.r + ripple_height(wpos.xz) * 2.2, 0.0, 1.0);
-	float strands = s.b * 0.42 + fine.b * 0.36 + tiny.r * 0.22;
-	float need = mix(0.80, 0.30, sqrt(foam));
-	float white = smoothstep(need - 0.05, need + 0.16, strands) * smoothstep(0.0, 0.10, foam + upright);
-	white = mix(white, foam * 0.75, smoothstep(60.0, 220.0, dist));
+	vec4 thread = carried(UV + 0.17, vec2(1.10, 0.16), speed);      // filets étirés par le courant
+	vec4 lace = carried(UV + 0.53, vec2(2.60, 0.95), speed);        // mousse
+	float strands = thread.b * 0.40 + fine.b * 0.18 + tiny.b * 0.18 + lace.b * 0.24;
+	float need = mix(0.76, 0.40, foam);
+	float white = smoothstep(need - 0.04, need + 0.20, strands) * smoothstep(0.03, 0.22, foam + upright);
+	white *= mix(0.62, 1.0, smoothstep(0.35, 0.9, foam)) * mix(0.75, 1.0, lace.g);
+	white = mix(white, foam * foam * 0.75, smoothstep(60.0, 220.0, dist));
 	white = max(white, upright * smoothstep(0.38, 0.62, strands));
-	col = mix(col, foam_col * (0.72 + 0.22 * tiny.b), white * 0.92);
+	col = mix(col, foam_col * (0.66 + 0.30 * tiny.b), white * 0.92);
 
 	// ---- Reflet
 	float f = (0.02 + 0.98 * pow(1.0 - clamp(dot(n, view), 0.0, 1.0), 5.0)) * (1.0 - white * 0.9) * (1.0 - upright * 0.8);
@@ -125,7 +129,11 @@ void fragment() {
 	float banks = (1.0 - v_far) * (1.0 - smoothstep(0.10, 0.60, rd.y)) * mix(0.8, 0.35, UV2.y);
 	m = mix(m, mix(snow_blue, snow_col, 0.35) * dot(sky_horizon, vec3(0.33)), banks);
 	if (UV2.y > 0.3 && f > 0.04 && dist < 700.0) {
-		m = mix(m, mirror(wpos + vec3(0.0, 0.8, 0.0), rd, dist), UV2.y * (1.0 - banks));
+		// Le relief se reflète dans la houle seule : les petites rides le feraient grésiller.
+		vec3 soft = reflect(-view, normalize(base + vec3(-slope.x, 0.0, -slope.y) * 0.25));
+		soft.y = abs(soft.y) + 0.02;
+		soft = normalize(soft);
+		m = mix(m, mirror(wpos + vec3(0.0, 0.8, 0.0), soft, dist), UV2.y * (1.0 - banks));
 	}
 	float lit = mix(0.12, 1.0, COLOR.a);       // sous le pont de neige l'eau s'éteint
 	ALBEDO = col * (1.0 - f) * lit;

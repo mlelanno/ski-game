@@ -31,7 +31,8 @@ void fragment() {
 	if (glassy > 0.5) {
 		// Glace : bleue dans l'épaisseur, claire où elle est mince, blanchie par les bulles.
 		float flute = texture(brush_tex, vec2(wpos.x + wpos.z, wpos.y * 0.12) * 0.31).b * 0.6 + fine.r * 0.4;
-		col = mix(mix(ice_deep, ice_turquoise, 0.5), ice_lit, 0.45 + 0.40 * g_thin);
+		col = mix(mix(ice_deep, ice_turquoise, 0.5), ice_lit, 0.62 + 0.30 * g_thin);
+		col = mix(vec3(dot(col, vec3(0.3, 0.55, 0.15))), col, 0.62);   // glace d'eau douce : à peine bleutée
 		col = mix(col, foam_col * 0.92, smoothstep(0.40, 0.75, flute) * 0.55);
 	} else {
 		col *= 0.70 + 0.45 * br.b + 0.35 * (fine.r - 0.5);

@@ -12,6 +12,7 @@ const UNDER := 6                     ## mètres d'eau prolongés sous un pont de
 var axis := PackedVector2Array()     ## ligne réelle (OpenStreetMap), un point par mètre environ
 var width := 2.0
 var river := false
+const PIT := 1.6                     ## profondeur d'une berge de ruisseau au-delà de laquelle il reste couvert (m)
 var plunge := false                  ## bassin au pied d'une cascade
 var seed_ := 0
 var start := 0                       ## rang du premier point dans tout le cours d'eau
@@ -33,6 +34,7 @@ var speed := PackedFloat32Array()
 var foam := PackedFloat32Array()
 var _tops_l := PackedVector3Array()
 var _tops_r := PackedVector3Array()
+var _mids := PackedFloat32Array()        ## neige au milieu du lit : ce que l'eau franchit au loin
 var _tops_up := PackedVector3Array()     ## neige au-dessus d'un passage couvert, de gauche à droite
 var _tops_down := PackedVector3Array()
 var _rocks: Array[Transform3D] = []
@@ -80,12 +82,17 @@ func _shape() -> void:
 			var d := axis[j] - axis[i]
 			var u := d.dot(side)
 			if u > 0.01:
-				left[i] = minf(left[i], 0.43 * d.length_squared() / u)
+				left[i] = minf(left[i], _limit(d.length_squared() / u))
 			elif u < -0.01:
-				right[i] = minf(right[i], -0.43 * d.length_squared() / u)
+				right[i] = minf(right[i], _limit(-d.length_squared() / u))
 	if river:
 		left = _calm(left)
 		right = _calm(right)
+
+
+## Mi-chemin d'une autre boucle du courant, moins la place d'une berge.
+static func _limit(gap: float) -> float:
+	return maxf(minf(gap * 0.43, gap * 0.5 - 0.35), 0.05)
 
 
 ## Adoucit une rive sans jamais l'élargir au-delà de sa limite.
@@ -161,15 +168,31 @@ func profile(st: StationData) -> void:
 		low[i] = minf(st.height_at(axis[i].x, axis[i].y), minf(st.height_at(a.x, a.y), st.height_at(b.x, b.y))) - depth
 	for i in range(1, n):
 		low[i] = minf(low[i], low[i - 1])
-	for i in n:   # moyenne vers l'aval d'un profil descendant : elle descend toujours et reste sous la berge
+	for i in n:   # moyenne centrée d'un profil descendant, bornée par lui : descend toujours, sans creuser les pentes
 		var s := 0.0
-		for k in 9:
+		for k in range(-4, 5):
 			s += low[clampi(i + k, 0, n - 1)]
-		y[i] = s / 9.0
+		y[i] = minf(s / 9.0, low[i])
 	_current()
 	if plunge:
 		for i in mini(7, n):
 			foam[i] = maxf(foam[i], 1.0 - i / 7.0)
+
+
+## Plus longue suite de points où l'eau n'est pas au fond d'une fosse : premier rang et longueur.
+func shallow(st: StationData) -> Vector2i:
+	profile(st)
+	var best := Vector2i.ZERO
+	var from := 0
+	for i in axis.size():
+		var side := Vector2(dir[i].y, -dir[i].x)
+		var a := axis[i] + side * (left[i] + 0.4)
+		var b := axis[i] - side * (right[i] + 0.4)
+		if minf(st.height_at(a.x, a.y), st.height_at(b.x, b.y)) > y[i] + PIT:
+			from = i + 1
+		elif i + 1 - from > best.y:
+			best = Vector2i(from, i + 1 - from)
+	return best
 
 
 func prepare(water: Water) -> void:
@@ -177,7 +200,9 @@ func prepare(water: Water) -> void:
 	var n := axis.size()
 	_tops_l.resize(n)
 	_tops_r.resize(n)
+	_mids.resize(n)
 	for i in n:
+		_mids[i] = water.snow_top(axis[i])
 		var side := Vector2(dir[i].y, -dir[i].x)
 		_tops_l[i] = _top(water, axis[i] + side * left[i], _outward(i, side))
 		_tops_r[i] = _top(water, axis[i] - side * right[i], _outward(i, -side))
@@ -190,7 +215,7 @@ func _outward(i: int, side: Vector2) -> Vector2:
 
 
 func _top(water: Water, p: Vector2, out: Vector2) -> Vector3:
-	return Vector3(water.snow_top(p), water.snow_top(p + out * 1.9), water.snow_top(p + out * 1.05))
+	return Vector3(water.snow_top(p), water.snow_top(p + out * WaterMesh.BANK_OUT), water.snow_top(p + out * WaterMesh.BANK_MID))
 
 
 func _front_count() -> int:
@@ -337,6 +362,10 @@ func _water() -> Array:
 		if down != End.FLOW:
 			lit = minf(lit, smoothstep(-2.5, 1.5, n - 1 - f) if down == End.BRIDGE else smoothstep(0.0, 1.5, n - 1 - f))
 		var level := _along(y, f)
+		# Interpolés comme le reste : deux tronçons voisins se rejoignent aussi quand l'eau est rehaussée au loin.
+		var mid_top := _along(_mids, f)
+		var top_l := lerpf(_tops_l[i].x, _tops_l[i + 1].x, in_)
+		var top_r := lerpf(_tops_r[i].x, _tops_r[i + 1].x, in_)
 		for c in m:
 			var u := c / float(m - 1)
 			var x := lerpf(l + 0.35, -r_ - 0.35, u)
@@ -354,7 +383,7 @@ func _water() -> Array:
 					white = maxf(white, wake * clampf(0.15 + speed[i] * 0.3, 0.0, 0.95))
 			verts.append(Vector3(p.x, level, p.y))
 			uvs.append(Vector2(x, (start + f) * STEP))
-			deep.append(Vector2(maxf(lerpf(_tops_l[i].x, _tops_r[i].x, u) - level, 0.0), smoothstep(3.0, 7.5, width)))
+			deep.append(Vector2(clampf(lerpf(mid_top, top_l if u < 0.5 else top_r, absf(u * 2.0 - 1.0)) - level, 0.0, maxf(mid_top - level, 0.0) + 0.5), smoothstep(3.0, 7.5, width)))
 			cols.append(Color(white, speed[i] / 5.0, pow(absf(u * 2.0 - 1.0), 3.0), lit))
 	var a := WaterMesh.grid(verts, cols, uvs, to - from + 1, m)
 	a[Mesh.ARRAY_TEX_UV2] = deep
@@ -384,11 +413,11 @@ func _scatter(rng: RandomNumberGenerator) -> void:
 			var size := rng.randf_range(0.24, 0.72) * clampf(width * 0.30, 0.65, 1.7) * (1.0 + 0.15 * rush)
 			var p := axis[k] + side * u * (left[k] if u > 0.0 else right[k])
 			var b := Basis(Vector3.UP, rng.randf() * TAU) * Basis(Vector3.RIGHT, rng.randf_range(-0.12, 0.12))
-			_rocks.append(Transform3D(b.scaled(Vector3(size, size * rng.randf_range(0.75, 1.15), size)), Vector3(p.x, y[k] - size * 0.04, p.y)))
+			_rocks.append(Transform3D(b.scaled(Vector3(size, size * rng.randf_range(0.65, 1.0), size)), Vector3(p.x, y[k] - size * 0.04, p.y)))
 			if rng.randf() < 0.22:
 				var q := axis[k] + side * signf(-u) * half * 0.86
 				_blocks.append(Transform3D(Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3.ONE * rng.randf_range(0.25, 0.55)), Vector3(q.x, y[k] + 0.03, q.y)))
-		i += rng.randf_range(0.7, 2.4) * lerpf(3.2, 1.0, rush) if river else rng.randf_range(1.2, 3.6)
+		i += rng.randf_range(0.7, 2.4) * lerpf(3.2, 1.0, rush) if river else rng.randf_range(1.5, 7.5)
 
 
 ## Glaçons pendus sous les corniches, au creux exact du surplomb.

@@ -150,7 +150,7 @@ func make_mist(width: float, tall: float) -> GPUParticles3D:
 func set_light(level: float, tint: Color) -> void:
 	_mat_crack.set_shader_parameter("light_level", level)
 	if _mat_mist:
-		_mat_mist.albedo_color = Color(tint.r, tint.g, tint.b, 1.0)
+		_mat_mist.albedo_color = Color(tint.r * 1.6, tint.g * 1.6, tint.b * 1.6)   # l'exposition du jour l'assombrit
 
 
 # ---------------------------------------------------------------- découpe du terrain

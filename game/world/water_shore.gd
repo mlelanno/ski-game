@@ -35,7 +35,7 @@ func prepare(water: Water) -> void:
 		if lake.sample(pts[i].x + d.x * 3.0, pts[i].y + d.y * 3.0).x > lake.sample(pts[i].x - d.x * 3.0, pts[i].y - d.y * 3.0).x:
 			d = -d
 		_dirs[i] = d
-		_tops[i] = Vector3(water.snow_top(pts[i]), water.snow_top(pts[i] + d * 1.9), water.snow_top(pts[i] + d * 1.05))
+		_tops[i] = Vector3(water.snow_top(pts[i]), water.snow_top(pts[i] + d * WaterMesh.BANK_OUT), water.snow_top(pts[i] + d * WaterMesh.BANK_MID))
 		var s := lake.sample(pts[i].x, pts[i].y)
 		_keep[i] = int(s.z < 0.9 and absf(s.x) < lake.px * 1.5 or not lake._edges.is_empty())
 		if _keep[i] and water.river_at(pts[i] + d * 0.6):   # la rivière entre à plat dans le lac

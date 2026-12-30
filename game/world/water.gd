@@ -77,6 +77,7 @@ func setup(data: StationData, cycle: SkyCycle, field: SnowField, terrain: Terrai
 		for d: Dictionary in doc.get("falls", []):
 			var f := WaterFall.new()
 			f.setup(d, falls.size() + 1)
+			f.settle(station)
 			var drop := station.height_at(f.top.x, f.top.z) - station.height_at(f.bottom.x, f.bottom.z)
 			if drop > 1.5 or Vector2(f.top.x - f.bottom.x, f.top.z - f.bottom.z).length() < 2.0:
 				falls.append(f)
@@ -331,7 +332,8 @@ func _river(line: Array, width: float, n: int, pistes: Dictionary, homes: Dictio
 			while end > from and not _held(pts, levels, end - 1, width):
 				end -= 1
 				open[end] = 0
-			if end - from >= 9:
+			var alone := (from > 0 and open[from - 1] == 0) and (end < pts.size() and open[end] == 0)
+			if end - from >= (15 if alone else 9):
 				var all := WaterReach.new()
 				all.axis = pts.slice(from, end)
 				all.width = width
@@ -397,36 +399,45 @@ func _brook(line: Array, width: float, n: int, pistes: Dictionary, homes: Dictio
 	for i in range(0, pts.size() + 5, 5):
 		var open := i >= rest and i < pts.size() - 4 and not wrong.has(Vector2i((pts[i] / 8.0).floor())) and _can_open(pts[i], pts[mini(i + 5, pts.size() - 1)], width, i, n, pistes, homes)
 		var ground := station.height_at(pts[mini(i, pts.size() - 1)].x, pts[mini(i, pts.size() - 1)].y)
-		if from >= 0 and ground > low + 0.9:   # le relief mesuré remonte : pas de tranchée pour l'eau
+		if from >= 0 and ground > low + 0.45:   # le relief mesuré remonte : pas de tranchée pour l'eau
 			open = false
 		low = minf(low, ground) if from >= 0 else ground
 		if open and from < 0:
 			from = i
-		if from >= 0 and (not open or i - from >= 30):
-			if i - from >= 7:
-				var r := WaterReach.new()
-				r.axis = pts.slice(from, mini(i + 1, pts.size()))
-				r.width = width
-				r.seed_ = n * 977 + from
-				r.plunge = _under_fall(r.axis[0])
-				r.bound()
-				_add_reach(r)
+		if from >= 0 and (not open or i - from >= 60):
+			if i - from >= 15 or _under_fall(pts[from]):   # plus court, ce serait une baignoire dans la neige
+				var r := _brook_reach(pts.slice(from, mini(i + 1, pts.size())), width, n * 977 + from)
+				var keep := r.shallow(station)
+				if keep.y < r.axis.size() and keep.y >= 15:
+					r = _brook_reach(r.axis.slice(keep.x, keep.x + keep.y), width, r.seed_ + keep.x)
+				if keep.y >= 15 or (r.plunge and keep.y == r.axis.size()):
+					_add_reach(r)
 			from = -1
-			rest = i + 10   # un vrai pont de neige sépare deux trouées
+			rest = i + 25   # un vrai pont de neige sépare deux trouées
+
+
+func _brook_reach(line: PackedVector2Array, width: float, seed_: int) -> WaterReach:
+	var r := WaterReach.new()
+	r.axis = line
+	r.width = width
+	r.seed_ = seed_
+	r.plunge = _under_fall(line[0])
+	r.bound()
+	return r
 
 
 func _can_open(a: Vector2, b: Vector2, width: float, i: int, n: int, pistes: Dictionary, homes: Dictionary) -> bool:
 	if not station.inside(a.x, a.y, 40.0):
 		return false
-	if WaterMesh.noise(i / 14.0, n) < 0.74 and not _under_fall(a):
+	if WaterMesh.noise(i / 45.0, n) < 0.68 and not _under_fall(a):
 		return false
 	if _on_run(a, width * 0.5 + 5.0, pistes) or _home_distance(a, homes) < width * 0.5 + 3.0 or _lake_depth(a) > -2.0:
 		return false
 	var h := station.height_at(a.x, a.y)
-	if (h - station.height_at(b.x, b.y)) / maxf(a.distance_to(b), 1.0) > 0.75:
+	if (h - station.height_at(b.x, b.y)) / maxf(a.distance_to(b), 1.0) > 0.40:   # plus raide, le ruisseau court sous la neige
 		return false
 	var side := (b - a).normalized().orthogonal() * (width * 0.5 + 0.5)
-	return absf(station.height_at(a.x + side.x, a.y + side.y) - station.height_at(a.x - side.x, a.y - side.y)) < 0.8 + width * 0.22
+	return absf(station.height_at(a.x + side.x, a.y + side.y) - station.height_at(a.x - side.x, a.y - side.y)) < 0.5 + width * 0.15
 
 
 func _under_fall(p: Vector2) -> bool:
@@ -720,7 +731,7 @@ func _finish(p: Object) -> void:
 
 
 ## Charge tout de suite ce qui entoure un point (captures et tests).
-func load_around(at: Vector3, distance := 200.0) -> void:
+func load_around(at: Vector3, distance := LOAD_FAR) -> void:
 	if _job >= 0:
 		WorkerThreadPool.wait_for_task_completion(_job)
 		_job = -1

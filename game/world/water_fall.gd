@@ -33,6 +33,23 @@ func setup(d: Dictionary, id: int) -> void:
 	radius = maxf(width, top.distance_to(bottom))
 
 
+## Tant que la paroi plonge sous le pied donné par la carte, la glace la suit : une chute ne s'arrête pas en l'air.
+func settle(st: StationData) -> void:
+	var a := Vector2(top.x, top.z)
+	var b := Vector2(bottom.x, bottom.z)
+	if a.distance_to(b) < 2.0:
+		return
+	var way := (b - a).normalized()
+	for i in 20:
+		var next := b + way * 2.0
+		if not st.inside(next.x, next.y, 40.0) or st.height_at(b.x, b.y) - st.height_at(next.x, next.y) < 1.7:
+			break
+		b = next
+	bottom = Vector3(b.x, st.height_at(b.x, b.y), b.y)
+	center = (a + b) * 0.5
+	radius = maxf(width, top.distance_to(bottom))
+
+
 func prepare(water: Water) -> void:
 	var st := water.station
 	var a := Vector2(top.x, top.z)

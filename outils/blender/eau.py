@@ -22,27 +22,27 @@ def mix(a, b, t):
     return tuple(x + (y - x) * t for x, y in zip(a, b))
 
 
-def hull(points):
+def lump(seed, sx, sy, sz, cuts, rough, level=4):
+    """Bloc roulé : boule irrégulière, quelques cassures adoucies, puis grain à trois échelles."""
+    r = random.Random(seed)
     bm = bmesh.new()
-    for p in points:
-        bm.verts.new(p)
-    res = bmesh.ops.convex_hull(bm, input=bm.verts)
-    bmesh.ops.delete(bm, geom=[v for v in set(res["geom_interior"]) | set(res["geom_unused"]) if isinstance(v, bmesh.types.BMVert)], context="VERTS")
-    bmesh.ops.dissolve_limit(bm, angle_limit=0.16, verts=bm.verts, edges=bm.edges)
-    return bm
-
-
-def chamfer(bm, width):
-    bmesh.ops.bevel(bm, geom=list(bm.edges), offset=width, segments=1, profile=0.5, affect="EDGES")
-    bmesh.ops.triangulate(bm, faces=bm.faces)
-
-
-def split(bm, amount, seed, longest=0.38):
-    """Casse les grandes faces en éclats : la pierre n'est jamais lisse."""
-    bmesh.ops.subdivide_edges(bm, edges=[e for e in bm.edges if e.calc_length() > longest], cuts=1, use_grid_fill=False)
-    bmesh.ops.triangulate(bm, faces=bm.faces)
+    bmesh.ops.create_icosphere(bm, subdivisions=level, radius=1.0)
+    planes = []
+    for _ in range(cuts):
+        d = Vector((r.gauss(0, 1), r.gauss(0, 1), r.gauss(0, 0.8))).normalized()
+        planes.append((d, r.uniform(0.62, 0.88)))
+    at = Vector((seed * 7.3, 0, 0))
     for v in bm.verts:
-        v.co += noise.noise_vector(v.co * 2.6 + Vector((seed, 0, 0))) * amount
+        p = v.co.normalized()
+        p = p * (1.0 + 0.20 * noise.noise(p * 1.1 + at))
+        for d, far in planes:
+            over = p.dot(d) - far
+            if over > -0.06:                        # raccord arrondi, jamais une arête vive
+                p = p - d * (over if over > 0.06 else (over + 0.06) ** 2 / 0.24)
+        p = p * (1.0 + rough * (noise.noise(p * 3.1 + at) + 0.45 * noise.noise(p * 7.0 + at) + 0.2 * noise.noise(p * 15.0 + at)))
+        v.co = (p.x * sx, p.y * sy, p.z * sz)
+    bm.normal_update()
+    return bm
 
 
 class Piece:
@@ -87,65 +87,62 @@ class Piece:
 
 
 def rock(name, seed, sx, sy, sz):
-    r = random.Random(seed)
-    pts = []
-    for _ in range(17):
-        d = Vector((r.gauss(0, 1), r.gauss(0, 1), r.gauss(0, 1))).normalized()
-        d *= r.uniform(0.82, 1.08)
-        pts.append(Vector((d.x * sx, d.y * sy, max(d.z, -0.35) * sz)))
     p = Piece()
-    bm = hull(pts)
-    chamfer(bm, 0.045)
-    split(bm, 0.050, seed)
-    split(bm, 0.030, seed + 40, 0.24)
-    dark, light = mix(PAL["STONE"], PAL["INK"], 0.52), mix(PAL["STONE"], PAL["WOOD_NEW"], 0.16)
+    bm = lump(seed, sx, sy, sz, 5, 0.055)
+    dark, light = (0.20, 0.20, 0.21), (0.40, 0.385, 0.37)
 
     def stone(co, n):
-        h = min(max((co.z / sz + 0.35) / 1.2, 0), 1)
-        t = 0.25 + 0.55 * h + 0.35 * noise.noise(co * 1.7 + Vector((seed, 3, 0)))
+        t = 0.5 + 0.55 * noise.noise(co * 2.3 + Vector((seed, 3, 0))) + 0.25 * noise.noise(co * 9.0 + Vector((seed, 9, 0)))
         c = mix(dark, light, min(max(t, 0), 1))
-        wet = 0.62 if co.z < sz * 0.12 else 1.0     # ligne d'eau : pierre mouillée
+        wet = 0.60 + 0.40 * min(max((co.z / sz - 0.05) / 0.18, 0), 1)     # ligne d'eau : pierre mouillée
         return (*[x * wet for x in c], 0.0 if co.z < sz * 0.15 else 1.0)
-    p.add(bm, stone)
-    # Paquet de neige taillé, posé sur le dessus et débordant d'un côté.
-    lean = Vector((r.uniform(-0.12, 0.12) * sx, r.uniform(-0.12, 0.12) * sy, 0))
-    top = [q for q in pts if q.z > 0.30 * sz]
-    if len(top) > 3:
-        cap = [Vector((q.x * 0.93, q.y * 0.93, q.z + 0.02)) + lean * 0.6 for q in top]
-        cap += [Vector((q.x * 0.72, q.y * 0.72, q.z + 0.13 + r.uniform(0, 0.12))) + lean for q in top]
-        cm = hull(cap)
-        bmesh.ops.triangulate(cm, faces=cm.faces)
-        for _ in range(3):
-            split(cm, 0.012, seed, 0.16)
-            bmesh.ops.smooth_vert(cm, verts=cm.verts, factor=0.45, use_axis_x=True, use_axis_y=True, use_axis_z=True)
-        lit, half = PAL["SNOW_LIT"], PAL["SNOW_HALF"]
-        p.add(cm, lambda co, n: (*mix(half, lit, min(max(0.35 + n.z * 0.7, 0), 1)), 1.0), True)
+    # Coussin de neige : la peau du rocher, gonflée là où elle est assez plate, et rentrée dessous ailleurs.
+    snow = bm.copy()
+    snow.normal_update()
+    lift = {}
+    for v in snow.verts:
+        k = min(max((v.normal.z - 0.42 + 0.15 * noise.noise(v.co * 2.0 + Vector((0, seed, 0)))) / 0.45, 0), 1) * min(max((v.co.z / sz - 0.22) / 0.25, 0), 1)
+        lift[v] = k * k * (3 - 2 * k)
+    bare = [v for v in snow.verts if all(lift[o] <= 0 for e in v.link_edges for o in e.verts)]
+    for v, k in lift.items():
+        v.co += Vector((0, 0, 0.13 * k)) - v.normal * 0.03 * (1 - k)
+    bmesh.ops.delete(snow, geom=bare, context="VERTS")
+    p.add(bm, stone, True)
+    lit, half = PAL["SNOW_LIT"], PAL["SNOW_HALF"]
+    if snow.faces:
+        p.add(snow, lambda co, n: (*mix(half, lit, min(max(0.35 + n.z * 0.7, 0), 1)), 1.0), True)
+    else:
+        snow.free()
     p.save(name)
 
 
-def ice(name, seed, sx, sy, sz, count=13):
-    r = random.Random(seed)
-    pts = [Vector((r.uniform(-1, 1) * sx, r.uniform(-1, 1) * sy, s * sz * r.uniform(0.75, 1))) for s in (-1, 1) for _ in range(count)]
-    bm = hull(pts)
-    chamfer(bm, min(sx, sz) * 0.09)
+def ice(name, seed, sx, sy, sz):
     deep, lit = (0.10, 0.47, 0.62), (0.70, 0.93, 0.95)
     p = Piece()
-    p.add(bm, lambda co, n: (*mix(deep, lit, min(max(0.45 + 0.4 * n.z + 0.35 * noise.noise(co * 3 + Vector((seed, 0, 0))), 0), 1)), 1.0 if n.z > 0.6 else 0.0))
+    p.add(lump(seed, sx, sy, sz, 9, 0.025), lambda co, n: (*mix(deep, lit, min(max(0.45 + 0.4 * n.z + 0.35 * noise.noise(co * 3 + Vector((seed, 0, 0))), 0), 1)), min(max(n.z * 4 - 2, 0), 1)), True)
     p.save(name)
 
 
 def floe(name, seed, sx, sy, thick):
     """Dalle de glace cassée : contour irrégulier, chant biseauté, dessus à peine bosselé."""
     r = random.Random(seed)
-    n = r.randint(8, 11)
-    ring = []
+    n = r.randint(6, 8)
+    corner = []
     for i in range(n):
         a = math.tau * (i + r.uniform(-0.28, 0.28)) / n
         k = r.uniform(0.78, 1.06)
-        ring.append((math.cos(a) * sx * k, math.sin(a) * sy * k))
+        corner.append(Vector((math.cos(a) * sx * k, math.sin(a) * sy * k, 0)))
+    ring = []                                           # côtés cassés net, coins émoussés, bord grignoté
+    for i in range(n):
+        a, b, c = corner[i - 1], corner[i], corner[(i + 1) % n]
+        for t in (-0.42, -0.26, -0.10, 0.10, 0.26, 0.42):
+            q = b.lerp(a if t < 0 else c, abs(t)) + (a + c - 2 * b) * (0.055 if abs(t) < 0.2 else 0)
+            q *= 1.0 + 0.05 * noise.noise(q * 3.0 + Vector((seed, 0, 0)))
+            ring.append((q.x, q.y))
+    n = len(ring)
     bm = bmesh.new()
-    rows = [[bm.verts.new((x * k, y * k, z + r.uniform(-0.006, 0.006))) for x, y in ring]
-            for k, z in ((0.90, -thick), (0.99, -thick * 0.35), (1.0, thick * 0.35), (0.95, thick * 0.62), (0.55, thick * 0.66))]
+    rows = [[bm.verts.new((x * k, y * k, z + 0.10 * thick * noise.noise(Vector((x * k * 2.5, y * k * 2.5, seed))))) for x, y in ring]
+            for k, z in ((0.90, -thick), (0.985, -thick * 0.55), (1.0, thick * 0.1), (0.985, thick * 0.50), (0.955, thick * 0.64), (0.90, thick * 0.66), (0.5, thick * 0.66))]
     for a, b in zip(rows, rows[1:]):
         for i in range(n):
             bm.faces.new((a[i], a[(i + 1) % n], b[(i + 1) % n], b[i]))
@@ -155,7 +152,7 @@ def floe(name, seed, sx, sy, thick):
     bm.faces.new(list(reversed(rows[0])))
     bmesh.ops.triangulate(bm, faces=bm.faces)
     p = Piece()
-    p.add(bm, lambda co, n: (*mix((0.16, 0.55, 0.68), (0.66, 0.90, 0.93), min(max(0.35 + 0.35 * n.z + 0.4 * co.z / thick, 0), 1)), 1.0 if n.z > 0.6 else 0.0))
+    p.add(bm, lambda co, n: (*mix((0.16, 0.55, 0.68), (0.66, 0.90, 0.93), min(max(0.35 + 0.35 * n.z + 0.4 * co.z / thick, 0), 1)), 1.0 if n.z > 0.6 else 0.0), True)
     p.save(name)
 
 
@@ -168,7 +165,7 @@ def icicles(name, seed, count, span, length):
         w = 0.030 + l * 0.055
         bm = bmesh.new()
         rings = [(0.06, 1.25), (-l * 0.18, 1.0), (-l * 0.45, 0.68), (-l * 0.55, 0.74), (-l * 0.8, 0.34)]
-        lean, sides, rows = r.uniform(-0.05, 0.05), 6, []
+        lean, sides, rows = r.uniform(-0.05, 0.05), 9, []
         for z, k in rings:
             a0 = r.uniform(0, 0.5)
             rows.append([bm.verts.new((x + lean * -z + math.cos(a0 + math.tau * j / sides) * w * k * r.uniform(0.85, 1.1),
@@ -182,7 +179,7 @@ def icicles(name, seed, count, span, length):
         bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
         if bm.faces[0].normal.dot(bm.faces[0].calc_center_median() - Vector((x, 0, bm.faces[0].calc_center_median().z))) < 0:
             bmesh.ops.reverse_faces(bm, faces=bm.faces)
-        p.add(bm, lambda co, n, l=l: (*mix((0.80, 0.95, 0.97), (0.22, 0.62, 0.74), min(max(-co.z / l, 0), 1)), 0.0))
+        p.add(bm, lambda co, n, l=l: (*mix((0.80, 0.95, 0.97), (0.22, 0.62, 0.74), min(max(-co.z / l, 0), 1)), 0.0), True)
     p.save(name)
 
 
@@ -191,7 +188,7 @@ bpy.ops.object.delete()
 OUT.mkdir(parents=True, exist_ok=True)
 rock("rocher_1", 4, 0.62, 0.50, 0.62)
 rock("rocher_2", 9, 0.85, 0.55, 0.44)
-rock("rocher_3", 15, 0.46, 0.44, 0.80)
+rock("rocher_3", 15, 0.70, 0.52, 0.48)
 rock("rocher_4", 23, 1.05, 0.72, 0.55)
 rock("rocher_5", 31, 0.58, 0.74, 0.40)
 ice("bloc_1", 2, 0.42, 0.34, 0.26)

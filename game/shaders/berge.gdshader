@@ -23,6 +23,12 @@ void fragment() {
 	vec4 br = brush_at(wpos, vec3(0.0, 1.0, 0.0), 0.16);
 	vec4 grain = texture(brush_tex, vec2(UV.y, wpos.y * 1.6) * 0.9);
 	vec3 col = pigment(snow_col, br, 0.06);
+	// Dessus : même grain que la neige voisine, pour que la berge ne se détache pas.
+	float close = (1.0 - smoothstep(8.0, 30.0, distance(wpos, CAMERA_POSITION_WORLD))) * (1.0 - max(COLOR.r, COLOR.g));
+	vec2 gp = wpos.xz * 0.9;
+	float g0 = texture(brush_tex, gp).b;
+	vec2 grain_up = (vec2(texture(brush_tex, gp + vec2(0.012, 0.0)).b, texture(brush_tex, gp + vec2(0.0, 0.012)).b) - g0) * 1.6 * close;
+	col *= 1.0 + (g0 - 0.5) * 0.10 * close;
 	// Couches de neige tassée : à peine plus grises et plus bleues, au bord diffus.
 	float bed = texture(brush_tex, vec2(UV.y * 0.021, wpos.y * 0.42 + (br.b - 0.5) * 0.10)).b;
 	vec3 wall = snow_col * mix(vec3(0.80, 0.86, 0.94), vec3(0.97, 0.98, 1.0), smoothstep(0.30, 0.70, bed * 0.75 + grain.b * 0.25));
@@ -40,6 +46,7 @@ void fragment() {
 	g_ice = COLOR.g;
 	AO = COLOR.a;
 	vec3 bump = vec3(grain.r - 0.5, grain.b - 0.5, br.r - 0.5) * mix(0.10, 0.22, g_wall) / (1.0 + length(VERTEX) * 0.05);
+	bump -= vec3(grain_up.x, 0.0, grain_up.y);
 	NORMAL = normalize(NORMAL + (VIEW_MATRIX * vec4(bump, 0.0)).xyz);
 }
 

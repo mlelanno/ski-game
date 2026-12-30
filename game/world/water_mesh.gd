@@ -3,6 +3,8 @@ extends RefCounted
 ## Tableaux de maillages de l'eau. Sans état : appelable depuis un fil de travail.
 
 const BANK_ROWS := 10
+const BANK_OUT := 1.45                ## la berge passe sous la neige à cette distance de l'eau (m)
+const BANK_MID := 0.80
 
 
 ## Bruit lissé à une dimension, 0..1, stable pour une même graine.
@@ -82,8 +84,8 @@ static func bank(edge: PackedVector2Array, out_dir: PackedVector2Array, top: Pac
 		var lip := minf((0.10 + 0.42 * a * b) * puff, tall * 0.7)
 		var mid := maxf(top[i].z, w + 0.18)
 		var rows := [
-			[1.9, maxf(top[i].y, w - 4.0) - 0.12, Color(0, 0, 0)],
-			[1.05, mid + 0.05 * p, Color(0, 0, 0)],
+			[BANK_OUT, maxf(top[i].y, w - 4.0) - 0.12, Color(0, 0, 0)],
+			[BANK_MID, mid + 0.02 * p, Color(0, 0, 0)],
 			[0.42, lerpf(mid, t, 0.6) + 0.17 * p, Color(0, 0, 0)],
 			[-lip * 0.55, t + 0.22 * p, Color(0.05, 0, 0)],
 			[-lip, t + 0.05 * p, Color(0.45, 0, 0)],
