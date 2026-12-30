@@ -13,6 +13,7 @@ func _ready() -> void:
 		var w := World.build(id)
 		add_child(w)
 		_invite(w)
+		_foule(w)
 		remove_child(w)
 		w.free()
 	print("V3 VIE : %s" % ("OK" if _fautes == 0 else "%d fautes" % _fautes))
@@ -54,3 +55,28 @@ func _invite(w: World) -> void:
 	_verifie(dedans == 0 and dessous == 0, "%d pas dans un obstacle, %d sous la neige" % [dedans, dessous])
 	f.congedie("essai")
 	_verifie(f._invites.is_empty(), "congédié")
+
+
+## Les skieurs des pistes : du monde, personne dans un mur ni sous la neige, et un coût tenu.
+func _foule(w: World) -> void:
+	var f: Foule = w.foule
+	w.sky.hour = 10.5
+	w.sky.apply()
+	var o := w.spawn()
+	var dedans := 0
+	var dessous := 0
+	var vus := 0
+	var t0 := Time.get_ticks_usec()
+	for i in 60 * 30:
+		f.advance(1.0 / 60.0, o)
+	var ms := (Time.get_ticks_usec() - t0) / 1800.0 / 1000.0
+	for i in 60 * 20:
+		f.advance(1.0 / 60.0, o)
+		if i % 6 == 0:
+			for p in f._pnjs:
+				vus += 1
+				dedans += int(f.obstacle(p.s.pos, 0.15) != Vector3.ZERO)
+				dessous += int(p.s.pos.y < f.sol(p.s.pos.x, p.s.pos.z) - 0.25)
+	_verifie(f._pnjs.size() > 15, "%d skieurs autour du départ" % f._pnjs.size())
+	_verifie(dedans * 200 < vus and dessous * 200 < vus, "%d relevés : %d dans un obstacle, %d sous la neige" % [vus, dedans, dessous])
+	_verifie(ms < 1.5, "foule : %.2f ms par image" % ms)

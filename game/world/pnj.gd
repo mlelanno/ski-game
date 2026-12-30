@@ -12,6 +12,7 @@ class Trace:
 	var demi := 12.0           ## demi-largeur skiable
 	var niveau := "bleue"
 	var nom := ""
+	var eclairee := false      ## ouverte le soir
 
 	func reste(k: int) -> float:
 		return (pts.size() - 1 - k) * PAS
@@ -38,6 +39,12 @@ var invite := false
 var suivi: Pnj                 ## élève : le skieur qu'il suit
 var ecart := Vector2.ZERO      ## x : décalage en travers de la piste ; y : distance derrière `suivi`
 var graine := 0
+var taille := 1.0             ## enfants plus petits
+var teintes := Vector3.ZERO    ## couleurs codées pour les silhouettes
+var retard := 0.0              ## temps écoulé depuis le dernier pas de calcul
+var bloque := 0.0              ## temps passé à l'arrêt
+var _couleurs: Array[Color] = []
+var _pas := 0
 var v := 0.0
 var _virage := 0.0             ## temps avant le prochain changement de carre
 var _souffle := 60.0           ## temps avant la prochaine pause
@@ -155,8 +162,9 @@ func avancer(dt: float, joueur: Vector3) -> void:
 	s.pushing = plat * float(not stop) if v < 5.0 else 0.0
 	s.push_phase = fposmod(s.push_phase + dt * 0.75, 1.0)
 	# --- déplacement
+	_pas += 1
 	var p := s.pos + Vector3(f.x, 0.0, f.y) * v * maxf(n.y, 0.5) * dt
-	if (Engine.get_process_frames() + graine) % 3 == 0:
+	if _pas % 3 == 0:
 		_eviter(p, f, joueur)
 	var bute := foule.obstacle(p, 0.5)
 	if bute != Vector3.ZERO:
@@ -227,6 +235,24 @@ func _eviter(p: Vector3, f: Vector2, joueur: Vector3) -> void:
 			if l < 3.0:
 				v = maxf(v - 0.8, 0.8)
 	_fuite = _fuite.lerp(fuite, 0.6)
+
+
+func habiller(veste: Color, pantalon: Color, casque: Color, ski: Color) -> void:
+	_couleurs = [veste, pantalon, casque, ski]
+	teintes = Silhouettes.teintes(veste, pantalon, casque, ski)
+
+
+## Donne à un modèle animé les couleurs de la silhouette ; vêtements sans marque, matériel du catalogue.
+func vetir(m: SkierModel) -> void:
+	m.board = s.board
+	var skis := SkierGear.articles("ski")
+	var bottes := SkierGear.articles("chaussure")
+	m.wear({"veste": "arcteryx_sabre", "pantalon": "arcteryx_sabre_pant_noir", "casque": "atomic_four",
+		"ski": skis[graine % skis.size()].id, "chaussure": bottes[graine % bottes.size()].id})
+	var c: Array = _couleurs.map(func(x: Color) -> String: return x.to_html(false))
+	SkierGear.veste(m._mat("VesteSobre"), {"couleurs": [c[0], c[1], c[0]], "coupe": graine % 2})
+	SkierGear.colorie(m._mat("PantalonSobre"), {"pantalon": c[1], "genou": _couleurs[1].darkened(0.2).to_html(false)})
+	SkierGear.colorie(m._mat("CasqueLisse"), {"casque": c[2], "decor": _couleurs[2].darkened(0.3).to_html(false)})
 
 
 func montrer(dt: float) -> void:
