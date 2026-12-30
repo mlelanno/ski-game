@@ -25,7 +25,7 @@ class Snow extends SnowField:
 	func relief_at(x: float, z: float) -> float:
 		return real.call("relief_at", x, z) if real.has_method("relief_at") else 0.0
 
-	func carve(p: Vector3, r: Vector3, e: float, s: float, b: bool) -> void:
+	func carve(p: Vector3, r: Vector3, e: float, s: float, b: bool, _l := 0.0) -> void:
 		real.carve(p, r, e, s, b)
 
 

@@ -323,8 +323,8 @@ func _masks(x: float, z: float) -> Dictionary:
 ## Trace laissée par les skis ou la planche ; un appel par image suffit, les points sont espacés ici.
 ## `p` : contact au sol. `right` : axe latéral des skis. `edge` : prise de carre, -1 (gauche) à 1 (droite).
 ## `sink` : enfoncement sous la surface visible (m). La largeur vient du dérapage réel, mesuré entre deux points.
-func carve(p: Vector3, right: Vector3, edge: float, sink: float, board: bool) -> void:
-	if tracks == null or not tracks.mark(p, right, edge, sink, board, total):
+func carve(p: Vector3, right: Vector3, edge: float, sink: float, board: bool, large := 0.0) -> void:
+	if tracks == null or not tracks.mark(p, right, edge, sink, board, total, large):
 		return
 	var key := Vector2i(floori(p.x / PATCH), floori(p.z / PATCH))
 	var old: Vector2 = _passes.get(key, Vector2.ZERO)
