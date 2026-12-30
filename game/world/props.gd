@@ -174,7 +174,14 @@ func _passe(v: Dictionary, sauf: Array = []) -> bool:
 		if Vector2(t.x - float(v.x), t.y - float(v.z)).length() < portee + 0.5:
 			return false
 	for s in solids.near(v.x, v.z, portee):
-		if s.label not in sauf and Volumes.croise(v, Volumes.solide(s)):
+		if s.label in sauf:
+			continue
+		var d := Volumes.solide(s)
+		if s.label in ["Un panneau", "Une cabane"]:      # rien sous une enseigne ni contre la porte du conducteur
+			d.bas = float(d.bas) - 3.0
+			d.long = float(d.long) + 0.7
+			d.large = float(d.large) + 0.7
+		if Volumes.croise(v, d):
 			return false
 	return true
 
@@ -203,24 +210,29 @@ func _dans_mur(v: Dictionary) -> bool:
 
 ## Range la trace d'une remontée ; au ras du sol pour un téléski ou un tapis.
 func _cable(l: Dictionary) -> void:
+	var ras: bool = l.kind in ["teleski", "tapis"]
+	var large := 2.0 if ras or not Lift.DEMI.has(l.kind) else (float(Lift.SIDE[l.kind]) + float(Lift.DEMI[l.kind])) * Lift.ampleur(l) + 0.3
+	var bouts := [Vector2(l.points[0][0], l.points[0][2]), Vector2(l.points[-1][0], l.points[-1][2])]
 	for i in (l.points as Array).size() - 1:
 		var a := Vector2(l.points[i][0], l.points[i][2])
 		var b := Vector2(l.points[i + 1][0], l.points[i + 1][2])
-		var r := Rect2(a, Vector2.ZERO).expand(b).grow(6.0)
+		var r := Rect2(a, Vector2.ZERO).expand(b).grow(8.0)
 		for x in range(floori(r.position.x / 32.0), floori(r.end.x / 32.0) + 1):
 			for z in range(floori(r.position.y / 32.0), floori(r.end.y / 32.0) + 1):
 				var c := Vector2i(x, z)
 				if not _cables.has(c):
 					_cables[c] = []
-				_cables[c].append([a, b, l.kind in ["teleski", "tapis"]])
+				_cables[c].append([a, b, ras, large, bouts])
 
 
-## Vrai sur la trace d'un téléski, ou sous une ligne aérienne pour un objet de plus de 2,8 m.
+## Vrai sur la trace d'un téléski, ou sous une ligne aérienne pour un objet de plus de 2,8 m ;
+## près d'une gare, où les véhicules passent au ras du sol, pour tout objet.
 func _sous_cable(v: Dictionary, haut: float) -> bool:
 	var q := Vector2(v.x, v.z)
 	var portee := maxf(v.long, v.large) * 0.5
 	for t: Array in _cables.get(Vector2i(floori(q.x / 32.0), floori(q.y / 32.0)), []):
-		if (t[2] or haut > 2.8) and Geometry2D.get_closest_point_to_segment(q, t[0], t[1]).distance_to(q) < portee + (2.0 if t[2] else 4.0):
+		var bas: bool = t[2] or t[4].any(func(g: Vector2) -> bool: return g.distance_to(q) < 45.0)
+		if (bas or haut > 2.8) and Geometry2D.get_closest_point_to_segment(q, t[0], t[1]).distance_to(q) < portee + maxf(t[3], 2.0 if t[2] else 4.0):
 			return true
 	return false
 

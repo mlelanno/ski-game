@@ -145,7 +145,7 @@ static func emprise(d: Dictionary, bout: int) -> Array[Vector2]:
 	for i in nx + 1:
 		for j in nz + 1:
 			r.append(p + f.orthogonal() * lerpf(-e.x, e.x, float(i) / nx) + f * lerpf(-e.z, e.y, float(j) / nz))
-	if HANG.has(d.kind):    # au sortir de la gare, le véhicule est encore trop bas pour passer un toit
+	if HANG.has(d.kind) or d.kind == "teleski":    # au sortir de la gare, le véhicule est encore trop bas pour passer un toit
 		for x: float in [-1.0, 0.0, 1.0]:
 			for z in range(3, SORTIE + 1, 3):
 				r.append(p + f.orthogonal() * x * (float(SIDE[d.kind]) + float(DEMI[d.kind])) * ampleur(d) + f * z)
@@ -207,7 +207,7 @@ func _besoin(station: StationData, p: Vector3, travers: Vector3, bord: float) ->
 				continue
 			var e := (Vector2(p.x, p.z) - Vector2(b[0], b[1])).rotated(-float(b[4]))
 			if absf(e.x) < float(b[2]) * 0.5 + large + 0.5 and absf(e.y) < float(b[3]) * 0.5 + large + 0.5:
-				haut = maxf(haut, maxf(sol, station.height_at(b[0], b[1])) + float(b[5]) + float(DESSOUS[kind]) + 1.0)
+				haut = maxf(haut, maxf(sol, station.height_at(b[0], b[1])) + float(b[5]) + float(DESSOUS[kind]) + 1.0 + minf(float(b[3]) * 0.2, 3.0))   # le faîte dépasse la hauteur des murs
 	return haut
 
 
