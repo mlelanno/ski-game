@@ -91,7 +91,7 @@ void fragment() {
 	} else if (k == VITRE) {
 		rug = 0.07;
 	}
-	h = mix(h, texture(brush_tex, v_world.xz * 0.35).g * 0.004, neige) * pres;
+	h *= (1.0 - neige) * pres;
 	rug = mix(rug, 0.80, neige);
 	metal *= 1.0 - neige;
 	ALBEDO = col;

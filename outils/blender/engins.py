@@ -294,7 +294,7 @@ def motoneige(formes) -> None:
         f.tube([(x * 0.86, 0.26, 0.84), (s * 0.20, 0.62, 0.70)], 0.032, 10, JAUNE, neige=0)
         f.boite((s * 0.36, 0.30, -0.25), (0.20, 0.03, 1.25), NOIR, neige=0.5, r=rot("z", s * 5))  # marchepied
         f.boite((s * 0.455, 0.345, -0.25), (0.02, 0.06, 1.25), NOIR, neige=0.2)
-    f.boite((0, 0.405, -0.5), (0.53, 0.10, 1.75), NOIR, neige=0.1, ch=0.02)  # tunnel
+    f.boite((0, 0.42, -0.5), (0.53, 0.10, 1.75), NOIR, neige=0.1, ch=0.02)  # tunnel
     section = lambda z, l, bas, haut: [np.array((x, y, z)) for x, y in ((-l * 0.7, bas), (l * 0.7, bas), (l, bas + (haut - bas) * 0.35), (l * 0.93, bas + (haut - bas) * 0.72),
                                        (l * 0.5, haut), (-l * 0.5, haut), (-l * 0.93, bas + (haut - bas) * 0.72), (-l, bas + (haut - bas) * 0.35))]
     f.peau([section(1.20, 0.13, 0.34, 0.48), section(1.12, 0.25, 0.28, 0.60), section(0.92, 0.36, 0.26, 0.76), section(0.62, 0.42, 0.26, 0.92), section(0.34, 0.40, 0.30, 0.98), section(0.12, 0.30, 0.34, 0.90)], UNI, TEINTE_B, 0.2)
@@ -311,7 +311,7 @@ def motoneige(formes) -> None:
     f.tube([(-0.36, 1.06, 0.0), (-0.2, 1.08, 0.12), (0, 1.03, 0.16), (0.2, 1.08, 0.12), (0.36, 1.06, 0.0)], 0.014, 8, NOIR, neige=0)
     for s in (-1, 1):
         f.tube([(s * 0.25, 1.075, 0.085), (s * 0.37, 1.06, -0.01)], 0.02, 8, CAOUTCHOUC, neige=0)
-    selle = lambda z, l, bas, haut: [np.array((x, y, z)) for x, y in ((-l, bas), (l, bas), (l * 0.96, haut - 0.05), (l * 0.72, haut), (-l * 0.72, haut), (-l * 0.96, haut - 0.05))]
+    selle = lambda z, l, bas, haut: [np.array((x, y, z)) for x, y in ((-l, bas + 0.012), (l, bas + 0.012), (l * 0.96, haut - 0.05), (l * 0.72, haut), (-l * 0.72, haut), (-l * 0.96, haut - 0.05))]
     f.peau([selle(0.14, 0.13, 0.45, 0.76), selle(-0.1, 0.16, 0.45, 0.74), selle(-0.5, 0.19, 0.45, 0.72), selle(-0.56, 0.2, 0.45, 0.79), selle(-1.02, 0.19, 0.45, 0.80), selle(-1.08, 0.17, 0.45, 0.76)], de(NOIR, TOILE_M), neige=0.7)
     f.tube([(-0.17, 0.8, -1.08), (-0.15, 1.05, -1.16), (0.15, 1.05, -1.16), (0.17, 0.8, -1.08)], 0.016, 8, NOIR, neige=0.3)
     for x in (-0.25, 0.25):  # porte-bagages

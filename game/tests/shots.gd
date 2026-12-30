@@ -553,3 +553,13 @@ func _v_o_pont() -> void:
 	await _objet("pont_travee", Vector3(12, 5, 12), 0.0)
 func _v_o_porte() -> void:
 	await _objet("porte", Vector3(4, 3, 12), 1.0, 2)
+func _v_o_lampe() -> void:
+	await _objet("lampadaire", Vector3(3, 0.5, 7), 2.0, 3)
+func _v_o_lampe_nuit() -> void:
+	main.world.sky.hour = 21.5
+	main.world.sky.apply()
+	await _v_o_lampe()
+func _v_o_croix() -> void:
+	await _objet("croix_sommet", Vector3(4, 1.5, 9), 1.5)
+func _v_o_depart() -> void:
+	await _objet("depart", Vector3(4, 1.5, 12), 2.0)

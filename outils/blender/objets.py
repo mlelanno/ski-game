@@ -135,7 +135,7 @@ def panneaux() -> None:
         pts = [(x * (1 - 2 * (k == 1)), y * ech + dy + f.bruit(0.04)) for x, y in crete]
         if k == 1:
             pts.reverse()
-        f.profil((0, 1.95, 0.098 + k * 0.016), [(2.0 - k * 0.004, -1.036 + k * 0.004), *reversed([(max(-2 + k * 0.004, min(2 - k * 0.004, x)), y) for x, y in pts]), (-2.0 + k * 0.004, -1.036 + k * 0.004)], 0, 0.016, col, neige=0)
+        f.profil((0, 1.95, 0.098 + k * 0.016), [(2.0 - k * 0.004, -1.036 + k * 0.004), *reversed([(max(-2 + k * 0.004, min(2 - k * 0.004, x)), y) for x, y in pts]), (-2.0 + k * 0.004, -1.036 + k * 0.004)], 0, 0.022, col, neige=0)
     for x0, coul in ((-1.35, P["BLEUE"]), (-0.7, ROUGE), (-0.05, P["NOIRE"]), (0.6, P["VERTE"]), (1.25, P["BLEUE"]), (1.0, ROUGE)):
         q = [(x0, 0.42)]
         for i in range(6):
@@ -410,7 +410,7 @@ def montagne() -> None:
     y = -0.2
     for k, l in enumerate((0.95, 0.72, 0.62, 0.42, 0.3)):  # pierres plates en équilibre
         h = 0.27 - k * 0.022
-        f.boite((f.bruit(0.06), y + h / 2, f.bruit(0.06)), (l, h, l * 0.8), f.ton(PIERRE, 0.15), ch=0.07, r=rot("y", f.bruit(60)), haut=0.88)
+        f.boite((f.bruit(0.06), y + h / 2, f.bruit(0.06)), (l, h, l * 0.8), f.ton(PIERRE, 0.15), ch=0.035, r=rot("y", f.bruit(60)), neige=0.25)
         y += h * 0.98
     f.tour((0, y - 0.02, 0), [(0.14, 0), (0.12, 0.07), (0.04, 0.1)], 7, NEIGE_COL, NEIGE, irr=0.1)
 

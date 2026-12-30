@@ -319,7 +319,7 @@ func _prendre(x: float, z: float, rayon: float) -> void:
 func _libre(x: float, z: float, rayon: float, bord := 0.0) -> bool:
 	if not station.inside(x, z, 40.0) or station.is_water(x, z) or _bord(x, z) > bord - rayon or (rayon >= 1.0 and station.piste_distance(x, z) > 0.0):
 		return false
-	return _seul(x, z, rayon) and _batiment(x, z, rayon + 0.6).is_empty() and (rayon < 1.2 or _degage(x, z, rayon))
+	return _seul(x, z, rayon) and _batiment(x, z, rayon + (0.6 if rayon < 1.2 else 1.3)).is_empty() and (rayon < 1.2 or _degage(x, z, rayon))
 
 
 ## Vrai si aucun arbre ne pousse dans ce rayon.
@@ -680,7 +680,7 @@ func _terrasse(ou: Vector2) -> void:
 	var note := -1e9
 	for k in 4:
 		var n := axe.rotated(k * PI / 2)
-		var c := Vector2(b[0], b[1]) + n * (float(b[2 + k % 2]) * 0.5 + DECK.y * 0.5 + 0.5)
+		var c := Vector2(b[0], b[1]) + n * (float(b[2 + k % 2]) * 0.5 + DECK.y * 0.5 + 1.4)
 		var bas := 1e9
 		var haut := -1e9
 		var ok := _seul(c.x, c.y, 3.0) and _degage(c.x, c.y, 3.6)
@@ -690,7 +690,7 @@ func _terrasse(ou: Vector2) -> void:
 			bas = minf(bas, h)
 			haut = maxf(haut, h)
 			ok = ok and _bord(q.x, q.y) < 0.0 and not station.is_water(q.x, q.y)
-			var voisin := _batiment(q.x, q.y, 0.3)
+			var voisin := _batiment(q.x, q.y, 1.3)
 			ok = ok and (voisin.is_empty() or voisin == b)
 		ok = ok and haut - bas < 1.2 and _passe(Volumes.monde(&"deck", Transform3D(Basis(Vector3.UP, atan2(n.x, n.y)), Vector3(c.x, haut - 0.05, c.y)))[0])
 		if ok and n.y * 1.5 - (haut - bas) > note:
