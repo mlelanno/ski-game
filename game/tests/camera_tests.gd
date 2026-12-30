@@ -27,12 +27,15 @@ func _station(id: String) -> void:
 	var s := Skier.new()
 	s.setup(w.station, w.snow, w.sky)
 	s.village = w.village
+	s.lifts = w.lifts
 	s.props = w.props
+	s.solids = w.solids
 	var cam := ChaseCamera.new()
 	add_child(cam)
 	cam.setup(w.station)
 	cam.village = w.village
 	cam.lifts = w.lifts
+	cam.solids = w.solids
 	cam.skier = s
 	seed(11)
 	var walls := 0
@@ -48,7 +51,7 @@ func _station(id: String) -> void:
 		for i in 6:
 			var push := w.village.push_out(s.pos, 1.5)
 			s.place(s.pos.x + push.x, s.pos.z + push.z)
-		if w.village.push_out(s.pos, 0.4) != Vector3.ZERO or w.lifts.blocks(s.pos, 0.4):
+		if w.village.push_out(s.pos, 0.4) != Vector3.ZERO or w.lifts.blocks(s.pos, 0.4) or w.solids.blocks(s.pos + Vector3.UP, 0.5):
 			continue
 		cam.preset = randi() % 3
 		cam.snap(s.pos, s.yaw)
@@ -66,6 +69,8 @@ func _station(id: String) -> void:
 			var p := cam.global_position
 			var under_roof := w.lifts.blocks(s.view_pos + Vector3(0, 1.45, 0), 0.4)
 			if w.village.blocks(p, 0.12) or (w.lifts.blocks(p, 0.12) and not under_roof):
+				walls += 1
+			elif w.solids.blocks(p, 0.12) and not w.solids.blocks(s.view_pos + Vector3(0, 1.45, 0), 0.4):
 				walls += 1
 			for t: Vector3 in w.station.trees_near(p.x, p.z):
 				if Vector2(p.x - t.x, p.z - t.y).length() < t.z + 0.1 and p.y < w.station.height_at(t.x, t.y) + 14.0:

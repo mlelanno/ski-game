@@ -10,6 +10,7 @@ const WAYS: Array[Vector2] = [Vector2(0, 0), Vector2(0, 0.24), Vector2(0, 0.48),
 		Vector2(1.2, 0.15), Vector2(-1.2, 0.15), Vector2(1.9, 0.15), Vector2(-1.9, 0.15), Vector2(0, 0.8)]
 const EAVES := 0.9      ## débord des toits au-delà des murs
 const CAM_KEEP := deg_to_rad(Tuning.CAM_KEEP)
+const THIN := 0.45      ## demi-côté (m) sous lequel un poteau ne bouche pas la vue : on s'en écarte seulement
 
 var station: StationData
 var village: Village
@@ -30,6 +31,8 @@ var _trees: Array[Vector3] = []   ## troncs proches : x, z, rayon
 var _trees_at := Vector2i(1 << 30, 0)
 var _clear := {}               ## case de 50 cm -> libre ; les murs ne bougent pas
 var _broad := {}               ## case de 4 m -> murs à moins de 24 m
+var _rear := false             ## le skieur recule : on regarde où il va, pas où pointent les skis
+var _poles: Array[Solids.Solid] = []
 var _cut := false              ## vrai le temps d'une image : aucun lissage
 var _noise := FastNoiseLite.new()
 # Ressorts : valeur puis vitesse
@@ -101,15 +104,30 @@ func follow(target: Vector3, yaw: float, speed: float, delta: float) -> void:
 	# Cap : la course réelle plutôt que les skis, en avance sur le virage.
 	var course := yaw
 	var flat := Vector2(vel.x, vel.z).length()
-	if flat > 1.0:
+	if flat > 0.5:
 		var off := wrapf(atan2(-vel.x, -vel.z) - yaw, -PI, PI)
-		course += off * smoothstep(2.0, 6.0, flat) * (1.0 if air else smoothstep(2.2, 1.2, absf(off)))
+		if _rear:
+			_rear = absf(off) > 1.1 and flat > Tuning.CAM_REAR.x
+		else:
+			_rear = absf(off) > 1.9 and flat > Tuning.CAM_REAR.y
+		if _rear:         # demi-tour franc, jamais de cap intermédiaire où l'on regarderait de côté
+			course += PI
+			off = wrapf(off - PI, -PI, PI)
+		course += off * smoothstep(1.5, 5.0, flat)
+	else:
+		_rear = false
 	if not riding and skier.fall_timer > 0.0:
 		course = _yaw.x     # pendant une chute, on ne tourne pas
 	elif not riding and not air:
 		course -= skier.turn * Tuning.CAM_LEAD * smoothstep(2.0, 8.0, speed)
-	_yaw.x = course + wrapf(_yaw.x - course, -PI, PI)
+	var late := wrapf(_yaw.x - course, -PI, PI)
+	if absf(late) > 2.4 and absf(_yaw.y) > 0.3 and signf(late) == signf(_yaw.y):
+		late -= TAU * signf(late)     # demi-tour entamé : on le finit dans le même sens
+	_yaw.x = course + late
+	var was := _yaw.x
 	_yaw = _spring(_yaw, course, 2.6 + speed * 0.07, delta)
+	if not _cut and absf(_yaw.x - was) > Tuning.CAM_SWING * delta:
+		_yaw = Vector2(was + signf(_yaw.x - was) * Tuning.CAM_SWING * delta, signf(_yaw.x - was) * Tuning.CAM_SWING)
 
 	# Hauteur : les bosses sont gommées, la descente est suivie sans retard.
 	_climb = vel.y if _cut else lerpf(vel.y, _climb, exp(-5.0 * delta))
@@ -156,6 +174,11 @@ func follow(target: Vector3, yaw: float, speed: float, delta: float) -> void:
 			away = (away if away.length() > 0.01 else Vector2(behind.x, behind.z)).normalized() * (t.z + 0.3)
 			at.x = t.x + away.x
 			at.z = t.y + away.y
+	for s in _poles:
+		if at.y < s.top + 0.3 and at.y > s.bottom - 0.3:
+			var hit := Solids._overlap(s, Vector2(at.x, at.z), 0.3)
+			if hit:
+				at += hit.push
 	at.y = maxf(at.y, _floor(at.x, at.z) + 0.4)
 	# S'écarter d'un tronc ou du sol a pu mener dans un mur : on revient vers le skieur.
 	if _near_walls:
@@ -223,11 +246,23 @@ func _seat(more: float, behind: Vector3) -> Vector3:
 	var high := _high.x + _rise.x
 	var tilt := clampf(atan2(high, _back.x) + orbit.y + more, -0.15, 1.45)
 	var reach := sqrt(_back.x * _back.x + high * high)
-	var want := _focus + behind * cos(tilt) * reach + Vector3(0, sin(tilt) * reach, 0)
+	var flat := cos(tilt) * reach
+	# Paroi : le terrain derrière monte plus vite que la caméra ; elle se serre alors au-dessus du skieur.
+	var roof := _focus.y + reach * Tuning.CAM_CLIFF
+	if station.height_at(_focus.x + behind.x * flat, _focus.z + behind.z * flat) + 1.5 > roof:
+		var least := 0.0
+		for i in 7:
+			var half := (least + flat) * 0.5
+			if station.height_at(_focus.x + behind.x * half, _focus.z + behind.z * half) + 1.5 > roof:
+				flat = half
+			else:
+				least = half
+		flat = least
+	var want := _focus + behind * flat + Vector3(0, sin(tilt) * reach, 0)
 	# Le fond suffit ici : la neige visible, 40 cm au plus, tient dans la marge.
 	want.y = maxf(want.y, station.height_at(want.x, want.z) + 1.5)
 	var mid := (_focus + want) * 0.5
-	want.y += maxf(station.height_at(mid.x, mid.z) + 1.0 - mid.y - 0.7, 0.0) * 2.0
+	want.y = minf(want.y + maxf(station.height_at(mid.x, mid.z) + 1.0 - mid.y - 0.7, 0.0) * 2.0, maxf(want.y, roof))
 	return want
 
 
@@ -254,6 +289,11 @@ func _look_around() -> void:
 			_broad.clear()
 		_broad[cell] = _hits(_focus, 28.0)
 	_near_walls = _broad[cell]
+	_poles.clear()
+	if solids:
+		for s in solids.near(_focus.x, _focus.z, 12.0):
+			if maxf(s.half.x, s.half.y) < THIN:
+				_poles.append(s)
 
 
 ## Part du trajet pivot -> place libre d'obstacles, 0..1. « rough » : réponse large et rapide.
@@ -311,7 +351,13 @@ func _walled(p: Vector3, rough: bool) -> bool:
 
 func _hits(p: Vector3, radius: float) -> bool:
 	var over := EAVES if p.y > station.height_at(p.x, p.z) + 2.3 else 0.0
-	return (village != null and village.blocks(p, radius + over)) or (lifts != null and lifts.blocks(p, radius))
+	if (village != null and village.blocks(p, radius + over)) or (lifts != null and lifts.blocks(p, radius)):
+		return true
+	if solids:
+		for s in solids.near(p.x, p.z, radius):
+			if maxf(s.half.x, s.half.y) >= THIN and s.top > p.y - radius and s.bottom < p.y + radius and Solids._overlap(s, Vector2(p.x, p.z), radius) != null:
+				return true
+	return false
 
 
 ## Place dégagée la plus proche pour poser le skieur : ni mur ni gare sur lui, vue libre devant,
@@ -334,6 +380,46 @@ func clear_spot(p: Vector3, heading: Vector3) -> Vector3:
 	return best
 
 
+## Arrivée depuis la carte : la piste ou une plateforme proche, douce et dégagée, face à la descente.
+## `heading` peut être nul. Rend {pos, heading}.
+func landing_spot(p: Vector3, heading: Vector3) -> Dictionary:
+	var best := station.ground(p.x, p.z)
+	var low := INF
+	var ring := 0.0
+	while ring <= 260.0:
+		var n := 1 if ring == 0.0 else clampi(int(ring * 0.8), 8, 40)
+		for k in n:
+			var a := k * TAU / n + ring
+			var q := station.ground(p.x + cos(a) * ring, p.z + sin(a) * ring)
+			var bad := ring * 0.02
+			if bad >= low or not station.inside(q.x, q.z, 90.0):
+				continue
+			var up := station.normal_at(q.x, q.z, 6.0)
+			var deg := rad_to_deg(acos(clampf(up.y, 0.0, 1.0)))
+			bad += maxf(deg - 12.0, 0.0) * 0.25 + maxf(deg - 22.0, 0.0) * 1.5 + (0.0 if station.piste_distance(q.x, q.z) > 3.0 else 1.6)
+			bad += absf(q.y - best.y) * 0.02 if ring > 0.0 else 0.0
+			if bad < low:
+				var f := _downhill(q, heading)
+				bad += _crowding(q, f, q.y)
+				for far: float in [9.0, 12.0, 15.0]:     # pas le nez sur une façade
+					bad += 0.8 if _hits(station.ground(q.x + f.x * far, q.z + f.z * far) + Vector3(0, 1.4, 0), 0.9) else 0.0
+			if bad < low:
+				low = bad
+				best = q
+		ring += 4.0 if ring < 40.0 else 10.0
+	return {"pos": best, "heading": _downhill(best, heading)}
+
+
+## Direction de la descente ; celle demandée est gardée si elle descend ou si le sol est plat.
+func _downhill(q: Vector3, asked: Vector3) -> Vector3:
+	var n := station.normal_at(q.x, q.z, 6.0)
+	var down := Vector3(n.x, 0, n.z)
+	var ask := Vector3(asked.x, 0, asked.z).normalized()
+	if ask != Vector3.ZERO and (down.length() < 0.07 or ask.dot(down.normalized()) > 0.3):
+		return ask
+	return down.normalized() if down.length() > 0.001 else Vector3.FORWARD
+
+
 ## Gêne d'un point de départ : 0 si tout est libre.
 func _crowding(q: Vector3, f: Vector3, level: float) -> float:
 	if not station.inside(q.x, q.z, 30.0):
@@ -341,6 +427,8 @@ func _crowding(q: Vector3, f: Vector3, level: float) -> float:
 	var bad := maxf(absf(q.y - level) - 9.0, 0.0) * 0.08     # quitter le niveau du départ : en dernier recours
 	var up := Vector3(0, 1.4, 0)
 	if village.push_out(q, 1.5) != Vector3.ZERO or lifts.blocks(q + up, 1.2):
+		bad += 50.0
+	if solids and solids.touch(q, 1.5) != null:
 		bad += 50.0
 	for t: Vector3 in station.trees_near(q.x, q.z):
 		if Vector2(q.x - t.x, q.z - t.y).length() < t.z + 1.2:
@@ -356,6 +444,7 @@ func _crowding(q: Vector3, f: Vector3, level: float) -> float:
 		for way: float in [-2.5, 2.5]:
 			bad += 1.0 if _hits(station.ground(q.x - f.z * way - f.x * back, q.z + f.x * way - f.z * back) + up, 0.9) else 0.0
 	var flat := station.normal_at(q.x, q.z, 8.0).y
+	bad += maxf(0.94 - flat, 0.0) * 6.0       # au-delà de 20°, une place plus douce vaut quelques pas
 	if flat < 0.72:      # paroi : la vue plongerait à la verticale ; plus c'est raide, plus on s'en écarte
 		bad += 3.0 + (0.72 - flat) * 20.0
 	return bad
