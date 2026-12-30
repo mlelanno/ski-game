@@ -33,7 +33,10 @@ func _ready() -> void:
 	main.hud.visible = false
 	main.model.visible = false
 	for key: String in tweaks:
-		(main.world.sky if key in main.world.sky else main.world.sky._sun).set(key, tweaks[key])
+		for o: Object in [main.world.sky, main.world.sky._sun, main.world.sky.env]:
+			if key in o:
+				o.set(key, tweaks[key])
+				break
 	for w in a[2].split(","):
 		await call("_v_" + w)
 	get_tree().quit()
@@ -189,3 +192,97 @@ func _v_travelling() -> void:
 		results.append(sum / maxi(count, 1))
 	sun.shadow_enabled = true
 	print("TRAVELLING %s : variation par image %.2f avec ombres, %.2f sans, écart %.2f" % [id, results[0], results[1], results[0] - results[1]])
+
+
+## Station vue du départ et vers le village, à quatre heures : planche à relire.
+func _v_heures() -> void:
+	await _sheet("heures", [[0, 7.7], [0, 9.0], [0, 12.4], [0, 16.6], [0, 17.6], [0, 21.0]])
+
+
+func _v_meteos() -> void:
+	await _sheet("meteos", [[1, 11.0], [2, 11.0], [3, 11.0], [4, 11.0], [5, 11.0], [6, 11.0]])
+
+
+func _sheet(title: String, looks: Array) -> void:
+	main.set_process(false)
+	main.set_physics_process(false)
+	main.model.visible = true
+	var cam := get_viewport().get_camera_3d()
+	var at := main.skier.pos
+	var ahead := main.skier.forward()
+	var side := ahead.cross(Vector3.UP)
+	var w := 960
+	var h := 540
+	var sheet := Image.create(w * 2, h * 3, false, Image.FORMAT_RGB8)
+	for i in looks.size():
+		main.world.sky.speed = 0.0
+		main.world.sky.hour = looks[i][1]
+		main.world.sky.set_weather(looks[i][0], true)
+		var eye := at - ahead * 7.0 + side * 2.0 + Vector3.UP * 3.0
+		eye.y = maxf(eye.y, main.world.station.height_at(eye.x, eye.z) + 2.0)
+		cam.look_at_from_position(eye, at + ahead * 12.0 + Vector3.UP * 1.5)
+		for f in 40:
+			main.world.advance(1.0 / 60.0, at)
+			main.world.update_view(cam)
+			await RenderingServer.frame_post_draw
+		var img := _grab()
+		img.resize(w, h, Image.INTERPOLATE_LANCZOS)
+		sheet.blit_rect(img, Rect2i(0, 0, w, h), Vector2i(i % 2 * w, i / 2 * h))
+	sheet.save_jpg("%s/%s_%s.jpg" % [out, id, title], 0.92)
+
+
+## Fondu demandé par un menu : la clarté de l'image change sans à-coup, et l'arrivée est exacte.
+func _v_fondu() -> void:
+	main.set_process(false)
+	main.set_physics_process(false)
+	var sky := main.world.sky
+	var cam := get_viewport().get_camera_3d()
+	for c: Array in [[10.0, 0, 21.0, 0], [21.0, 0, 9.0, 1], [16.0, 0, 16.0, 4], [12.0, 4, -1.0, 0]]:
+		sky.fade_to(c[0], c[1], 0.0)
+		for f in 30:
+			main.world.update_view(cam)
+			await RenderingServer.frame_post_draw
+		sky.fade_to(c[2], c[3], 6.0)
+		var last := -1.0
+		var worst := 0.0
+		var when := ""
+		for f in 370:   # monde en pause : seul _process du ciel avance
+			main.world.update_view(cam)
+			await RenderingServer.frame_post_draw
+			var img := _grab()
+			img.resize(64, 36, Image.INTERPOLATE_BILINEAR)
+			img.convert(Image.FORMAT_L8)
+			var light := 0.0
+			for px in img.get_data():
+				light += px / 2304.0
+			if last >= 0.0 and absf(light - last) > worst:
+				worst = absf(light - last)
+				when = "image %d, %s, %.0f -> %.0f" % [f, sky.clock(), last, light]
+			last = light
+		var there := absf(wrapf(sky.hour - (c[2] if c[2] >= 0.0 else c[0]), -12.0, 12.0)) < 0.001 and sky._now == PackedFloat32Array(SkyCycle.WEATHER[c[3]])
+		print("FONDU %s %s : plus grand saut de clarté %.2f / 255 (%s), arrivée %s" % [id, str(c), worst, when, "exacte" if there else "FAUSSE"])
+
+
+## Caméra derrière le skieur, à 20 m/s : le décor file, le skieur reste net. Une image avec, une sans.
+func _v_flou() -> void:
+	main.set_process(false)
+	main.set_physics_process(false)
+	main.model.visible = true
+	_calm(10.5)
+	var cam := get_viewport().get_camera_3d()
+	var d := main.world.station
+	var from := main.skier.pos
+	var ahead := main.skier.forward()
+	for strength: float in [0.0, 0.25, 1.0]:
+		var g := Graphics.values()
+		g.motion_blur = strength
+		main.world.sky.apply_graphics(g)
+		for f in 40:
+			var at := from + ahead * f / 3.0
+			at = d.ground(at.x, at.z)
+			main.model.global_position = at
+			cam.look_at_from_position(at - ahead * 5.0 + Vector3.UP * 2.2, at + ahead * 6.0 + Vector3.UP * 1.0)
+			main.world.advance(1.0 / 60.0, at)
+			main.world.update_view(cam)
+			await RenderingServer.frame_post_draw
+		_grab().save_png("%s/%s_flou_%d.png" % [out, id, int(strength * 100)])

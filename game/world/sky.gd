@@ -6,6 +6,8 @@ extends Node3D
 enum Weather { CLAIR, NEIGE, BROUILLARD, VOILE, TEMPETE, MER_DE_NUAGES, VENT }
 const WEATHER_NAMES := ["Grand beau", "Neige", "Brouillard", "Voile", "Tempête", "Mer de nuages", "Vent fort"]
 const DAY_SECONDS := 1500.0   ## durée d'un cycle de 24 h à vitesse 1 (la nuit passe plus vite)
+## Le soleil avance par petits pas : chaque mouvement redessine toute la carte d'ombre et fait trembler ses bords.
+const SUN_STEP := 0.2         ## degrés, soit un petit pas par seconde environ
 const LOWEST_LIGHT := 0.18    ## le soleil éclaire au moins de ce biais : ombres longues, jamais infinies
 
 enum { COVER, SNOW, HAZE, WIND, GUST, SEA, WARMTH, VEIL }
@@ -34,12 +36,12 @@ const DEFAULT_CLIMATE := {"temp": -8.0, "loose": 0.3, "drift": 0.1, "crust": 0.2
 
 # hauteur du soleil (0 = horizon, 1 = midi) -> zénith, horizon, soleil, ombre, énergie soleil, énergie ombre
 const KEYS := [
-	[-0.32, Color("0d1535"), Color("26356a"), Color("a9bcf2"), Color("4b62b4"), 0.26, 0.46],
-	[-0.10, Color("243266"), Color("b77f9c"), Color("ff9d8a"), Color("5f76c4"), 0.10, 0.60],
-	[0.02, Color("4a67ab"), Color("ffb48c"), Color("ff8a4c"), Color("6c84d0"), 0.72, 0.72],
-	[0.20, Color("4381cb"), Color("ffdcb6"), Color("ffcd96"), Color("7f95da"), 0.92, 0.82],
-	[0.55, Color("2b74cc"), Color("cfe2f3"), Color("fff0d0"), Color("8ea6e2"), 0.86, 0.86],
-	[1.00, Color("2068c4"), Color("d3e6f5"), Color("fff4dc"), Color("90a9e4"), 0.88, 0.86],
+	[-0.32, Color("0d1535"), Color("26356a"), Color("a9bcf2"), Color("4b62b4"), 0.12, 0.46],
+	[-0.10, Color("243266"), Color("b77f9c"), Color("ff9d8a"), Color("5f76c4"), 0.05, 0.60],
+	[0.02, Color("4a67ab"), Color("ffb48c"), Color("ff8a4c"), Color("6c84d0"), 1.10, 0.72],
+	[0.20, Color("4381cb"), Color("ffdcb6"), Color("ffcd96"), Color("7f95da"), 2.10, 0.82],
+	[0.55, Color("2b74cc"), Color("cfe2f3"), Color("fff0d0"), Color("8ea6e2"), 2.60, 0.86],
+	[1.00, Color("2068c4"), Color("d3e6f5"), Color("fff4dc"), Color("90a9e4"), 2.70, 0.86],
 ]
 
 var hour := 10.0
@@ -59,9 +61,17 @@ var _station_colors: Dictionary
 var _sky_mat := ShaderMaterial.new()
 var _sun := DirectionalLight3D.new()
 var _sun_shown := Vector3.ZERO
-var sun_step := 0.0
-var sun_period := 0.05
+var sun_step := SUN_STEP
+var exposure := 0.95
 var shadow_softness := 2.2       ## flou du bord d'ombre, en points de la carte d'ombre
+var _volumetric := 0
+var _blur := preload("res://world/motion_blur.gd").new()
+var _lens := Compositor.new()    ## posé sur la caméra du joueur seulement, pas sur un miroir d'eau
+var _fade_left := 0.0            ## fondu demandé par un menu : secondes restantes
+var _fade_time := 1.0
+var _fade_hour := 0.0            ## heure de départ
+var _fade_span := 0.0            ## heures à parcourir, par le plus court chemin
+var _fade_from := PackedFloat32Array()
 var _fog := ShaderMaterial.new()
 var _fog_node: MeshInstance3D
 var _flakes: SnowAir
@@ -91,20 +101,22 @@ func setup(data: StationData) -> void:
 	_sky_mat.shader = load("res://shaders/sky.gdshader")
 	var sky := Sky.new()
 	sky.sky_material = _sky_mat
-	sky.radiance_size = Sky.RADIANCE_SIZE_32
-	sky.process_mode = Sky.PROCESS_MODE_INCREMENTAL
+	sky.radiance_size = Sky.RADIANCE_SIZE_256
+	# Couleurs et nuages changent sans cesse : le mode par étapes recommencerait sans finir, et l'ambiance sauterait.
+	sky.process_mode = Sky.PROCESS_MODE_REALTIME
 	env.background_mode = Environment.BG_SKY
 	env.sky = sky
-	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-	env.reflected_light_source = Environment.REFLECTION_SOURCE_DISABLED
-	env.tonemap_mode = Environment.TONE_MAPPER_LINEAR
+	env.ambient_light_source = Environment.AMBIENT_SOURCE_SKY
+	env.ambient_light_sky_contribution = 0.75   # un quart de gris clair : ombres bleutées, pas bleues
+	env.reflected_light_source = Environment.REFLECTION_SOURCE_SKY
+	env.tonemap_mode = Environment.TONE_MAPPER_FILMIC
+	env.tonemap_white = 4.0
 	env.fog_enabled = false      # remplacé par la brume en couches (brume.gdshader)
 	env.glow_enabled = true
-	env.glow_intensity = 0.30
-	env.glow_bloom = 0.03
-	env.glow_hdr_threshold = 1.10
+	env.glow_intensity = 0.25
+	env.glow_bloom = 0.0
+	env.glow_hdr_threshold = 1.6
 	env.adjustment_enabled = true
-	env.adjustment_saturation = 1.06
 	var world_env := WorldEnvironment.new()
 	world_env.environment = env
 	world_env.camera_attributes = _dof
@@ -116,6 +128,7 @@ func setup(data: StationData) -> void:
 	_sun.directional_shadow_blend_splits = true
 	# Au-dessus de 0, Godot prend un filtre à pénombre variable : trame visible, et bord en escalier au contact.
 	_sun.light_angular_distance = 0.0
+	_sun.shadow_enabled = true
 	_sun.shadow_bias = 0.05
 	_sun.shadow_normal_bias = 1.8
 	_sun.directional_shadow_fade_start = 0.75
@@ -128,6 +141,8 @@ func setup(data: StationData) -> void:
 	_flakes = SnowAir.new()
 	_flakes.setup(data, wind_axis)
 	add_child(_flakes)
+	var effects: Array[CompositorEffect] = [_blur]
+	_lens.compositor_effects = effects
 	set_quality(Save.settings.quality)
 	apply()
 
@@ -147,10 +162,6 @@ func _fog_quad() -> MeshInstance3D:
 
 
 func set_quality(q: int) -> void:
-	env.ssao_enabled = q >= 3     # impose une seconde passe complète du terrain
-	env.ssao_radius = 1.4
-	env.ssao_intensity = 1.3
-	_sun.shadow_enabled = true
 	update_blur()
 	_flakes.set_quality(q)
 
@@ -166,10 +177,43 @@ func apply_graphics(g: Dictionary) -> void:
 	_sun.directional_shadow_split_2 = minf(75.0 / reach, 0.40)
 	_sun.directional_shadow_split_3 = minf(210.0 / reach, 0.70)
 
+	var ao := clampi(int(g.ambient_occlusion), 0, 3)
+	env.ssao_enabled = ao > 0     # impose une passe de profondeur complète
+	env.ssao_radius = 1.6
+	env.ssao_intensity = 1.6
+	RenderingServer.environment_set_ssao_quality(
+		[RenderingServer.ENV_SSAO_QUALITY_LOW, RenderingServer.ENV_SSAO_QUALITY_LOW, RenderingServer.ENV_SSAO_QUALITY_MEDIUM, RenderingServer.ENV_SSAO_QUALITY_HIGH][ao],
+		ao < 3, 0.5, 2, 60.0, 220.0)
 
-## Léger flou du lointain : qualité 3 seulement, et si le joueur ne l'a pas coupé.
+	var mirror := clampi(int(g.reflections), 0, 2)
+	env.ssr_enabled = mirror > 0
+	env.ssr_max_steps = 32 if mirror == 1 else 56
+	env.ssr_fade_in = 0.15
+	env.ssr_fade_out = 2.0
+
+	_volumetric = clampi(int(g.volumetric), 0, 2)
+	env.volumetric_fog_enabled = _volumetric > 0
+	env.volumetric_fog_length = 160.0
+	env.volumetric_fog_detail_spread = 2.2
+	env.volumetric_fog_anisotropy = 0.72
+	env.volumetric_fog_ambient_inject = 0.0
+	env.volumetric_fog_sky_affect = 0.0
+	RenderingServer.environment_set_volumetric_fog_volume_size(64 if _volumetric < 2 else 112, 64)
+	RenderingServer.environment_set_volumetric_fog_filter_active(true)
+
+	_blur.strength = clampf(float(g.motion_blur), 0.0, 1.0)
+	_blur.enabled = _blur.strength > 0.0
+
+	env.glow_enabled = bool(g.bloom)
+	env.adjustment_brightness = clampf(float(g.brightness), 0.5, 1.6)
+	env.adjustment_contrast = 1.03
+	env.adjustment_saturation = 1.06
+	apply()
+
+
+## Léger flou du lointain, au choix du joueur.
 func update_blur() -> void:
-	_dof.dof_blur_far_enabled = int(Save.settings.quality) >= 3 and bool(Save.settings.get("depth_of_field", true))
+	_dof.dof_blur_far_enabled = bool(Save.settings.get("depth_of_field", false))
 
 
 ## Hauteur du soleil, de -1 à 1 ; lever vers 7 h 20, coucher vers 17 h 40.
@@ -179,7 +223,8 @@ func sun_height() -> float:
 
 func sun_direction() -> Vector3:
 	var el := deg_to_rad(max_elevation) * sun_height()
-	var az := PI * (hour - 7.3) / 10.4  # est -> sud -> ouest
+	# Est -> sud -> ouest le jour, puis retour par le nord : la lune, à l'opposé, ne saute pas à minuit.
+	var az := PI * (hour - 7.3) / 10.4 if hour > 7.3 and hour < 17.7 else PI + PI * fposmod(hour - 17.7, 24.0) / 13.6
 	return Vector3(cos(az) * cos(el), sin(el), sin(az) * cos(el) * 0.9 + 0.05).normalized()
 
 
@@ -192,6 +237,53 @@ func set_weather(w: int, instant := false) -> void:
 	if instant:
 		_now = PackedFloat32Array(WEATHER[weather])
 		apply()
+
+
+## Passe à une heure et à un temps en `seconds` secondes, depuis ce qui est affiché. `to_hour` < 0 : heure gardée.
+## `to_weather` : -1 = temps changeant, 0 à 6 = ce temps-là. Avance même quand le jeu est en pause.
+func fade_to(to_hour: float, to_weather: int, seconds := 6.0) -> void:
+	auto_weather = to_weather < 0
+	if auto_weather:
+		_timer = randf_range(60.0, 180.0)
+	else:
+		weather = to_weather as Weather
+	_fade_hour = hour
+	_fade_span = 0.0 if to_hour < 0.0 else wrapf(to_hour - hour, -12.0, 12.0)
+	_fade_from = _now.duplicate()
+	_fade_time = maxf(seconds, 0.001)
+	_fade_left = _fade_time
+	if seconds <= 0.0:
+		_fade_step(1.0)
+
+
+## Heure visée par le fondu en cours, ou heure affichée.
+func target_hour() -> float:
+	return fposmod(_fade_hour + _fade_span, 24.0) if _fade_left > 0.0 else hour
+
+
+func _process(delta: float) -> void:
+	var cam := get_viewport().get_camera_3d()
+	if cam and cam.compositor == null:
+		cam.compositor = _lens
+	if _fade_left > 0.0:
+		_fade_step(delta)
+
+
+func _fade_step(delta: float) -> void:
+	_fade_left = maxf(_fade_left - delta, 0.0)
+	var k := smoothstep(0.0, 1.0, 1.0 - _fade_left / _fade_time)
+	hour = fposmod(_fade_hour + _fade_span * k, 24.0)
+	for i in _now.size():
+		_now[i] = _blend(i, _fade_from[i], WEATHER[weather][i], k)
+	apply()
+	var world := get_parent() as World
+	if world:
+		world.terrain.set_light(light_dir)
+
+
+## La brume va du simple au centuple : elle monte en proportion, sinon les sommets s'effacent d'un coup.
+func _blend(i: int, from: float, to: float, k: float) -> float:
+	return from * pow(to / from, k) if i == HAZE else lerpf(from, to, k)
 
 
 # ---------------------------------------------------------------- lecture par les autres systèmes
@@ -257,8 +349,10 @@ func temperature_at(y: float) -> float:
 
 func advance(delta: float, focus: Vector3) -> void:
 	_time += delta
+	_blur.feet = focus
 	var rate := 24.0 / DAY_SECONDS * speed * (3.0 if is_night() else 1.0)
-	hour = fposmod(hour + delta * rate, 24.0)
+	if _fade_left <= 0.0:
+		hour = fposmod(hour + delta * rate, 24.0)
 	if auto_weather:
 		_timer -= delta
 		if _timer < 0.0:
@@ -266,11 +360,9 @@ func advance(delta: float, focus: Vector3) -> void:
 			weather = _pick()
 	# Une perturbation met une demi-minute à s'installer ; le vent la précède.
 	var goal: Array = WEATHER[weather]
-	for i in _now.size():
-		var tau := 7.0 if i in [WIND, GUST] else 13.0
-		var k := 1.0 - exp(-delta / tau)
-		# La brume va du simple au centuple : elle monte en proportion, sinon les sommets s'effacent d'un coup.
-		_now[i] = _now[i] * pow(float(goal[i]) / _now[i], k) if i == HAZE else lerpf(_now[i], goal[i], k)
+	if _fade_left <= 0.0:
+		for i in _now.size():
+			_now[i] = _blend(i, _now[i], goal[i], 1.0 - exp(-delta / (7.0 if i in [WIND, GUST] else 13.0)))
 	var h := delta * hours_per_second()
 	fresh_cm += snow_rate() * h
 	temperature = temperature_at(focus.y)
@@ -281,7 +373,7 @@ func advance(delta: float, focus: Vector3) -> void:
 	_flakes.advance(delta, wind_at(focus), snowfall(), _now[WIND], gust())
 	_apply_timer -= delta
 	if _apply_timer <= 0.0:  # vingt fois par seconde suffisent
-		_apply_timer = sun_period
+		_apply_timer = 0.05
 		apply()
 
 
@@ -330,6 +422,8 @@ func apply() -> void:
 	horizon = horizon.lerp(grey, thick * 0.85)
 	sun = sun.lerp(Color("eef0f6"), thick * 0.6)
 	shade = shade.lerp(Color("a9b7d8").lerp(Color("4b62b4"), night), thick * 0.55)
+	zenith = zenith * lerpf(1.0, 1.35, day)
+	horizon = horizon * lerpf(1.0, 1.12, day)
 	var dir := sun_direction()
 	light_dir = dir if h > -0.04 else Vector3(-dir.x, 0.62, -dir.z).normalized()  # lune
 	if light_dir.y < LOWEST_LIGHT:
@@ -340,8 +434,20 @@ func apply() -> void:
 		_sun.look_at_from_position(Vector3.ZERO, -light_dir, Vector3.UP)
 	_sun.light_color = sun
 	_sun.light_energy = sun_e * lerpf(1.0, 0.24, thick)
-	env.ambient_light_color = shade
-	env.ambient_light_energy = amb_e * lerpf(1.0, 1.24, thick)
+	# Le passage du soleil à la lune change la lumière de côté : elle s'éteint avant, se rallume après.
+	_sun.light_energy *= smoothstep(0.0, 0.05, absf(h + 0.04))
+	# Éclairement d'un sol plat (soleil + ciel). La neige en renvoie l'essentiel ; l'exposition s'y adapte à moitié,
+	# comme un œil : midi n'éblouit pas, la nuit reste sombre mais lisible.
+	var dome := zenith.srgb_to_linear() * 0.55 + horizon.srgb_to_linear() * 0.45
+	var grey_light := dome.get_luminance()
+	env.ambient_light_color = Color(grey_light, grey_light, grey_light).linear_to_srgb()
+	var direct := sun.srgb_to_linear() * (_sun.light_energy * light_dir.y)
+	var ground := (dome + direct) * 0.55
+	_sky_mat.set_shader_parameter("ground", Vector3(ground.r, ground.g, ground.b))
+	env.tonemap_exposure = exposure * lerpf(1.0, 0.6, night) / sqrt(maxf((dome + direct).get_luminance(), 0.02))
+	if _volumetric > 0:   # brume qui prend le soleil : rayons sous les arbres, plus nets quand l'astre est bas
+		env.volumetric_fog_density = lerpf(0.0010, 0.0008, day) + minf(_now[HAZE] * 0.5, 0.004)
+		env.volumetric_fog_albedo = sun
 	_sun.shadow_opacity = lerpf(1.0, 0.6, thick)
 	_sun.shadow_blur = lerpf(shadow_softness, 4.0, thick)
 
