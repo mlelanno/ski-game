@@ -163,6 +163,8 @@ func _pas(w: World) -> void:
 		for p in f.pietons.gens:
 			vite = maxf(vite, p.v)
 			for pied in p.s.gait.feet:
+				if pied.at == Vector3.ZERO:       # il vient d'arriver, pas encore posé
+					continue
 				if pied.down and avant.has(pied):
 					pire = maxf(pire, Vector2(pied.at.x - avant[pied].x, pied.at.z - avant[pied].z).length())
 				if pied.down and not avant.has(pied):
