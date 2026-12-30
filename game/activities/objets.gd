@@ -55,27 +55,28 @@ func setup(data: StationData) -> void:
 
 ## Le bon endroit le plus proche : ni piste, ni mur, ni arbre, ni eau, ni pente raide autour.
 static func place(data: StationData, murs: Solids, ici: Vector2) -> Vector2:
-	for raide: float in [0.93, 0.86, 0.78]:
-		for k in range(4, 420):
-			var q := ici + Vector2.from_angle(k * 2.4) * (3.0 + sqrt(k) * 5.0)
-			if convient(data, murs, q, raide):
-				return q
+	for large: float in [4.5, 2.2]:             # à découvert d'abord ; en forêt serrée, entre les troncs
+		for raide: float in [0.93, 0.86, 0.78]:
+			for k in range(4, 420):
+				var q := ici + Vector2.from_angle(k * 2.4) * (3.0 + sqrt(k) * 5.0)
+				if convient(data, murs, q, raide, large):
+					return q
 	return ici
 
 
-static func convient(data: StationData, murs: Solids, q: Vector2, raide := 0.78) -> bool:
+static func convient(data: StationData, murs: Solids, q: Vector2, raide := 0.78, large := 2.2) -> bool:
 	if not data.inside(q.x, q.y, 80.0) or data.piste_distance(q.x, q.y) > -5.0:
 		return false
 	if murs and not murs.near(q.x, q.y, 3.0).is_empty():
 		return false
 	for a: Vector3 in data.solids_near(q.x, q.y):
-		if Vector2(a.x, a.y).distance_to(q) < a.z + 2.2:
+		if Vector2(a.x, a.y).distance_to(q) < a.z + large:
 			return false
 	for i in 9:
 		var r := q + (Vector2.ZERO if i == 0 else Vector2.from_angle(i * PI / 4.0) * 5.0)
 		if data.is_water(r.x, r.y) or data.normal_at(r.x, r.y).y < raide:
 			return false
-	return true
+	return data.undergrowth == null or data.undergrowth.bare(q, large)
 
 
 ## L'objet ramassé à portée de main, ou {}.

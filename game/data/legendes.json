@@ -54,7 +54,7 @@
 	},
 	{
 		"id": "valeruz", "heures": [7, 12], "meteo": [0, 5], "nom": "Toni Valeruz", "station": "zermatt", "vie": "Guide et skieur italien", "specialite": "Pente raide",
-		"lieu": "Stafelalp, face au Cervin", "x": -736, "z": -1949, "indice": "En 1975, il a skié la face est du Cervin. Attends-le au pied de la montagne, vers Stafelalp.",
+		"lieu": "Départ de la noire Hörnli", "x": -1085, "z": -1308, "indice": "En 1975, il a skié la face est du Cervin. Attends-le en haut de la noire Hörnli.",
 		"niveau": 0.88, "style": "", "board": false,
 		"tenue": {"ski": "dynafit_blacklight_88", "veste": "norrona_lofoten/or", "pantalon": "arcteryx_sabre_pant_noir", "casque": "giro_grid/gris", "sac": "deuter_freerider"},
 		"faits": [

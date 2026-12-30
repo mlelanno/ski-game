@@ -113,7 +113,8 @@ func _appeler(s: Skier) -> void:
 	var pres := foule.autour(ici, 40.0)
 	var cap := Vector2.ZERO
 	if not pres.is_empty():
-		pres.sort_custom(func(a: Array, b: Array) -> bool: return a[2] < b[2])
+		# La piste qui part d'ici, pas celle qui y finit.
+		pres.sort_custom(func(a: Array, b: Array) -> bool: return float(a[2]) - 4.0 * mini(a[0].pts.size() - int(a[1]), 40) < float(b[2]) - 4.0 * mini(b[0].pts.size() - int(b[1]), 40))
 		var t: Pnj.Trace = pres[0][0]
 		var k := mini(int(pres[0][1]) + 5, t.pts.size() - 2)
 		while k < t.pts.size() - 2 and (t.pts[k] as Vector2).distance_to(Vector2(s.pos.x, s.pos.z)) < 20.0:
