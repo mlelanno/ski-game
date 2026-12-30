@@ -73,7 +73,8 @@ func _v_pylone() -> void:
 				continue
 			var d := Vector3(n.x, 0, n.z).normalized()
 			var g := main.world.station.ground(s.x, s.z).y
-			main.world.solids.add_round(s.x, s.z, 0.6, g - 3.0, g + 12.0, "Un pylône")   # inscrit par le lot remontées après fusion
+			if main.world.solids.touch(Vector3(s.x, g, s.z)) == null:      # le lot remontées inscrit les siens
+				main.world.solids.add_round(s.x, s.z, 0.6, g - 3.0, g + 12.0, "Un pylône")
 			_go(Vector3(s.x, 0, s.z) - d * 25.0, d, 80.0)
 			await _drive(3.0, 1.0, 0.0, func() -> bool: return main.skier.death_time > 0.5)
 			if main.skier.death_time > 0.0:
