@@ -539,6 +539,7 @@ func _every_building(w: World, s: Skier) -> void:
 	var tried := 0
 	var flown := 0
 	var through := 0
+	var around := 0
 	for b: Array in w.station.doc.buildings:
 		var o := Vector3(b[0], 0, b[1])
 		if w.village.push_out(w.station.ground(o.x, o.z), 0.0) == Vector3.ZERO:
@@ -553,18 +554,25 @@ func _every_building(w: World, s: Skier) -> void:
 			tried += 1
 			var roof := w.station.height_at(o.x, o.z) + float(b[5])
 			var over := false      # bâtiment en contrebas : on le survole vraiment
+			var worst := 0.0       # profondeur atteinte dans un volume : contourner ou longer la maison ne compte pas
+			var what := ""
 			for i in 60:
 				s.step(1.0 / 120.0, Skier.Controls.new())
+				var h := w.solids.touch(s.pos, 0.05, Skier.HEIGHT if s.fall_timer <= 0.0 else 0.7)   # tombé, il est couché : un balcon bas passe au-dessus
+				if h != null and h.push.length() > worst:
+					worst = h.push.length()
+					what = h.solid.label
 				if absf((s.pos - o).dot(d)) < 0.3 and s.pos.y > roof:
 					over = true
 			flown += int(over)
 			var past := not over and (s.pos - o).dot(d) < -float(b[3]) * 0.5
-			var hit := w.solids.touch(s.pos, 0.05)
-			var deep := not over and hit != null and hit.push.length() > 0.15
-			through += int(past or deep)
-			if past or deep:
+			var deep := worst > 0.25      # une marche frôlée ne compte pas
+			through += int(deep)
+			around += int(past and not deep)
+			if deep:
+				print("  profondeur %.2f m dans « %s »" % [worst, what])
 				print("  façade traversée : (%.1f, %.1f), %.1f × %.1f, sens %.0f, derrière %s, dedans %s, arrivé à %s, %.1f m au-dessus du sol, chute %.1f, mort %.1f" % [o.x, o.z, b[2], b[3], way, past, deep, s.pos - o, s.pos.y - w.station.height_at(s.pos.x, s.pos.z), s.fall_timer, s.death_time])
-	print("%s : %d façades à 100 km/h, %d traversées, %d survolées depuis plus haut" % [w.station.id, tried, through, flown])
+	print("%s : %d façades à 100 km/h, %d traversées, %d survolées depuis plus haut, %d contournées" % [w.station.id, tried, through, flown, around])
 	check(through == 0, "%s : façades traversées (%d sur %d)" % [w.station.id, through, tried])
 
 
