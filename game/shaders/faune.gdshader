@@ -1,5 +1,5 @@
 shader_type spatial;
-render_mode world_vertex_coords, cull_disabled, specular_disabled;
+render_mode world_vertex_coords, cull_disabled;
 // Animaux sculptés (outils/blender/faune.py) : pattes en diagonale, tête qui broute ou guette.
 #include "res://shaders/matiere.gdshaderinc"
 
@@ -33,17 +33,22 @@ void vertex() {
 }
 
 void fragment() {
-	vec3 n = normalize(cross(dFdx(VERTEX), dFdy(VERTEX)));
-	n = dot(n, VIEW) < 0.0 ? -n : n;
+	vec3 f = normalize(cross(dFdx(VERTEX), dFdy(VERTEX)));
+	f = dot(f, VIEW) < 0.0 ? -f : f;
+	vec3 n = normalize(NORMAL);
+	n = dot(n, f) < 0.0 ? -n : n;
+	n = dot(n, f) < 0.25 ? f : n;
 	vec3 nw = (INV_VIEW_MATRIX * vec4(n, 0.0)).xyz;
-	vec4 b = brush_at(v_world, nw, 0.21);
-	g_brush = mix(0.5, b.r, 0.3);
-	vec3 lueur;
-	ALBEDO = matiere(vec4(COLOR.rgb, 0.0), nw, (INV_VIEW_MATRIX * vec4(VIEW, 0.0)).xyz, b, lueur);
+	// poils : traits serrés, couchés vers l'arrière et vers le bas
+	vec2 q = vec2(v_local.y + v_local.x * 0.7, v_local.z + v_local.y * 0.35);
+	float poil = texture(brush_tex, q * vec2(4.6, 1.5) + v_seed).r * 0.55 + texture(brush_tex, q * vec2(13.0, 4.0)).r * 0.45;
+	float touffe = texture(brush_tex, q * 0.8 + v_seed).b;
+	float pres = 1.0 - smoothstep(10.0, 40.0, -VERTEX.z);
+	vec3 col = pow(max(COLOR.rgb, vec3(0.0)), vec3(2.2));
+	ALBEDO = col * mix(1.0, 0.66 + 0.68 * poil, 0.35 + 0.65 * pres) * (0.88 + 0.24 * touffe);
+	float rasant = pow(1.0 - clamp(dot(n, VIEW), 0.0, 1.0), 3.0);
+	ALBEDO = mix(ALBEDO, ALBEDO * 1.5 + 0.02, rasant * 0.6);  // duvet éclairé en bordure
 	NORMAL = n;
-	ROUGHNESS = 1.0;
-}
-
-void light() {
-	DIFFUSE_LIGHT += gouache_light(dot(NORMAL, LIGHT), ATTENUATION, LIGHT_COLOR, g_brush);
+	ROUGHNESS = 0.9;
+	SPECULAR = 0.2;
 }

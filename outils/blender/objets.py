@@ -13,17 +13,21 @@ import numpy as np
 
 sys.path.insert(0, str(Path(__file__).parent))
 from atelier import *  # noqa: E402,F403
+import engins  # noqa: E402
+from moulage import ACIER_M, BOIS_M, GALVA_M, GOMME_M, TOILE_M, Forme, clair, de, ecrire, fonce, mele  # noqa: E402
 
 PIERRE_M, PLANCHES, BARDAGE, TOLE = 7, 8, 9, 10
+BOIS, BOIS_NOIR = de(BOIS, BOIS_M), de(BOIS_NOIR, BOIS_M)
+ACIER, ACIER_NOIR = de(ACIER, GALVA_M), de(ACIER_NOIR, ACIER_M)
 UNI = (1, 1, 1)
 BLANC = P["PAPER"]
-GOMME = mele(P["INK"], (0, 0, 0), 0.25)
-GALVA = mele(P["STEEL"], P["PAPER"], 0.38)
+GOMME = de(mele(P["INK"], (0, 0, 0), 0.25), GOMME_M)
+GALVA = de(mele(P["STEEL"], P["PAPER"], 0.38), GALVA_M)
 ORANGE = P["ITINERAIRE"]
 ROUGE = P["VERMILION"]
 JAUNE = P["YELLOW"]
-VIEUX = mele(P["WOOD_OLD"], P["STONE"], 0.45)
-MIEL = mele(P["WOOD_NEW"], P["PAPER"], 0.12)
+VIEUX = de(mele(P["WOOD_OLD"], P["STONE"], 0.45), BOIS_M)
+MIEL = de(mele(P["WOOD_NEW"], P["PAPER"], 0.12), BOIS_M)
 formes: list[Forme] = []
 
 
@@ -47,7 +51,10 @@ def planche(f, c, l, h, ep, col, mat=FIXE, r=None, coins=0.05) -> None:
     e = lambda: f.bruit(0.012)
     poly = [(-x + coins, -y + e()), (x - coins, -y + e()), (x + e(), -y + coins), (x + e(), y - coins),
             (x - coins, y + e()), (-x + coins, y + e()), (-x + e(), y - coins), (-x + e(), -y + coins)]
-    f.profil(c, poly, -ep / 2, ep / 2, col, mat, 0.7, r)
+    c, r = f.base(c), np.eye(3) if r is None else r
+    ch = min(ep * 0.25, 0.012)
+    anneau = lambda k, z: [f.plus(c, r @ np.array((a * (1 - k / x), b * (1 - k / y), z))) for a, b in poly]
+    f.peau([anneau(ch, -ep / 2), anneau(0, -ep / 2 + ch), anneau(0, ep / 2 - ch), anneau(ch, ep / 2)], col, mat, 0.7)
 
 
 def tas(f, c, lx, lz, h) -> None:
@@ -84,7 +91,6 @@ def panneaux() -> None:
     planche(f, (0, 1.70, 0.05), 2.30, 0.20, 0.04, MIEL)
     f.poutre((-1.3, 2.62, 0.0), (1.3, 2.62, 0.0), 0.2, 0.06, BOIS_NOIR)
     f.coussin((0, 2.64, 0.0), 2.75, 0.32, 0.17, 5, 1)
-    tas(f, (0.1, -0.02, 0.05), 3.3, 1.1, 0.26)
 
     f = forme("panneau_b")  # Ouest et Japon : madrier gravé sur mât d'acier, signe à part
     for x in (-0.62, 0.62):
@@ -94,7 +100,6 @@ def panneaux() -> None:
         f.poutre((-1.26, y, 0.055), (1.26, y, 0.055), 0.025, 0.02, MIEL, haut=(0, 1, 0))
     planche(f, (0.45, 1.66, 0.0), 1.5, 0.22, 0.07, fonce(BOIS, 0.2), PLANCHES)
     f.coussin((0, 2.5, 0.0), 2.7, 0.24, 0.19, 5, 1)
-    tas(f, (0, -0.02, 0), 2.1, 1.0, 0.24)
 
     f = forme("panneau_c")  # Carpates et Vosges : flèche de bois épais sur un seul pieu
     piquet(f, 0, -0.05, 2.75, 0.24, VIEUX, penche=0.03)
@@ -104,7 +109,6 @@ def panneaux() -> None:
     for y in (2.35, 2.05):
         boulon(f, 0, y, 0.2, 0.05)
     f.coussin((-0.12, 2.49, 0.1), 2.1, 0.2, 0.15, 4, 1)
-    tas(f, (0, -0.02, 0), 1.2, 1.1, 0.28)
 
     for nom, poly in (("signe_rond", [(0.2 * math.cos(k * math.pi / 8), 0.2 * math.sin(k * math.pi / 8)) for k in range(16)]),
                       ("signe_carre", [(-0.18, -0.18), (0.18, -0.18), (0.18, 0.18), (-0.18, 0.18)]),
@@ -119,7 +123,6 @@ def panneaux() -> None:
     f.profil((0.42, 2.25, 0.1), [(-0.72, -0.2), (-0.56, -0.2), (-0.56, 0.2), (-0.7, 0.2)], -0.036, 0.036, UNI, TEINTE_B)
     f.profil((-0.3, 1.86, 0.1), [(0.55, -0.12), (-0.62, -0.12), (-0.8, 0), (-0.62, 0.12), (0.55, 0.12)], -0.025, 0.025, f.ton(BOIS))
     f.coussin((0.35, 2.45, 0.1), 1.5, 0.15, 0.1, 3, 1)
-    tas(f, (0, -0.02, 0), 1.0, 0.9, 0.24)
 
     f = forme("plan_pistes")  # panorama sous auvent : montagnes découpées et pistes peintes
     for x in (-2.15, 2.15):
@@ -146,7 +149,6 @@ def panneaux() -> None:
         f.boite((0, 3.35, s * 0.36 + 0.05), (4.95, 0.08, 0.86), BOIS_NOIR, BARDAGE, r=rot("x", s * 24))
     f.coussin((0, 3.46, 0.44), 5.0, 0.86, 0.24, 6, 2, r=rot("x", 24))
     f.coussin((0, 3.46, -0.34), 5.0, 0.86, 0.24, 6, 2, r=rot("x", -24))
-    tas(f, (0, -0.03, 0.1), 5.2, 1.4, 0.3)
 
 
 # ------------------------------------------------------------------ bord de piste
@@ -159,7 +161,7 @@ def bord() -> None:
             f.tube([(0, 1.62, 0), (0, 1.96, 0)], 0.036, 6, bout, neige=0.1)
         disque(f, (0, 1.36, 0.045), 0.19, 0.02, BLANC)
         disque(f, (0, 1.36, 0.052), 0.165, 0.02, UNI, TEINTE_B)
-        f.tour((0, -0.04, 0), [(0.24, 0), (0.16, 0.09), (0.03, 0.12)], 6, NEIGE_COL, NEIGE, irr=0.1)
+        f.tour((0, -0.04, 0), [(0.42, -0.22), (0.24, 0), (0.16, 0.09), (0.03, 0.12)], 9, NEIGE_COL, NEIGE, irr=0.1)
     f = forme("jalon")  # simple tige, là où la largeur n'est qu'estimée
     f.tube([(0, -0.9, 0), (0.02, 1.0, 0), (0, 1.75, 0)], 0.028, 5, UNI, TEINTE_B, neige=0.1)
     f.tube([(0.01, 1.3, 0), (0.005, 1.45, 0)], 0.032, 5, BLANC, neige=0.1)
@@ -169,7 +171,7 @@ def bord() -> None:
         f.tube([(0.02 * i, y, 0), (0.02 * i + 0.02, y + 0.72, 0)], [0.026, 0.022], 6, f.ton(mele(JAUNE, P["PAPER"], 0.45), 0.1), neige=0.1)
         f.tour((0.02 * i, y, 0), [(0.031, -0.02), (0.031, 0.02)], 6, mele(JAUNE, BOIS, 0.5), neige=0)
     disque(f, (0.06, 1.62, 0.04), 0.17, 0.018, UNI, TEINTE_B, 12)
-    f.tour((0, -0.04, 0), [(0.2, 0), (0.12, 0.08), (0.03, 0.1)], 6, NEIGE_COL, NEIGE, irr=0.1)
+    f.tour((0, -0.04, 0), [(0.38, -0.22), (0.2, 0), (0.12, 0.08), (0.03, 0.1)], 9, NEIGE_COL, NEIGE, irr=0.1)
 
     for suffixe, pas in (("", 0.17), ("_m", 0.42)):  # filet de sécurité tendu, 5 m
         f = forme("filet" + suffixe, (5, 1, 1))
@@ -211,156 +213,14 @@ def bord() -> None:
     f.boite((0, 0.72, 0.02), (1.1, 0.34, 0.015), UNI, TEINTE_B, 0.2)
     f.coussin((0, 1.05, 0), 2.1, 0.07, 0.05, 6, 1)
 
-    f = forme("cloture")  # clôture de perches vieillies, 3 m
-    for x in (-1.45, 0.02, 1.45):
-        piquet(f, x, 0, 1.12 + f.bruit(0.08), 0.13, VIEUX, penche=f.bruit(0.05))
-    for yy in (0.42, 0.82):
-        f.tube([(-1.62, yy + f.bruit(0.05), 0.09), (0, yy + f.bruit(0.03), 0.1), (1.62, yy + f.bruit(0.05), 0.09)], [0.05, 0.058, 0.045], 6, f.ton(VIEUX, 0.1), neige=1)
-    f.coussin((0.0, 0.88, 0.09), 2.6, 0.1, 0.07, 5, 1)
-    tas(f, (0, -0.03, 0), 3.3, 0.8, 0.25)
-
 
 # ------------------------------------------------------------------ machines
 
 def machines() -> None:
-    f = forme("enneigeur_perche")
-    f.boite((0, 0.05, 0), (0.8, 0.8, 0.8), BETON, ch=0.06)
-    f.tube([(0, 0.3, 0), (0, 1.5, 0)], 0.11, 8, ACIER, neige=0.3)
-    f.tube([(0, 1.4, 0), (0.25, 5.2, 0), (0.75, 8.6, 0)], [0.075, 0.06, 0.045], 8, GALVA, neige=0.3)
-    f.tube([(0.1, 1.45, 0.1), (0.33, 5.2, 0.06), (0.78, 8.4, 0.03)], 0.02, 5, P["BLEUE"], neige=0)
-    f.tour((0.78, 8.6, 0), [(0.05, -0.1), (0.13, 0.02), (0.13, 0.22), (0.05, 0.34)], 8, ACIER_NOIR, r=rot("z", -12), neige=0.4)
-    for a in range(0, 360, 60):
-        f.boite(np.array((0.8, 8.72, 0)) + rot("y", a) @ np.array((0.15, 0, 0)), (0.05, 0.05, 0.05), JAUNE, neige=0)
-    f.poutre((0.0, 1.35, 0), (0.55, 0.45, 0), 0.05, 0.05, ACIER, neige=0.4)
-    f.boite((-0.35, 0.75, 0.12), (0.3, 0.55, 0.4), UNI, TEINTE_B, ch=0.03)
-    f.tube([(0, 0.6, 0.12), (0.35, 0.3, 0.55), (0.9, 0.05, 0.75), (1.4, -0.1, 0.7)], 0.045, 6, P["BLEUE"], neige=0.5)
-    f.coussin((-0.35, 1.03, 0.12), 0.34, 0.44, 0.1, 2, 1)
-    tas(f, (0, -0.02, 0), 2.2, 1.9, 0.34)
-
-    f = forme("enneigeur_canon")  # turbine sur mât, manchon et couronne de buses
-    f.boite((0, 0.1, 0), (1.1, 0.8, 1.1), BETON, ch=0.07)
-    f.tube([(0, 0.4, 0), (0, 2.9, 0)], [0.16, 0.13], 10, UNI, TEINTE_B, 0.2)
-    f.boite((0, 2.95, 0), (0.5, 0.2, 0.7), ACIER_NOIR, ch=0.03)
-    for s in (-1, 1):
-        f.poutre((s * 0.62, 3.0, 0), (s * 0.62, 3.75, 0), 0.1, 0.16, ACIER_NOIR)
-    f.poutre((-0.62, 3.03, 0), (0.62, 3.03, 0), 0.14, 0.1, ACIER_NOIR)
-    q = rot("x", 68)
-    c = (0, 3.72, 0)
-    f.tour(c, [(0.36, -0.85), (0.55, -0.78), (0.55, -0.5), (0.52, 0.4), (0.57, 0.5), (0.57, 0.82), (0.50, 0.86), (0.46, 0.5), (0.42, -0.3)], 16, [ACIER, UNI, UNI, UNI, GALVA, GALVA, ACIER_NOIR, ACIER_NOIR], r=q, neige=0.7, bouts=False)
-    f.tour(c, [(0.14, -0.3), (0.16, 0.25), (0.02, 0.5)], 8, JAUNE, r=q, neige=0)
-    for k in range(6):
-        a = k * math.pi / 3
-        f.quad(*[np.array(c) + q @ np.array(v) for v in ((0.12 * math.cos(a), 0.1, 0.12 * math.sin(a)), (0.44 * math.cos(a), 0.02, 0.44 * math.sin(a)),
-                 (0.44 * math.cos(a + 0.5), 0.14, 0.44 * math.sin(a + 0.5)), (0.12 * math.cos(a + 0.8), 0.2, 0.12 * math.sin(a + 0.8)))], ACIER, neige=0)
-    for k in range(18):
-        a = k * math.pi / 9
-        f.boite(np.array(c) + q @ np.array((0.535 * math.cos(a), 0.88, 0.535 * math.sin(a))), (0.05, 0.05, 0.05), JAUNE, neige=0)
-    f.boite((0.3, 1.5, 0), (0.34, 0.8, 0.5), GALVA, ch=0.03)
-    f.tube([(-0.1, 3.0, -0.2), (-0.35, 1.6, -0.35), (-0.5, 0.2, -0.6), (-1.4, 0.0, -0.8)], 0.05, 6, GOMME, neige=0.5)
-    f.coussin((0, 4.22, -0.1), 0.6, 1.2, 0.14, 2, 3, r=rot("x", -22))
-    tas(f, (0, -0.02, 0), 2.6, 2.4, 0.42)
-
-    f = forme("matelas_poteau")  # protection d'un équipement au bord de la piste
-    for s in range(3):
-        f.tour((0, 0.05 + s * 0.62, 0), [(0.44, 0), (0.5, 0.06), (0.5, 0.52), (0.44, 0.58)], 10, (UNI, BLANC, UNI)[s], (TEINTE_B, FIXE, TEINTE_B)[s], 0.3)
-
-    dameuse()
-
-    f = forme("motoneige")
-    for s in (-1, 1):  # skis avant
-        f.poutre((s * 0.48, 0.05, 0.25), (s * 0.48, 0.05, 1.3), 0.15, 0.035, GOMME)
-        f.poutre((s * 0.48, 0.05, 1.3), (s * 0.48, 0.26, 1.58), 0.14, 0.035, GOMME)
-        f.poutre((s * 0.48, 0.08, 0.75), (s * 0.22, 0.42, 0.65), 0.05, 0.05, GALVA)
-    f.profil((0, 0, 0), [(-1.35, 0.1), (-1.2, 0.02), (0.1, 0.02), (0.3, 0.15), (0.2, 0.36), (-1.25, 0.38), (-1.42, 0.26)], -0.22, 0.22, GOMME, neige=0.2, r=rot("y", -90))
-    anneau = lambda z, l, b, h: [np.array((x, y, z)) for x, y in ((-l, b), (l, b), (l * 1.12, (b + h) / 2), (l * 0.7, h), (-l * 0.7, h), (-l * 1.12, (b + h) / 2))]
-    f.peau([anneau(1.25, 0.12, 0.34, 0.46), anneau(1.0, 0.33, 0.3, 0.62), anneau(0.6, 0.42, 0.28, 0.86), anneau(0.2, 0.36, 0.34, 0.84), anneau(-0.05, 0.22, 0.38, 0.62)], UNI, TEINTE_B, 0.5)
-    f.peau([anneau(0.1, 0.18, 0.5, 0.7), anneau(-0.4, 0.2, 0.42, 0.66), anneau(-1.0, 0.18, 0.42, 0.7), anneau(-1.3, 0.14, 0.42, 0.62)], GOMME, neige=0.8)
-    f.face([(-0.3, 0.84, 0.62), (0.3, 0.84, 0.62), (0.22, 1.2, 0.4), (-0.22, 1.2, 0.4)], VERRE, VITRE)
-    f.tube([(-0.4, 1.0, 0.1), (-0.12, 1.02, 0.24), (0.12, 1.02, 0.24), (0.4, 1.0, 0.1)], 0.022, 5, GOMME, neige=0)
-    for s in (-1, 1):
-        f.quad((s * 0.1, 0.52, 1.15), (s * 0.27, 0.55, 1.03), (s * 0.27, 0.66, 0.93), (s * 0.1, 0.64, 1.02), BLANC, LAMPE)
-    f.boite((0, 0.76, -1.15), (0.44, 0.28, 0.4), ACIER_NOIR, ch=0.04)
-    f.coussin((0, 0.7, -0.6), 0.36, 0.75, 0.09, 2, 2)
-    tas(f, (0, -0.03, -0.1), 1.9, 3.3, 0.1)
-
-
-def dameuse() -> None:
-    """Engin de damage à l'arrêt : lame à l'avant, fraise à l'arrière."""
-    f = forme("dameuse")
-    contour = [(-2.05, 0.02), (1.75, 0.02), (2.2, 0.28), (2.3, 0.62), (2.05, 0.95), (1.6, 1.02), (-1.75, 1.02), (-2.2, 0.85), (-2.35, 0.5)]
-    cote = rot("y", -90)  # profil (x, y) -> (z, y)
-    for s in (-1, 1):
-        x0, x1 = sorted((s * 1.02, s * 2.05))
-        f.profil((0, 0, 0), contour, -x1, -x0, GOMME, neige=0.5, r=cote)
-        for i in range(len(contour)):  # barrettes d'aluminium
-            a, b = np.array(contour[i]), np.array(contour[(i + 1) % len(contour)])
-            m = max(1, int(np.linalg.norm(b - a) / 0.24))
-            for k in range(m):
-                p = a + (b - a) * (k + 0.5) / m
-                d = (b - a) / np.linalg.norm(b - a)
-                nrm = np.array((d[1], -d[0])) * 0.05
-                f.poutre((x0 - 0.03, p[1] + nrm[1], p[0] + nrm[0]), (x1 + 0.03, p[1] + nrm[1], p[0] + nrm[0]), 0.05, 0.09, GALVA, neige=0.6)
-        for z in (-1.75, -1.05, -0.35, 0.35, 1.05, 1.72):  # roues porteuses
-            f.tour((x1 if s > 0 else x0, 0.48, z), [(0.33, 0), (0.33, 0.05), (0.12, 0.08)], 10, ACIER, r=rot("z", -90 * s), neige=0.2)
-    f.boite((0, 0.78, -0.05), (2.2, 0.62, 4.3), ACIER_NOIR, ch=0.06)
-    # capot moteur, plateau et cabine
-    f.boite((0, 1.42, -1.35), (2.6, 0.8, 1.9), UNI, TEINTE_B, 0.12, ch=0.1, haut=0.96)
-    f.boite((0, 1.2, -0.05), (3.9, 0.14, 4.1), UNI, TEINTE_B, 0.12, ch=0.03)
-    for i in range(6):
-        f.boite((1.305, 1.45, -1.9 + i * 0.2), (0.03, 0.42, 0.09), GOMME, neige=0)
-        f.boite((-1.305, 1.45, -1.9 + i * 0.2), (0.03, 0.42, 0.09), GOMME, neige=0)
-    bas = [(-1.02, -0.35), (1.02, -0.35), (1.08, 0.9), (0.72, 1.72), (-0.72, 1.72), (-1.08, 0.9)]
-    milieu = [(-1.08, -0.42), (1.08, -0.42), (1.14, 0.95), (0.76, 1.95), (-0.76, 1.95), (-1.14, 0.95)]
-    haut = [(-0.92, -0.3), (0.92, -0.3), (0.94, 0.75), (0.66, 1.28), (-0.66, 1.28), (-0.94, 0.75)]
-    A = [np.array((x, 1.27, z)) for x, z in bas]
-    B = [np.array((x, 1.85, z)) for x, z in milieu]
-    C = [np.array((x, 2.88, z)) for x, z in haut]
-    f.peau([A, B], UNI, TEINTE_B, 0.4)
-    f.peau([B, C], ACIER_NOIR, neige=0.3)
-    for i in range(6):  # vitrages
-        j = (i + 1) % 6
-        m = (B[i] + B[j] + C[i] + C[j]) / 4
-        q = [m + (v - m) * 0.88 for v in (B[i], B[j], C[j], C[i])]
-        n = np.cross(q[1] - q[0], q[3] - q[0])
-        n = n / np.linalg.norm(n) * 0.02
-        n = n if n @ (m - np.array((0, 2.3, 0.5))) > 0 else -n
-        f.quad(*[v + n for v in q], VERRE, VITRE)
-    f.boite((0, 2.95, 0.42), (1.98, 0.14, 1.86), UNI, TEINTE_B, 0.12, ch=0.05)
-    f.coussin((0, 3.01, 0.35), 1.8, 1.6, 0.2, 3, 3)
-    f.boite((0, 3.0, 1.36), (1.75, 0.12, 0.12), ACIER_NOIR)
-    for x in (-0.72, -0.36, 0.0, 0.36, 0.72):
-        f.boite((x, 3.0, 1.44), (0.22, 0.15, 0.06), clair(JAUNE, 0.5), LAMPE)
-    f.tour((0.7, 3.02, -0.35), [(0.09, 0), (0.09, 0.16), (0.03, 0.2)], 8, ORANGE, LAMPE)
-    for s in (-1, 1):  # rétroviseurs, garde-corps, marches
-        f.poutre((s * 1.1, 2.3, 1.2), (s * 1.62, 2.42, 1.35), 0.04, 0.04, ACIER_NOIR)
-        f.boite((s * 1.66, 2.36, 1.35), (0.07, 0.42, 0.24), ACIER_NOIR, ch=0.02)
-        for z in (-0.3, 0.75, 1.7):
-            f.tube([(s * 1.86, 1.25, z), (s * 1.86, 1.95, z)], 0.02, 5, JAUNE, neige=0.2)
-        f.tube([(s * 1.86, 1.95, -0.3), (s * 1.86, 1.95, 1.7)], 0.022, 5, JAUNE, neige=0.6)
-    f.tube([(0.95, 1.75, -1.0), (0.95, 2.75, -1.0), (1.0, 2.9, -1.15)], 0.07, 8, ACIER, neige=0)
-    f.coussin((-0.1, 1.82, -1.4), 2.2, 1.5, 0.16, 4, 3)
-    # lame avant : panneau creusé et oreilles
-    for s in (-1, 1):
-        f.poutre((s * 0.75, 0.6, 2.0), (s * 0.95, 0.55, 3.1), 0.16, 0.2, ACIER_NOIR)
-        f.tube([(s * 0.35, 1.15, 2.0), (s * 0.5, 0.98, 3.1)], 0.055, 6, GALVA, neige=0.4)
-    creux = [(0.0, 3.42), (0.32, 3.2), (0.72, 3.14), (1.08, 3.28)]
-    for (y0, z0), (y1, z1) in zip(creux, creux[1:]):
-        for ep, col, mat in ((0, UNI, TEINTE_B), (0.09, UNI, TEINTE_B)):
-            f.quad((-2.25, y0, z0 + ep), (2.25, y0, z0 + ep), (2.25, y1, z1 + ep), (-2.25, y1, z1 + ep), col, mat, 0.1)
-            for s in (-1, 1):
-                f.quad((s * 2.25, y0, z0 + ep), (s * 2.7, y0, z0 + ep + 0.42), (s * 2.7, y1, z1 + ep + 0.42), (s * 2.25, y1, z1 + ep), col, mat, 0.1)
-    f.poutre((-2.25, 1.1, 3.33), (2.25, 1.1, 3.33), 0.14, 0.08, ACIER_NOIR)
-    f.poutre((-2.25, 0.02, 3.46), (2.25, 0.02, 3.46), 0.14, 0.06, ACIER)
-    for s in (-1, 1):
-        f.poutre((s * 2.25, 1.1, 3.33), (s * 2.7, 1.1, 3.75), 0.14, 0.08, ACIER_NOIR)
-        f.tube([(s * 2.68, 1.1, 3.74), (s * 2.68, 2.0, 3.74)], 0.014, 4, ORANGE, neige=0)
-    # fraise, capot et peigne lisseur
-    f.poutre((0, 0.75, -2.1), (0, 0.55, -3.1), 0.5, 0.2, ACIER_NOIR)
-    f.tube([(-2.55, 0.34, -3.3), (2.55, 0.34, -3.3)], 0.3, 10, ACIER_NOIR, neige=0.9)
-    f.boite((0, 0.62, -3.28), (5.2, 0.12, 0.7), UNI, TEINTE_B, 0.12, ch=0.03)
-    f.quad((-2.6, 0.5, -3.6), (2.6, 0.5, -3.6), (2.7, 0.03, -4.25), (-2.7, 0.03, -4.25), GOMME, neige=0.3)
-    f.coussin((0, 0.67, -3.28), 5.0, 0.6, 0.13, 7, 1)
-    tas(f, (0, -0.04, 3.95), 4.6, 0.9, 0.42)
+    engins.perche(formes)
+    engins.canon(formes)
+    engins.dameuse(formes)
+    engins.motoneige(formes)
 
 
 # ------------------------------------------------------------------ terrasses
@@ -383,22 +243,25 @@ def terrasses() -> None:
     f = forme("deck")  # plancher de terrasse, 6 x 5 m, posé sur plots
     for i in range(5):
         f.boite((0, 0.24, -2.0 + i * 1.0), (6.0, 0.10, 0.97), f.ton(MIEL, 0.08), PLANCHES)
-    for x in (-2.85, 0, 2.85):
-        for z in (-2.3, 2.3):
-            f.boite((x, -0.8, z), (0.22, 2.0, 0.22), BOIS_NOIR)
-    f.boite((0, 0.1, 2.52), (6.05, 0.3, 0.06), BOIS)
-    f.boite((0, 0.1, -2.52), (6.05, 0.3, 0.06), BOIS)
-    f.coussin((-1.9, 0.28, 1.95), 2.2, 1.1, 0.14, 3, 2)
-    f.coussin((2.1, 0.28, -1.9), 1.7, 1.2, 0.18, 3, 2)
-    f = forme("deck_rambarde")  # 6 m, au bord z = 0
-    for i in range(5):
-        piquet(f, -2.9 + i * 1.45, 0, 1.28, 0.11, BOIS, bas=0.1, bonnet=False)
-    f.boite((0, 1.3, 0), (6.05, 0.07, 0.18), BOIS)
-    f.boite((0, 0.5, 0), (5.9, 0.06, 0.06), BOIS)
-    for i in range(24):
-        x = -2.76 + i * 0.24
-        planche(f, (x, 0.88, 0.0), 0.14, 0.74, 0.025, f.ton(MIEL, 0.1), coins=0.03)
-    f.coussin((0, 1.335, 0), 5.9, 0.19, 0.13, 8, 1)
+    for z in (-2.5, 2.5):  # soubassement en bardage, jusque sous la neige
+        f.boite((0, -0.75, z), (6.0, 1.9, 0.08), fonce(MIEL, 0.25), BARDAGE)
+        f.boite((0, 0.1, z * 1.01), (6.06, 0.3, 0.07), BOIS)
+    for x in (-2.96, 2.96):
+        f.boite((x, -0.75, 0), (0.08, 1.9, 4.94), fonce(MIEL, 0.25), BARDAGE)
+        f.boite((x * 1.008, 0.1, 0), (0.07, 0.3, 5.1), BOIS)
+    f = forme("deck_marche")  # une marche, contremarche pleine
+    f.boite((0, -0.92, 0), (1.56, 1.76, 0.38), fonce(MIEL, 0.3), PLANCHES)
+    f.boite((0, -0.03, 0.01), (1.6, 0.06, 0.42), MIEL, PLANCHES)
+    for nom, l, n in (("deck_rambarde", 6.0, 5), ("deck_garde", 2.4, 3)):  # au bord z = 0
+        f = forme(nom)
+        for i in range(n):
+            piquet(f, -l / 2 + 0.06 + i * (l - 0.12) / (n - 1), 0, 1.28, 0.11, BOIS, bas=0.1, bonnet=False)
+        f.boite((0, 1.3, 0), (l + 0.05, 0.07, 0.18), BOIS)
+        f.boite((0, 0.5, 0), (l - 0.1, 0.06, 0.06), BOIS)
+        m = int(l / 0.24) - 1
+        for i in range(m):
+            planche(f, ((i - (m - 1) / 2) * 0.24, 0.88, 0.0), 0.14, 0.74, 0.025, f.ton(MIEL, 0.1), coins=0.03)
+        f.coussin((0, 1.335, 0), l - 0.1, 0.19, 0.13, max(3, int(l * 1.4)), 1)
 
     f = forme("table_ronde")
     f.tour((0, 0, 0), [(0.28, 0), (0.28, 0.04), (0.05, 0.1), (0.05, 0.7), (0.2, 0.73)], 8, ACIER_NOIR, neige=0.3)
@@ -538,19 +401,20 @@ def pierre_seche(f, base, ray, h, rangs, col=PIERRE) -> None:
 
 def montagne() -> None:
     f = forme("cairn_a")
+    pierre_seche(f, (0, -1.5, 0), 1.25, 1.1, 3)
     pierre_seche(f, (0, -0.5, 0), 0.95, 1.9, 6)
     f.boite((0.03, 1.5, 0), (0.24, 0.4, 0.2), PIERRE, ch=0.05, r=rot("z", 8))
-    tas(f, (0.1, -0.02, 0), 2.6, 2.3, 0.3)
     f = forme("cairn_b")
+    pierre_seche(f, (0, -0.9, 0), 0.62, 0.95, 3)
     y = -0.2
     for k, l in enumerate((0.95, 0.72, 0.62, 0.42, 0.3)):  # pierres plates en équilibre
         h = 0.27 - k * 0.022
         f.boite((f.bruit(0.06), y + h / 2, f.bruit(0.06)), (l, h, l * 0.8), f.ton(PIERRE, 0.15), ch=0.07, r=rot("y", f.bruit(60)), haut=0.88)
         y += h * 0.98
     f.tour((0, y - 0.02, 0), [(0.14, 0), (0.12, 0.07), (0.04, 0.1)], 7, NEIGE_COL, NEIGE, irr=0.1)
-    tas(f, (0, -0.02, 0), 1.5, 1.4, 0.24)
 
     f = forme("croix_sommet")  # croix de fer rivetée, haubanée, sur un socle de pierre
+    pierre_seche(f, (0, -1.6, 0), 1.5, 1.2, 3)
     pierre_seche(f, (0, -0.6, 0), 1.2, 1.35, 4)
     f.boite((0, 2.5, 0), (0.17, 4.6, 0.17), ACIER_NOIR, ch=0.03, neige=0.4)
     f.boite((0, 3.75, 0), (1.95, 0.16, 0.16), ACIER_NOIR, ch=0.03)
@@ -560,10 +424,9 @@ def montagne() -> None:
         d = rot("z", 45 + a * 90) @ np.array((1, 0, 0))
         f.poutre((d[0] * 0.12, 3.75 + d[1] * 0.12, 0), (d[0] * 0.5, 3.75 + d[1] * 0.5, 0), 0.04, 0.05, ACIER)
     for a in (30, 150, 270):
-        d = rot("y", a) @ np.array((1.7, 0, 0))
-        f.tube([(d[0], 0, d[2]), (0, 3.2, 0)], 0.01, 3, GALVA, neige=0)
+        d = rot("y", a) @ np.array((2.05, 0, 0))
+        f.tube([(d[0], -0.66, d[2]), (0, 3.2, 0)], 0.01, 4, GALVA, neige=0)
     f.coussin((0, 3.82, 0), 1.9, 0.17, 0.1, 5, 1)
-    tas(f, (0, -0.02, 0), 3.2, 3.0, 0.32)
     f = forme("croix_bois")
     f.boite((0, 1.6, 0), (0.24, 4.2, 0.2), VIEUX, BARDAGE, ch=0.02)
     f.boite((0, 2.85, 0.04), (1.6, 0.22, 0.18), VIEUX, PLANCHES, ch=0.02)
@@ -571,10 +434,11 @@ def montagne() -> None:
         f.boite((s * 0.42, 3.62, 0.03), (1.0, 0.05, 0.4), BOIS_NOIR, r=rot("z", -s * 38))
         f.coussin((s * 0.42, 3.65, 0.03), 1.02, 0.42, 0.14, 3, 1, r=rot("z", -s * 38))
     f.coussin((0, 2.96, 0.04), 1.5, 0.18, 0.1, 4, 1)
+    pierre_seche(f, (0, -1.3, 0), 0.9, 1.0, 3)
     pierre_seche(f, (0, -0.4, 0), 0.7, 0.75, 3)
-    tas(f, (0, -0.02, 0), 2.0, 1.8, 0.26)
 
     f = forme("orientation")  # table d'orientation
+    pierre_seche(f, (0, -1.3, 0), 0.85, 1.0, 3)
     pierre_seche(f, (0, -0.4, 0), 0.62, 1.2, 4)
     q = rot("x", 14)
     f.tour((0, 0.86, 0), [(0.74, -0.05), (0.78, 0), (0.78, 0.07), (0.72, 0.1)], 16, clair(PIERRE, 0.25), r=q)
@@ -584,7 +448,6 @@ def montagne() -> None:
         d = np.array((math.cos(a), 0, math.sin(a)))
         f.poutre(tuple(np.array((0, 0.975, 0)) + q @ (d * 0.16 + (0, 0.012, 0))), tuple(np.array((0, 0.975, 0)) + q @ (d * (0.46 + f.bruit(0.1)) + (0, 0.012, 0))), 0.012, 0.01, P["INK"], neige=0)
     f.coussin((-0.3, 0.95, -0.38), 0.75, 0.42, 0.12, 2, 1, r=q)
-    tas(f, (0, -0.02, 0), 2.0, 1.8, 0.26)
     f = forme("longue_vue")
     f.tube([(0, -0.6, 0), (0, 1.05, 0)], [0.09, 0.06], 8, UNI, TEINTE_B)
     f.boite((0, 1.12, 0), (0.12, 0.16, 0.14), ACIER_NOIR, ch=0.02)
@@ -592,7 +455,7 @@ def montagne() -> None:
     f.coussin((0, 1.39, 0.02), 0.16, 0.45, 0.07, 1, 2)
 
     f = forme("oratoire")  # petit oratoire de pierre près d'une chapelle
-    f.boite((0, 0.35, 0), (0.95, 1.9, 0.8), BLANC, PIERRE_M, ch=0.03)
+    f.boite((0, 0.05, 0), (0.95, 2.5, 0.8), BLANC, PIERRE_M, ch=0.03)
     f.boite((0, 1.55, 0), (1.05, 0.6, 0.86), BLANC, ch=0.03)
     f.boite((0, 1.52, 0.42), (0.5, 0.46, 0.05), BOIS_NOIR)
     f.boite((0, 1.42, 0.45), (0.13, 0.2, 0.05), clair(JAUNE, 0.3), LAMPE)
@@ -601,10 +464,9 @@ def montagne() -> None:
         f.coussin((s * 0.36, 2.09, 0), 0.95, 1.14, 0.2, 2, 2, r=rot("z", -s * 40))
     f.poutre((0, 2.3, 0.4), (0, 2.8, 0.4), 0.04, 0.04, ACIER_NOIR)
     f.poutre((-0.14, 2.62, 0.4), (0.14, 2.62, 0.4), 0.04, 0.04, ACIER_NOIR)
-    tas(f, (0, -0.02, 0), 2.1, 1.9, 0.3)
 
     f = forme("abri")  # abri de montagne en madriers, quand OSM ne donne pas le bâtiment
-    f.boite((0, -0.35, 0), (5.2, 1.7, 4.0), PIERRE, PIERRE_M, ch=0.04)
+    f.boite((0, -0.85, 0), (5.2, 2.7, 4.0), PIERRE, PIERRE_M, ch=0.04)
     f.boite((0, 1.6, 0), (4.8, 2.3, 3.6), BOIS, PLANCHES)
     for x in (-2.4, 2.4):
         for z in (-1.8, 1.8):
@@ -627,7 +489,16 @@ def montagne() -> None:
     for k in range(3):  # bûches
         for i in range(7 - k):
             f.tour((2.55, 0.62 + k * 0.2, 1.2 - i * 0.21 - k * 0.1), [(0.1, 0), (0.1, 0.42)], 6, f.ton(MIEL, 0.15), r=rot("z", -90))
-    tas(f, (0, -0.05, 0), 7.4, 6.0, 0.55)
+
+
+def neige_au_pied() -> None:
+    """Une unité de côté : le jeu l'étire et la couche sur la pente."""
+    f = forme("tas_pied")
+    n = 14
+    bords = [1 + 0.08 * math.sin(4 * k * math.pi / n + 1) + f.bruit(0.06) for k in range(n)]
+    anneaux = [[(math.cos(a) * ray * b, y * (1 + f.bruit(0.08)), math.sin(a) * ray * b) for a, b in ((2 * math.pi * k / n, bords[k]) for k in range(n))]
+               for ray, y in ((0.60, -0.7), (0.50, 0.03), (0.42, 0.40), (0.30, 0.78), (0.14, 1.0))]
+    f.peau([[f.base(p) for p in a] for a in anneaux], NEIGE_COL, NEIGE)
 
 
 # ------------------------------------------------------------------ jeu et ponts
@@ -648,13 +519,14 @@ def jeu() -> None:
     f = forme("depart")  # portique de départ en charpente
     for s in (-1, 1):
         x = s * 5.0
-        piquet(f, x, 0, 4.4, 0.3, BOIS, bonnet=False)
+        piquet(f, x, 0, 4.4, 0.3, BOIS, bas=-3.0, bonnet=False)
+        for k in range(11):
+            f.boite((x, -2.9 + k * 0.28, 0), (0.9, 0.25, 2.3) if k % 2 else (0.98, 0.25, 2.2), f.ton(BOIS, 0.12), BARDAGE, ch=0.03)
         f.poutre((x, 0.1, 1.0), (x, 2.2, 0.05), 0.14, 0.16, BOIS)
         f.poutre((x, 0.1, -1.0), (x, 2.2, -0.05), 0.14, 0.16, BOIS)
         f.poutre((x, 3.2, 0), (x - s * 1.1, 4.25, 0), 0.14, 0.16, BOIS)
         for k in range(3):
             f.boite((x, 0.2 + k * 0.3, 0), (0.62 - k * 0.03, 0.28, 0.62 - k * 0.03), (UNI, BLANC, UNI)[k], (TEINTE_B, FIXE, TEINTE_B)[k], ch=0.06)
-        tas(f, (x, -0.03, 0), 1.7, 2.6, 0.35)
     f.boite((0, 4.32, 0), (10.8, 0.24, 0.26), BOIS, PLANCHES)
     f.boite((0, 3.7, 0.0), (7.2, 0.95, 0.06), UNI, TEINTE_B, neige=0.3)
     for i in range(24):  # damier sous la banderole
@@ -667,7 +539,7 @@ def jeu() -> None:
     for k in range(3):
         f = forme(f"bonhomme_{'abc'[k]}")
         boule = lambda c, r0, h: f.tour(c, [(r0 * 0.7, 0), (r0 * 0.97, h * 0.2), (r0, h * 0.45), (r0 * 0.82, h * 0.75), (r0 * 0.42, h * 0.97)], 11, NEIGE_COL, NEIGE, irr=0.05, decale=k)
-        tas(f, (0, -0.04, 0), 2.1, 2.0, 0.22)
+        f.tour((0, 0, 0), [(0.62, -0.5), (0.68, 0.02), (0.5, 0.1)], 11, NEIGE_COL, NEIGE, irr=0.05)
         boule((0, 0.0, 0), 0.78, 1.15)
         boule((0.03, 0.98, 0.02), 0.56, 0.86)
         boule((0.0, 1.7, 0.05), 0.4, 0.66)
@@ -732,5 +604,6 @@ bord()
 machines()
 terrasses()
 montagne()
+neige_au_pied()
 jeu()
 ecrire("objets/modules.glb", formes)

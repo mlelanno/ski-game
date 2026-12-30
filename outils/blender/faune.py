@@ -13,6 +13,7 @@ import numpy as np
 
 sys.path.insert(0, str(Path(__file__).parent))
 from atelier import *  # noqa: E402,F403
+from moulage import Forme, ecrire  # noqa: E402
 
 CORPS, PAIRE_A, PAIRE_B, TETE = 0.0, 0.33, 0.66, 1.0
 NOIR = mele(P["INK"], (0, 0, 0), 0.4)
@@ -38,15 +39,29 @@ def anneau(c, lx, ly, n=8, incl=0.0, ventre=1.0):
     return r
 
 
+def souple(sections, m=3):
+    """Sections intermédiaires, pour un corps sans cassure."""
+    q = [np.array((*c, lx, ly, i), float) for c, lx, ly, i in sections]
+    r = []
+    for k in range(len(q) - 1):
+        a, b, c, d = q[max(k - 1, 0)], q[k], q[k + 1], q[min(k + 2, len(q) - 1)]
+        for t in (i / m for i in range(m)):
+            v = b + (c - a) * t / 2 + (2 * a - 5 * b + 4 * c - d) * t * t / 2 + (3 * b - a - 3 * c + d) * t ** 3 / 2
+            r.append(v)
+    return [(v[:3], max(v[3], 0.002), max(v[4], 0.002), v[5]) for v in [*r, q[-1]]]
+
+
 def volume(f, sections, dos, ventre=None, marche=CORPS, n=8) -> None:
     """Peau entre des sections (centre, demi-largeur, demi-hauteur, inclinaison), dos et ventre de tons différents."""
-    A = [anneau(c, lx, ly, n, i) for c, lx, ly, i in sections]
+    n = 16
+    A = [anneau(c, lx, ly, n, i) for c, lx, ly, i in souple(sections)]
     for a, b in zip(A, A[1:]):
         for k in range(n):
             j = (k + 1) % n
             y = math.sin(2 * math.pi * (k + 1) / n)
-            col = dos if y > -0.3 or ventre is None else ventre
-            f.quad(f.base(a[k]), f.base(a[j]), f.base(b[j]), f.base(b[k]), f.ton(fonce(col, 0.10) if y > 0.8 else col, 0.05), neige=marche)
+            bas = min(max((0.15 - y) / 0.6, 0), 1) if ventre is not None else 0  # le ventre se fond dans le flanc
+            col = mele(dos, ventre, bas) if bas else fonce(dos, 0.10 * max(y - 0.5, 0) * 2)
+            f.quad(f.base(a[k]), f.base(a[j]), f.base(b[j]), f.base(b[k]), col, neige=marche)
     for a in (A[0], A[-1]):
         m = f.base(sum(a) / n)
         for k in range(n):
