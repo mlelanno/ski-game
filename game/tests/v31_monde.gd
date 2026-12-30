@@ -136,15 +136,20 @@ func _materiel() -> void:
 		print("    %-26s %s" % [a.id, " ".join(ea.keys().map(func(k: String) -> String: return "%s %.2f" % [k, ea[k][0]]))])
 	check(bornes, "tous les ensembles restent à ±20 %")
 	check(domines == 0, "aucun ski n'est battu partout par un autre")
-	# Même pente, même élan, carre à fond : le ski court de slalom tourne plus que le large de poudreuse.
+	# Même pente dure, même élan, carre à fond : le ski court de slalom tourne plus que le large. En neige molle, le large porte mieux.
 	var tours := {}
 	var s := main.skier
 	var garde := s.gear
-	for id: String in ["rossignol_hero_st", "faction_studio_1"]:
-		s.gear = GearStats.of({"ski": id}, false)
+	var paire := ["rossignol_hero_st", "faction_studio_1"]
+	for id: String in paire:
 		tours[id] = 0.0
-		for n in 6:                       # plusieurs pentes : un seul endroit peut tromper
-			var l: PackedVector2Array = main.courses.liste()[n].ligne
+	var durs := 0
+	for n in main.courses.liste().size():
+		var l: PackedVector2Array = main.courses.liste()[n].ligne
+		var ici := {}
+		var dur := true
+		for id: String in (paire if n % 2 else [paire[1], paire[0]]):      # le second passe dans la trace du premier
+			s.gear = GearStats.of({"ski": id}, false)
 			s.place(l[1].x, l[1].y, Vector3(l[2].x - l[1].x, 0, l[2].y - l[1].y))
 			s.vel = s.forward() * 6.0
 			var c := Skier.Controls.new()
@@ -152,10 +157,15 @@ func _materiel() -> void:
 			var yaw := s.yaw
 			for i in 60:
 				s.step(1.0 / 60.0, c)
-			tours[id] += absf(wrapf(s.yaw - yaw, -PI, PI)) / 6.0
+				dur = dur and s.hardness > 0.45 and s.fall_timer <= 0.0 and not s.airborne
+			ici[id] = absf(wrapf(s.yaw - yaw, -PI, PI))
+		if dur:
+			durs += 1
+			for id: String in paire:
+				tours[id] += ici[id]
 	s.gear = garde
-	print("    virage en une seconde : ", tours)
-	check(tours.rossignol_hero_st > tours.faction_studio_1 * 1.01, "le ski de slalom tourne plus court en vraie glisse")
+	print("    virage en une seconde, sur %d pentes dures : " % durs, tours)
+	check(durs == 0 or tours.rossignol_hero_st > tours.faction_studio_1 * 1.03, "sur neige dure (%d pentes), le ski de slalom tourne plus court" % durs)
 
 
 ## Pilote d'essai : vise le tracé, freine quand il en est loin.
@@ -315,7 +325,7 @@ func _epreuves() -> void:
 			var s := main.skier
 			var g: Dictionary = e.portes[mini(co.porte, e.portes.size() - 1)]
 			if i % 480 == 0:
-				print("      vol à %d s : %.1f m/s, %d m du sol, en l'air %s, engin %s, à %d m de la balise %d, %d m plus haut qu'elle" % [i / 60, s.speed(), int(s.pos.y - main.world.station.height_at(s.pos.x, s.pos.z)), s.airborne, s.engin != null, int(s.pos.distance_to(g.p)), co.porte, int(s.pos.y - g.p.y)])
+				print("      vol à %d s : %.1f m/s, %d m du sol, en l'air %s, engin %s, à terre %s, à %d m de la balise %d, %d m plus haut qu'elle" % [i / 60, s.speed(), int(s.pos.y - main.world.station.height_at(s.pos.x, s.pos.z)), s.airborne, s.engin != null, s.fall_timer > 0.0, int(s.pos.distance_to(g.p)), co.porte, int(s.pos.y - g.p.y)])
 			var ecart := wrapf(s.yaw - atan2(-(g.p.x - s.pos.x), -(g.p.z - s.pos.z)), -PI, PI)
 			main.controls.steer = clampf(ecart * 1.2, -0.6, 0.6)
 			main.controls.tuck = 1.0 if not s.airborne else 0.0

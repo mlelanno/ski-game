@@ -183,6 +183,8 @@ func _remontees(l: PackedVector2Array) -> float:
 
 func _ajouter(e: Dictionary) -> void:
 	var g: String = e.genre
+	if g != "slalom" and _liste.any(func(x: Dictionary) -> bool: return x.genre == g and x.lieu == e.lieu):
+		return                                # deux fois la même épreuve sur la même piste n'apporte rien
 	e.titre = GENRES[g][0]
 	e.heure = float(HEURES[g]) + 0.5 * _liste.filter(func(x: Dictionary) -> bool: return x.genre == g).size()
 	e.id = "%s/%s" % [g, e.lieu]
@@ -197,6 +199,8 @@ func _ajouter(e: Dictionary) -> void:
 		if e.genre != "slalom":            # ni pylône ni mur au départ
 			var o := main.cam.clear_spot(main.world.station.ground(e.depart.x, e.depart.y), Vector3(e.cap.x, 0.0, e.cap.y))
 			e.depart = Vector2(o.x, o.z)
+		if g == "vol" and not _degage(e.depart, e.cap):      # décalé, il faut encore pouvoir y décoller
+			continue
 		if _liste.all(func(x: Dictionary) -> bool: return e.depart.distance_to(x.depart) >= ENTRE_DEPARTS):
 			libre = true
 			break
@@ -450,19 +454,24 @@ func _slalom(i: int) -> void:
 
 ## De quoi étaler la voile et courir : ni arbre à moins de 12 m, ni forêt devant.
 func _degage(o: Vector2, dir: Vector2) -> bool:
-	for m: float in [0.0, 20.0, 40.0]:
+	var st := main.world.station
+	var n := st.normal_at(o.x, o.y, 6.0)
+	if Vector2(n.x, n.z).dot(dir) < 0.22:      # sinon la voile ne se déploie pas à l'arrêt
+		return false
+	for m: float in [0.0, 10.0, 20.0, 30.0, 40.0, 60.0, 80.0]:
 		var q := o + dir * m
+		if main.world.solids.blocks(st.ground(q.x, q.y), 4.0) or st.height_at(o.x, o.y) - st.height_at(q.x, q.y) < m * 0.23:
+			return false                      # rocher, mur, ou replat plus long que la finesse au sol
 		for t: Vector3 in main.world.station.trees_near(q.x, q.y):
 			if Vector2(t.x, t.y).distance_to(q) < 12.0:
 				return false
 	return true
 
 
-## Le départ de piste et la direction qui laissent le plus d'air sous une finesse de 6.
+## Le départ de piste et la direction qui laissent le plus d'air sous une finesse de 8.
 func _vol(par: Dictionary) -> void:
 	var st := main.world.station
-	var mieux := 0.0
-	var choix := {}
+	var sites: Array[Dictionary] = []
 	for n: String in par:
 		for d: Dictionary in (par[n] as Array).slice(0, 4):
 			var o: Vector2 = d.ligne[0]
@@ -477,12 +486,19 @@ func _vol(par: Dictionary) -> void:
 					if not st.inside(q.x, q.y, 200.0):
 						air = 0.0
 						break
-					air += clampf(y - m / 6.0 - st.height_at(q.x, q.y), -60.0, 120.0)
-				if air > mieux:
-					mieux = air
-					choix = {"d": d, "dir": dir, "y": y}
-	if choix.is_empty():
-		return
+					air += clampf(y - m / 8.0 - st.height_at(q.x, q.y), -60.0, 120.0)
+				if air > 0.0:
+					sites.append({"d": d, "dir": dir, "y": y, "air": air})
+	sites.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return a.air > b.air)
+	for s in sites:
+		var avant := _liste.size()
+		_voler(s)
+		if _liste.size() > avant:
+			return
+
+
+func _voler(choix: Dictionary) -> void:
+	var st := main.world.station
 	var o: Vector2 = choix.d.ligne[0]
 	var portes: Array[Dictionary] = []
 	var ligne := PackedVector2Array([o])
@@ -490,7 +506,7 @@ func _vol(par: Dictionary) -> void:
 	for i in 7:
 		var m := 220.0 + i * 150.0
 		var q: Vector2 = o + choix.dir * m + cote * sin(i * 1.3) * 45.0
-		portes.append({"p": Vector3(q.x, maxf(choix.y - m / 6.0, st.height_at(q.x, q.y) + 32.0), q.y), "dir": choix.dir, "demi": 20.0})
+		portes.append({"p": Vector3(q.x, maxf(choix.y - m / 8.0, st.height_at(q.x, q.y) + 32.0), q.y), "dir": choix.dir, "demi": 20.0})
 		ligne.append(q)
 	_ajouter({"genre": "vol", "lieu": choix.d.nom, "niveau": "noire", "ligne": ligne, "portes": portes, "long": 1120.0,
 		"chute": choix.y - st.height_at(ligne[-1].x, ligne[-1].y), "depart": o, "cap": choix.dir, "seuils": [7, 5, 3]})

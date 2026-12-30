@@ -11,7 +11,7 @@ ouvertes.
 ## Jouer
 
 1. Télécharger `GrandDomaine-windows.zip` dans les
-   [versions publiées](https://github.com/mlelanno/grand-domaine/releases/latest).
+   [versions publiées](https://github.com/mlelanno/ski-game/releases/latest).
 2. Clic droit, « Extraire tout ».
 3. Double-cliquer sur `Installer.bat` : il choisit le dossier, vérifie les
    fichiers et pose un raccourci sur le bureau. Relancé avec un zip plus récent,
@@ -143,7 +143,6 @@ FABDEM interdit tout usage commercial.
 
 Ces mentions sont affichées dans l'écran « Crédits » du jeu.
 
-Le code reste dans ce dépôt privé. Le jeu prêt à installer est publié dans
-[grand-domaine](https://github.com/mlelanno/grand-domaine) : les données dérivées
-d'OpenStreetMap qu'il contient sont fournies sur demande sous ODbL
+Le jeu reste personnel et ce dépôt privé. S'il est un jour partagé, il faudra
+garder ces mentions et fournir sur demande les données dérivées d'OSM sous ODbL
 ([FAQ de la fondation OSM](https://osmfoundation.org/wiki/Licence/Licence_and_Legal_FAQ)).
