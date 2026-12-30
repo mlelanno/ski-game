@@ -385,6 +385,9 @@ func _station(id: String) -> void:
 	s.props = w.props
 	s.water = w.get("water")
 	s.solids = w.solids
+	if "seuls" in OS.get_cmdline_user_args():      # sans les anciens push_out : Solids suffit-il ?
+		s.village = null
+		s.lifts = null
 	_real_turns(w, s)
 	_every_solid(w, s)
 	_every_building(w, s)
