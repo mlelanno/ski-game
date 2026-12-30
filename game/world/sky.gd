@@ -451,9 +451,9 @@ func apply() -> void:
 	env.tonemap_exposure = exposure * lerpf(1.0, 0.6, night) / sqrt(maxf((dome + direct).get_luminance(), 0.02))
 	if _volumetric > 0:   # brume qui prend le soleil : rayons sous les arbres, plus nets quand l'astre est bas
 		env.volumetric_fog_density = lerpf(0.0010, 0.0008, day) + minf(_now[HAZE] * 0.5, 0.004)
-		env.volumetric_fog_albedo = sun
+		env.volumetric_fog_albedo = sun.lerp(Color.WHITE, 0.6)   # sinon le lointain jaunit sous un ciel bleu
 		# L'énergie éclaire les rayons sans épaissir l'air : le lointain garde sa clarté.
-		_sun.light_volumetric_fog_energy = lerpf(1.6, 1.0, smoothstep(0.12, 0.60, light_dir.y))
+		_sun.light_volumetric_fog_energy = lerpf(0.8, 0.5, smoothstep(0.12, 0.60, light_dir.y))
 	# Brouillard et neige dispersent la lumière : il n'y reste presque pas d'ombre portée.
 	var diffuse := maxf(thick * 0.75, smoothstep(0.0004, 0.004, _now[HAZE]))
 	_sun.shadow_opacity = lerpf(1.0, 0.15, diffuse)
