@@ -206,7 +206,7 @@ def write(folder: Path) -> None:
         x = ((i + 0.5 * (j % 2) + 0.5 + rng.uniform(-0.46, 0.46, i.shape)) * PITCH - g.half[0]).ravel()
         z = ((j + 0.5 + rng.uniform(-0.46, 0.46, i.shape)) * PITCH - g.half[1]).ravel()
         x, z = np.floor(x + g.half[0]) - g.half[0], np.floor(z + g.half[1]) - g.half[1]  # au mètre, comme dans le fichier
-        k = (rng.random(x.size) < g.at(dense, x, z)) & (g.at(free, x, z) > 2.6) & (g.at(dry, x, z) > 0.5)
+        k = (rng.random(x.size) < g.at(dense, x, z)) & (g.at(free, x, z) > 2.6) & (g.at(dry, x, z) > 0.99)
         k &= (np.abs(x) < g.half[0] - 8) & (np.abs(z) < g.half[1] - 8)
         keep_x.append(x[k]); keep_z.append(z[k])
     x, z = np.concatenate(keep_x), np.concatenate(keep_z)
