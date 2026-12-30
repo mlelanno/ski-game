@@ -60,6 +60,7 @@ var style: Dictionary
 var id := ""
 var cases := {}                  ## Vector2i(64 m) -> bâtiments de la station, pour ne pas entrer chez le voisin
 var _verrou := Mutex.new()
+var _appuis := {}                ## fenêtre -> hauteur de son point le plus bas
 var fumees: Array[Vector4] = []   ## x, y, z, graine ; rempli avec les silhouettes
 
 
@@ -67,6 +68,13 @@ func _init(station: StationData) -> void:
 	data = station
 	id = station.id
 	style = STYLES.get(id, STYLES["tignes_val_disere"])
+	for nom: StringName in Modeles.noms():
+		if "_fen_" in nom:
+			var s := Modeles.mesh(nom).surface_get_arrays(0)
+			var bas := INF
+			for i in s[Mesh.ARRAY_VERTEX].size():
+				bas = minf(bas, s[Mesh.ARRAY_VERTEX][i].y + s[Mesh.ARRAY_TEX_UV][i].y)
+			_appuis[nom] = bas
 
 
 ## Deux gammes de huit : murs (0-3 bois, 4-6 enduits, 7 pierre) puis 0-3 volets, 4-7 toits.
@@ -179,18 +187,42 @@ func _voisins(b: Array) -> Array:
 
 
 ## Vrai si ce point du monde est dans une autre aile ou chez un voisin.
-func _occupe(f: Dictionary, v: Dictionary, m: Vector3, marge := 0.0) -> bool:
+func _occupe(f: Dictionary, v: Dictionary, m: Vector3, marge := 0.0, chez := -1.0) -> bool:
 	for a: Dictionary in f.volumes:
 		if is_same(a, v):
 			continue
 		var q: Vector3 = a.inv * m
 		if absf(q.x) < a.l * 0.5 + marge and absf(q.z) < a.w * 0.5 + marge and q.y < a.faite:
 			return true
+	return _chez_un_voisin(f, m, marge if chez < 0.0 else chez)
+
+
+func _chez_un_voisin(f: Dictionary, m: Vector3, marge: float) -> bool:
 	for a: Array in f.autour:
 		var q := Vector2(m.x - float(a[0]), m.z - float(a[1])).rotated(-float(a[4]))
 		if absf(q.x) < float(a[2]) * 0.5 + marge and absf(q.y) < float(a[3]) * 0.5 + marge:
 			return true
 	return false
+
+
+## Débord de toit possible sur chaque face (0 avant, 1 droite, 2 arrière, 3 gauche) : jamais au-delà de la moitié
+## de la ruelle, pour que deux toits voisins ne se coupent pas.
+func _debords(f: Dictionary, v: Dictionary, deb: float) -> PackedFloat32Array:
+	var r := PackedFloat32Array([deb, deb, deb, deb])
+	if f.autour.is_empty():
+		return r
+	for k in 4:
+		var large: float = v.l if k % 2 == 0 else v.w
+		var prof: float = v.w if k % 2 == 0 else v.l
+		var tour := Basis(Vector3.UP, k * PI / 2)
+		var angle := atan2((v.xf.basis * tour).x.z, (v.xf.basis * tour).x.x)
+		for part: float in [1.0, 0.75, 0.5, 0.25, 0.0]:
+			r[k] = maxf(deb * part, 0.04)
+			var m: Vector3 = v.xf * (tour * Vector3(0, 0, prof * 0.5 + r[k]))
+			var bande := Village._contour([m.x, m.z, large + deb * part * 2.0, r[k] * 2.0, angle])
+			if not f.autour.any(func(a: Array) -> bool: return not Geometry2D.intersect_polygons(bande, Village._contour(a)).is_empty()):
+				break
+	return r
 
 
 ## Église : une nef d'un seul tenant et sa tour au bout, dans l'emprise ; une chapelle n'a qu'un clocheton.
@@ -371,6 +403,15 @@ func _dalle(lot: Modeles.Lot, f: Dictionary, xf: Transform3D, c: Vector3, l: flo
 	_dur(f, xf, c, l, w, bas, haut, nom)
 
 
+## Fenêtre dont l'appui dépasse de la neige : la petite du style à défaut de la grande, sinon un mur nu.
+## `sol` : hauteur de la neige au pied de la travée, comptée depuis le plancher.
+func _fenetre(lot: Modeles.Lot, f: Dictionary, noms: Array, xf: Transform3D, t: float, sol: float) -> void:
+	for nom: StringName in noms:
+		if float(_appuis[nom]) > sol:
+			_pose(lot, f, nom, xf, t)
+			return
+
+
 static func _bloc(x: float, y: float, z: float, o: Vector3) -> Transform3D:
 	return Transform3D(Basis.from_scale(Vector3(x, y, z)), o)
 
@@ -410,8 +451,14 @@ func _monter(lot: Modeles.Lot, f: Dictionary, v: Dictionary, rang: int, proche: 
 	elif 0 in v.clos or 2 in v.clos:
 		deb = 0.12  # nefs accolées : leurs égouts se rejoignent sans se traverser
 	var pente := _pente(f, genre)
+	var debs := _debords(f, v, deb)
+	deb = minf(debs[0], debs[2])
+	var rive := Vector2(debs[3], debs[1])  # débord au-dessus de chaque pignon
+	if barre and not v.clos.is_empty():
+		rive = rive.min(Vector2(0.2, 0.2))
 	var wt := wm + deb * 2.0
-	var lt := lm + (deb if v.clos.is_empty() or not barre else 0.2) * 2.0
+	var lt := lm + rive.x + rive.y
+	var xt := (rive.y - rive.x) * 0.5
 	var rise: float = wt * pente * {&"mono": 1.0, &"papillon": 0.62, &"plat": 0.0}.get(genre, 0.5)
 	var bord := hauteur(genre, -0.5 + deb / wt) if genre != &"papillon" else 0.0
 	var y0 := h - bord * rise + 0.2
@@ -420,7 +467,7 @@ func _monter(lot: Modeles.Lot, f: Dictionary, v: Dictionary, rang: int, proche: 
 	if genre == &"plat":
 		_pose(lot, f, &"terrasson", xf * _bloc(lm, 1, wm, Vector3(0, h, 0)), t_toit)
 	else:
-		_pose(lot, f, StringName("toit_%s_%s" % [genre, f.couv if proche else "loin"]), xf * _bloc(lt, rise, wt, Vector3(0, y0, 0)), t_toit)
+		_pose(lot, f, StringName("toit_%s_%s" % [genre, f.couv if proche else "loin"]), xf * _bloc(lt, rise, wt, Vector3(xt, y0, 0)), t_toit)
 		var tp := th if mh[1] != 0 or barre else Modeles.teintes(int(f.graine) % 4, f.volet, 2)
 		if id == "markstein":
 			tp = Modeles.teintes(int(f.graine) % 4, f.volet, 2)
@@ -434,17 +481,19 @@ func _monter(lot: Modeles.Lot, f: Dictionary, v: Dictionary, rang: int, proche: 
 	if genre == &"plat":
 		_dur(f, xf, Vector3.ZERO, lm, wm, h, h + 0.5, "Un toit")
 	else:
-		_dur(f, xf, Vector3.ZERO, lt, wt, y0 - 0.25, y0 + maxf(rise * 0.3, 0.35), "Un toit")
+		var ct := Vector3(xt, 0, 0)
+		_dur(f, xf, ct, lt, wt, y0 - 0.25, y0 + maxf(rise * 0.3, 0.35), "Un toit")
 		var k := 0.85 if genre in [&"mono", &"papillon"] else 0.7
-		_dur(f, xf, Vector3.ZERO, lt, wt * k, y0, y0 + rise * 0.62, "Un toit")
-		_dur(f, xf, Vector3.ZERO, lt, wt * (k - 0.33), y0, y0 + rise, "Un toit")
+		_dur(f, xf, ct, lt, wt * k, y0, y0 + rise * 0.62, "Un toit")
+		_dur(f, xf, ct, lt, wt * (k - 0.33), y0, y0 + rise, "Un toit")
 	# --- cheminées et édicules
 	var foyers := 1 if not f.grand else 1 + int(l / 18.0)
 	if f.petit or f.clocher or (rang > 0 and r.randf() < 0.5):
 		foyers = 0
 	for i in foyers:
 		var zc := r.randf_range(0.1, 0.2) * (1.0 if r.randf() < 0.5 else -1.0)
-		var pc := Vector3(((i + 0.5) / foyers - 0.5) * l * 0.7 + l * 0.12, y0 + rise * hauteur(genre, zc) + 0.5, zc * wt)
+		var course: float = {&"croupe": 0.55, &"quatre_pans": 0.3}.get(genre, 0.7)  # le faîte est plus court sous une croupe
+		var pc := Vector3(((i + 0.5) / foyers - 0.5) * l * course + l * 0.12 * course, y0 + rise * hauteur(genre, zc) + 0.5, zc * wt)
 		var cx := xf * Transform3D(Basis(Vector3.UP, 0.0 if r.randf() < 0.5 else PI / 2), pc)
 		var nom: StringName = &"technique" if genre == &"plat" and i % 2 == 0 else style.chem[r.randi() % style.chem.size()]
 		_pose(lot, f, nom, cx, tb if mb[0] > 3 and mb[1] == 0 else Modeles.teintes(4, f.volet))
@@ -516,6 +565,11 @@ func _entree(f: Dictionary, v: Dictionary, rang: int) -> Vector2i:
 			var x := (i + 0.5) * large / travees - large * 0.5
 			var m: Vector3 = v.xf * (tour * Vector3(x, 1.0, prof * 0.5 + 1.4))
 			var s: float = data.height_at(m.x, m.z) - v.xf.origin.y
+			for q: float in [-0.5 * PERRONS[style.porte].x - 0.1, 0.0, 0.5 * PERRONS[style.porte].x + 0.1]:  # la neige contre le mur compte autant que celle du perron
+				var a: Vector3 = v.xf * (tour * Vector3(x + q, 0, prof * 0.5 + 0.1))
+				s = maxf(s, data.height_at(a.x, a.z) - v.xf.origin.y)
+			if s > 0.3:
+				continue
 			var note := absf(s + 0.15) + (6.0 if s > 0.2 else 0.0) + absf(x) / large * 0.6 + fposmod(f.graine * (k + 3.0), 0.5)
 			if not f.petit and not f.clocher and not _tient(style.porte, x, large):
 				note += 1.5
@@ -624,7 +678,7 @@ func _facade(lot: Modeles.Lot, f: Dictionary, v: Dictionary, face: Transform3D, 
 			var balcon: bool = not cache and belle and e > 0 and i >= b0 and i <= b1 and maxf(maxf(bord[i], bord[i + 1]), maxf(pied[i], pied[i + 1])) < y - 0.35
 			if balcon and not seul:
 				for q: float in [-0.5, 0.0, 0.5]:
-					balcon = balcon and not _occupe(f, v, fixe * Vector3(q * lt, -0.5, 1.6), 0.15) and not _occupe(f, v, fixe * Vector3(q * lt, -0.5, 0.8), 0.15)
+					balcon = balcon and not _occupe(f, v, fixe * Vector3(q * lt, -0.5, 1.6), 0.15, 0.9) and not _occupe(f, v, fixe * Vector3(q * lt, -0.5, 0.8), 0.15)
 			if balcon and suite < 0:
 				suite = i
 			elif not balcon and suite >= 0:  # fin d'une file : ses deux retours et son volume
@@ -637,7 +691,8 @@ func _facade(lot: Modeles.Lot, f: Dictionary, v: Dictionary, face: Transform3D, 
 			if cache:
 				continue
 			var pos := fixe * Transform3D(Basis.from_scale(Vector3(lt, 1, 1)), Vector3.ZERO)
-			var sol := maxf(pied[i], pied[i + 1])
+			var milieu := face * Vector3(x, 0, 0.1)
+			var sol := maxf(maxf(pied[i], pied[i + 1]), data.height_at(milieu.x, milieu.z) - face.origin.y)
 			var hasard := r.randf()
 			if e == 0:
 				if i == entree:
@@ -651,7 +706,8 @@ func _facade(lot: Modeles.Lot, f: Dictionary, v: Dictionary, face: Transform3D, 
 				var c := _sur_la_pente(face.basis, g, fixe.origin)
 				c.basis.x = face.basis.x * lt * 1.01 + Vector3(0, pied[i + 1] - pied[i], 0)
 				_pose(lot, f, StringName("congere_%d" % (r.randi() % 3)), c)
-			if sol > y + 0.75:
+			var neige := sol - y + 0.04
+			if neige > 1.6:
 				continue
 			if e == 0:
 				var affleure := pied[i] > -0.9 and pied[i + 1] > -0.9
@@ -667,17 +723,18 @@ func _facade(lot: Modeles.Lot, f: Dictionary, v: Dictionary, face: Transform3D, 
 					continue
 			if f.clocher:
 				if e == 0 and not pignon:
-					_pose(lot, f, &"egl_fen_a" if n > 1 and sol < 0.6 else &"egl_fen_b", fixe, t)
+					_fenetre(lot, f, [&"egl_fen_a", &"egl_fen_b"] if n > 1 else [&"egl_fen_b"], fixe, t, neige)
 				continue
 			if barre and k == 0 and e > 0:
 				if balcon:
 					_pose(lot, f, f.loggia, pos, t)
 					_pose(lot, f, f.balcon, pos, t)
 				else:
-					_pose(lot, f, &"zer_fen_c" if lt < 2.5 else f.fen, fixe, t)
+					_fenetre(lot, f, [&"zer_fen_c"] if lt < 2.5 else [f.fen, f.petite], fixe, t, neige)
 				continue
 			if barre and e == n - 1 and n > 3:
-				_pose(lot, f, &"tig_couronne", pos, Modeles.teintes(4, f.couverture))
+				if neige < 0.0:
+					_pose(lot, f, &"tig_couronne", pos, Modeles.teintes(4, f.couverture))
 				continue
 			if balcon:
 				_pose(lot, f, f.balcon, pos, t)
@@ -686,7 +743,7 @@ func _facade(lot: Modeles.Lot, f: Dictionary, v: Dictionary, face: Transform3D, 
 					continue
 			if (not belle and hasard < 0.36 and hasard > 0.18) or (f.petit and i != travees / 2):
 				continue
-			_pose(lot, f, &"zer_fen_c" if lt < 2.5 else (f.fen if belle or not pignon and not f.petit else f.petite), fixe, t)
+			_fenetre(lot, f, [&"zer_fen_c"] if lt < 2.5 else ([f.fen, f.petite] if belle or not pignon and not f.petit else [f.petite]), fixe, t, neige)
 	var egout := n * ETAGE - deb * _pente(f, genre) - 0.02
 	if not pignon and not barre and genre in [&"pignon", &"croupe", &"quatre_pans"]:
 		for i in travees:
@@ -696,7 +753,8 @@ func _facade(lot: Modeles.Lot, f: Dictionary, v: Dictionary, face: Transform3D, 
 	if pignon and genre in [&"pignon", &"croupe", &"mansarde"]:
 		var rise := large * 0.5 * _pente(f, genre)
 		if rise > 2.5 and not f.petit and not f.clocher and not _occupe(f, v, face * Vector3(0, n * ETAGE + 0.5, 0.1)):
-			_pose(lot, f, f.petite, face * _bloc(0.95, 0.95, 1, Vector3(0, n * ETAGE - 0.25, saillie)), th)
+			var pied_y := data.height_at(face.origin.x, face.origin.z) - face.origin.y
+			_fenetre(lot, f, [f.petite], face * _bloc(0.95, 0.95, 1, Vector3(0, n * ETAGE - 0.25, saillie)), th, pied_y - n * ETAGE + 0.35)
 		if id == "jackson_hole" and genre == &"pignon":
 			_pose(lot, f, &"jac_ferme", face * Transform3D(Basis(Vector3(0, 0, 1), Vector3(0, rise, 0), Vector3(-large, 0, 0)), Vector3(0, n * ETAGE, saillie)))
 	if entree >= 0 and f.grand and not _occupe(f, v, face * Vector3(large * 0.32, 2.7, 0.6), 0.2):
@@ -725,17 +783,19 @@ func _raccard(lot: Modeles.Lot, f: Dictionary, proche: bool) -> void:
 	if proche:
 		_pose(lot, f, &"zer_pilotis", xf * _bloc(l, 1, w, Vector3(0, 0.1, 0)), th)
 	_pose(lot, f, &"corps" if proche else &"corps_loin", xf * _bloc(l, h, w, Vector3(0, 1.45, 0)), th)
-	var wt := w + 1.7
+	var ds := _debords(f, {"xf": xf, "l": l, "w": w}, 0.85)
+	var deb := minf(minf(ds[0], ds[1]), minf(ds[2], ds[3]))
+	var wt := w + deb * 2.0
 	var rise := wt * 0.5 * pente
-	_pose(lot, f, &"toit_pignon_lauze" if proche else &"toit_pignon_loin", xf * _bloc(l + 1.7, rise, wt, Vector3(0, 1.65 + h - 0.85 * pente, 0)))
+	_pose(lot, f, &"toit_pignon_lauze" if proche else &"toit_pignon_loin", xf * _bloc(l + deb * 2.0, rise, wt, Vector3(0, 1.65 + h - deb * pente, 0)))
 	for s: float in [-1.0, 1.0]:
 		_pose(lot, f, &"pointe_pignon", xf * _bloc(1, rise * w / wt, w, Vector3(s * l * 0.5, 1.45 + h, 0)), th)
 	_dur(f, xf, Vector3.ZERO, l, w, bas, 0.1, "Un socle")
 	for c in COINS:
 		_dur(f, xf, Vector3(c.x * l * 0.42, 0, c.y * w * 0.42), 0.6, 0.6, 0.1, 1.45, "Un pilotis")
 	_dur(f, xf, Vector3.ZERO, l, w, 1.2, 1.45 + h, "Un mur")
-	_dur(f, xf, Vector3.ZERO, l + 1.7, wt, 1.4 + h - 0.85 * pente, 1.65 + h + rise * 0.3, "Un toit")
-	_dur(f, xf, Vector3.ZERO, l + 1.7, wt * 0.4, 1.45 + h, 1.65 + h + rise - 0.85 * pente, "Un toit")
+	_dur(f, xf, Vector3.ZERO, l + deb * 2.0, wt, 1.4 + h - deb * pente, 1.65 + h + rise * 0.3, "Un toit")
+	_dur(f, xf, Vector3.ZERO, l + deb * 2.0, wt * 0.4, 1.45 + h, 1.65 + h + rise - deb * pente, "Un toit")
 	if not proche:
 		return
 	var seuil := xf * Transform3D(Basis(Vector3.UP, PI / 2), Vector3(l * 0.5, 1.45, 0))
@@ -745,8 +805,9 @@ func _raccard(lot: Modeles.Lot, f: Dictionary, proche: bool) -> void:
 		var course := 1.55 - (data.footprint(bout.x, bout.z, 0.8, 0.5, atan2(seuil.basis.x.z, seuil.basis.x.x)).x - xf.origin.y)
 		_pose(lot, f, &"zer_echelle", seuil * _bloc(1, course, 1, Vector3.ZERO))
 		_dur(f, seuil, Vector3(0, 0, 0.55), 0.7, 0.9, -course, 0.0, "Une échelle")
+	var mur := xf * Transform3D(Basis(), Vector3(0, 1.45, w * 0.5))
 	if int(f.graine * 7.0) % 2 == 0:
-		_pose(lot, f, &"zer_fen_c", xf * Transform3D(Basis(), Vector3(0, 1.45, w * 0.5)), th)
+		_fenetre(lot, f, [&"zer_fen_c"], mur, th, data.height_at(mur.origin.x, mur.origin.z) - mur.origin.y + 0.1)
 	for c in 4:
 		var s: Vector2 = COINS[c]
 		for e: int in v.n:

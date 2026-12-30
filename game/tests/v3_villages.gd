@@ -12,6 +12,9 @@ const JEU := 0.12           ## tolérance de pose (m)
 
 var _formes := {}           ## nom -> [ancres, écarts]
 var _data: StationData
+var _toit := []             ## toits du bâtiment en cours : [nom, repère, échelle]
+var _souches := []
+var _sans_porte := 0
 var _fautes := {}
 var _exemples := {}
 
@@ -45,6 +48,7 @@ func _station(id: String) -> int:
 	var pose := Time.get_ticks_msec() - t0
 	_fautes = {}
 	_exemples = {}
+	_sans_porte = 0
 	var archi: Architecture = village._archi
 	var batis := 0
 	var pieces := 0
@@ -57,7 +61,7 @@ func _station(id: String) -> int:
 				pieces += _batiment(lot, archi.fiche(b), b, durs, detail, village)
 	village.free()
 	var n := 0
-	print("== %s : %d bâtiments, %d pièces, %d volumes durs, village posé en %d ms" % [id, batis, pieces, durs.count, pose])
+	print("== %s : %d bâtiments, %d pièces, %d volumes durs, %d sans porte, village posé en %d ms" % [id, batis, pieces, durs.count, _sans_porte, pose])
 	for g: String in _fautes:
 		n += _fautes[g]
 		print("   %6d  %s : %s" % [_fautes[g], g, ", ".join(_exemples[g])])
@@ -87,6 +91,8 @@ func _sommets(nom: StringName, e: Vector3) -> PackedVector3Array:
 
 
 func _batiment(lot: Modeles.Lot, f: Dictionary, b: Array, durs: Solids, detail: int, village: Village) -> int:
+	_toit = []
+	_souches = []
 	var pieces := []   # [nom, transform tourné sans échelle, sommets, boîte, échelle]
 	var appuis := []
 	var n := 0
@@ -97,6 +103,10 @@ func _batiment(lot: Modeles.Lot, f: Dictionary, b: Array, durs: Solids, detail: 
 			var base := Basis(Vector3(d[i], d[i + 4], d[i + 8]), Vector3(d[i + 1], d[i + 5], d[i + 9]), Vector3(d[i + 2], d[i + 6], d[i + 10]))
 			var e := Vector3(base.x.length(), base.y.length(), base.z.length())
 			var xf := Transform3D(Basis(base.x / e.x, base.y / e.y, base.z / e.z), Vector3(d[i + 3], d[i + 7], d[i + 11]))
+			if nom.begins_with("toit_"):
+				_toit.append([String(nom), xf, e])
+			elif nom.begins_with("chem_"):
+				_souches.append(xf.origin)
 			if not _est(nom, MURALES + AU_SOL + APPUIS + ["congere"]):
 				continue
 			var s := _sommets(nom, e)
@@ -119,7 +129,12 @@ func _batiment(lot: Modeles.Lot, f: Dictionary, b: Array, durs: Solids, detail: 
 			_croise(p, f, b, village)
 			if detail == 2:
 				_dur(p, durs)
+		if _est(nom, ["_fen_", "_baie", "_porte", "hall", "vitrine", "_couronne"]) and not nom.contains("raccard"):
+			_enneige(p)
 	if detail == 2:
+		if not lot.pieces.keys().any(func(nom: StringName) -> bool: return "porte" in nom or nom == &"hall"):
+			_sans_porte += 1
+		_toits(b, village)
 		for v: Dictionary in f.volumes:
 			var o: Vector3 = f.xf * v.o
 			for c: Vector2 in [Vector2.ZERO, Vector2(0.4, 0.4), Vector2(-0.4, 0.4), Vector2(0.4, -0.4), Vector2(-0.4, -0.4)]:
@@ -146,6 +161,55 @@ func _au_sol(p: Array, appuis: Array) -> void:
 		if y > _data.height_at(m.x, m.z) + 0.03:
 			_faute("pied au-dessus du sol", m, "%s de %.2f, local %s," % [p[0], y - _data.height_at(m.x, m.z), q])
 			return
+
+
+## Une ouverture dont le bas passe sous la neige.
+func _enneige(p: Array) -> void:
+	var boite: AABB = p[3]
+	for x: float in [boite.position.x + 0.2, boite.end.x - 0.2]:
+		var m: Vector3 = p[1] * Vector3(x, boite.position.y, 0.1)
+		if _data.height_at(m.x, m.z) > m.y + 0.35:
+			_faute("ouverture sous la neige", m, p[0])
+			return
+
+
+## Corps qui s'interpénètrent, toits chez le voisin, souches sans toit dessous.
+func _toits(b: Array, village: Village) -> void:
+	var c := Vector2i(floori(b[0] / 64.0), floori(b[1] / 64.0))
+	var corps := Village._contour(b, 0.15)
+	var pris := false
+	var coupe := false
+	for i in range(-3, 4):
+		for j in range(-3, 4):
+			for a: Array in village._quartiers.get(c + Vector2i(i, j), []):
+				if a == b or Vector2(a[0] - b[0], a[1] - b[1]).length() > Vector2(a[2], a[3]).length() * 0.5 + Vector2(b[2], b[3]).length() * 0.5 + 3.0:
+					continue
+				var autre := Village._contour(a, 0.15)
+				pris = pris or not Geometry2D.intersect_polygons(corps, autre).is_empty()
+				for t: Array in _toit:
+					var xf: Transform3D = t[1]
+					var r := [xf.origin.x, xf.origin.z, t[2].x, t[2].z, atan2(xf.basis.x.z, xf.basis.x.x)]
+					coupe = coupe or not Geometry2D.intersect_polygons(Village._contour(r, 0.15), autre).is_empty()
+	var ou := Vector3(b[0], 0, b[1])
+	if pris:
+		_faute("bâtiment dans un autre", ou, "corps")
+	if coupe:
+		_faute("toit chez un voisin", ou, "toit")
+	for s: Vector3 in _souches:
+		var pose := false
+		for t: Array in _toit:
+			var q: Vector3 = (t[1] as Transform3D).affine_inverse() * s / Vector3(t[2].x, 1.0, t[2].z)
+			if absf(q.x) > 0.5 or absf(q.z) > 0.5:
+				continue
+			var nu: String = t[0].trim_prefix("toit_")
+			var genre := StringName(nu.left(nu.rfind("_")))
+			var y := Architecture.hauteur(genre, q.z)
+			var croupe: Vector2 = {&"croupe": Vector2(0.55, 0.16), &"quatre_pans": Vector2(0.0, 0.30)}.get(genre, Vector2.ZERO)
+			if croupe.y > 0.0:
+				y = minf(y, croupe.x + (1.0 - croupe.x) * (0.5 - absf(q.x)) / croupe.y)
+			pose = pose or q.y - 0.5 < y * t[2].y + 0.25
+		if not pose and not _toit.is_empty():
+			_faute("souche au-dessus du toit", s, "souche")
 
 
 ## Le bord libre d'une congère s'enfonce dans la neige.

@@ -30,7 +30,7 @@ var _ici := Vector2.INF
 func setup(data: StationData) -> void:
 	_station = data
 	var quais := _quais(data)
-	data.doc.buildings = _degager(data.doc, quais)
+	data.doc.buildings = _demeler(_degager(data.doc, quais), quais)
 	_archi = Architecture.new(data)
 	var g := Architecture.gammes(data.id)
 	_pres = Modeles.matiere(g[0], g[1], Vector2(-1.0, FIN))
@@ -113,6 +113,74 @@ func _degager(doc: Dictionary, quais: Array[Vector2]) -> Array:
 	return r
 
 
+## Les rectangles autour de deux contours voisins se recouvrent parfois : le plus petit bâtiment s'arrête au mur du plus
+## grand, ou disparaît s'il est presque tout entier dedans. Une église n'est jamais coupée.
+func _demeler(liste: Array, quais: Array[Vector2]) -> Array:
+	var gares := []
+	var suite := []
+	for b: Array in liste:
+		(gares if quais.any(func(q: Vector2) -> bool: return _contient(b, q)) else suite).append(b)
+	var poids := func(b: Array) -> float: return float(b[2]) * float(b[3]) + (1e7 if b.size() > 6 and int(b[6]) == 4 else 0.0)
+	suite.sort_custom(func(a: Array, b: Array) -> bool: return poids.call(a) > poids.call(b))
+	var cases := {}
+	var r := []
+	for b: Array in suite:
+		var morceaux := [b]
+		for essai in 6:
+			var net := true
+			var apres := []
+			for m: Array in morceaux:
+				var a := _genant(cases, m)
+				if a.is_empty():
+					apres.append(m)
+				else:
+					net = false
+					apres.append_array(_rogner(m, a))
+			morceaux = apres
+			if net:
+				break
+		for m: Array in morceaux:
+			if float(m[2]) * float(m[3]) < float(b[2]) * float(b[3]) * 0.25 and morceaux.size() == 1:
+				continue  # reste d'un doublon
+			r.append(m)
+			_ranger(cases, Vector2i((Vector2(m[0], m[1]) / 64.0).floor()), m)
+	return gares + r
+
+
+static func _contour(b: Array, retrait := 0.0) -> PackedVector2Array:
+	var d := Vector2(b[2], b[3]) * 0.5 - Vector2(retrait, retrait)
+	var r := PackedVector2Array()
+	for s: Vector2 in [Vector2(1, 1), Vector2(-1, 1), Vector2(-1, -1), Vector2(1, -1)]:
+		r.append(Vector2(b[0], b[1]) + (d * s).rotated(b[4]))
+	return r
+
+
+## Premier bâtiment déjà placé que celui-ci traverse de plus de 8 cm.
+static func _genant(cases: Dictionary, b: Array) -> Array:
+	var p := Vector2(b[0], b[1])
+	var c := Vector2i((p / 64.0).floor())
+	var d := Vector2(b[2], b[3]).length() * 0.5
+	for i in range(-3, 4):
+		for j in range(-3, 4):
+			for a: Array in cases.get(c + Vector2i(i, j), []):
+				if p.distance_to(Vector2(a[0], a[1])) < d + Vector2(a[2], a[3]).length() * 0.5 \
+						and not Geometry2D.intersect_polygons(_contour(b, 0.04), _contour(a, 0.04)).is_empty():
+					return a
+	return []
+
+
+## Morceaux de `b` de part et d'autre de `a`, selon la coupe qui en laisse le plus.
+static func _rogner(b: Array, a: Array) -> Array:
+	var bas := Vector2.INF
+	var haut := -Vector2.INF
+	for poly: PackedVector2Array in Geometry2D.intersect_polygons(_contour(b), _contour(a)):
+		for q in poly:
+			var v := (q - Vector2(b[0], b[1])).rotated(-float(b[4]))
+			bas = bas.min(v)
+			haut = haut.max(v)
+	return _couper(b, bas, haut)
+
+
 ## Garde les morceaux du bâtiment situés de part et d'autre du passage, selon la coupe qui en laisse le plus.
 func _tailler(b: Array, axes: Dictionary, reste: int) -> Array:
 	var demi := Vector2(b[2], b[3]) * 0.5
@@ -129,12 +197,31 @@ func _tailler(b: Array, axes: Dictionary, reste: int) -> Array:
 					haut = haut.max(v)
 	if bas == Vector2.INF:
 		return [b]
+	var mieux := _couper(b, bas - Vector2(PASSAGE, PASSAGE), haut + Vector2(PASSAGE, PASSAGE))
+	if mieux.is_empty() and reste > 0 and maxf(demi.x, demi.y) > 8.0:
+		# Traversée en biais : on coupe en deux dans la longueur et chaque moitié s'adapte.
+		var axe := 0 if demi.x > demi.y else 1
+		for s: float in [-0.5, 0.5]:
+			var d := Vector2.ZERO
+			d[axe] = demi[axe] * s
+			d = d.rotated(b[4])
+			var m := b.duplicate()
+			m[0] = float(b[0]) + d.x
+			m[1] = float(b[1]) + d.y
+			m[2 + axe] = demi[axe]
+			mieux.append_array(_tailler(m, axes, reste - 1))
+	return mieux
+
+
+## Ce qui reste de `b` hors de la bande [bas, haut] de son repère, selon l'axe qui en laisse le plus.
+static func _couper(b: Array, bas: Vector2, haut: Vector2) -> Array:
+	var demi := Vector2(b[2], b[3]) * 0.5
 	var mieux := []
 	var aire := 0.0
 	for axe in 2:
 		var morceaux := []
 		var garde := 0.0
-		for bout: Vector2 in [Vector2(-demi[axe], bas[axe] - PASSAGE), Vector2(haut[axe] + PASSAGE, demi[axe])]:
+		for bout: Vector2 in [Vector2(-demi[axe], bas[axe]), Vector2(haut[axe], demi[axe])]:
 			if bout.y - bout.x < 4.0:
 				continue
 			var d := Vector2.ZERO
@@ -150,18 +237,6 @@ func _tailler(b: Array, axes: Dictionary, reste: int) -> Array:
 		if garde > aire:
 			aire = garde
 			mieux = morceaux
-	if mieux.is_empty() and reste > 0 and maxf(demi.x, demi.y) > 8.0:
-		# Traversée en biais : on coupe en deux dans la longueur et chaque moitié s'adapte.
-		var axe := 0 if demi.x > demi.y else 1
-		for s: float in [-0.5, 0.5]:
-			var d := Vector2.ZERO
-			d[axe] = demi[axe] * s
-			d = d.rotated(b[4])
-			var m := b.duplicate()
-			m[0] = float(b[0]) + d.x
-			m[1] = float(b[1]) + d.y
-			m[2 + axe] = demi[axe]
-			mieux.append_array(_tailler(m, axes, reste - 1))
 	return mieux
 
 
