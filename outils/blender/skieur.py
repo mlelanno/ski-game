@@ -6,11 +6,13 @@ Repère du jeu : x à droite, y en haut, -z devant. Chaque vêtement est une pi�
 pantalon, chaussures, gants, tête, casque, masque, tour de cou, sac), attachée à des os sans
 parenté : le jeu place chaque os lui-même. Une pièce se cache ou se remplace sans toucher aux autres.
 UV.x = numéro de teinte (voir SLOTS), couleur de sommet = ombre peinte, alpha = neige.
+UV2 et UV3 : position au repos, où le jeu pose coupes, trames et marques sans qu'elles bougent avec le corps.
 
 Méthode : un vêtement est une surface P(u, v) avec ses plis ; coutures, poches, fermetures et
 sangles sont posées dessus par `panneau` et `ruban`, elles suivent donc le tissu et ses os.
 Sortent `skieur.glb` (joueur) et `skieur_leger.glb` (même squelette, pour les personnages lointains).
 """
+import json
 import math
 from pathlib import Path
 
@@ -19,10 +21,11 @@ import numpy as np
 from mathutils import Vector
 from mathutils.bvhtree import BVHTree
 
+CATALOGUE = Path(__file__).resolve().parents[2] / "game" / "data" / "materiel.json"
 OUT = Path(__file__).resolve().parents[2] / "game" / "assets" / "models" / "skieur"
 SLOTS = ["veste", "empiecement", "pantalon", "genou", "casque", "monture", "ecran", "peau",
          "chaussure", "gant", "ski", "decor", "metal", "sac", "foulard", "encre",
-         "levres", "cheveux", "mousse", "boucle", "semelle", "fixation"]   # même ordre dans skier_model.gd
+         "levres", "cheveux", "mousse", "boucle", "semelle", "fixation", "collier"]   # même ordre dans skier_model.gd
 S = {n: i for i, n in enumerate(SLOTS)}
 V = np.array
 TAU = math.tau
@@ -33,6 +36,8 @@ JOINTS = {"bassin": (0, .92, 0), "taille": (0, 1.02, 0), "buste": (0, 1.20, 0), 
 for s, k in (("g", -1), ("d", 1)):
     JOINTS |= {f"epaule_{s}": (k * .186, 1.338, .005), f"coude_{s}": (k * .386, 1.123, .02), f"main_{s}": (k * .564, .943, .0),
                f"hanche_{s}": (k * .098, .90, 0), f"genou_{s}": (k * .112, .515, -.02), f"pied_{s}": (k * .118, .16, .02)}
+
+HA, KN, PI_ = (V(JOINTS[n]) for n in ("hanche_d", "genou_d", "pied_d"))
 
 
 # ------------------------------------------------------------------ outils
@@ -195,6 +200,8 @@ class Piece:
 
     def ruban(self, surf, chemin, largeur, h, slot, ombre=1.0, neige=.4, pas_=.03, ferme=False, h0=-.002):
         """Bande qui suit la surface par les points (u, v) : couture, passepoil, fermeture, sangle."""
+        if Q < .6 and largeur < .03:      # trop fin pour la version légère
+            return
         pts = []
         c = [V(q, float) for q in chemin]
         for a, b in zip(c, c[1:]):
@@ -240,6 +247,8 @@ class Piece:
 
     def tube(self, pts, r, slot, w, n=6, neige=.3, ombre=None, plat=1.0, front=(0, .3, -1)):
         """Tuyau le long d'une ligne ; `r` et `w` peuvent varier par point, `plat` écrase la section."""
+        if Q < .6 and np.max(r) < .0060:
+            return
         pts = [V(p, float) for p in pts]
         an = []
         for i, p in enumerate(pts):
@@ -251,6 +260,8 @@ class Piece:
 
     def bloc(self, centre, taille, slot, w, base=None, ch=.003, haut=(1, 1), neige=.4, ombre=1.0):
         """Pavé aux arêtes abattues ; `haut` resserre le dessus."""
+        if Q < .6 and max(taille) < .056:
+            return
         b = np.eye(3) if base is None else base
         h = V(taille, float) / 2
         ch = min(ch, h.min() * .8)
@@ -281,8 +292,8 @@ def faces_centre(p, faces):
 # ------------------------------------------------------------------ veste
 
 TORSE = courbe([  # y, demi-largeur, demi-épaisseur, recul
-    (.770, .196, .152, .010), (.800, .199, .154, .009), (.860, .194, .150, .006), (.930, .179, .139, .002), (1.000, .165, .127, -.002), (1.060, .166, .127, -.005),
-    (1.140, .184, .138, -.008), (1.230, .203, .146, -.007), (1.300, .203, .140, -.002), (1.350, .183, .124, .004), (1.385, .148, .108, .009), (1.415, .108, .095, .011), (1.450, .086, .086, .010)])
+    (.770, .204, .160, .010), (.800, .206, .161, .009), (.860, .200, .156, .006), (.930, .184, .143, .002), (1.000, .165, .127, -.002), (1.060, .166, .127, -.005),
+    (1.140, .184, .138, -.008), (1.230, .203, .146, -.007), (1.300, .203, .140, -.002), (1.350, .188, .126, .004), (1.385, .162, .112, .009), (1.415, .126, .101, .011), (1.450, .096, .096, .010)])
 
 
 def torse_p(u, y):
@@ -299,8 +310,8 @@ def torse_p(u, y):
 def torse_w(u, y):
     if y < 1.02:
         w = {"bassin": 1 - lisse(.88, 1.02, y), "taille": lisse(.88, 1.02, y)}
-        k = .46 * lisse(.95, .80, y) * (.55 + .45 * math.cos(TAU * u))           # le bas suit les cuisses, surtout devant
-        d = lisse(-.7, .7, math.sin(TAU * u))
+        k = lisse(-.09, .07, HA[1] - y)           # mêmes os que le pantalon dessous (voir jambe_w) : la cuisse ne perce pas
+        d = lisse(-.5, .5, math.sin(TAU * u))
         return melange(("bassin", w["bassin"] * (1 - k)), ("taille", w["taille"] * (1 - k)), ("hanche_d", k * d), ("hanche_g", k * (1 - d)))
     if y < 1.22:
         return entre("taille", "buste", lisse(1.02, 1.20, y))
@@ -312,16 +323,13 @@ TORSO = Surf(torse_p, torse_w, lambda y: V([0, y, TORSE(y)[2]]))
 
 def veste():
     p = Piece()
-    empi = lambda u: 1.262 + .022 * math.cos(TAU * u * 2)          # bas de l'empiècement, en vague
-
     def ombre(u, y):
         return .93 + .10 * lisse(.8, 1.35, y)
     vs = pas(.785, .97, 7) + pas(.97, 1.06, 9)[1:] + pas(1.06, 1.36, 15)[1:] + pas(1.36, 1.45, 6)[1:]
     us = [(i + .5) / max(int(44 * Q), 12) for i in range(max(int(44 * Q), 12))]
-    p.nappe(TORSO, us, vs, lambda u, y: "empiecement" if y > empi(u) else "veste", ombre=ombre, neige=.8, fonds=((.12, "encre"), None))
+    p.nappe(TORSO, us, vs, "veste", ombre=ombre, neige=.8, fonds=((.12, "encre"), None))
     # Ourlet, coutures, passepoil de l'empiècement
-    p.ruban(TORSO, [(i / 12, .792) for i in range(12)] + [(1, .792)], .020, .0035, "empiecement", ferme=True, pas_=.035)
-    p.ruban(TORSO, [(i / 24, empi(i / 24)) for i in range(25)], .009, .0040, "decor", ferme=True, pas_=.03)
+    p.ruban(TORSO, [(i / 12, .792) for i in range(12)] + [(1, .792)], .020, .0035, "veste", ferme=True, pas_=.025)
     if Q > .6:
         for x in (.25, .75):
             p.ruban(TORSO, [(x, .81), (x, 1.25)], .005, .0022, "veste", .72)
@@ -335,19 +343,14 @@ def veste():
     for k in (-1, 1):
         # Poches basses à rabat, poche de poitrine zippée
         p.panneau(TORSO, k * .165 - .062, k * .165 + .062, .835, .955, .0055, "veste", 7, 5, .25, .004, .97)
-        p.panneau(TORSO, k * .165 - .066, k * .165 + .066, .925, .965, .0100, "empiecement", 7, 2, .2, .003)
+        p.panneau(TORSO, k * .165 - .066, k * .165 + .066, .925, .965, .0080, "veste", 7, 2, .2, .003)
         p.bloc(TORSO.at(k * .165, .936, .012), (.012, .012, .005), "metal", torse_w(k * .165, .936), repere((0, 1, 0), TORSO.n(k * .165, .936)), .002)
-        a, b = (k * .075, 1.225), (k * .115, 1.105)
-        p.ruban(TORSO, [a, b], .016, .0042, "empiecement", neige=.2)
+        a, b = (k * .082, 1.265), (k * .088, 1.085)
+        p.ruban(TORSO, [a, b], .016, .0042, "veste", neige=.2)
         p.ruban(TORSO, [a, b], .0060, .0056, "encre", neige=0)
         p.bloc(TORSO.at(*b, .008), (.006, .026, .004), "decor", torse_w(*b), ch=.0015, neige=0)
-    # Marque inventée : trois crêtes
-    if Q > .6:
-        for i in range(3):
-            u = .088 + .017 * i
-            p.ruban(TORSO, [(u - .011, 1.300), (u, 1.318 + .005 * (i == 1)), (u + .011, 1.300)], .006, .0035, "decor", neige=0, h0=0)
     # Col montant, ouvert devant
-    COL = courbe([(0, .098, .095, 1.400), (.5, .092, .092, 1.455), (1, .097, .097, 1.500)])
+    COL = courbe([(0, .106, .102, 1.400), (.5, .103, .103, 1.455), (1, .110, .111, 1.498)])
 
     def col_p(u, v):
         a, b, y = COL(v)
@@ -356,14 +359,13 @@ def veste():
         return V([x, y - .032 * f * v + .012 * v * (1 - math.cos(TAU * u)) / 2, z + .008 - .012 * f * v])
     col = Surf(col_p, lambda u, v: melange(("buste", .55 * (1 - v)), ("cou", .45 + .4 * v), ("tete", .15 * v)), lambda v: V([0, 1.40 + .1 * v, .008]))
     us = [i / max(int(30 * Q), 10) for i in range(max(int(30 * Q), 10))]
-    p.nappe(col, us, pas(0, 1, 5), "empiecement", ombre=lambda u, v: .86 + .16 * v, neige=.4)
+    p.nappe(col, us, pas(0, 1, 5), "veste", ombre=lambda u, v: .86 + .16 * v, neige=.4)
     dedans = Surf(col_p, col.w, lambda v: col.c(v) * 2 - V([0, 0, .008]) + V([0, 0, 100]) * 0)
     ids = [[p.add(col_p(u, v) + (col.c(v) - col_p(u, v)) * e, col.w(u, v), o) for u in us] for v, e, o in ((1, 0, 1.05), (1.0, .10, .95), (.45, .12, .5))]
     for a, b in zip(ids, ids[1:]):
         for j in range(len(us)):
             k = (j + 1) % len(us)
             p.f.append(([a[j], a[k], b[k], b[j]][::-1], S["mousse"], 0))
-    p.ruban(col, [(i / 12, .93) for i in range(13)], .007, .003, "decor", ferme=True)
     capuche(p)
     manches = Piece()
     manche(manches)
@@ -380,24 +382,24 @@ def capuche(p):
     """Capuche rabattue : un bourrelet de tissu qui fait le tour de la nuque, creux au milieu."""
     def f(u, v):          # v : d'une épaule à l'autre ; u : autour du bourrelet
         a = math.pi * (-.04 + 1.08 * v)
-        g = math.sin(math.pi * v) ** .7
-        c = V([math.cos(a) * .122, 1.388 + .026 * g, .012 + math.sin(a) * .098])
+        g = max(math.sin(math.pi * v), 0) ** .7
+        c = V([math.cos(a) * .138, 1.384 + .026 * g, .012 + math.sin(a) * .122])
         dehors = V([math.cos(a), 0, math.sin(a) * 1.0])
         r = .016 + .034 * g
         ca, sa = math.cos(TAU * u), math.sin(TAU * u)
         pli = 1 + .10 * (abs(math.sin(v * 17 + u * 6)) - .6)
         # section en goutte : tombe dans le dos, s'enroule vers le cou
         return c + dehors * ca * r * pli + V([0, 1, 0]) * (sa * r * .95 - .016 * g * (ca + 1) / 2) * pli
-    s = Surf(f, lambda u, v: {"buste": .75, "cou": .25}, lambda v: V([math.cos(math.pi * (-.04 + 1.08 * v)) * .122, 1.388 + .026 * math.sin(math.pi * min(max(v, 0), 1)) ** .7, .012 + math.sin(math.pi * (-.04 + 1.08 * v)) * .098]))
+    s = Surf(f, lambda u, v: {"buste": .75, "cou": .25}, lambda v: V([math.cos(math.pi * (-.04 + 1.08 * v)) * .138, 1.384 + .026 * math.sin(math.pi * min(max(v, 0), 1)) ** .7, .012 + math.sin(math.pi * (-.04 + 1.08 * v)) * .122]))
     us = [i / max(int(14 * Q), 6) for i in range(max(int(14 * Q), 6))]
     p.nappe(s, us, pas(.0, 1, 22), "veste", neige=1, ombre=lambda u, v: .82 + .22 * max(math.sin(TAU * u), 0))
-    p.ruban(s, [(.13, v) for v in np.linspace(.12, .88, 9)], .008, .003, "decor", neige=.5)
+    p.ruban(s, [(.13, v) for v in np.linspace(.12, .88, 9)], .008, .003, "veste", neige=.5)
 
 
 # Manche droite : d est la distance depuis l'épaule ; u = 0 devant, 0,25 vers le corps, 0,75 dehors.
 A, B, C = (V(JOINTS[n]) for n in ("epaule_d", "coude_d", "main_d"))
 LA, LB = np.linalg.norm(B - A), np.linalg.norm(C - B)
-MANCHE = courbe([(-.060, .052, .060), (-.02, .070, .078), (.03, .0755, .083), (.10, .070, .078), (.18, .064, .070), (LA - .02, .059, .065), (LA + .06, .0605, .064), (LA + .14, .057, .059), (LA + LB - .06, .050, .051), (LA + LB - .02, .053, .054)])
+MANCHE = courbe([(-.075, .036, .046), (-.02, .061, .071), (.03, .0705, .0795), (.10, .069, .077), (.18, .064, .070), (LA - .02, .059, .065), (LA + .06, .0605, .064), (LA + .14, .057, .059), (LA + LB - .06, .050, .051), (LA + LB - .02, .053, .054)])
 N1, N2 = repere(B - A), repere(C - B)
 
 
@@ -433,12 +435,12 @@ BRAS = Surf(manche_p, manche_w, lambda d: axe(A, B, C, LA, N1, N2, d)[0])
 
 def manche(p):
     fin = LA + LB - .018
-    vs = pas(-.055, .04, 5) + pas(.04, LA - .07, 8)[1:] + pas(LA - .07, LA + .07, 12)[1:] + pas(LA + .07, fin, 10)[1:]
+    vs = pas(-.072, .04, 6) + pas(.04, LA - .07, 8)[1:] + pas(LA - .07, LA + .07, 12)[1:] + pas(LA + .07, fin, 10)[1:]
     us = [(i + .5) / max(int(22 * Q), 8) for i in range(max(int(22 * Q), 8))]
     lim = lambda u: .062 + .030 * math.cos(TAU * (u - .75))
-    p.nappe(BRAS, us, vs, lambda u, d: "empiecement" if d < lim(u) else "veste", neige=.8, fonds=((.2, "veste"), (.30, "encre")), ombre=lambda u, d: 1.0)
-    p.ruban(BRAS, [(i / 16, lim(i / 16)) for i in range(17)], .008, .0035, "decor", ferme=True)
-    p.ruban(BRAS, [(i / 10, fin - .012) for i in range(11)], .026, .0045, "empiecement", ferme=True)
+    p.nappe(BRAS, us, vs, "veste", neige=.8, fonds=((.2, "veste"), (.30, "encre")), ombre=lambda u, d: 1.0)
+    p.ruban(BRAS, [(i / 16, lim(i / 16)) for i in range(17)], .006, .0030, "veste", .75, ferme=True, pas_=.02)
+    p.ruban(BRAS, [(i / 10, fin - .012) for i in range(11)], .026, .0045, "empiecement", ferme=True, pas_=.016)
     p.panneau(BRAS, .60, .86, fin - .026, fin + .002, .0085, "encre", 4, 1, .2, .002, neige=.2)
     if Q > .6:
         p.ruban(BRAS, [(.5, .06), (.5, fin - .03)], .005, .0022, "veste", .72)
@@ -471,9 +473,9 @@ def gants():
     p.panneau(s, .66, .84, -.012, .006, .0075, "decor", 3, 1, .3, .002, neige=.1)
     p.panneau(s, .61, .89, .026, .078, .0060, "decor", 4, 4, .5, .004, neige=.4)                      # protège-dos
     p.panneau(s, .56, .94, .084, .100, .0055, "encre", 5, 1, .4, .003, neige=.3)                      # jointures
-    for i in range(4):
-        z = -.0365 + .0245 * i
-        r = (.0130, .0135, .0130, .0115)[i]
+    for i in range(4) if Q > .6 else (0, 2):          # au loin, deux doigts épais suffisent
+        z = -.0365 + .0245 * i + (.012 if Q < .6 else 0)
+        r = (.0130, .0135, .0130, .0115)[i] * (1.5 if Q < .6 else 1)
         arc = [PRISE + V([math.cos(t) * .0290, math.sin(t) * .0290, z]) for t in np.radians((176, 138, 100, 62, 24, -14, -48))]
         p.tube([at(*q) for q in arc], [r * k for k in (.92, 1.02, 1.0, 1.03, .98, .96, .72)], "gant", w, 8, .3, lambda j: (.8, .95, 1.05, .9, 1.03, .95, .85)[j], front=b @ V([0, 0, -1.0]))
     pouce = [(-.004, .020, -.030), (.018, .040, -.046), (.036, .060, -.046), (.047, .082, -.034), (.042, .098, -.018)]
@@ -483,10 +485,9 @@ def gants():
 
 # ------------------------------------------------------------------ pantalon
 
-HA, KN, PI_ = (V(JOINTS[n]) for n in ("hanche_d", "genou_d", "pied_d"))
 L1, L2 = np.linalg.norm(KN - HA), np.linalg.norm(PI_ - KN)
 JAMBE = courbe([  # d, demi-largeur, demi-épaisseur, décalage avant-arrière
-    (-.075, .070, .092, .010), (-.03, .091, .113, .008), (.03, .096, .117, .006), (.10, .093, .111, .002), (.20, .083, .098, -.004), (.30, .074, .087, -.010), (L1, .070, .082, -.012),
+    (-.075, .064, .086, .010), (-.03, .083, .105, .008), (.03, .087, .108, .006), (.10, .086, .105, .002), (.20, .081, .097, -.004), (.30, .074, .087, -.010), (L1, .070, .082, -.012),
     (L1 + .06, .070, .083, -.004), (L1 + .14, .076, .092, .006), (L1 + .20, .080, .098, .004), (L1 + .245, .083, .102, -.002)])
 M1, M2 = repere(KN - HA), repere(PI_ - KN)
 
@@ -522,7 +523,7 @@ def pantalon():
     if Q > .6:
         for d in (-.028, .010, .048):
             p.ruban(CUISSE, [(-.13, L1 + d), (0, L1 + d + .010), (.13, L1 + d)], .006, .0070, "genou", .70, h0=.004)
-    p.ruban(CUISSE, [(i / 10, fin - .012) for i in range(11)], .024, .0045, "genou", ferme=True)
+    p.ruban(CUISSE, [(i / 10, fin - .012) for i in range(11)], .024, .0045, "genou", ferme=True, pas_=.02)
     p.panneau(CUISSE, .13, .37, fin - .105, fin - .004, .0060, "encre", 5, 5, .3, .003, 1.1)            # renfort contre les carres
     p.ruban(CUISSE, [(.75, .02), (.75, .13)], .010, .0040, "encre", neige=0)                            # aération zippée
     p.panneau(CUISSE, .655, .845, .150, .275, .0090, "pantalon", 5, 5, .22, .005, 1.03)                 # poche cargo
@@ -534,7 +535,7 @@ def pantalon():
         p.ruban(CUISSE, [(.50, .10), (.50, L1 - .09)], .005, .0022, "pantalon", .74)
     p.double()
     prof = courbe([(.770, .045, .060), (.80, .120, .112), (.86, .168, .138), (.93, .168, .134), (1.0, .150, .118)])
-    s = Surf(lambda u, y: V([tour(u, *prof(y))[0], y, tour(u, *prof(y))[1] + .004]), lambda u, y: {"bassin": 1}, lambda y: V([0, y, .004]))
+    s = Surf(lambda u, y: V([tour(u, *prof(y))[0], y, tour(u, *prof(y))[1] + .004]), torse_w, lambda y: V([0, y, .004]))
     us = [i / max(int(20 * Q), 8) for i in range(max(int(20 * Q), 8))]
     p.nappe(s, us, pas(.775, 1.0, 6), "pantalon", ombre=lambda u, y: .85, fonds=((.9, "pantalon"), None))
     return p
@@ -542,7 +543,8 @@ def pantalon():
 
 # ------------------------------------------------------------------ chaussures
 
-def chaussures():
+def chaussures(genre):
+    """`Piste` : molette et câble ; `Freeride` : quatre crochets ; `Rando` : trois crochets, semelle crantée."""
     p = Piece()
     x0 = .118
     pied, tibia = {"pied_d": 1}, {"genou_d": .8, "pied_d": .2}
@@ -571,18 +573,35 @@ def chaussures():
     col = Surf(col_p, lambda u, y: entre("pied_d", "genou_d", .25 + .65 * lisse(.10, .20, y)), lambda y: V([x0, y, COL(y)[2]]))
     bord = lambda u: 0
     vs = pas(.090, .335, 10)
-    p.nappe(col, us, vs, "chaussure", ombre=lambda u, y: 1.0, neige=.5, fonds=(None, (.25, "mousse")))
-    p.panneau(col, .22, .78, .115, .30, .0055, "semelle", 8, 6, .35, .004)                            # spoiler
-    p.panneau(col, -.13, .15, .125, .32, .0050, "chaussure", 6, 7, .2, .004, 1.10)                    # recouvrement
+    p.nappe(col, us, vs, "collier", ombre=lambda u, y: 1.0, neige=.5, fonds=(None, (.25, "mousse")))
+    p.panneau(col, .22, .78, .115, .30, .0055, "collier", 8, 6, .35, .004)                            # spoiler
+    p.panneau(col, -.13, .15, .125, .32, .0050, "collier", 6, 7, .2, .004, 1.10)                    # recouvrement
     p.ruban(col, [(.13, .118), (.16, .18), (.15, .32)], .006, .0085, "decor", neige=0)
-    p.ruban(col, [(i / 12, .118 - .016 * math.cos(TAU * i / 12)) for i in range(13)], .010, .0050, "semelle", ferme=True, neige=.2)
+    p.ruban(col, [(i / 12, .118 - .016 * math.cos(TAU * i / 12)) for i in range(13)], .010, .0050, "encre", ferme=True, neige=.2)
     p.ruban(col, [(i / 12, .308) for i in range(13)], .036, .0085, "encre", ferme=True, neige=.2)      # sangle du haut
     p.bloc(col.at(.5, .165, .012), (.022, .060, .010), "boucle", tibia, ch=.003, neige=.2)               # levier marche et ski
     for k in (-1, 1):
         p.bloc(col.at(k * .25, .118, .004), (.010, .022, .022), "metal", pied, ch=.004)                 # rivets de cheville
-    # Quatre crochets : bande crantée par-dessus, levier du côté extérieur
-    for surf, pts, w in ((coque, [(.62, -.108), (.50, -.104), (.33, -.100)], pied), (coque, [(.62, -.052), (.50, -.048), (.33, -.044)], pied),
-                         (col, [(-.13, .172), (0, .176), (.16, .172)], tibia), (col, [(-.13, .235), (0, .238), (.16, .235)], tibia)):
+    crochets = [(coque, [(.62, -.108), (.50, -.104), (.33, -.100)], pied), (coque, [(.62, -.052), (.50, -.048), (.33, -.044)], pied),
+                (col, [(-.13, .172), (0, .176), (.16, .172)], tibia), (col, [(-.13, .235), (0, .238), (.16, .235)], tibia)]
+    if genre == "Rando":
+        crochets = [crochets[0], crochets[2], crochets[3]]
+        for z in np.linspace(-.185, .115, 9 if Q > .6 else 0):                                         # crampons
+            p.bloc((x0, .024, z), (.074 if z < 0 else .060, .008, .016), "semelle", pied, ch=.002, neige=0)
+    if Q < .6:
+        crochets = []
+    elif genre == "Piste":
+        crochets = crochets[2:]
+        m = coque.at(.40, -.045, .006)                                                                   # molette et câble en zigzag
+        for e, ep, t in ((.046, .010, "encre"), (.036, .022, "boucle"), (.022, .026, "decor")):
+            b = repere(coque.n(.40, -.045))
+            k = 14 if Q > .6 else 6
+            p.rangs([[m + b @ V([math.cos(TAU * a / k) * e / 2, y, math.sin(TAU * a / k) * e / 2]) for a in range(k)] for y in (0, ep * .9, ep)], pied, t, .2)
+        zig = [(.44, -.055), (.60, -.075), (.42, -.095), (.60, -.115), (.44, -.130)]
+        p.ruban(coque, zig, .005, .0085, "encre", neige=.1, h0=.002, pas_=.012)
+        for q in zig[1:]:
+            p.bloc(coque.at(*q, .006), (.016, .016, .010), "encre", pied, repere((0, 0, 1), coque.n(*q)), .003, neige=.1)
+    for surf, pts, w in crochets:
         p.ruban(surf, pts, .013, .0100, "metal", neige=.1, pas_=.012)
         a, m = pts[-1], ((pts[-1][0] + pts[1][0]) / 2, (pts[-1][1] + pts[1][1]) / 2)
         n, d = surf.n(*m), unit(surf.p(*pts[1]) - surf.p(*a))
@@ -627,17 +646,12 @@ def tete():
     us = avant + [avant[-1] + (1 - 2 * avant[-1]) * i / (14 if Q > .6 else 5) for i in range(1, 14 if Q > .6 else 5)]
     vs = (list(np.linspace(1.505, 1.545, 7)) + list(np.linspace(1.5495, 1.578, 13)) + list(np.linspace(1.583, 1.625, 11)) + [1.64, 1.67, 1.71]) if Q > .6 else [1.505, 1.53, 1.556, 1.566, 1.575, 1.60, 1.625, 1.71]
 
-    def teinte(u, y):
-        q = ((u + .5) % 1) - .5
-        x = abs(math.sin(TAU * q)) * .08
-        return "levres" if abs(q) < .1 and x < .0215 * math.sqrt(max(1 - ((y - 1.566) / .013) ** 2, 0)) and abs(y - 1.566) < .0105 else "peau"
-
     def ombre(u, y):
         q = ((u + .5) % 1) - .5
         x = math.sin(TAU * q) * .078
         o = 1 - .22 * math.exp(-(x / .021) ** 4) * cloche(y, 1.566, .0022) - .14 * cloche(y, 1.590, .005) * math.exp(-(x / .016) ** 2)
         return o * (.86 + .14 * lisse(1.51, 1.56, y))
-    p.nappe(s, us, vs, teinte, ombre=ombre, neige=.05)
+    p.nappe(s, us, vs, "peau", ombre=ombre, neige=.05)
     # Cou, cheveux courts sous le casque
     p.tube([(0, 1.39, .012), (0, 1.45, .010), (0, 1.53, .008)], .058, "peau", lambda i: ({"cou": 1}, {"cou": .7, "tete": .3}, {"tete": 1})[i], 14, 0)
     H = courbe([(1.520, .067, .080, .026), (1.55, .078, .092, .020), (1.60, .088, .102, .014), (1.66, .090, .106, .012)])
@@ -660,7 +674,8 @@ def calotte(b, a, h=0.0):
 BORD = courbe([(0, 1.703), (.10, 1.702), (.17, 1.672), (.23, 1.612), (.30, 1.578), (.40, 1.576), (.50, 1.580)])      # bas de la coque, de l'avant à la nuque
 
 
-def casque():
+def casque(genre):
+    """`Vantage` : coque du dessus et deux rangs d'ouïes ; `Lisse` : coque unie à longues fentes."""
     p = Piece()
 
     def f(u, v):
@@ -695,13 +710,21 @@ def casque():
     p.ruban(s, [(i / 36, .025) for i in range(37)], .008, .0030, "encre", ferme=True, neige=.3, pas_=.02)
     # Coque du dessus, relevée, et ouïes d'aération de chaque côté
     dessus = Surf(lambda b, a: calotte(b, a), lambda b, a: TETE, lambda a: CC)
-    p.panneau(dessus, -.30, .30, .62, 2.62, .0065, "decor", 6, 16, .30, .006, 1.0, 1)
-    p.ruban(dessus, [(0, a) for a in np.linspace(.72, 2.5, 10)], .012, .0085, "casque", neige=1, h0=.004)
+    if genre == "Vantage":
+        p.panneau(dessus, -.34, .34, .50, 2.62, .0060, "decor", 6, 16, .30, .006, 1.0, 1)
+    p.ruban(s, [(q, .035) for q in np.linspace(-.13, .13, 9)], .016, .0070, "casque", neige=.6, h0=0, pas_=.02)     # petite visière
     for k in (-1, 1):
-        for a0, a1 in ((.72, 1.08), (1.20, 1.62), (1.74, 2.12)):
-            p.panneau(dessus, k * .475 - .070, k * .475 + .070, a0, a1, .0042, "casque", 3, 4, .55, .005, 1.03, 1)
-            p.panneau(dessus, k * .475 - .042, k * .475 + .042, a0 + .045, a1 - .045, .0052, "encre", 2, 3, .6, .001, neige=0)
-        p.ruban(dessus, [(k * .70, .80), (k * .74, 1.4), (k * .68, 2.1)], .006, .0030, "decor", neige=.5)
+        if genre == "Vantage":
+            for b, d, l in ((.17, .0072, .036), (.52, .0010, .046)):
+                for a0 in (.66, 1.04, 1.42, 1.80, 2.18):
+                    if b > .4 and a0 > 2:
+                        continue
+                    p.panneau(dessus, k * b - l, k * b + l, a0, a0 + .24, d, "encre", 2, 3, .5, .0012, .9, 0, "encre", k * .035)
+            p.ruban(dessus, [(k * .72, .62), (k * .76, 1.3), (k * .70, 2.2)], .007, .0035, "decor", neige=.5)
+        else:
+            p.ruban(dessus, [(k * .50, 1.95), (k * .42, 2.25), (k * .30, 2.50)], .009, .0012, "encre", neige=0, h0=0)
+            p.ruban(dessus, [(k * .66, 1.70), (k * .62, 2.05), (k * .50, 2.45)], .009, .0012, "encre", neige=0, h0=0)
+            p.ruban(dessus, [(k * .12, .56), (k * .50, .64)], .010, .0012, "encre", neige=0, h0=0)
         # Oreillette matelassée
         O = courbe([(-1, .012, .020, .004), (-.6, .022, .038, .004), (0, .025, .046, .006), (.6, .023, .046, .006), (1, .018, .040, .006)])
 
@@ -784,7 +807,7 @@ def masque():
 
 def tour_de_cou():
     p = Piece()
-    T = courbe([(0, .094, .092, .010), (.18, .099, .098, .006), (.38, .088, .092, .002), (.55, .090, .097, -.002), (.78, .080, .096, -.008), (1, .0735, .0945, -.010)])
+    T = courbe([(0, .074, .076, .010), (.25, .079, .081, .007), (.50, .079, .084, .001), (.72, .079, .091, -.005), (1, .0735, .0945, -.010)])
 
     def f(u, v):
         a, b, z = T(v)
@@ -858,87 +881,157 @@ def sac():
 RIEN = {}
 
 
-def planche(p, demi, patin, spatule, talon, ep, cambre, nez, rang=40, releve=(.36, .12), bout=2.6):
-    """Ski ou snowboard : taille de guêpe, spatule arrondie et relevée, carres d'acier, chants, dessus bombé."""
+def planche(p, d, nez, releve, ep, cambre, recul=0.0, rang=44, bout=2.6):
+    """Ski ou snowboard aux cotes du catalogue : spatule arrondie et relevée, carres d'acier, chants, dessus bombé."""
+    demi, patin, spatule, talon = d["longueur"] / 200, d["patin"] / 1000, d["spatule"] / 1000, d["talon"] / 1000
     n = max(int(rang * Q), 12)
     t = np.linspace(-1, 1, n + 1)
     zs = demi * np.sign(t) * (1 - (1 - np.abs(t)) ** 1.45)            # plus de rangs aux deux bouts
     an = []
     for z in zs:
-        q = abs(z) / demi
-        large = (patin + ((spatule if z < 0 else talon) - patin) * min(q / (1 - nez[z > 0] / demi * .8), 1) ** 2) / 2
-        lg = nez[int(z > 0)]
+        c = int(z > 0)
+        q, lg = abs(z) / demi, nez[c]
+        large = (patin + ((talon if c else spatule) - patin) * min(q / (1 - lg / demi * .8), 1) ** 2) / 2
         fin = max(0, (abs(z) - (demi - lg)) / lg)
-        large *= max(1 - fin ** bout, .0012) ** (1 / 2.0)
-        y = lg * releve[int(z > 0)] * fin ** 1.7 + cambre * (1 - (z / demi) ** 2)
+        large *= math.sqrt(max(1 - fin ** bout, .0012))
+        y = lg * releve[c] * fin ** 1.7 + cambre * (1 - (z / demi) ** 2)
         e = ep * (1 - .50 * q ** 1.5)
-        b = min(.010, large * .3)
-        an.append([V(c, float) for c in ((-large, y + .0028, z), (-large + .0025, y, z), (large - .0025, y, z), (large, y + .0028, z), (large - .001, y + e * .62, z), (large - b, y + e, z),
-                                         (0, y + e * 1.05, z), (-large + b, y + e, z), (-large + .001, y + e * .62, z))])
-    teintes = ["metal", "encre", "metal", "decor", "encre", "ski", "ski", "encre", "decor"]
+        b = min(.008, large * .3)
+        an.append([V(k, float) for k in ((-large, y + .0028, z + recul), (-large + .0025, y, z + recul), (large - .0025, y, z + recul), (large, y + .0028, z + recul), (large - .001, y + e * .62, z + recul),
+                                         (large - b, y + e, z + recul), (0, y + e * 1.05, z + recul), (-large + b, y + e, z + recul), (-large + .001, y + e * .62, z + recul))])
+    teintes = ["metal", "semelle", "metal", "encre", "encre", "ski", "ski", "encre", "encre"]
     p.rangs(an, RIEN, lambda i, j: teintes[j], .5)
-    return an
 
 
-def ski():
+# Par usage : longueurs de spatule et de talon, relevés, épaisseur, cambre, recul du montage
+FORMES = {"piste": ((.17, .06), (.30, .10), .021, .005, -.045), "freeride": ((.27, .15), (.27, .16), .020, .003, -.050),
+          "freestyle": ((.24, .22), (.28, .26), .020, .003, 0), "randonnee": ((.23, .10), (.28, .10), .018, .004, -.050)}
+
+
+def ski(a):
     p = Piece()
-    planche(p, .87, .094, .138, .122, .020, .005, (.20, .10))
-    # Fixation : plaque, butée avant à mors, talonnière à levier, stop-skis
-    p.bloc((0, .0265, -.165), (.066, .012, .120), "encre", RIEN, ch=.003, neige=.2)
-    p.bloc((0, .0265, .150), (.066, .012, .150), "encre", RIEN, ch=.003, neige=.2)
-    p.bloc((0, .032, -.155), (.056, .004, .050), "metal", RIEN, ch=.001, neige=0)
-    p.bloc((0, .050, -.232), (.058, .038, .050), "fixation", RIEN, ch=.007, haut=(.72, .62), neige=.4)
-    p.bloc((0, .072, -.226), (.026, .010, .026), "boucle", RIEN, ch=.003, neige=.3)
-    for k in (-1, 1):
-        p.bloc((k * .031, .050, -.196), (.014, .024, .034), "fixation", RIEN, repere((0, 1, 0), (k * .45, 0, -1)), .004, neige=.2)
-        p.tube([(k * .038, .034, .100), (k * .054, .040, .135), (k * .056, .030, .190), (k * .056, .012, .232)], .0042, "metal", RIEN, 6, 0)
-        p.bloc((k * .056, .010, .240), (.010, .012, .034), "encre", RIEN, ch=.003, neige=.1)
-    p.bloc((0, .052, .168), (.054, .042, .066), "fixation", RIEN, ch=.007, haut=(.8, .7), neige=.4)
-    p.bloc((0, .044, .134), (.048, .014, .020), "metal", RIEN, ch=.003, neige=.1)
-    p.bloc((0, .086, .196), (.034, .012, .076), "boucle", RIEN, repere((0, 1, .42)), .004, (.85, .9), .3)
+    nez, releve, ep, cambre, recul = FORMES[a["usage"]]
+    planche(p, a["dimensions"], nez, releve, ep, cambre, recul)
+    if a["usage"] == "piste":                                      # plaque et protège-spatule des skis de course
+        p.bloc((0, .0275, -.02), (.062, .009, .52), "encre", RIEN, ch=.003, neige=.2)
     return p
 
 
-def baton():
+def stop_skis(p):
+    for k in (-1, 1):
+        p.tube([(k * .038, .034, .100), (k * .054, .040, .135), (k * .058, .030, .190), (k * .058, .012, .232)], .0036, "metal", RIEN, 6, 0)
+        p.bloc((k * .058, .010, .240), (.010, .012, .034), "encre", RIEN, ch=.003, neige=.1)
+
+
+def fix_piste():
+    """Butée à mors et talonnière à levier, sur plaques."""
     p = Piece()
-    m = max(int(9 * Q), 5)
+    p.bloc((0, .0265, -.165), (.066, .012, .120), "encre", RIEN, ch=.003, neige=.2)
+    p.bloc((0, .0265, .150), (.066, .012, .150), "encre", RIEN, ch=.003, neige=.2)
+    p.bloc((0, .032, -.155), (.056, .004, .050), "metal", RIEN, ch=.001, neige=0)
+    butee(p, "fixation")
+    stop_skis(p)
+    p.bloc((0, .052, .168), (.054, .042, .066), "fixation", RIEN, ch=.007, haut=(.8, .7), neige=.4)
+    p.bloc((0, .044, .134), (.048, .014, .020), "metal", RIEN, ch=.003, neige=.1)
+    p.bloc((0, .086, .196), (.034, .012, .076), "decor", RIEN, repere((0, 1, .42)), .004, (.85, .9), .3)
+    return p
+
+
+def butee(p, teinte):
+    p.bloc((0, .048, -.236), (.056, .036, .058), teinte, RIEN, ch=.007, haut=(.74, .62), neige=.4)
+    p.bloc((0, .070, -.232), (.030, .010, .030), "decor", RIEN, ch=.003, neige=.3)
+    p.tube([(0, .052, -.262), (0, .052, -.276)], .013, "metal", RIEN, 10, .1)                    # molette de réglage
+    for k in (-1, 1):
+        p.bloc((k * .031, .050, -.198), (.014, .024, .036), "encre", RIEN, repere((0, 1, 0), (k * .45, 0, -1)), .004, neige=.2)
+
+
+def fix_pivot():
+    """Talonnière tournante : socle rond sous le talon, bras d'acier, corps dressé au-dessus."""
+    p = Piece()
+    p.bloc((0, .0265, -.175), (.070, .012, .130), "encre", RIEN, ch=.003, neige=.2)
+    p.bloc((0, .032, -.155), (.056, .004, .050), "metal", RIEN, ch=.001, neige=0)
+    butee(p, "fixation")
+    k = 18 if Q > .6 else 8
+    for r, y0, y1, t in ((.044, .021, .030, "encre"), (.036, .028, .0335, "metal")):
+        p.rangs([[V([math.cos(TAU * a / k) * r, y, .085 + math.sin(TAU * a / k) * r]) for a in range(k)] for y in (y0, y1)], RIEN, t, .1)
+    for s_ in (-1, 1):
+        p.tube([(s_ * .040, .030, .085), (s_ * .047, .036, .120), (s_ * .040, .062, .150), (s_ * .020, .080, .158)], .0050, "metal", RIEN, 7, .1)
+    p.bloc((0, .086, .166), (.040, .092, .034), "fixation", RIEN, repere((0, 1, .12)), .008, (.86, .8), .4)
+    p.bloc((0, .092, .184), (.020, .070, .010), "encre", RIEN, repere((0, 1, .12)), .003, neige=.2)
+    p.bloc((0, .046, .146), (.044, .016, .022), "encre", RIEN, ch=.004, neige=.1)
+    stop_skis(p)
+    return p
+
+
+def fix_rando():
+    """À inserts : deux mâchoires à pointes devant, une petite tour à deux broches derrière."""
+    p = Piece()
+    p.bloc((0, .0255, -.180), (.056, .008, .100), "fixation", RIEN, ch=.003, haut=(.8, .9), neige=.2)
+    for k in (-1, 1):
+        p.bloc((k * .036, .044, -.172), (.014, .042, .026), "fixation", RIEN, repere((-k * .10, 1, 0)), .004, (.7, .8), .3)
+        p.tube([(k * .034, .054, -.172), (k * .022, .054, -.172)], .0040, "metal", RIEN, 6, 0)
+        p.tube([(k * .012, .056, .136), (k * .012, .056, .162)], .0030, "metal", RIEN, 6, 0)
+        p.bloc((k * .024, .034, -.200), (.018, .010, .036), "decor", RIEN, ch=.002, neige=.2)
+    p.bloc((0, .036, -.246), (.026, .008, .070), "fixation", RIEN, repere((0, 1, .28)), .003, (.7, .9), .3)      # levier de blocage
+    p.bloc((0, .0255, .176), (.050, .008, .110), "fixation", RIEN, ch=.003, neige=.2)
+    p.bloc((0, .050, .176), (.042, .046, .044), "fixation", RIEN, ch=.007, haut=(.8, .75), neige=.4)
+    p.bloc((0, .077, .170), (.032, .008, .040), "decor", RIEN, repere((0, 1, -.15)), .003, neige=.3)             # cale de montée
+    stop_skis(p)
+    return p
+
+
+def baton(rondelle, mousse):
+    """`mousse` : longue poignée de randonnée et serrage de réglage."""
+    p = Piece()
+    m = max(int(12 * Q), 5)
     rond = lambda y, r, z=0.0, e=1.0: [V([math.cos(TAU * j / m) * r, y, z + math.sin(TAU * j / m) * r * e]) for j in range(m)]
-    # Poignée : pommeau, creux des doigts, collerette
     p.rangs([rond(.074, .008), rond(.072, .0175, -.002, 1.15), rond(.064, .0205, -.003, 1.2), rond(.054, .0175, -.001, 1.1), rond(.034, .0145), rond(.022, .0160), rond(.010, .0140), rond(-.004, .0160), rond(-.018, .0140), rond(-.032, .0160),
              rond(-.046, .0150), rond(-.052, .0195), rond(-.060, .0195), rond(-.066, .0110)], RIEN, "encre", .3)
     p.bloc((0, .0745, 0), (.014, .005, .018), "decor", RIEN, ch=.002, neige=0)
     # Tube conique, bagues de couleur
-    fut = [(-.062, .0092), (-.20, .0090), (-.205, .0092), (-.30, .0089), (-.305, .0088), (-.66, .0080), (-.665, .0081), (-.70, .0080), (-.705, .0079), (-1.00, .0064)]
-    p.rangs([rond(y, r) for y, r in fut], RIEN, lambda i, j: ("metal", "decor", "decor", "metal", "metal", "decor", "decor", "metal", "metal")[i], 0)
-    # Rondelle : moyeu, couronne ajourée, quatre bras
-    p.rangs([rond(-.945, .009), rond(-.950, .014), rond(-.972, .014), rond(-.978, .009)], RIEN, "decor", .3)
-    k = 16 if Q > .6 else 8
-    c = [V([math.cos(a) * .044, -.962 + .004 * math.cos(4 * a), math.sin(a) * .044]) for a in np.linspace(0, TAU, k + 1)]
-    p.tube(c, .0045, "decor", RIEN, 5, 1, front=(0, 1, 0))
-    for a in range(4):
-        d = V([math.cos(a * TAU / 4), 0, math.sin(a * TAU / 4)])
-        p.tube([d * .012 + V([0, -.960, 0]), d * .043 + V([0, -.960, 0])], .0055, "decor", RIEN, 5, 1, plat=.6, front=(0, 1, 0))
-    p.rangs([rond(-1.000, .0072), rond(-1.024, .0055), rond(-1.042, .0018)], RIEN, "metal", 0)
+    fut = [(-.062, .0092), (-.12, .0091), (-.125, .0092), (-.30, .0089), (-.305, .0088), (-.66, .0080), (-.665, .0081), (-.73, .0080), (-.735, .0079), (-1.00, .0062)]
+    p.rangs([rond(y, r) for y, r in fut], RIEN, lambda i, j: ("ski", "decor", "decor", "ski", "ski", "decor", "decor", "ski", "ski")[i], 0)
+    if mousse:
+        p.rangs([rond(-.066, .012), rond(-.072, .0150), rond(-.20, .0145), rond(-.206, .0100)], RIEN, "mousse", .3)
+        p.rangs([rond(-.455, .0090), rond(-.460, .0125), rond(-.495, .0125), rond(-.50, .0085)], RIEN, "encre", .2)
+        p.bloc((.014, -.478, 0), (.008, .036, .016), "encre", RIEN, ch=.002, neige=.1)
+    # Rondelle : moyeu, couronne ajourée, bras
+    p.rangs([rond(-.945, .008), rond(-.950, .013), rond(-.972, .013), rond(-.978, .008)], RIEN, "decor", .3)
+    k = 20 if Q > .6 else 8
+    c = [V([math.cos(a) * rondelle, -.962 + .004 * math.cos(4 * a), math.sin(a) * rondelle]) for a in np.linspace(0, TAU, k + 1)]
+    p.tube(c, .0036, "decor", RIEN, 5, 1, front=(0, 1, 0))
+    for a in range((5 if rondelle > .03 else 4) if Q > .6 else 2):
+        x = a * TAU / (5 if rondelle > .03 else 4)
+        d = V([math.cos(x), 0, math.sin(x)])
+        p.tube([d * .010 + V([0, -.960, 0]), d * (rondelle - .001) + V([0, -.960, 0])], .0050, "decor", RIEN, 5, 1, plat=.6, front=(0, 1, 0))
+    p.rangs([rond(-1.000, .0068), rond(-1.024, .0050), rond(-1.042, .0016)], RIEN, "metal", 0)
     # Dragonne : passe autour du poignet, côté paume
+    if Q < .6:
+        return p
     boucle = [V([.018 * math.sin(a), .058 - .064 * (1 - math.cos(a)) / 2, .014 + .070 * (1 - math.cos(a)) / 2]) for a in np.linspace(.15, TAU - .15, 13)]
-    p.tube(boucle, .0085, "sac", RIEN, 5, 0, plat=.28, front=(1, .2, 0))
+    p.tube(boucle, .0085, "encre", RIEN, 5, 0, plat=.28, front=(1, .2, 0))
     return p
 
 
-def snowboard():
+def snowboard(a):
     p = Piece()
-    planche(p, .79, .254, .300, .296, .016, .003, (.21, .20), releve=(.26, .24), bout=2.3)
-    for z, a in ((-.26, .26), (.26, -.10)):
+    planche(p, a["dimensions"], (.21, .20), (.26, .24), .016, .003, bout=2.3)
+    return p
+
+
+def fix_snowboard():
+    p = Piece()
+    for z, a in ((-.28, .26), (.28, -.10)):
         c, s = math.cos(a), math.sin(a)
         b = V([[c, 0, s], [0, 1, 0], [-s, 0, c]])
         at = lambda x, y, zz: V([0, 0, z]) + b @ V([x, y, zz])
         p.bloc(at(0, .025, 0), (.250, .014, .105), "encre", RIEN, b, .005)
-        p.bloc(at(-.128, .150, 0), (.016, .200, .092), "fixation", RIEN, b @ repere((.20, 1, 0)), .006, (1, .72))
+        p.bloc(at(-.128, .150, 0), (.016, .200, .092), "encre", RIEN, b @ repere((.20, 1, 0)), .006, (1, .72))
         for k in (-1, 1):
-            p.bloc(at(-.045, .055, k * .057), (.150, .055, .008), "fixation", RIEN, b, .003, (.7, 1))
+            p.bloc(at(-.045, .055, k * .057), (.150, .055, .008), "encre", RIEN, b, .003, (.7, 1))
         for x, y in ((.085, .092), (-.020, .160)):
             arc = [at(x - .012 * (1 - abs(t)), y * (1 - .62 * abs(t) ** 2.5), t * .060) for t in np.linspace(-1, 1, 9)]
-            p.tube(arc, .017, "decor", RIEN, 6, .4, plat=.28, front=b @ V([.6, 1, 0]))
+            p.tube(arc, .017, "encre", RIEN, 6, .4, plat=.28, front=b @ V([.6, 1, 0]))
             p.bloc(at(x, y * .72, -.058), (.036, .022, .012), "boucle", RIEN, b, .003)
     return p
 
@@ -993,20 +1086,23 @@ def ombres(pieces, portee=.22):
         p.ao = ao
 
 
-def construire(nom, p, arm=None, facette=.22):
+def construire(nom, p, arm=None, facette=.05):
     me = bpy.data.meshes.new(nom)
     me.from_pydata([vers_b(q) for q in p.v], [], [f[0] for f in p.f])
     me.update()
     uv = me.uv_layers.new(name="Teinte").data
+    r1, r2 = (me.uv_layers.new(name=n).data for n in ("Repos1", "Repos2"))
+    uv = me.uv_layers["Teinte"].data
     col = me.color_attributes.new("Ombre", "FLOAT_COLOR", "CORNER").data
     for poly, (_, slot, neige) in zip(me.polygons, p.f):
         for li in poly.loop_indices:
             i = me.loops[li].vertex_index
             v = min(p.o[i] * (.50 + .55 * p.ao[i]), 1.4) / 1.5
-            uv[li].uv = ((slot + .5) / 32, p.ao[i])
+            uv[li].uv = ((slot + .5) / 32, 1 - p.ao[i])          # l'export retourne v
+            r1[li].uv, r2[li].uv = (p.v[i][0], 1 - p.v[i][1]), (p.v[i][2], 0)
             lin = v / 12.92 if v <= .04045 else ((v + .055) / 1.055) ** 2.4
             col[li].color = (lin, lin, lin, neige)
-    # Entre facette et lissé : l'arête se lit, sans l'aspect plastique.
+    # Lissé, avec des arêtes franches au-delà de 48°.
     for poly in me.polygons:
         poly.use_smooth = True
     me.set_sharp_from_angle(angle=math.radians(48))
@@ -1051,12 +1147,25 @@ def exporter(fichier, finesse):
     Q = finesse
     bpy.ops.wm.read_factory_settings(use_empty=True)
     arm = armature()
-    corps = {"Veste": veste(), "Pantalon": pantalon(), "Chaussures": chaussures(), "Gants": gants(), "Tete": tete(), "Casque": casque(), "Masque": masque(), "TourDeCou": tour_de_cou(), "Sac": sac()}
-    ombres(list(corps.values()))
-    total = sum(construire(n, p, arm) for n, p in corps.items())
-    for nom, p in (("Ski", ski()), ("Baton", baton()), ("Planche", snowboard())):
+    corps = {"Veste": veste(), "Pantalon": pantalon(), "ChaussuresPiste": chaussures("Piste"), "ChaussuresFreeride": chaussures("Freeride"), "ChaussuresRando": chaussures("Rando"),
+             "Gants": gants(), "Tete": tete(), "CasqueVantage": casque("Vantage"), "CasqueLisse": casque("Lisse"), "Masque": masque(), "TourDeCou": tour_de_cou(), "Sac": sac()}
+    communs = [p for n, p in corps.items() if n not in ("ChaussuresPiste", "ChaussuresRando", "CasqueLisse")]
+    ombres(communs)
+    for n in ("ChaussuresPiste", "ChaussuresRando"):
+        ombres([corps[n], corps["Pantalon"]])
+    ombres([corps["CasqueLisse"], corps["Masque"], corps["Tete"], corps["TourDeCou"]])
+    ombres(communs)
+    total = 0
+    for n, p in corps.items():
+        t = construire(n, p, arm)
+        total += t * (n not in ("ChaussuresPiste", "ChaussuresRando", "CasqueLisse"))
+    familles = {f["id"]: f["articles"] for f in json.loads(CATALOGUE.read_text(encoding="utf-8"))["familles"]}
+    pieces = [(a["id"], ski(a), 0) for a in familles["ski"]] + [(a["id"], snowboard(a), 0) for a in familles["snowboard"]]
+    pieces += [("FixPiste", fix_piste(), 0), ("FixPivot", fix_pivot(), 2), ("FixRando", fix_rando(), 0), ("FixPlanche", fix_snowboard(), 0), ("BatonPiste", baton(.027, False), 0), ("BatonLarge", baton(.0375, False), 2), ("BatonRando", baton(.0375, True), 0)]
+    pieces[0] = pieces[0][:2] + (2,)
+    for nom, p, fois in pieces:
         ombres([p], .10)
-        total += construire(nom, p, None, .35) * (2 if nom in ("Ski", "Baton") else 0)
+        total += construire(nom, p, None) * fois
     print(f"{fichier} : {total} triangles pour un skieur équipé")
     OUT.mkdir(parents=True, exist_ok=True)
     bpy.ops.export_scene.gltf(filepath=str(OUT / fichier), export_format="GLB", export_yup=True, export_materials="NONE",
@@ -1066,4 +1175,4 @@ def exporter(fichier, finesse):
 
 if __name__ == "__main__":
     exporter("skieur.glb", 1.0)
-    exporter("skieur_leger.glb", .38)
+    exporter("skieur_leger.glb", .10)
