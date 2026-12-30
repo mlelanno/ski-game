@@ -418,8 +418,6 @@ func _roomy(p: Vector3) -> bool:
 	var q := Vector3(p.x, station.height_at(p.x, p.z), p.z)
 	if solids and solids.touch(q, 1.0, HEIGHT) != null:
 		return false
-	if (village and village.push_out(q, 1.0) != Vector3.ZERO) or (lifts and lifts.push_out(q, 1.0) != Vector3.ZERO):
-		return false
 	for t: Vector3 in station.trees_near(p.x, p.z):
 		if Vector2(p.x - t.x, p.z - t.y).length() < t.z + 0.8:
 			return false
@@ -853,12 +851,6 @@ func _collide() -> void:
 			if dx * dx + dz * dz < r * r:
 				var d := sqrt(dx * dx + dz * dz)
 				_bump(Vector3(dx, 0, dz) / d if d > 0.01 else -forward(), r - d, "Un arbre")
-	if village and high < 9.0 and _ticks % 2 == 0:
-		var push := village.push_out(pos, RADIUS)
-		if push == Vector3.ZERO and lifts:
-			push = lifts.push_out(pos, RADIUS)
-		if push != Vector3.ZERO:
-			_bump(push.normalized(), push.length(), "Un mur")
 
 
 func _bump(n: Vector3, much: float, reason: String) -> void:
