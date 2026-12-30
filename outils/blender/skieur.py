@@ -329,7 +329,7 @@ def veste(genre=""):
     """`` coque longue ; `Sobre` poches obliques ; `Course` matelassée et courte ; `Ample` longue à grandes poches ; `Rando` courte, poche ventrale."""
     p = Piece()
     bas = {"Course": .850, "Rando": .846, "Ample": .806}.get(genre, .838)      # à la fourche : plus bas, la veste tombe comme une robe
-    AMPLE["bas"], AMPLE["bras"] = {"Ample": (.014, 1.07), "Rando": (.008, .965), "Course": (.008, .985)}.get(genre, (.005, 1))
+    AMPLE["bas"], AMPLE["bras"] = {"Ample": (.019, 1.07), "Rando": (.016, .975), "Course": (.015, .990)}.get(genre, (.012, 1))
     def ombre(u, y):
         return .93 + .10 * lisse(.8, 1.35, y)
     vs = pas(bas, .97, 7) + pas(.97, 1.06, 9)[1:] + pas(1.06, 1.36, 15)[1:] + pas(1.36, 1.45, 6)[1:]
@@ -536,7 +536,7 @@ def gants(genre=""):
 L1, L2 = np.linalg.norm(KN - HA), np.linalg.norm(PI_ - KN)
 JAMBE = courbe([  # d, demi-largeur, demi-épaisseur, décalage avant-arrière
     (-.075, .064, .086, .010), (-.03, .083, .105, .008), (.03, .087, .108, .006), (.10, .086, .105, .002), (.20, .081, .097, -.004), (.30, .074, .087, -.010), (L1, .070, .082, -.012),
-    (L1 + .06, .070, .083, -.004), (L1 + .14, .077, .094, .007), (L1 + .20, .082, .102, .006), (L1 + .26, .087, .110, .002), (L1 + .320, .091, .117, -.004)])
+    (L1 + .06, .070, .083, -.004), (L1 + .14, .077, .094, .007), (L1 + .20, .082, .102, .006), (L1 + .26, .091, .120, -.004), (L1 + .300, .097, .130, -.012)])
 M1, M2 = repere(KN - HA), repere(PI_ - KN)
 
 
@@ -567,7 +567,7 @@ def pantalon(genre=""):
     """`` poche cargo ; `Sobre` lisse, zip oblique ; `Course` zip intégral et bandes ; `Ample` large ; `Rando` ajusté, longue aération."""
     p = Piece()
     AMPLE["jambe"], AMPLE["mollet"] = {"Ample": (1.05, 1.10), "Rando": (.96, .985), "Course": (1, 1.02), "Sobre": (.985, .99)}.get(genre, (1, 1))
-    fin = L1 + .320      # le bas couvre le collier de la chaussure, jusqu'aux crochets du pied
+    fin = L1 + .296      # le bas couvre le collier de la chaussure, jusqu'aux crochets du pied
     vs = pas(-.07, .05, 5) + pas(.05, L1 - .08, 9)[1:] + pas(L1 - .08, L1 + .08, 13)[1:] + pas(L1 + .08, fin, 17)[1:]
     us = [(i + .5) / max(int(24 * Q), 7) for i in range(max(int(24 * Q), 7))]
     p.nappe(CUISSE, us, vs, "pantalon", neige=.8, fonds=((.2, "pantalon"), (.22, "encre")), ombre=lambda u, d: .92 + .1 * lisse(0, .2, d))

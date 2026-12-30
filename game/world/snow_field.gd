@@ -320,10 +320,17 @@ func _masks(x: float, z: float) -> Dictionary:
 
 # ---------------------------------------------------------------- écriture
 
-## Marque seule : une empreinte de chaussure, ou la poussée d'un ski de patineur. `half` : demi-largeur (m).
-func step(from: Vector3, to: Vector3, sink: float, half: float) -> void:
-	if tracks:
-		tracks.step(Vector2(from.x, from.z), Vector2(to.x, to.z), sink, half, total)
+## Contact d'un pied, d'un ski ou d'un bâton, tel que l'annonce Gait.marks. Sert aussi aux passants.
+func gait_mark(m: Array, sink: float, hardness := 0.5) -> void:
+	if tracks == null:
+		return
+	var at := Vector2(m[2].x, m[2].z)
+	var ahead := Vector2(-sin(m[3]), -cos(m[3]))
+	match m[0]:
+		Gait.Mark.STEP: tracks.step(at - ahead * 0.085, at + ahead * 0.085, clampf(sink, 0.02, 0.45), 0.052, total)
+		Gait.Mark.SKI: tracks.ski(m[1], at, m[3], m[4], clampf(sink, 0.010 + 0.012 * (1.0 - hardness), 0.4), total)
+		Gait.Mark.LIFT: tracks.lift(m[1])
+		Gait.Mark.POLE: tracks.step(at, at + ahead * 0.02, clampf(sink, 0.03, 0.2), 0.016, total)
 
 
 ## Trace laissée par les skis ou la planche ; un appel par image suffit, les points sont espacés ici.
