@@ -31,6 +31,7 @@ func setup(data: StationData, axis: Vector2) -> void:
 	_plumes.instance_count = PLUMES
 	var m := ShaderMaterial.new()
 	m.shader = load("res://shaders/panache.gdshader")
+	m.set_shader_parameter("nuage", load("res://textures/nuage.webp"))
 	m.render_priority = 5
 	_plume_node.multimesh = _plumes
 	_plume_node.material_override = m

@@ -3,6 +3,7 @@ render_mode unshaded, cull_disabled, depth_draw_never, shadows_disabled, blend_m
 // Neige arrachée aux crêtes par le vent : bouffées qui naissent sur l'arête, s'étirent et se dissolvent.
 // Chaque instance est posée sur une crête réelle ; INSTANCE_CUSTOM = (naissance, taille, force, hasard).
 #include "gouache.gdshaderinc"
+uniform sampler2D nuage : filter_linear_mipmap, repeat_enable;
 uniform float power = 0.0;
 uniform float travel = 0.0;           // chemin parcouru par le vent (m)
 uniform vec3 near_col : source_color = vec3(1.0);
@@ -25,15 +26,15 @@ void vertex() {
 	c.xy += axis * q.x * r * (1.0 + 2.2 * l) + vec2(-axis.y, axis.x) * q.y * r * 0.60;
 	VERTEX = c;
 	NORMAL = vec3(0.0, 0.0, 1.0);
-	cloud = vec2(UV.y * 0.35, UV.x * 0.16 - age * 0.12) + k.xw;   // la brosse est longue en y : filets dans le vent
+	cloud = vec2(UV.y * 0.35, UV.x * 0.16 - age * 0.12) + k.xw;   // filets couchés dans le vent
 	fade = smoothstep(0.0, 0.12, age) * pow(1.0 - age, 1.4) * power * smoothstep(12.0, 45.0, -c.z);
 }
 
 void fragment() {
 	vec2 q = UV * 2.0 - 1.0;
-	float streak = texture(brush_tex, cloud).r * 0.6 + texture(brush_tex, cloud * 2.3).b * 0.4;
+	float streak = texture(nuage, cloud).r * 0.6 + texture(nuage, cloud * 2.3).r * 0.4;
 	float body = max(1.0 - dot(q, q), 0.0);
-	float a = smoothstep(0.22, 0.62, streak * body * 1.35) * smoothstep(0.0, 0.35, body);
+	float a = smoothstep(0.12, 0.80, streak * body * 1.35) * smoothstep(0.0, 0.35, body);
 	ALBEDO = near_col;
-	ALPHA = a * fade * 0.85;
+	ALPHA = a * fade * 0.7;
 }

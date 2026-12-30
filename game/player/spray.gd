@@ -1,6 +1,6 @@
 class_name Spray
 extends Node3D
-## Neige projetée par les skis : blocs anguleux et bouffées de poudre, selon la neige,
+## Neige projetée par les skis : mottes et nuage de poudre, selon la neige,
 ## la carre et la vitesse. Aussi : éclats de glace, gouttes d'eau, chocs de réception et de chute.
 
 const SNOW := Color(0.99, 0.975, 0.95)   ## ivoire, comme la neige au soleil
@@ -15,15 +15,16 @@ var _last := Vector3.ZERO
 
 func _init() -> void:
 	_blocks = _emitter(900, 0.95, _chunk(), "res://shaders/gerbe_bloc.gdshader")
-	_powder = _emitter(150, 0.85, QuadMesh.new(), "res://shaders/gerbe_poudre.gdshader")
+	_powder = _emitter(420, 0.95, QuadMesh.new(), "res://shaders/gerbe_poudre.gdshader")
 	_hit_blocks = _emitter(170, 1.3, _chunk(), "res://shaders/gerbe_bloc.gdshader")
-	_hit_powder = _emitter(46, 1.7, QuadMesh.new(), "res://shaders/gerbe_poudre.gdshader")
+	_hit_powder = _emitter(130, 1.7, QuadMesh.new(), "res://shaders/gerbe_poudre.gdshader")
 	for e in [_hit_blocks, _hit_powder]:
 		e.one_shot = true
 		e.explosiveness = 0.93
 	for e in [_powder, _hit_powder]:
 		_tune(e, {"settle": 0.0, "grow": 2.6, "weight": 1.6, "drag": 2.8})
 		(e.draw_pass_1 as QuadMesh).size = Vector2.ONE * 2.0
+		(e.material_override as ShaderMaterial).set_shader_parameter("nuage", load("res://textures/nuage.webp"))
 
 
 func _emitter(count: int, life: float, mesh: Mesh, shader: String) -> GPUParticles3D:
@@ -47,24 +48,22 @@ func _emitter(count: int, life: float, mesh: Mesh, shader: String) -> GPUParticl
 	return e
 
 
-## Bloc de neige : un caillou à huit coins irréguliers, facettes franches, arête de 1 m.
+## Motte de neige : une boule cabossée de 1 m, ombrage arrondi.
 func _chunk() -> ArrayMesh:
-	var c: Array[Vector3] = [
-		Vector3(-0.52, -0.38, -0.44), Vector3(0.40, -0.50, -0.36), Vector3(0.55, -0.34, 0.42), Vector3(-0.36, -0.46, 0.50),
-		Vector3(-0.34, 0.46, -0.30), Vector3(0.30, 0.36, -0.50), Vector3(0.38, 0.52, 0.26), Vector3(-0.50, 0.30, 0.34)]
-	var st := SurfaceTool.new()
-	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	for q: Array in [[0, 1, 2, 3], [7, 6, 5, 4], [0, 4, 5, 1], [1, 5, 6, 2], [2, 6, 7, 3], [3, 7, 4, 0]]:
-		for t: Array in [[0, 1, 2], [0, 2, 3]]:
-			var a: Vector3 = c[q[t[0]]]
-			var b: Vector3 = c[q[t[1]]]
-			var d: Vector3 = c[q[t[2]]]
-			var n := (d - a).cross(b - a).normalized()
-			var flip := n.dot(a + b + d) < 0.0
-			for p: Vector3 in ([a, d, b] if flip else [a, b, d]):
-				st.set_normal(-n if flip else n)
-				st.add_vertex(p)
-	return st.commit()
+	var ball := SphereMesh.new()
+	ball.radius = 0.5
+	ball.height = 0.85
+	ball.radial_segments = 7
+	ball.rings = 3
+	var arrays := ball.get_mesh_arrays()
+	var v: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+	for i in v.size():
+		var p := v[i]
+		v[i] = p * (1.0 + 0.22 * sin(p.x * 9.0 + 1.0) + 0.18 * sin(p.y * 11.0 + p.z * 7.0))
+	arrays[Mesh.ARRAY_VERTEX] = v
+	var m := ArrayMesh.new()
+	m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+	return m
 
 
 func _tune(e: GPUParticles3D, values: Dictionary) -> void:
@@ -110,7 +109,7 @@ func drive(s: Skier, active: bool) -> void:
 		scrape = clampf(v / 5.0, 0.0, 1.0)
 		plough = maxf(plough, 0.6 * scrape)
 	var tint := SNOW
-	var size := Vector2(0.018, 0.065).lerp(Vector2(0.03, 0.11), wet).lerp(Vector2(0.008, 0.032), ice)
+	var size := Vector2(0.006, 0.050).lerp(Vector2(0.012, 0.085), wet).lerp(Vector2(0.004, 0.026), ice)
 	var blocks := clampf(scrape * 0.85 + cut * 0.65 + plough * 0.55, 0.0, 1.0) * (1.0 - 0.45 * ice)
 	var cloud := clampf(plough * 0.55 + (scrape * 0.45 + cut * 0.35) * (1.0 - wet * 0.8) * (1.0 - ice * 0.75), 0.0, 1.0)
 	var both := clampf(soft * 0.9 + float(falling) - cut * 0.4, 0.0, 1.0)
@@ -138,11 +137,11 @@ func drive(s: Skier, active: bool) -> void:
 	_tune(_blocks, {"both": both, "size": size, "carry": s.vel * (0.42 + 0.35 * s.braking), "drag": 0.9 + soft,
 		"throw_out": Vector2(0.3 + push * 0.25, 0.8 + push), "throw_up": Vector2(0.3, 0.8 + rise * 1.5), "bounce": 0.12 + 0.4 * ice,
 		"half_len": 0.85 if not falling else 0.5, "width": 0.22 if not falling else 0.5})
-	_tune(_powder, {"both": both, "size": Vector2(0.05, 0.11 + 0.09 * soft + 0.06 * cut), "carry": s.vel * (0.42 + 0.10 * soft + 0.35 * s.braking),
+	_tune(_powder, {"both": both, "size": Vector2(0.05, 0.13 + 0.10 * soft + 0.06 * cut), "carry": s.vel * (0.42 + 0.10 * soft + 0.35 * s.braking),
 		"throw_out": Vector2(0.2 + soft * 0.9, 0.5 + soft * 0.8 + push * 0.8), "throw_up": Vector2(0.2, 0.4 + rise * 0.8), "half_len": 0.4, "width": 0.25 + 0.12 * soft})
 	(_blocks.material_override as ShaderMaterial).set_shader_parameter("tint", tint)
 	(_powder.material_override as ShaderMaterial).set_shader_parameter("tint", tint.lerp(Color.WHITE, 0.6))
-	(_powder.material_override as ShaderMaterial).set_shader_parameter("density", 0.48 + 0.17 * soft)
+	(_powder.material_override as ShaderMaterial).set_shader_parameter("density", 0.16 + 0.08 * soft)
 
 
 ## Gerbe d'un coup : réception, chute, choc. `power` 0..1.
