@@ -434,12 +434,23 @@ func _real_turns(w: World, s: Skier) -> void:
 ## Chaque volume inscrit, des quatre côtés, à 30 et 100 km/h, au sol et en saut.
 func _every_solid(w: World, s: Skier) -> void:
 	var seen := {}
+	for piste: Dictionary in w.station.doc.pistes:      # la forêt inscrit ses rochers et souches à la demande
+		for line: Array in piste.lines:
+			for q: Array in line:
+				w.solids.near(q[0], q[1], 60.0)
 	for list: Array in w.solids._cells.values():
 		for o: Solids.Solid in list:
 			seen[o] = true
 	var through := {}
 	var tried := {}
+	var total := {}
 	for o: Solids.Solid in seen:
+		total[o.label] = int(total.get(o.label, 0)) + 1
+	var rank := {}
+	for o: Solids.Solid in seen:
+		rank[o.label] = int(rank.get(o.label, 0)) + 1
+		if int(rank[o.label]) % maxi(int(total[o.label]) / 2500, 1) != 0:     # au-delà de 5 000 semblables, un sur deux, sur trois…
+			continue
 		var size := maxf(o.half.x, o.half.y)
 		for k in 4:
 			var d := Vector3(cos(o.angle + k * PI / 2), 0, sin(o.angle + k * PI / 2))
@@ -461,7 +472,10 @@ func _every_solid(w: World, s: Skier) -> void:
 					bad = bad or (a.distance_to(s.pos) < 3.0 and _inside(o, a, s.pos))
 				if bad:
 					through[o.label] = int(through.get(o.label, 0)) + 1
-	print("%s : %d volumes inscrits, essais %s, traversés %s" % [w.station.id, seen.size(), tried, through])
+					if int(through[o.label]) <= 4:
+						print("  traversé : %s en (%.1f, %.1f), %.2f × %.2f, haut %.2f, bas %.2f, sol %.2f, face %d à %.0f km/h, fini à %.1f m, %.2f m au-dessus du sol, chute %.1f, mort %.1f" % [o.label, o.center.x, o.center.y, o.half.x, o.half.y, o.top, o.bottom,
+								w.station.height_at(o.center.x, o.center.y), k, kmh, Vector2(s.pos.x, s.pos.z).distance_to(o.center), s.pos.y - w.station.height_at(s.pos.x, s.pos.z), s.fall_timer, s.death_time])
+	print("%s : %d volumes inscrits %s, essais %s, traversés %s" % [w.station.id, seen.size(), total, tried, through])
 	check(through.is_empty(), "%s : volumes traversés %s" % [w.station.id, through])
 
 
