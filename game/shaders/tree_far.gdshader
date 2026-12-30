@@ -1,17 +1,17 @@
 shader_type spatial;
 render_mode skip_vertex_transform, cull_disabled, specular_disabled;
-// Arbres lointains : une image par sujet, choisie parmi quatre angles, éclairée comme les vrais.
+// Arbres lointains : une image par sujet, choisie parmi huit angles, éclairée comme les vrais.
 // Les positions sont lues dans une texture (x, z, taille + rotation, modèle + nuance).
 #include "vegetation.gdshaderinc"
 
 const int BATCH = 64;                  // images par exemplaire du maillage
-const vec2 GRID = vec2(40.0, 6.0);     // cases de l'atlas
-const vec2 PAD = vec2(3.0 / 96.0, 3.0 / 192.0);
+const vec2 GRID = vec2(32.0, 15.0);     // cases de l'atlas
+const vec2 PAD = vec2(4.0 / 128.0, 4.0 / 256.0);
 const float SINK = 0.4;
 
 uniform sampler2D tree_data : filter_nearest, repeat_disable;
-uniform sampler2D atlas_tint : source_color, filter_linear_mipmap, repeat_disable;
-uniform sampler2D atlas_relief : filter_linear_mipmap, repeat_disable;
+uniform sampler2D atlas_tint : source_color, filter_linear_mipmap_anisotropic, repeat_disable;
+uniform sampler2D atlas_relief : filter_linear_mipmap_anisotropic, repeat_disable;
 uniform vec4 frames[32];               // première case, demi-largeur, hauteur
 uniform float grow = 1.0;
 uniform float cast_from = 60.0;        // en deçà, les vrais arbres portent leur ombre
@@ -48,8 +48,8 @@ void vertex() {
 				vec3 look = shadow ? INV_VIEW_MATRIX[2].xyz : eye - foot;
 				v_front = normalize(vec3(look.x, 0.0, look.z));
 				v_right = vec3(v_front.z, 0.0, -v_front.x);
-				float turn = (atan(v_front.x, v_front.z) - yaw) / TAU * 4.0;
-				float view = mod(floor(0.5 - turn), 4.0);
+				float turn = (atan(v_front.x, v_front.z) - yaw) / TAU * 8.0;
+				float view = mod(floor(0.5 - turn), 8.0);
 				float tile = f.x + view;
 				vec2 in_tile = mix(PAD, 1.0 - PAD, vec2(UV.x, 1.0 - UV.y));
 				vec3 p = foot + v_right * (UV.x * 2.0 - 1.0) * f.y * size + vec3(0.0, (UV.y * (f.z + SINK) - SINK) * size, 0.0);
@@ -71,9 +71,9 @@ void fragment() {
 	vec3 r = texture(atlas_relief, UV).rgb;
 	vec2 n = r.xy * 2.0 - 1.0;
 	vec3 wn = normalize(v_right * n.x + vec3(0.0, n.y, 0.0) + v_front * sqrt(max(1.0 - dot(n, n), 0.02)));
-	g_brush = texture(brush_tex, UV * GRID * 1.7 + v_tone.xy * 9.0).r;
+	g_brush = 0.5;
 	vec3 col = t.rgb * mix(v_tone, vec3(1.0), r.b);
-	col = mix(col, col * vec3(0.22, 0.34, 0.32), r.b * bareness());
+	col = mix(col, col * vec3(0.12, 0.16, 0.13), r.b * bareness());
 	col = mix(col, snow_col * 0.93, clamp(snow_on(wn, 0.8, g_brush) * fresh() + fresh() * 0.25, 0.0, 1.0) * (1.0 - r.b));
 	ALBEDO = col;
 	ROUGHNESS = 1.0;
@@ -82,4 +82,6 @@ void fragment() {
 
 void light() {
 	DIFFUSE_LIGHT += gouache_light(dot(NORMAL, LIGHT), ATTENUATION, LIGHT_COLOR, g_brush);
+	float through = 0.25 * max(-dot(NORMAL, LIGHT), 0.0) + 0.3 * pow(clamp(dot(-VIEW, LIGHT), 0.0, 1.0), 4.0);
+	DIFFUSE_LIGHT += LIGHT_COLOR * ATTENUATION * through / PI;
 }

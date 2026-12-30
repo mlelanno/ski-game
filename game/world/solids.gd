@@ -23,6 +23,9 @@ class Hit:
 	var normal := Vector3.ZERO  ## du volume vers le point
 	var solid: Solid
 
+## Appelée avec les deux coins (x, z) de chaque recherche : la végétation y inscrit ses rochers et ses
+## troncs au fur et à mesure, ils sont trop nombreux pour l'être au chargement.
+var source: Callable
 var count := 0
 var _cells := {}                ## Vector2i(16 m) -> Array[Solid]
 
@@ -63,8 +66,18 @@ func _store(s: Solid, reach: float) -> Solid:
 	return s
 
 
+## Copie figée, à interroger depuis un autre fil.
+func snapshot() -> Solids:
+	var s := Solids.new()
+	s.count = count
+	s._cells = _cells.duplicate(true)
+	return s
+
+
 ## Volumes dont la case touche le disque donné, sans doublon.
 func near(x: float, z: float, radius: float) -> Array[Solid]:
+	if source.is_valid():
+		source.call(Vector2(x - radius, z - radius), Vector2(x + radius, z + radius))
 	var out: Array[Solid] = []
 	var a := Vector2i(floori((x - radius) / CELL), floori((z - radius) / CELL))
 	var b := Vector2i(floori((x + radius) / CELL), floori((z + radius) / CELL))

@@ -1,4 +1,4 @@
-"""Imposteurs : chaque arbre vu sous quatre angles, dans un seul atlas.
+"""Imposteurs : chaque arbre vu sous huit angles, dans un seul atlas.
 
 blender --background --factory-startup --python outils/blender/atlas.py
 Écrit game/assets/models/nature/{atlas_teinte,atlas_relief}.png et catalogue.json (gabarits des arbres).
@@ -17,21 +17,16 @@ import bpy  # noqa: E402
 import numpy as np  # noqa: E402
 
 import arbres  # noqa: E402
-from taille import clear_scene  # noqa: E402
+from taille import NATURE as OUT, clear_scene, peintures, to_linear  # noqa: E402
 
-OUT = Path(__file__).resolve().parents[2] / "game/assets/models/nature"
-TILE_W, TILE_H, COLS, VIEWS, PAD = 96, 192, 40, 4, 3
+TILE_W, TILE_H, COLS, VIEWS, PAD = 128, 256, 32, 8, 4
 SINK = 0.4     # part enterrée du gabarit, en mètres
 PITCH = 0.17   # vue légèrement plongeante, comme en jeu
 
 
-def to_linear(c: np.ndarray) -> np.ndarray:
-    return np.where(c <= 0.04045, c / 12.92, ((c + 0.055) / 1.055) ** 2.4)
-
-
-def place(t, half: float, tall: float, view: int, tile: int, rows: int) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
-    """Sommets posés dans leur case, couleur, puis relief encodé."""
-    a = view * math.pi / 2
+def place(t, half: float, tall: float, view: int, tile: int, rows: int) -> tuple:
+    """Sommets posés dans leur case, couleur, relief encodé, matière et place dans les textures."""
+    a = view * math.tau / VIEWS
     turn = np.array([[math.cos(a), 0, math.sin(a)], [0, 1, 0], [-math.sin(a), 0, math.cos(a)]])
     c, s = math.cos(PITCH), math.sin(PITCH)
     tilt = np.array([[1, 0, 0], [0, c, -s], [0, s, c]])
@@ -44,10 +39,10 @@ def place(t, half: float, tall: float, view: int, tile: int, rows: int) -> tuple
     depth = -q[:, 2]
     pads = (np.array(t.uv)[:, 0] > 0.02).astype(float)
     relief = np.stack([m[:, 0] * 0.5 + 0.5, m[:, 1] * 0.5 + 0.5, pads], 1)
-    return np.stack([x, depth, y], 1)[keep], to_linear(np.array(t.col)[:, :3])[keep], relief[keep]
+    return np.stack([x, depth, y], 1)[keep], to_linear(np.array(t.col)[:, :3])[keep], relief[keep], np.array(t.uv)[keep, 0], np.array(t.uv2)[keep]
 
 
-def scene_mesh(pos: np.ndarray, cols: dict[str, np.ndarray]) -> bpy.types.Object:
+def scene_mesh(pos: np.ndarray, kind: np.ndarray, uv: np.ndarray, cols: dict[str, np.ndarray]) -> bpy.types.Object:
     mesh = bpy.data.meshes.new("atlas")
     mesh.vertices.add(len(pos))
     mesh.vertices.foreach_set("co", pos.astype(np.float32).ravel())
@@ -55,42 +50,34 @@ def scene_mesh(pos: np.ndarray, cols: dict[str, np.ndarray]) -> bpy.types.Object
     mesh.loops.foreach_set("vertex_index", np.arange(len(pos), dtype=np.int32))
     mesh.polygons.add(len(pos) // 3)
     mesh.polygons.foreach_set("loop_start", np.arange(0, len(pos), 3, dtype=np.int32))
+    mesh.uv_layers.new(name="Carte").data.foreach_set("uv", uv.astype(np.float32).ravel())
     mesh.update(calc_edges=True)
     for name, c in cols.items():
         rgba = np.concatenate([c, np.ones((len(c), 1))], 1).astype(np.float32)
         mesh.color_attributes.new(name, "FLOAT_COLOR", "POINT").data.foreach_set("color", rgba.ravel())
+    for m in peintures("teinte"):
+        mesh.materials.append(m)
+    mesh.polygons.foreach_set("material_index", np.where(kind[::3] < -0.5, -kind[::3], 0).round().astype(np.int32))
     ob = bpy.data.objects.new("atlas", mesh)
     bpy.context.scene.collection.objects.link(ob)
     return ob
 
 
-def material(layer: str, shade: bool) -> bpy.types.Material:
-    m = bpy.data.materials.new(layer)
-    n, l = m.node_tree.nodes, m.node_tree.links
-    n.clear()
-    out, emit, col = n.new("ShaderNodeOutputMaterial"), n.new("ShaderNodeEmission"), n.new("ShaderNodeVertexColor")
-    col.layer_name = layer
-    source = col.outputs[0]
-    if shade:  # dessous des palmes, même assombrissement que tree.gdshader
-        geo, dark = n.new("ShaderNodeNewGeometry"), n.new("ShaderNodeMixRGB")
-        dark.blend_type = "MULTIPLY"
-        dark.inputs[2].default_value = (0.42, 0.50, 0.66, 1)
-        l.new(geo.outputs["Backfacing"], dark.inputs[0])
-        l.new(source, dark.inputs[1])
-        source = dark.outputs[0]
-    l.new(source, emit.inputs[0])
-    l.new(emit.outputs[0], out.inputs[0])
-    return m
-
-
 def bleed(path: Path) -> None:
-    """Étale la couleur sous la transparence : pas de liseré noir quand l'image est réduite."""
+    """Garde aux ramilles fines leur densité une fois découpées, puis étale la couleur sous la transparence."""
     im = bpy.data.images.load(str(path))
     im.colorspace_settings.name = "Non-Color"
     w, h = im.size
     a = np.empty(w * h * 4, np.float32)
     im.pixels.foreach_get(a)
     a = a.reshape(h, w, 4)
+    for y in range(0, h, TILE_H):   # part de points gardés = opacité moyenne de la case
+        for x in range(0, w, TILE_W):
+            cover = a[y:y + TILE_H, x:x + TILE_W, 3]
+            want = 1 - cover.mean()
+            if want < 1:
+                cover *= np.clip(0.5 / max(float(np.quantile(cover, want)), 1e-3), 1, 5)
+    a[..., 3] = np.clip(a[..., 3], 0, 1)
     rgb, known = a[..., :3].copy(), a[..., 3] > 0.35
     rgb[~known] = 0
     for _ in range(24):
@@ -122,8 +109,8 @@ def main() -> None:
         trunk = arbres.TREES[name][1].get("trunk", 0.3)
         book[name] = {"tile": i * VIEWS, "half": round(half, 3), "tall": round(tall, 3), "trunk": trunk}
         parts += [place(t, half, tall, v, i * VIEWS + v, rows) for v in range(VIEWS)]
-    pos, tint, relief = (np.concatenate(c) for c in zip(*parts))
-    ob = scene_mesh(pos, {"teinte": tint, "relief": relief})
+    pos, tint, relief, kind, uv = (np.concatenate(c) for c in zip(*parts))
+    ob = scene_mesh(pos, kind, uv, {"Couleur": tint, "Relief": relief})
     scene = bpy.context.scene
     w, h = COLS * TILE_W, rows * TILE_H
     cam = bpy.data.objects.new("camera", bpy.data.cameras.new("camera"))
@@ -134,16 +121,17 @@ def main() -> None:
     r = scene.render
     r.engine, r.resolution_x, r.resolution_y, r.film_transparent = "CYCLES", w, h, True
     r.image_settings.color_mode, r.dither_intensity = "RGBA", 0
+    scene.cycles.transparent_max_bounces = 64
     scene.cycles.samples, scene.cycles.use_denoising, scene.cycles.device, scene.cycles.max_bounces = 32, False, "CPU", 0
-    for layer, view, shade in (("teinte", "Standard", True), ("relief", "Raw", False)):
-        ob.data.materials.clear()
-        ob.data.materials.append(material(layer, shade))
+    for layer, view, mode in (("teinte", "Standard", "teinte"), ("relief", "Raw", "Relief")):
+        for i, m in enumerate(peintures(mode)):
+            ob.data.materials[i] = m
         scene.view_settings.view_transform = view
         r.filepath = str(OUT / f"atlas_{layer}.png")
         bpy.ops.render.render(write_still=True)
         bleed(OUT / f"atlas_{layer}.png")
     (OUT / "catalogue.json").write_text(json.dumps(book, indent=1), encoding="utf-8", newline="\n")
-    print(f"ATLAS {w} x {h}, {len(names)} arbres")
+    print(f"ATLAS {w} x {h}, {len(names)} arbres, {rows} rangées")
 
 
 main()

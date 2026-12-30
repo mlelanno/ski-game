@@ -89,11 +89,14 @@ func _v_bosquet() -> void:
 	var c := Vector2i(((Vector2(p[0].x, p[0].z) + st.half) / 64.0).floor())
 	for i in range(-2, 3):
 		for j in range(-2, 3):
-			for s: Dictionary in st.undergrowth._scenes(c + Vector2i(i, j)):
-				var d: float = (s.pos as Vector2).distance_to(Vector2(p[0].x, p[0].z)) - s.parts.size() * 12.0
+			var parts: Array = st.undergrowth.cell(c + Vector2i(i, j)).hard
+			for s: Array in parts:
+				if not s[0].begins_with("roc") or s[0].ends_with("a"):
+					continue
+				var d := Vector2(s[2].x - p[0].x, s[2].z - p[0].z).length()
 				if d < gap:
 					gap = d
-					found = s
+					found = {"pos": Vector2(s[2].x, s[2].z)}
 	if found.is_empty():
 		print("bosquet : aucune scène ici")
 		return

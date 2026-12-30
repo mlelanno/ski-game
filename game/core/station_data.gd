@@ -217,7 +217,8 @@ static func tree_size(code: int) -> float:
 	return lerpf(0.70, 1.30, floorf(code / 16.0) / 15.0)
 
 
-## Obstacles dans un rayon de quelques mètres : Vector3(x, z, rayon). Troncs, souches et rochers.
+## Obstacles dans un rayon de quelques mètres : Vector3(x, z, rayon) des arbres debout.
+## Rochers, souches et troncs couchés sont dans World.solids.
 ## Appelé par le skieur : son passage est noté pour que Forest secoue les branches.
 func trees_near(x: float, z: float) -> Array:
 	visitor = Vector2(x, z)
@@ -244,9 +245,6 @@ func _index_trees(key: Vector2i) -> void:
 	for i in range(0, found.size(), 4):
 		var trunk: float = nature.trunk[int(found[i + 3]) >> 3]
 		_add_solid(Vector3(found[i], found[i + 1], 0.12 + trunk * tree_size(int(found[i + 2]))))
-	if undergrowth:
-		for solid in undergrowth.solids(key):
-			_add_solid(solid)
 
 
 func _add_solid(s: Vector3) -> void:

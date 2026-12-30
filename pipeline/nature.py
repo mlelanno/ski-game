@@ -24,6 +24,7 @@ CATALOGUE = ROOT / "game/assets/models/nature/catalogue.json"
 SOURCES = ("height.bin", "surface.bin")
 BLOCK = 256.0
 PITCH = 5.0          # maille du semis : 400 places par hectare
+TRUNKS = 2.1         # écart minimal entre deux arbres, m
 FREE_STEP = 0.25     # libre.bin, mètres par unité
 
 # Mélange d'essences en bas, au milieu et à la limite des arbres (sources : docs/CREDITS_V2.md).
@@ -204,10 +205,14 @@ def write(folder: Path) -> None:
         j, i = np.mgrid[row:min(row + 200, nz), 0:nx]
         x = ((i + 0.5 * (j % 2) + 0.5 + rng.uniform(-0.46, 0.46, i.shape)) * PITCH - g.half[0]).ravel()
         z = ((j + 0.5 + rng.uniform(-0.46, 0.46, i.shape)) * PITCH - g.half[1]).ravel()
+        x, z = np.floor(x + g.half[0]) - g.half[0], np.floor(z + g.half[1]) - g.half[1]  # au mètre, comme dans le fichier
         k = (rng.random(x.size) < g.at(dense, x, z)) & (g.at(free, x, z) > 2.6) & (g.at(dry, x, z) > 0.5)
         k &= (np.abs(x) < g.half[0] - 8) & (np.abs(z) < g.half[1] - 8)
         keep_x.append(x[k]); keep_z.append(z[k])
     x, z = np.concatenate(keep_x), np.concatenate(keep_z)
+    apart = np.ones(len(x), bool)  # deux troncs ne se touchent jamais
+    apart[cKDTree(np.stack([x, z], 1)).query_pairs(TRUNKS, output_type="ndarray")[:, 1]] = False
+    x, z = x[apart], z[apart]
 
     hi, ed, room = g.at(high, x, z), g.at(edge, x, z), g.at(free, x, z)
     lone = g.at(solid.astype(np.float32), x, z) < 0.4

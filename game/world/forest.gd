@@ -4,20 +4,27 @@ extends Node3D
 ## Les positions viennent de pipeline/nature.py et restent dans une texture lue par le shader.
 
 const BATCH := 64            ## images par exemplaire, comme dans tree_far.gdshader
-const NEAR := [24.0, 32.0, 40.0, 64.0]
-const MID := [75.0, 105.0, 140.0, 220.0]
+## Distances (m) par réglage : modèle fin, moyen, simple, puis imposteurs.
+const NEAR := [10.0, 15.0, 22.0, 32.0]
+const MID := [32.0, 48.0, 70.0, 110.0]
+const LAST := [80.0, 120.0, 170.0, 250.0]
 const FAR := [900.0, 1200.0, 1500.0, 2400.0]
 const HORIZON := [2600.0, 3600.0, 5200.0, 8000.0]
 const SMALL := [45.0, 80.0, 120.0, 170.0]
-const SHADE := [0.0, 26.0, 40.0, 70.0]      ## portée des ombres en vraie géométrie
 const LARGE := [130.0, 220.0, 340.0, 480.0]
+const SHADE := [0.0, 26.0, 40.0, 70.0]      ## portée des ombres en vraie géométrie
+const DENSITY := [0.35, 0.6, 0.85, 1.0]     ## part des plantes du sous-bois
+const LABELS := {"roc": "Un rocher", "eboulis": "Un rocher", "berge": "Une pierre", "souche": "Une souche", "chandelle": "Un arbre mort"}
 
 var station: StationData
+var solids: Solids
 var undergrowth := Undergrowth.new()
 var trees := Scatter.new()
 var small := Scatter.new()
 var large := Scatter.new()
 
+var _quality := 2
+var _hard := {}              ## cellules dont les objets durs sont inscrits
 var _far: Array[ShaderMaterial] = []
 var _far_nodes: Array[Array] = [[], []]
 var _shakes: Array[Vector4] = []
@@ -39,6 +46,10 @@ func setup(data: StationData, height_tex: Texture2D) -> void:
 		m.set_shader_parameter("snow_col", Palette.SNOW_LIT)
 		m.set_shader_parameter("rock_a", rock.rock_a)
 		m.set_shader_parameter("rock_b", rock.rock_b)
+		m.set_shader_parameter("twig_tint", load(Models.FOLDER + "rameaux_teinte.png"))
+		m.set_shader_parameter("twig_relief", load(Models.FOLDER + "rameaux_relief.png"))
+		m.set_shader_parameter("bark_tint", load(Models.FOLDER + "matieres_teinte.jpg"))
+		m.set_shader_parameter("bark_relief", load(Models.FOLDER + "matieres_relief.jpg"))
 	for s: Scatter in [trees, small, large]:
 		s.origin = -data.half
 		add_child(s)
@@ -148,14 +159,29 @@ func _quads() -> ArrayMesh:
 
 ## Renvoie la distance où la couleur du sol remplace les arbres.
 func set_quality(q: int) -> float:
-	trees.set_range(NEAR[q], MID[q], SHADE[q])
-	small.set_range(minf(NEAR[q] * 0.7, SMALL[q] * 0.5), SMALL[q], SHADE[q] * 0.5)
-	large.set_range(NEAR[q] * 1.3, LARGE[q], SHADE[q] * 1.6)
-	var mid: float = MID[q]
-	var far: float = FAR[q]
-	var end: float = HORIZON[q]
-	_far[0].set_shader_parameter("band", Vector4(mid * 0.86, mid, far * 0.85, far))
-	_far[0].set_shader_parameter("cast_from", SHADE[q] - 3.0)
+	_quality = q
+	_set_ranges(q)
+	return HORIZON[q]
+
+
+func apply_graphics(g: Dictionary) -> void:
+	small.density = DENSITY[int(g.vegetation)]
+	_set_ranges(int(g.view_distance))
+	if solids and undergrowth.fixed == null:   # la station est complète : ses murs et son mobilier sont connus
+		undergrowth.fixed = solids.snapshot()
+		solids.source = _harden
+
+
+func _set_ranges(d: int) -> void:
+	var shade: float = SHADE[_quality]
+	trees.set_range(NEAR[d], MID[d], LAST[d], shade)
+	small.set_range(NEAR[d] * 0.6, SMALL[d] * 0.4, SMALL[d], shade * 0.5)
+	large.set_range(NEAR[d] * 1.3, MID[d] * 1.2, LARGE[d], shade * 1.6)
+	var last: float = LAST[d]
+	var far: float = FAR[d]
+	var end: float = HORIZON[_quality]
+	_far[0].set_shader_parameter("band", Vector4(last * 0.86, last, far * 0.85, far))
+	_far[0].set_shader_parameter("cast_from", shade - 3.0)
 	_far[1].set_shader_parameter("band", Vector4(far * 0.85, far, end * 0.85, end))
 	var margin := float(station.nature.block) * 1.5
 	for lod in 2:
@@ -163,8 +189,48 @@ func set_quality(q: int) -> float:
 			node.visibility_range_begin = 0.0 if lod == 0 else far * 0.85 - margin
 			node.visibility_range_end = ([far, end][lod] as float) + margin
 			if lod == 0:
-				node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if q > 1 else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	return end
+				node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if _quality > 1 else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+
+
+## Inscrit dans `solids` les objets durs des cellules touchées par une recherche.
+func _harden(from: Vector2, to: Vector2) -> void:
+	var a := Vector2i(((from + station.half) / Undergrowth.CELL).floor())
+	var b := Vector2i(((to + station.half) / Undergrowth.CELL).floor())
+	for i in range(a.x, b.x + 1):
+		for j in range(a.y, b.y + 1):
+			var key := Vector2i(i, j)
+			if _hard.has(key):
+				continue
+			_hard[key] = true
+			for part: Array in undergrowth.cell(key).hard:
+				_inscribe(part[0], part[1], part[2])
+
+
+## Volumes d'un exemplaire. Une boîte couchée sur une pente est découpée pour en suivre l'inclinaison ;
+## elle est centrée sur sa partie hors de terre.
+func _inscribe(model: String, frame: Basis, pos: Vector3) -> void:
+	var label: String = LABELS.get(model.get_slice("_", 0), "Un tronc couché")
+	var size := frame.y.length()
+	for v: Array in Models.volumes(model):
+		var high := float(v[-1])
+		var low := float(v[-2])
+		var mid := (maxf(low, minf(0.0, high)) + high) * 0.5
+		var rise := (high - mid) * frame.y.y
+		var drop := (mid - low) * frame.y.y
+		if v[0] == "rond":
+			var c := pos + frame * Vector3(v[1], mid, v[2])
+			solids.add_round(c.x, c.z, float(v[3]) * size, c.y - drop, c.y + rise, label)
+			continue
+		var steps := Vector2i.ONE
+		if frame.y.y < 0.97 * size:
+			steps = Vector2i(ceili(float(v[3]) * size / 1.6), ceili(float(v[4]) * size / 1.6))
+		var side := frame * Vector3(cos(float(v[5])), 0.0, sin(float(v[5])))
+		for i in steps.x:
+			for j in steps.y:
+				var l := Vector2(((i + 0.5) / steps.x - 0.5) * float(v[3]), ((j + 0.5) / steps.y - 0.5) * float(v[4])).rotated(v[5])
+				var c := pos + frame * Vector3(float(v[1]) + l.x, mid, float(v[2]) + l.y)
+				if c.y + rise > station.height_at(c.x, c.z) + 0.2:   # plus bas, les skis passent dessus
+					solids.add_box(c.x, c.z, float(v[3]) * size / steps.x, float(v[4]) * size / steps.y, atan2(side.z, side.x), c.y - drop, c.y + rise, label)
 
 
 func update_view(cam_pos: Vector3) -> void:

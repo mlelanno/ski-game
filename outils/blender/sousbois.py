@@ -4,346 +4,314 @@ from __future__ import annotations
 import math
 
 import bmesh
+import bpy
 import numpy as np
-from mathutils import Vector
+from mathutils import Vector, noise
+from mathutils.bvhtree import BVHTree
 
-from arbres import BARK, DEEP, SNOW, SNOW_LOW, conifer, on_line, pad, pine, snow_block, sub
-from taille import Taille, UP, around, hexa, mix, unit, v3
+from arbres import BARK, NEUTRE, conifer, on_line, pick, pine, sub
+from taille import SNOW, SNOW_LOW, Taille, UP, around, hexa, mix, unit, v3
 
 ROCK_FLEX = 2.0
+WOOD = hexa("a3835f")
 
 
 # --- plantes ------------------------------------------------------------------
 
-def shrub(seed: int, lod: int, h=1.2, stems=9, forks=4, col=hexa("6d5560"), tip=hexa("dbe5f8"), spread=0.8, thick=0.028, leaf=None, berries=None, snow=0.5) -> Taille:
-    """Arbuste : tiges arquées, ramilles givrées aux pointes, petits paquets de neige dans les fourches."""
-    t = Taille()
-    n = stems if lod == 0 else max(stems // 2, 4)
+def bouquet(t: Taille, g, tile: str, n: int, r: float, h: float, tint, lod: int, spread: float = 0.6, bend: float = 0.12, wide: float = 1.0) -> None:
+    """Touffe de cartes plantées en rond, penchées vers le dehors."""
     for i in range(n):
+        u = math.sqrt((i + 0.5) / n)
+        a = i * 2.39996 + g.uniform(-0.3, 0.3)
+        root = around(a) * r * u * 0.75 - UP * h * 0.06
+        d = unit(UP + around(a) * spread * u * g.uniform(0.7, 1.3))
+        w = unit(np.cross(d, around(a + g.uniform(-0.7, 0.7) + (1.57 if i % 3 == 2 else 0))))
+        size = h * (1.12 - 0.35 * u ** 2) * g.uniform(0.85, 1.12) * pick(lod, 1.0, 1.1, 1.25)
+        k = pick(lod, 3, 2, 2)
+        spine = [root + d * size * s + around(a) * bend * size * s * s for s in np.linspace(0, 1, k)]
+        c = tint * g.uniform(0.82, 1.15)
+        t.card(spine, w, size * wide, tile, np.array([c * 0.55, c * 1.08]), around(a) * u * 0.6 + UP * 0.8, (0.05, 0.6), 0, 0.7, flip=bool(g.random() < 0.5))
+
+
+def canopy(t: Taille, g, tile: str, n: int, r: float, h: float, tint, lod: int) -> None:
+    """Rameaux couchés qui ferment le dessus d'un buisson : vu d'en haut, il n'est pas creux."""
+    for k in range(n):
+        a = k * 2.39996 + g.uniform(-0.3, 0.3)
+        d = around(a)
+        q = d * r * 0.06 + UP * h * g.uniform(0.30, 0.45)
+        ln = r * g.uniform(0.65, 0.95)
+        spine = [q, q + d * ln * 0.5 + UP * h * 0.22, q + d * ln + UP * h * 0.16]
+        c = tint * g.uniform(0.85, 1.12)
+        t.card(spine if lod == 0 else spine[::2], unit(np.cross(d, UP)) + UP * g.uniform(-0.3, 0.3), ln * 0.95, tile, np.array([c * 0.6, c * 1.05]), UP + d * 0.3, (0.2, 0.5), 0, 0.8, flip=bool(k % 2))
+
+
+def dry_leaves(t: Taille, g, at: np.ndarray, reach: float, n: int, col, lod: int) -> None:
+    for _ in range(n):
+        c = at + g.normal(0, reach * 0.5, 3)
+        r = g.uniform(0.028, 0.045) * pick(lod, 1, 1.8, 3)
+        x1, x2 = unit(g.normal(0, 1, 3)) * r, unit(g.normal(0, 1, 3) - UP * 0.8) * r
+        nn, k = UP + x1 * 8, col * g.uniform(0.75, 1.2)
+        t.tri(c - x1, c + x2 * 1.9, c + x1, k, 0.4, normal=unit(nn), flex=(0.7, 1, 0.7))
+        t.tri(c - x1, c + x1, c - x2 * 1.3, k * 0.85, 0.4, normal=unit(UP - x1 * 8), flex=(0.7, 0.7, 1))
+
+
+def shrub(seed: int, lod: int, h=1.2, stems=9, forks=4, tint=NEUTRE, bark=hexa("75685f"), spread=0.8, thick=0.014, leaf=None, berries=None, snow=0.5) -> Taille:
+    """Arbuste nu : tiges arquées et ramilles, petits paquets de neige dans les fourches."""
+    t = Taille()
+    for i in range(pick(lod, stems, max(stems * 3 // 4, 4), max(stems // 2, 4))):
         g = sub(seed, i)
         a = i * 2.399 + g.uniform(-0.3, 0.3)
-        lean = spread * g.uniform(0.35, 1.1)
-        top = around(a) * h * lean + UP * h * g.uniform(0.7, 1.1)
-        root = around(a) * 0.08 - UP * 0.1
-        knee = mix(root, top, 0.55) + UP * h * 0.16
-        w = thick * (1 if lod == 0 else 2.0)
-        t.spike(root, knee, w, col, (0, 0.4))
-        t.spike(mix(root, knee, 0.85), top, w * 0.8, mix(col, tip, 0.45), (0.3, 1), 0.7)
-        for k in range(forks if lod == 0 else 2):
-            s = g.uniform(0.35, 0.95)
-            q = mix(root, knee, s * 1.6) if s < 0.6 else mix(knee, top, (s - 0.6) * 2.2)
-            d = unit(around(a + g.uniform(-1.3, 1.3)) + UP * g.uniform(0.3, 1.2))
-            e = q + d * h * g.uniform(0.22, 0.45)
-            side = unit(np.cross(d, UP)) * (0.02 if lod == 0 else 0.06) * (h ** 0.5)
-            nn = unit(UP + d * 0.5)
-            t.tri(q - side, q + side, e, [col, col, tip], 0.8, normal=nn, flex=(0.4, 0.4, 1))
-            for m in range(2 if lod == 0 else 0):  # pointes de givre
-                f = mix(q, e, g.uniform(0.4, 0.9))
-                e2 = f + unit(d + g.normal(0, 0.7, 3)) * h * 0.16
-                t.tri(f - side, f + side, e2, [mix(col, tip, 0.5)] * 2 + [tip], 0.9, normal=nn, flex=(0.6, 0.6, 1))
+        top = around(a) * h * spread * g.uniform(0.30, 0.9) + UP * h * g.uniform(0.62, 0.9)
+        root = around(a) * 0.08 - UP * 0.15
+        knee = mix(root, top, 0.55) + UP * h * 0.12
+        path = [root, mix(root, knee, 0.5) + UP * h * 0.03, knee, top]
+        t.tube(path if lod == 0 else [root, knee, top], [thick * k for k in ((1.2, 1.0, 0.8, 0.35) if lod == 0 else (1.3, 0.9, 0.4))], pick(lod, 5, 3, 3), bark, g, 0.5, flex=(0, 0.6), layer="hetre")
+        for k in range(pick(lod, forks, 3, 2)):
+            q = on_line(path, 0.42 + 0.55 * (k + 0.5) / pick(lod, forks, 3, 2))
+            d = unit(unit(top - knee) + around(a + g.uniform(-2.0, 2.0)) * 0.9 + UP * g.uniform(0.1, 0.6))
+            ln = h * g.uniform(0.38, 0.62) * pick(lod, 1, 1.12, 1.35)
+            w = unit(np.cross(d, g.normal(0, 1, 3)))
+            c = tint * g.uniform(0.85, 1.15)
+            spine = [q, q + d * ln * 0.55, q + d * ln + UP * ln * 0.05] if lod == 0 else [q, q + d * ln]
+            t.card(spine, w, ln * 0.70, "ramille", c, UP * 0.7 + d * 0.4, (0.4, 1), 0, 0.6, flip=bool(k % 2))
+            if lod == 0:
+                t.card(spine, unit(np.cross(d, w)), ln * 0.62, "ramille", c * 0.93, UP * 0.7 + d * 0.4, (0.4, 1), 0, 0.6)
             if leaf is not None:
-                for m in range(3 if lod == 0 else 1):
-                    c = mix(q, e, g.uniform(0.3, 1))
-                    r = g.uniform(0.05, 0.09) * (1 if lod == 0 else 1.8)
-                    x1 = unit(g.normal(0, 1, 3)) * r
-                    t.tri(c - x1, c + x1, c + unit(g.normal(0, 1, 3) + UP) * r * 2.2, leaf * g.uniform(0.75, 1.2), 0.5, normal=nn, flex=(0.7, 0.7, 1))
-            if berries is not None and lod == 0 and g.random() < 0.5:
-                for m in range(3):
-                    c = e + g.normal(0, 0.05, 3)
-                    t.spike(c, c - UP * 0.07, 0.035, berries * g.uniform(0.85, 1.1), (1, 1), 0.2)
-        if g.random() < snow:
-            clump(t, knee + UP * 0.02, h * g.uniform(0.10, 0.17), g, 5 if lod == 0 else 4)
+                dry_leaves(t, g, q + d * ln * 0.5, ln * 0.45, pick(lod, 16, 7, 3), leaf, lod)
+            if berries is not None and lod == 0 and g.random() < 0.6:   # grappe de sorbes
+                for _ in range(9):
+                    ball(t, q + d * ln * 0.9 + g.normal(0, 0.022, 3) - UP * 0.04, 0.009, berries * g.uniform(0.8, 1.15))
+        if g.random() < snow and lod < 2:
+            t.dome(knee + UP * 0.01, h * g.uniform(0.022, 0.04), h * 0.02, g, lod + 1, 0.3, unit(top - knee) * 1.6, 0.2)
     return t
 
 
-def clump(t: Taille, c: np.ndarray, r: float, g, n: int = 6, tall: float = 0.6) -> None:
-    snow_block(t, c, r, r * tall * 0.8, g, n, 0.3)
+def ball(t: Taille, c: np.ndarray, r: float, col) -> None:
+    a, b = np.meshgrid(np.linspace(0, math.pi, 4), np.linspace(0, math.tau, 6), indexing="ij")
+    n = np.stack([np.sin(a) * np.cos(b), np.cos(a), np.sin(a) * np.sin(b)], -1)
+    t.sheet(c + n * r, col, nor=n, flex=1.0, catch=0.2, out=n, ring=True)
 
 
-def cushion(seed: int, lod: int, h=0.6, r=0.9, blades=70, dark=hexa("2c4a3a"), lit=hexa("5d7f55"), accent=None, blade=0.16, snow=0.65, up=0.7) -> Taille:
-    """Coussin feuillu (rhododendron, genévrier, myrtille, armoise) : lames serrées sur un dôme bosselé, neige par plaques."""
+def cushion(seed: int, lod: int, h=0.6, r=0.9, n=22, tile="rhodo", tint=NEUTRE, snow=0.65, spread=0.9, wide=1.0) -> Taille:
+    """Coussin feuillu (rhododendron, genévrier, myrtille, armoise) : cartes serrées en dôme, neige par plaques."""
     t = Taille()
-    n = int(blades * 1.7) if lod == 0 else blades // 2
-    k = 0.72 if lod == 0 else 1.25
-    phase = sub(seed, 1).uniform(0, 6.3, 3)
-    dome = lambda a, u: r * (1 + 0.22 * math.sin(2 * a + phase[0]) + 0.13 * math.sin(3 * a + phase[1])) * u
-    for i in range(n):
-        g = sub(seed, 2, i)
-        u = math.sqrt((i + 0.5) / n)
-        a = i * 2.39996 + g.uniform(-0.2, 0.2)
-        q = around(a) * dome(a, u)
-        y = h * (1 - u ** 2.4) * (0.8 + 0.25 * math.sin(a * 3 + phase[2] + u * 4))
-        base = q * 0.86 + UP * (y * 0.72 - 0.04)
-        d = unit(around(a) * (0.35 + u) + UP * up * g.uniform(0.6, 1.4) + g.normal(0, 0.22, 3))
-        s = unit(np.cross(d, UP + 0.01)) * blade * 0.36 * k
-        tip = base + d * blade * k * g.uniform(1.0, 1.8) + UP * y * 0.25
-        c1 = mix(dark, lit, g.uniform(0.35, 1))
-        if accent is not None and g.random() < 0.22:
-            c1 = accent * g.uniform(0.85, 1.15)
-        nn = unit(around(a) * u * 0.9 + UP * 0.8)
-        c0, mid = mix(DEEP, dark, 0.35 + 0.65 * y / h), mix(base, tip, 0.45)
-        t.tri(base, mid + s * 1.5, tip, [c0, mix(c0, c1, 0.6), c1], 0.7, normal=nn, flex=(0.1, 0.2, 0.5), facing=UP)
-        t.tri(base, mid - s * 1.5, tip, [c0, mix(c0, c1, 0.3), c1 * 0.85], 0.7, normal=unit(nn + s * 3), flex=(0.1, 0.2, 0.5), facing=UP)
+    g = sub(seed, 1)
+    bouquet(t, g, tile, pick(lod, n, n * 2 // 3, n // 3), r, h, tint, lod, spread, 0.15, wide)
+    canopy(t, sub(seed, 2), tile, pick(lod, 8, 6, 4), r, h, tint, lod)
     g = sub(seed, 3)
-    for i in range(5 if lod == 0 else 2):
+    for i in range(pick(lod, 7, 4, 2)):   # la neige s'assoit entre les feuilles, qui la percent
         if g.random() < snow:
             a, u = g.uniform(0, 6.3), g.uniform(0, 0.75)
-            q = around(a) * dome(a, u) + UP * h * (1 - u ** 2.4) * 0.92
-            clump(t, q, r * g.uniform(0.2, 0.38), g, 6 if lod == 0 else 4, 0.42)
+            t.dome(around(a) * r * u * 0.8 + UP * h * (0.66 - 0.36 * u * u), r * g.uniform(0.15, 0.27), h * 0.13, g, min(lod + 1, 2), 0.3, around(a + 1.5) * 0.4)
     return t
 
 
-def tussock(seed: int, lod: int, h=0.55, n=22, col=hexa("b98d4e"), tip=hexa("ead6a4"), droop=0.5, width=0.018) -> Taille:
+def tussock(seed: int, lod: int, h=0.55, n=7, r=0.12, tint=NEUTRE, spread=0.5, bend=0.2, wide=0.95) -> Taille:
     """Touffe d'herbes sèches qui perce la neige."""
     t = Taille()
-    k = n if lod == 0 else n // 3
-    for i in range(k):
-        g = sub(seed, i)
-        a = g.uniform(0, math.tau)
-        root = around(g.uniform(0, 6.3)) * g.uniform(0, 0.13) - UP * 0.05
-        ln = h * g.uniform(0.6, 1.25)
-        mid = root + around(a) * ln * (0.10 + 0.22 * droop) + UP * ln * 0.60
-        end = mid + around(a) * ln * droop * g.uniform(0.35, 0.8) + UP * ln * g.uniform(0.05, 0.50) * (1.2 - 0.6 * droop)
-        s = unit(np.cross(around(a), UP)) * width * (1 if lod == 0 else 1.8)
-        c0, c1 = col * g.uniform(0.8, 1.1), mix(col, tip, g.uniform(0.4, 1))
-        nn = unit(UP + around(a) * 0.4)
-        t.tri(root - s, root + s, mid + s * 0.6, [c0, c0, c1], 0.4, normal=nn, flex=(0, 0, 0.6))
-        t.tri(root - s, mid + s * 0.6, mid - s * 0.6, [c0, c1, c1], 0.4, normal=nn, flex=(0, 0.6, 0.6))
-        t.tri(mid - s * 0.6, mid + s * 0.6, end, [c1, c1, tip], 0.6, normal=nn, flex=(0.6, 0.6, 1))
+    bouquet(t, sub(seed, 0), "herbe", pick(lod, n, 5, 3), r, h, tint, lod, spread, bend, wide)
     return t
 
 
-def sasa(seed: int, lod: int, h=1.0, stems=9, leaves=6) -> Taille:
-    """Bambou nain de Hokkaido : larges feuilles étagées au liseré pâle."""
+def sasa(seed: int, lod: int, h=1.0, n=11, r=0.5) -> Taille:
+    """Bambou nain de Hokkaido : feuilles étagées au liseré pâle."""
     t = Taille()
-    for i in range(stems if lod == 0 else stems // 2):
-        g = sub(seed, i)
-        a = i * 2.399
-        root = around(a) * g.uniform(0.05, 0.45) - UP * 0.1
-        top = root + around(a) * h * g.uniform(0.1, 0.4) + UP * h * g.uniform(0.55, 1.05)
-        t.spike(root, top, 0.014 if lod == 0 else 0.03, hexa("7f8a4c"), (0, 0.6))
-        for k in range(leaves if lod == 0 else 3):
-            b = a + k * 2.2 + g.uniform(-0.4, 0.4)
-            q = mix(root, top, 0.45 + 0.55 * k / max(leaves - 1, 1))
-            ln, w = h * g.uniform(0.30, 0.46), 0.055 * (1 if lod == 0 else 1.7) * h ** 0.5
-            d = around(b)
-            s = unit(np.cross(d, UP)) * w
-            mid = q + d * ln * 0.5 + UP * ln * 0.18
-            end = q + d * ln - UP * ln * g.uniform(0.05, 0.45)
-            c0, c1, edge = hexa("4d6f3b") * g.uniform(0.85, 1.1), hexa("86a25a") * g.uniform(0.85, 1.12), hexa("e4dfae")
-            for sg in (-1, 1):
-                nn = unit(UP + s * sg * 6)
-                t.tri(q, mid + s * sg - UP * w * 0.4, mid, [c0, edge, c1], 0.9, normal=nn, flex=(0.5, 0.8, 0.8), facing=UP)
-                t.tri(mid, mid + s * sg - UP * w * 0.4, end, [c1, edge, edge], 0.9, normal=nn, flex=(0.8, 0.8, 1), facing=UP)
-            if g.random() < 0.4:
-                clump(t, mid, w * 1.4, g, 4, 0.5)
+    g = sub(seed, 0)
+    bouquet(t, g, "sasa", pick(lod, n, 8, 5), r, h, NEUTRE, lod, 0.6, 0.2, 1.0)
+    canopy(t, sub(seed, 2), "sasa", pick(lod, 6, 4, 3), r, h * 1.1, NEUTRE, lod)
+    for i in range(pick(lod, 4, 2, 0)):
+        t.dome(around(g.uniform(0, 6.3)) * r * g.uniform(0, 0.7) + UP * h * g.uniform(0.55, 0.8), 0.10 * h, 0.05 * h, g, lod + 1, 0.6)
     return t
 
 
 # --- bois mort ----------------------------------------------------------------
 
-def ragged(t: Taille, c: np.ndarray, axis: np.ndarray, r: float, g, n: int, length: float) -> None:
-    for k in range(n):
-        q = c + unit(np.cross(axis, around(k * math.tau / n + 0.3))) * r * 0.75
-        t.spike(q - axis * 0.12, q + axis * length * g.uniform(0.3, 1.2), r * 0.42, mix(hexa("c39563"), hexa("7c5a4a"), g.random()), (0, 0), 0.4)
+def rings(t: Taille, rim: list, axis: np.ndarray, g, wood=hexa("b8976e")) -> None:
+    """Coupe franche posée sur le bord du fût : écorce, aubier clair, cernes, coeur fendu."""
+    q = np.array(rim + rim[:1])
+    c = q[:-1].mean(0)
+    k = np.array((1.0, 0.93, 0.90, 0.74, 0.70, 0.52, 0.48, 0.28, 0.24, 0.0))
+    tone = np.array((0.45, 0.55, 1.0, 1.02, 0.84, 0.98, 0.80, 0.94, 0.72, 0.62))
+    P = c + (q - c) * k[:, None, None] + axis * 0.008
+    t.sheet(P, wood * tone[:, None, None], catch=0.4, nor=axis, out=axis, ring=True)
 
 
-def rings(t: Taille, rim: list[np.ndarray], axis: np.ndarray, g, wood=hexa("d3a56c")) -> None:
-    """Coupe franche posée sur le bord du fût : aubier clair, cerne sombre, coeur."""
-    n, c = len(rim), sum(rim) / len(rim)
-    loops = [[mix(c, q, k) + axis * d for q in rim] for k, d in ((1.0, 0.0), (0.84, 0.012), (0.52, 0.016), (0.42, 0.018))]
-    for lo, hi, col in zip(loops, loops[1:], (wood * 0.70, wood, wood * 0.78)):
-        for i in range(n):
-            j = (i + 1) % n
-            t.quad(lo[i], lo[j], hi[j], hi[i], col * g.uniform(0.92, 1.06), catch=0.4, facing=axis)
-    for i in range(n):
-        t.tri(loops[-1][i], loops[-1][(i + 1) % n], c + axis * 0.02, wood * g.uniform(0.92, 1.05), 0.4, facing=axis)
-
-
-def torn(t: Taille, rim: list[np.ndarray], axis: np.ndarray, g, length: float, bark: np.ndarray, wood=hexa("cf9d68")) -> None:
-    """Bois rompu : la paroi se prolonge en esquilles, hautes d'un côté, presque rien de l'autre."""
-    n, c = len(rim), sum(rim) / len(rim)
+def torn(t: Taille, rim: list, axis: np.ndarray, g, length: float, col, lod: int) -> None:
+    """Bois rompu : la paroi se prolonge en esquilles, hautes d'un côté ; le bois est à nu dedans."""
+    q = np.array(rim)
+    c = q.mean(0)
+    fine = pick(lod, 3, 1, 1)
+    m = len(q) * fine
+    s = np.arange(m) / fine
+    ring = np.stack([np.interp(s, np.arange(len(q) + 1), np.append(q[:, k], q[0, k])) for k in range(3)], 1)
     high = g.uniform(0, math.tau)
-    tops = [length * (0.10 + 0.90 * max(math.cos(math.tau * i / n - high), 0) ** 1.6) * g.uniform(0.55, 1.2) for i in range(n)]
-    for i in range(n):
-        a, b = rim[i], rim[(i + 1) % n]
-        out = (a + b) / 2 - c
-        tip = mix(a, b, g.uniform(0.2, 0.8)) + axis * tops[i] - out * 0.12
-        heart = c - axis * 0.06
-        t.tri(a, b, tip, [bark, bark, mix(bark, wood, 0.6)], 0.2, facing=out)
-        t.tri(a - out * 0.10, b - out * 0.10, tip - out * 0.05, wood * g.uniform(0.85, 1.05), 0.2, facing=-out)
-        t.tri(a, b, heart, wood * g.uniform(0.6, 0.8), 0.4, facing=axis)
-        if i % 3 == 0:
-            q = mix(c, (a + b) / 2, 0.45)
-            t.spike(q - axis * 0.08, q + axis * tops[i] * 0.8, math.sqrt(float(out @ out)) * 0.2, wood * g.uniform(0.8, 1.0), (0, 0), 0.2)
+    tops = length * (0.12 + 0.88 * np.clip(np.cos(math.tau * np.arange(m) / m - high), 0, 1) ** 1.6) * g.uniform(0.35, 1.25, m)
+    ring, tops = np.vstack([ring, ring[:1]]), np.append(tops, tops[0])
+    out = ring - c
+    mid = ring + axis * tops[:, None] * 0.55 - out * 0.03
+    tip = ring + axis * tops[:, None] - out * 0.16
+    t.sheet([ring, mid, tip], np.array([col, mix(col, WOOD, 0.45), WOOD])[:, None], catch=0.3, out=out, ring=True)
+    inner = [tip, ring - out * 0.24 + axis * tops[:, None] * 0.3, c + out * 0.35 - axis * 0.04, np.broadcast_to(c - axis * 0.10, ring.shape)]
+    t.sheet(inner, np.array([WOOD, WOOD * 0.8, WOOD * 0.62, WOOD * 0.5])[:, None], catch=0.4, out=axis - out * 0.5, ring=True)
 
 
-def barked(t: Taille, path: list[np.ndarray], radii: list[float], sides: int, bark: np.ndarray, g, wood=hexa("a87a55"), bald: float = 0.06) -> list[list[np.ndarray]]:
-    """Fût à l'écorce en lanières : crêtes claires, sillons sombres, plaques arrachées sur le bois."""
-    ribs = g.uniform(0.0, 1.0, sides)
-
-    def paint(i, j, k):
-        if k.random() < bald:
-            return wood * k.uniform(0.8, 1.05)
-        return mix(bark * 0.62, bark * 1.45 + 0.05, float(np.clip(0.75 * ribs[j] + 0.35 * k.random(), 0, 1)))
-
-    return t.tube(path, radii, sides, bark, g, catch=0.12, rough=0.13, paint=paint)
-
-
-def stump(seed: int, lod: int, h=0.7, r=0.36, cut=True, snow=1.0, bark=hexa("74554a")) -> Taille:
-    """Souche : grosses racines, écorce en lanières, coupe claire à cernes ou éclatée, neige posée de côté."""
+def stump(seed: int, lod: int, h=0.7, r=0.36, cut=True, snow=1.0, bark=hexa("86746a")) -> Taille:
+    """Souche : grosses racines, écorce, coupe claire à cernes ou éclatée, neige posée de côté."""
     t = Taille()
     g = sub(seed, 0)
-    n = 11 if lod == 0 else 6
     lean = v3(g.uniform(-0.06, 0.06), 0, g.uniform(-0.06, 0.06))
-    path = [v3(0, -0.25, 0), v3(0, 0.10, 0), lean * 0.5 + UP * h * 0.45, lean + UP * h]
-    rim = barked(t, path, [r * 1.75, r * 1.28, r * 1.0, r * 0.94], n, bark, g)[-1]
-    for k in range(6 if lod == 0 else 3):
+    path = [v3(0, -0.6, 0), v3(0, 0.0, 0), v3(0, 0.12, 0), lean * 0.5 + UP * h * 0.5, lean + UP * h]
+    rim = t.tube(path, [r * 1.9, r * 1.55, r * 1.28, r * 1.03, r * 0.95], pick(lod, 16, 8, 5), bark, g, 0.15, 0.10, layer="vieille", scale=0.6)[-1]
+    for k in range(pick(lod, 6, 4, 0)):
         a = k * math.tau / 6 + g.uniform(-0.35, 0.35)
-        ln = r * g.uniform(2.2, 3.6)
-        barked(t, [around(a) * r * 0.62 + UP * h * 0.34, around(a) * ln * 0.55 + UP * 0.10, around(a + g.uniform(-0.4, 0.4)) * ln - UP * 0.22],
-               [r * 0.42, r * 0.28, r * 0.06], 5 if lod == 0 else 3, bark, g, bald=0.04)
+        ln = r * g.uniform(2.2, 3.4)
+        b = a + g.uniform(-0.4, 0.4)
+        t.tube([around(a) * r * 0.55 + UP * h * 0.32, around(a) * ln * 0.45 + UP * 0.10, around(a) * ln * 0.7 - UP * 0.02, around(b) * ln - UP * 0.35],
+               [r * 0.44, r * 0.30, r * 0.20, r * 0.06], pick(lod, 7, 4), bark, g, 0.15, layer="vieille", scale=0.6)
     if cut:
         rings(t, rim, UP, g)
     else:
-        torn(t, rim, UP, g, h * 0.55, bark)
-    if snow:
-        side = around(g.uniform(0, 6.3))
-        snow_block(t, path[-1] + side * r * 0.24 - UP * 0.03, r * (0.72 if cut else 0.5) * min(snow, 1.0), r * 0.34, g, 8 if lod == 0 else 5, 0)
-        for k in range(3 if lod == 0 else 1):
-            snow_block(t, around(g.uniform(0, 6.3)) * r * 1.55 + UP * 0.05, r * g.uniform(0.35, 0.6), r * 0.26, g, 6, 0)
+        torn(t, rim, UP, g, h * 0.55, bark * 0.5, lod)
+    side = around(g.uniform(0, 6.3))
+    t.dome(path[-1] + side * r * 0.22 - UP * 0.02, r * (0.68 if cut else 0.45) * snow ** 0.5, r * 0.34 * snow, g, lod, 0)
+    for k in range(pick(lod, 3, 1, 0)):
+        t.dome(around(g.uniform(0, 6.3)) * r * 1.5 + UP * 0.04, r * g.uniform(0.35, 0.6), r * 0.26, g, 1, 0)
+    t.solids.append(("rond", 0.0, 0.0, round(r * 1.15, 3), -0.6, round(h * (1.0 if cut else 1.15), 2)))
     return t
 
 
-def shards(seed: int, lod: int, h=5.0, r=0.6, count=7, lean=0.12, split=0.3, bark=hexa("6f4b3e"), inner=hexa("b9824f"), snow=1.0) -> Taille:
-    """Chandelle : grand tronc éclaté en esquilles, écorce sombre dehors et bois clair dedans. Repère de forêt."""
+def shards(seed: int, lod: int, h=5.0, r=0.6, lean=0.06, bark=hexa("7c6a60"), jag=0.55) -> Taille:
+    """Chandelle : grand tronc rompu, creux, paroi déchirée ; écorce dehors et bois à nu dedans. Repère de forêt."""
     t = Taille()
     g = sub(seed, 0)
     axis = around(g.uniform(0, 6.3)) * lean
-    for k in range(count):
-        a = math.tau * k / count
-        out, side = around(a), around(a + math.pi / 2)
-        top = h * g.choice([0.28, 0.45, 0.65, 0.85, 1.0]) * g.uniform(0.85, 1.1) if k else h
-        w = r * math.tan(math.pi / count) * 1.12
-        steps = 4 if lod == 0 else 2
-        rows = []
-        for i in range(steps + 1):
-            s = i / steps
-            y = top * s
-            flare = 1 + 0.75 * max(1 - y / (h * 0.16), 0)
-            thin = 1 - 0.30 * y / h
-            c = axis * y + out * (r * flare * thin + split * r * (s ** 2) * g.uniform(0.6, 1.2)) + UP * (y - (0.35 if i == 0 else 0))
-            half = w * flare * thin * (1 - s ** 2.2) * g.uniform(0.85, 1.1) + 0.015
-            rows.append((c - side * half, c + side * half, c + out * half * 0.30, c - out * (r * 0.62 * (1 - s ** 1.6) + 0.02)))
-        for i in range(steps):
-            (l0, r0, o0, n0), (l1, r1, o1, n1) = rows[i], rows[i + 1]
-            shade = 0.62 + 0.38 * min((i + 1) / steps * top / 1.2, 1)  # ombre de contact au pied
-            t.quad(l0, o0, o1, l1, mix(bark, bark * 1.55, g.random()) * shade, catch=0.35, facing=out - side * 0.5)
-            t.quad(o0, r0, r1, o1, mix(bark, bark * 1.55, g.random()) * shade, catch=0.35, facing=out + side * 0.5)
-            t.quad(l0, n0, n1, l1, mix(inner, bark, g.uniform(0.1, 0.5)) * shade, catch=0.2, facing=-out - side * 0.4)
-            t.quad(n0, r0, r1, n1, mix(inner, bark, g.uniform(0.0, 0.4)) * shade, catch=0.2, facing=-out + side * 0.4)
-        if snow and lod == 0 and top < h * 0.7:
-            snow_block(t, rows[-2][2] - out * w * 0.5 + UP * 0.05, w * 1.2, w * 0.7, g, 6, 0)
-    for k in range(6 if lod == 0 else 4):  # contreforts et racines
-        a = k * math.tau / 6 + g.uniform(-0.3, 0.3)
-        ln = r * g.uniform(2.0, 3.6)
-        t.tube([around(a) * r * 0.9 + UP * h * 0.10, around(a) * ln * 0.6 + UP * 0.12, around(a + 0.25) * ln - UP * 0.35], [r * 0.36, r * 0.24, r * 0.06], 4 if lod == 0 else 3, bark * 0.95, g, catch=0.9)
-    if snow:
-        for k in range(3 if lod == 0 else 1):
-            snow_block(t, around(g.uniform(0, 6.3)) * r * 1.35 + UP * 0.12, r * 0.6, r * 0.45, g, 7, 0)
+    m = pick(lod, 26, 12, 7)
+    a = np.linspace(0, math.tau, m + 1)
+    high = g.uniform(0, 6.3)
+    tops = h * (1 - jag * (0.5 - 0.5 * np.cos(a - high)) ** 1.3) * (1 - 0.30 * g.random(m + 1) * (np.arange(m + 1) % 2 if lod == 0 else 0.4))
+    tops[-1] = tops[0]
+    wave = 1 + 0.09 * np.sin(3 * a + high) + 0.05 * np.sin(5 * a)
+    dirs = np.stack([np.cos(a), np.zeros(m + 1), np.sin(a)], -1)
+
+    def wall(s: np.ndarray, inset: float):
+        y = np.concatenate([[-0.6 / h], s])[:, None] * tops
+        flare = 1 + 0.85 * np.clip(1 - np.maximum(y, 0) / (h * 0.13 + 0.25), 0, 1) ** 2
+        rad = r * wave * flare * (1 - 0.32 * np.clip(y / h, 0, 1)) * inset
+        return dirs * rad[..., None] + axis * y[..., None] + UP * y[..., None], y
+
+    s = np.array(pick(lod, (0, 0.03, 0.08, 0.2, 0.4, 0.62, 0.8, 0.92, 1), (0, 0.08, 0.35, 0.7, 1), (0, 0.5, 1)))
+    P, y = wall(s, 1.0)
+    along = y / 0.7
+    around_ = np.broadcast_to(np.arange(m + 1) / m * max(round(math.tau * r / 0.7), 1), y.shape)
+    t.sheet(P, bark, -3.0, np.stack([around_, along], -1), None, 0.0, 0.2, None, dirs, True)
+    Q, y2 = wall(s[-pick(lod, 6, 3, 2):], 0.80)
+    Q, y2 = Q[1:][::-1], y2[1:][::-1]
+    Q = np.concatenate([P[-1:], Q])
+    dark = np.clip(y2 / np.maximum(tops, 0.1), 0, 1)[..., None] * 0.65 + 0.35
+    t.sheet(Q, WOOD * np.concatenate([np.ones((1, m + 1, 1)), dark]) * 0.95, catch=0.3, out=UP * 0.3 - dirs, ring=True)
+    low = float(y2[-1].min())
+    t.dome(axis * low + UP * low, r * 0.75, 0.12, g, min(lod + 1, 2), 0)   # neige au fond du creux
+    for k in range(pick(lod, 6, 4, 0)):  # contreforts et racines
+        b = k * math.tau / 6 + g.uniform(-0.3, 0.3)
+        ln = r * g.uniform(2.0, 3.2)
+        t.tube([around(b) * r * 0.9 + UP * h * 0.08, around(b) * ln * 0.6 + UP * 0.10, around(b + 0.25) * ln - UP * 0.4], [r * 0.34, r * 0.22, r * 0.05], pick(lod, 7, 4), bark, g, 0.3, layer="vieille")
+    for k in range(pick(lod, 4, 1, 0)):
+        t.dome(around(g.uniform(0, 6.3)) * r * 1.5 + UP * 0.04, r * 0.55, r * 0.3, g, 1, 0)
+    t.solids.append(("rond", 0.0, 0.0, round(r * 1.15, 3), -0.6, round(h, 2)))
     return t
 
 
-def windfall(seed: int, lod: int, length=9.0, r=0.42, rise=3.2, bark=hexa("6f4b3e")) -> Taille:
+def lying(t: Taille, path: list, radii: list) -> None:
+    """Volumes d'un fût couché : une boîte par tronçon."""
+    for i in range(0, len(path) - 1, 2):
+        a, b = path[i], path[min(i + 2, len(path) - 1)]
+        r = max(radii[i], radii[min(i + 2, len(path) - 1)])
+        d, c = b - a, (a + b) / 2
+        t.solids.append(("boite", *(round(float(x), 3) for x in (c[0], c[2], math.hypot(d[0], d[2]), 2 * r, math.atan2(d[2], d[0]), min(a[1], b[1]) - r - 0.3, max(a[1], b[1]) + r * 0.9))))
+
+
+def dead_limb(t: Taille, q, e, r: float, g, lod: int, col, layer="ecorce", twigs: int = 2) -> None:
+    t.tube([q, mix(q, e, 0.5) + UP * 0.05, e], [r, r * 0.65, 0.006], pick(lod, 6, 3, 3), col, g, 0.6, flex=(0, 0.2), layer=layer)
+    d = unit(e - q)
+    for m in range(twigs if lod == 0 else 0):
+        f = mix(q, e, 0.35 + 0.3 * m)
+        k = f + unit(d + g.normal(0, 0.6, 3)) * float(np.linalg.norm(e - q)) * g.uniform(0.25, 0.45)
+        t.tube([f, mix(f, k, 0.5) + UP * 0.02, k], [r * 0.35, r * 0.22, 0.003], 4, col, g, 0.4, flex=(0.1, 0.4), layer=layer)
+
+
+def windfall(seed: int, lod: int, length=9.0, r=0.42, rise=2.6, bark=hexa("7c6a60")) -> Taille:
     """Arbre rompu, encore accroché à sa souche : le fût retombe en oblique, neige épaisse sur le dos."""
-    t = shards(seed, lod, h=rise * 1.18, r=r * 1.25, count=6, lean=0.05, split=0.15, bark=bark)
+    t = shards(seed, lod, h=rise * 1.35, r=r * 1.25, lean=0.03, bark=bark, jag=0.45)
     g = sub(seed, 90)
-    n = 6 if lod == 0 else 3
-    a, b = v3(0, rise, 0), v3(length, -0.3, g.uniform(-1.2, 1.2))
-    path = [mix(a, b, i / n) + UP * math.sin(math.pi * i / n) * 0.35 for i in range(n + 1)]
-    radii = [r * (1.05 - 0.62 * i / n) for i in range(n + 1)]
-    paint = lambda i, j, k: mix(bark, bark * 1.6 + 0.03, k.random() if j % 2 else 0.1)
-    t.tube(path, radii, 7 if lod == 0 else 4, bark, g, catch=0.3, paint=paint)
-    ragged(t, path[0], v3(-0.8, 0.5, 0), r, g, 7 if lod == 0 else 3, 1.0)
-    pad(t, [p + UP * q * 0.78 for p, q in zip(path, radii)], [q * 0.9 for q in radii], r * 0.62, unit(v3(1, 0, 0)), g, lod)
-    for k in range(9 if lod == 0 else 4):
-        q = on_line(path, g.uniform(0.35, 0.97))
-        d = unit(v3(g.uniform(0.1, 0.8), g.uniform(-0.5, 0.9), g.choice([-1, 1]) * g.uniform(0.4, 1)))
-        e = q + d * g.uniform(0.7, 2.0)
-        t.tube([q, mix(q, e, 0.5) + UP * 0.08, e], [0.08, 0.05, 0.012], 3, bark * 1.25, g, catch=0.9, flex=(0, 0.2))
-        if lod == 0:
-            for m in range(2):
-                f = mix(q, e, 0.4 + 0.3 * m)
-                t.spike(f, f + unit(d + g.normal(0, 0.6, 3)) * 0.6, 0.025, bark * 1.4, (0.1, 0.4))
+    n = pick(lod, 8, 4, 2)
+    a, b = v3(r * 0.2, rise, 0), v3(length, -0.45, g.uniform(-1.2, 1.2))
+    path = [mix(a, b, i / n) + UP * math.sin(math.pi * i / n) * 0.30 for i in range(n + 1)]
+    radii = [r * (1.0 - 0.60 * i / n) for i in range(n + 1)]
+    ends = t.tube(path, radii, pick(lod, 13, 7, 5), bark, g, 0.2, layer="vieille")
+    torn(t, ends[0], unit(v3(-0.9, 0.35, 0)), g, 0.8, bark * 0.5, lod)
+    side = unit(np.cross(b - a, UP))
+    t.drift([on_line(path, s) + UP * r * (1 - 0.6 * s) * 0.80 for s in (0.10, 0.35, 0.6, 0.85)], [r * k for k in (0.75, 0.70, 0.55, 0.4)], r * 0.55, side, g, lod, (0, 0))
+    lying(t, path[:-1] if lod == 0 else path, radii)
+    for k in range(pick(lod, 10, 5, 0)):
+        q = on_line(path, g.uniform(0.35, 0.95))
+        d = unit(v3(g.uniform(0.1, 0.8), g.uniform(-0.2, 0.9), g.choice([-1, 1]) * g.uniform(0.4, 1)))
+        dead_limb(t, q, q + d * g.uniform(0.7, 2.0), 0.055, g, lod, bark)
     return t
 
 
-def pebbles(seed: int, lod: int, count: int = 9, spread: float = 1.3, size: float = 0.42) -> Taille:
-    """Galets de berge, ronds, chacun sous sa calotte."""
-    t = Taille()
-    g = sub(seed, 0)
-    for k in range(count if lod == 0 else count // 2):
-        s = size * g.uniform(0.4, 1.35)
-        c = around(g.uniform(0, 6.3)) * spread * math.sqrt(g.random()) + UP * s * 0.1
-        pts = cloud(g, 20 if lod == 0 else 10, s, s * 0.6, s * g.uniform(0.7, 0.95), 0.05)
-        stone(t, hull(pts + c, [], 0), g, s * 0.30, 0.0, g.uniform(-0.18, 0.0), UP)
-    return t
-
-
-def reeds(seed: int, lod: int, h=1.5, n=20) -> Taille:
-    """Roseaux secs de berge : tiges droites, plumeaux et lames cassées."""
-    t = tussock(seed, lod, h * 0.75, n, hexa("a98250"), hexa("e4cf9c"), 0.35, 0.022)
-    for i in range(n // 2 if lod == 0 else n // 5):
+def reeds(seed: int, lod: int, h=1.5, n=8) -> Taille:
+    """Roseaux secs de berge : lames droites et plumeaux."""
+    t = tussock(seed, lod, h * 0.95, n, 0.35, np.array([0.50, 0.47, 0.42]), 0.25, 0.10, 0.6)
+    for i in range(pick(lod, 11, 5, 0)):
         g = sub(seed, 50, i)
         root = around(g.uniform(0, 6.3)) * g.uniform(0, 0.35) - UP * 0.2
-        top = root + UP * h * g.uniform(0.8, 1.25) + g.normal(0, 0.10, 3) * v3(1, 0, 1)
-        t.spike(root, top, 0.013 if lod == 0 else 0.03, hexa("c2a06a"), (0, 0.8))
-        d = unit(v3(g.normal(), 0.8, g.normal()))
-        t.spike(top - UP * 0.10, top + d * h * 0.22, 0.045 if lod == 0 else 0.07, hexa("8a6148") * g.uniform(0.9, 1.3), (0.8, 1), 0.8)
+        top = root + UP * h * g.uniform(0.95, 1.3) + g.normal(0, 0.12, 3) * v3(1, 0, 1)
+        t.tube([root, mix(root, top, 0.5), top], [0.006, 0.005, 0.003], 3, hexa("ab9468"), g, 0, flex=(0, 0.8))
+        d = unit(v3(g.normal(), 1.6, g.normal()))
+        t.tube([top - UP * 0.03, top + d * 0.07, top + d * 0.16 - UP * 0.01, top + d * 0.24 - UP * 0.03], [0.004, 0.022, 0.018, 0.003], 5, hexa("7d6650") * g.uniform(0.85, 1.2), g, 0.5, flex=(0.8, 1), scale=0.15)
     return t
 
 
-def log(seed: int, lod: int, length=5.0, r=0.27, roots=False, branches=5, bark=hexa("74554a")) -> Taille:
+def log(seed: int, lod: int, length=5.0, r=0.27, roots=False, branches=5, bark=hexa("86746a"), layer="vieille") -> Taille:
     """Tronc couché : fût rond qui s'affine et s'arque, coupe claire ou galette de racines, neige par plaques sur le dos."""
     t = Taille()
     g = sub(seed, 0)
-    n = 8 if lod == 0 else 4
-    bow, lift = g.uniform(0.25, 0.5) * g.choice([-1, 1]), g.uniform(0.02, 0.10)
-    path = [v3(length * (i / n - 0.5), r * 0.62 + lift * length * (i / n) ** 2 + 0.05 * r * math.sin(i * 1.7 + seed), bow * math.sin(math.pi * i / n) + g.normal(0, 0.03)) for i in range(n + 1)]
-    radii = [r * (1.28 - 0.86 * (i / n) ** 0.85) * g.uniform(0.94, 1.08) for i in range(n + 1)]
-    ends = barked(t, path, radii, 10 if lod == 0 else 6, bark, g)
-    back = v3(-1, 0.05, 0)
+    n = pick(lod, 10, 5, 3)
+    bow = g.uniform(0.15, 0.35) * g.choice([-1, 1])
+    line = [v3(length * (s - 0.5), r * 0.45 - r * 0.35 * s, bow * math.sin(math.pi * s) + 0.04 * math.sin(s * 9 + seed)) for s in np.linspace(0, 1, 11)]
+    path = [on_line(line, i / n) for i in range(n + 1)]
+    fat = lambda s: r * (1.18 - 0.70 * s ** 0.85)
+    radii = [fat(i / n) for i in range(n + 1)]
+    ends = t.tube(path, radii, pick(lod, 14, 7, 5), bark, g, 0.15, 0.07, layer=layer)
     if not roots:
-        rings(t, ends[0], back, g)
-    torn(t, ends[-1], unit(v3(1, 0.12, 0)), g, 0.6, bark)
-    spans = [(0, 3), (3, 5), (6, 8)] if lod == 0 else [(0, 2), (2, 4)]
-    for a, b in spans:  # la neige laisse voir le bois entre deux plaques
-        idx = range(a, b + 1)
-        pts = [path[i] + UP * radii[i] * 0.84 + v3(0.0, 0, g.uniform(-0.2, 0.2) * radii[i]) for i in idx]
-        pad(t, pts, [radii[i] * g.uniform(0.55, 0.78) for i in idx], r * g.uniform(0.38, 0.62), v3(1, 0, 0), g, lod)
-    for k in range(branches if lod == 0 else branches // 2):
+        rings(t, ends[0], v3(-1, 0.05, 0), g)
+    torn(t, ends[-1], unit(v3(1, 0.10, 0)), g, 0.5, bark * 0.5, lod)
+    lying(t, line[::2], [fat(s) for s in np.linspace(0, 1, 6)])
+    for a, b in ((0.02, 0.30), (0.36, 0.60), (0.68, 0.94)):   # la neige laisse voir le bois entre deux plaques
+        s = np.linspace(a, b, 4)
+        t.drift([on_line(path, k) + UP * fat(k) * 0.80 for k in s], [fat(k) * g.uniform(0.60, 0.80) for k in s], r * g.uniform(0.40, 0.65), v3(0, 0, 1), g, lod, (0, 0))
+    for k in range(pick(lod, branches, branches // 2, 0)):
         s = g.uniform(0.28, 0.95)
         q = on_line(path, s)
         d = unit(v3(0.55, g.uniform(0.1, 1.3), g.choice([-1, 1]) * g.uniform(0.3, 1)))
-        e = q + d * g.uniform(0.35, 1.7) * (1.2 - 0.5 * s)
-        t.tube([q, mix(q, e, 0.55) + UP * 0.05, e], [r * 0.26, r * 0.17, 0.012], 4 if lod == 0 else 3, bark * 1.1, g, catch=0.6, flex=(0, 0.2))
-        if lod == 0:
-            for m in range(2):
-                f = mix(q, e, g.uniform(0.35, 0.8))
-                t.spike(f, f + unit(d + g.normal(0, 0.6, 3)) * g.uniform(0.2, 0.6), 0.022, bark * 1.35, (0.1, 0.4))
-    if roots:
-        c = path[0] - v3(0.08, 0, 0)
-        for k in range(13 if lod == 0 else 6):
-            a = k * math.tau / (13 if lod == 0 else 6) + g.uniform(-0.2, 0.2)
+        dead_limb(t, q, q + d * g.uniform(0.35, 1.5) * (1.2 - 0.5 * s), r * 0.17, g, lod, bark)
+    if roots:   # galette arrachée : terre au milieu, racines autour
+        c = path[0] - v3(0.05, 0, 0)
+        for k in range(pick(lod, 15, 8, 0)):
+            a = k * math.tau / pick(lod, 15, 8, 1) + g.uniform(-0.2, 0.2)
             d = v3(g.uniform(-0.45, 0.1), math.sin(a), math.cos(a))
-            e = c + d * r * g.uniform(2.2, 5.0)
-            e[1] = max(e[1], -0.2)
-            t.tube([c, mix(c, e, 0.5) + g.normal(0, 0.09, 3), e], [r * 0.48, r * 0.26, r * 0.05], 4 if lod == 0 else 3, mix(bark, hexa("8a6248"), g.random()), g, catch=0.5)
-        disc = [c + v3(-0.05, math.sin(a) * r * 2.0, math.cos(a) * r * 2.0) * g.uniform(0.75, 1.25) for a in np.linspace(0, math.tau, 10)[:-1]]
-        for k in range(9):
-            t.tri(c - v3(0.24, 0, 0), disc[k], disc[(k + 1) % 9], hexa("7a5744") * g.uniform(0.75, 1.2), 0.3, facing=v3(-1, 0, 0))
-            t.tri(c + v3(0.22, 0, 0), disc[k], disc[(k + 1) % 9], hexa("5f4438") * g.uniform(0.8, 1.2), 0.3, facing=v3(1, 0, 0))
-        clump(t, c + UP * r * 1.9, r * 0.95, g, 7, 0.5)
+            e = c + d * r * g.uniform(2.6, 4.8)
+            e[1] = max(e[1], -0.4)
+            t.tube([c, mix(c, e, 0.35) + g.normal(0, 0.05, 3), mix(c, e, 0.7) + g.normal(0, 0.09, 3), e], [r * 0.42, r * 0.26, r * 0.13, r * 0.03], pick(lod, 6, 3), mix(bark, hexa("7a5f4a"), g.random()), g, 0.4)
+        m = pick(lod, 16, 9, 6)
+        a = np.linspace(0, math.tau, m + 1)
+        rim = 1 + 0.16 * np.sin(3 * a + 1) + 0.10 * np.sin(5 * a)
+        k = np.array((0.0, 0.5, 0.85, 1.0, 0.8, 0.3))
+        x = np.array((-0.20, -0.17, -0.10, 0.02, 0.13, 0.22))
+        P = c + np.stack([np.broadcast_to(x[:, None], (6, m + 1)), np.sin(a) * rim * k[:, None] * r * 2.1, np.cos(a) * rim * k[:, None] * r * 2.1], -1)
+        t.sheet(P, hexa("5f4d3f") * g.uniform(0.8, 1.15, (6, 1, 1)), catch=0.4, out=P - c, ring=True)
+        t.dome(c + UP * r * 1.95, r * 0.9, r * 0.4, g, lod, 0, v3(0, 0, 0.4))
+        t.solids.append(("boite", round(float(c[0]), 3), round(float(c[2]), 3), 0.5, round(r * 4.2, 3), 0.0, -0.5, round(float(c[1] + r * 2.1), 3)))
     return t
 
 
@@ -351,23 +319,25 @@ def fallen_branch(seed: int, lod: int, length=1.8, green=True) -> Taille:
     """Branche tombée, à demi prise dans la neige."""
     t = Taille()
     g = sub(seed, 0)
-    path = [v3(-length / 2, 0.02, 0), v3(0, 0.16, 0.05), v3(length / 2, 0.05, -0.08)]
-    t.tube(path, [0.05, 0.035, 0.012], 4 if lod == 0 else 3, BARK * 1.2, g, catch=0.9)
-    n = 7 if lod == 0 else 4
-    for k in range(n):
-        s = (k + 0.7) / n
-        q = on_line(path, s)
-        for sg in (-1, 1):
-            e = q + v3(0.32 * length * 0.4, g.uniform(-0.08, 0.14), sg * length * 0.24 * (1.15 - s) * g.uniform(0.7, 1.3))
-            w = v3(0.07 if green else 0.02, 0, 0) * (1.6 if lod else 1)
-            col = [hexa("1f4a48"), hexa("1f4a48"), hexa("3f7566") * g.uniform(0.85, 1.2)] if green else [BARK * 1.2, BARK * 1.2, hexa("a08078")]
-            t.tri(q - w, q + w, e, col, 0.9, normal=unit(UP + v3(0, 0, sg * 0.3)), flex=(0, 0, 0.3), facing=UP)
+    path = [v3(-length / 2, -0.03, 0), v3(-length * 0.1, 0.09, 0.05), v3(length * 0.25, 0.07, 0.02), v3(length / 2, 0.0, -0.08)]
+    if lod < 2:
+        t.tube(path, [0.026, 0.020, 0.012, 0.005], pick(lod, 6, 3), BARK, g, catch=0.7)
+    tile = "epicea_a" if green else "ramille"
+    spine = [p + UP * 0.03 for p in (path if lod == 0 else path[::3])]
+    t.card(spine, v3(0, 0.12, 1), length * (0.55 if green else 0.5), tile, NEUTRE, UP, (0, 0.3), 0.15 if lod < 2 else 0, 0.9)
+    for k in range(pick(lod, 4, 2, 0)):
+        sg = 1 if k % 2 else -1
+        q = on_line(path, 0.2 + 0.16 * k)
+        d = unit(v3(0.8, g.uniform(0.0, 0.25), sg * g.uniform(0.5, 0.9)))
+        ln = length * g.uniform(0.35, 0.5)
+        t.card([q, q + d * ln * 0.5 + UP * 0.02, q + d * ln - UP * 0.05], unit(np.cross(d, UP)), ln * 0.55, tile, NEUTRE * g.uniform(0.85, 1.1), UP, (0, 0.3), 0, 0.9, flip=bool(k % 2))
+    t.dome(path[1] - UP * 0.03, 0.12, 0.07, g, min(lod + 1, 2), 0, v3(0.6, 0, 0))
     return t
 
 
 # --- rochers ------------------------------------------------------------------
 
-def hull(points: np.ndarray, cuts: list[tuple], detail: int = 0) -> list[tuple]:
+def hull(points: np.ndarray, cuts: list[tuple]) -> list[tuple]:
     """Enveloppe convexe taillée par des plans (point, normale). Renvoie des triangles."""
     bm = bmesh.new()
     for p in points:
@@ -380,63 +350,11 @@ def hull(points: np.ndarray, cuts: list[tuple], detail: int = 0) -> list[tuple]:
         edges = [e for e in r["geom_cut"] if isinstance(e, bmesh.types.BMEdge)]
         if edges:
             bmesh.ops.edgeloop_fill(bm, edges=edges)
-    bmesh.ops.dissolve_limit(bm, angle_limit=0.10, verts=bm.verts[:], edges=bm.edges[:])
-    bmesh.ops.triangulate(bm, faces=bm.faces[:], quad_method="BEAUTY", ngon_method="BEAUTY")
-    if detail:
-        bmesh.ops.subdivide_edges(bm, edges=[e for e in bm.edges if e.calc_length() > 0.5], cuts=detail, use_grid_fill=True)
-        bmesh.ops.triangulate(bm, faces=bm.faces[:])
+    bmesh.ops.triangulate(bm, faces=bm.faces[:])
     bmesh.ops.recalc_face_normals(bm, faces=bm.faces[:])
     tris = [tuple(np.array(v.co) for v in f.verts) for f in bm.faces]
     bm.free()
     return tris
-
-
-def stone(t: Taille, tris: list[tuple], g, snow: float, seams: float = 0.0, tone: float = 0.0, tilt=UP, low: float = 0.35) -> None:
-    """Peint un bloc et le coiffe de neige épaisse là où une face regarde le ciel."""
-    ys = [p[1] for tri in tris for p in tri]
-    lo, hi = min(ys), max(ys)
-    center = sum(sum(tri) for tri in tris) / (3 * len(tris))
-    tops, edges = [], {}
-    key = lambda p: tuple(np.round(p, 3))
-    for tri in tris:
-        n = unit(np.cross(tri[1] - tri[0], tri[2] - tri[0]))
-        mid = sum(tri) / 3
-        if n @ (mid - center) < 0:
-            n = -n
-        band = math.sin((mid @ tilt) * 9.0) * seams  # litage ou schistosité
-        v = 0.42 + tone + band + g.uniform(-0.16, 0.16) + 0.16 * n[1]
-        cols = [np.full(3, np.clip(v + 0.16 * (p[1] - lo) / max(hi - lo, 0.1) - 0.10, 0.05, 1)) for p in tri]
-        up = n[1] > 0.62 and mid[1] > lo + (hi - lo) * low
-        t.tri(*tri, cols, 1.0, normal=n, flex=(ROCK_FLEX,) * 3, facing=n)
-        if up and snow > 0:
-            tops.append((tri, n))
-            for a, b in ((0, 1), (1, 2), (2, 0)):
-                e = tuple(sorted((key(tri[a]), key(tri[b]))))
-                edges[e] = edges.get(e, 0) + 1
-    rim = {k for e, c in edges.items() if c == 1 for k in e}
-    lift, fat = {}, {}
-    for tri, _ in tops:
-        for p in tri:
-            k = key(p)
-            if k not in lift:
-                h = snow * (0.42 if k in rim else 1.0) * g.uniform(0.8, 1.25)
-                out = unit(v3(*(p - center)) * v3(1, 0, 1)) * (snow * 0.22 if k in rim else 0)
-                lift[k], fat[k] = p + UP * h + out, h
-    for tri, n in tops:
-        ks = [key(p) for p in tri]
-        top = [lift[k] for k in ks]
-        c = sum(top) / 3 + UP * snow * 0.22
-        h = sum(fat[k] for k in ks) / 3 + snow * 0.22
-        for a, b in ((0, 1), (1, 2), (2, 0)):
-            na = [unit(UP * 1.3 + unit((q - center) * v3(1, 0, 1)) * (0.75 if k in rim else 0.15)) for q, k in ((top[a], ks[a]), (top[b], ks[b]))]
-            t.tri(top[a], top[b], c, [SNOW if ks[a] not in rim else mix(SNOW, SNOW_LOW, 0.4), SNOW if ks[b] not in rim else mix(SNOW, SNOW_LOW, 0.4), SNOW], 1.0,
-                  normal=[*na, UP], snow=(fat[ks[a]] + 0.04, fat[ks[b]] + 0.04, h + 0.04), facing=UP)
-            if ks[a] in rim and ks[b] in rim and edges.get(tuple(sorted((ks[a], ks[b])))) == 1:  # tranche du manteau
-                pa, pb = tri[a] - UP * 0.03, tri[b] - UP * 0.03
-                out = unit(((pa + pb) / 2 - center) * v3(1, 0, 1))
-                nn = unit(out + UP * 0.25)
-                t.tri(pa, pb, top[b], [SNOW_LOW, SNOW_LOW, mix(SNOW, SNOW_LOW, 0.3)], 1.0, normal=nn, snow=(0.02, 0.02, fat[ks[b]] + 0.04), facing=out)
-                t.tri(pa, top[b], top[a], [SNOW_LOW, mix(SNOW, SNOW_LOW, 0.3), mix(SNOW, SNOW_LOW, 0.3)], 1.0, normal=nn, snow=(0.02, fat[ks[b]] + 0.04, fat[ks[a]] + 0.04), facing=out)
 
 
 def cloud(g, n: int, sx: float, sy: float, sz: float, box: float) -> np.ndarray:
@@ -447,125 +365,304 @@ def cloud(g, n: int, sx: float, sy: float, sz: float, box: float) -> np.ndarray:
     return (p * (1 - box) + q * box) * np.array([sx, sy, sz]) * g.uniform(0.86, 1.0, (n, 1))
 
 
+# relief : (amplitude des grandes bosses, du grain, des bancs, nombre de bancs par mètre, passes de lissage)
+RELIEF = {"schiste": (0.05, 0.018, 0.050, 5.0, 1), "gneiss": (0.055, 0.020, 0.012, 2.0, 2), "calcaire": (0.045, 0.016, 0.045, 1.8, 2),
+          "andesite": (0.050, 0.026, 0.010, 1.5, 2), "grauwacke": (0.050, 0.010, 0.0, 1.0, 6)}
+_blocs: dict = {}
+
+
+def modified(ob, kind: str, **settings):
+    m = ob.modifiers.new(kind, kind)
+    for k, v in settings.items():
+        setattr(m, k, v)
+    return m
+
+
+def snapshot(ob) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
+    """Points, normales lissées et triangles de l'objet, modificateurs compris."""
+    dep = bpy.context.evaluated_depsgraph_get()
+    dep.update()
+    me = ob.evaluated_get(dep).to_mesh()
+    me.calc_loop_triangles()
+    p, n = np.empty(len(me.vertices) * 3), np.empty(len(me.vertices) * 3)
+    me.vertices.foreach_get("co", p)
+    me.vertices.foreach_get("normal", n)
+    f = np.empty(len(me.loop_triangles) * 3, np.int32)
+    me.loop_triangles.foreach_get("vertices", f)
+    return p.reshape(-1, 3), n.reshape(-1, 3), f.reshape(-1, 3)
+
+
+def carve(key: tuple, parts: list, kind: str, size: float, bed, budget: int) -> dict:
+    """Réunit les blocs en une seule roche, y creuse bancs, fissures et grain, puis l'allège pour chaque niveau."""
+    if key in _blocs:
+        return _blocs[key]
+    pts = np.array([p for tris in parts for tri in tris for p in tri])
+    me = bpy.data.meshes.new("bloc")
+    me.from_pydata(pts.tolist(), [], np.arange(len(pts)).reshape(-1, 3).tolist())
+    ob = bpy.data.objects.new("bloc", me)
+    bpy.context.scene.collection.objects.link(ob)
+    extent = float((pts.max(0) - pts.min(0)).max())
+    big, fine, beds, rate, polish = RELIEF[kind]
+    modified(ob, "REMESH", mode="VOXEL", voxel_size=max(extent / 95, 0.018))
+    modified(ob, "SMOOTH", factor=0.5, iterations=polish)
+    p, n, f = snapshot(ob)
+    seed = (key[0] % 97) * 3.1
+    amp = min(size, 1.6)
+    move, tone = np.zeros(len(p)), np.zeros(len(p))
+    for i, q in enumerate(p):
+        v = Vector(q)
+        a = noise.fractal(v * (1.1 / amp) + Vector((seed, 0, 0)), 1.0, 2.0, 4)
+        b = noise.fractal(v * (6.0 / amp ** 0.5) + Vector((0, seed, 0)), 0.8, 2.1, 3)
+        level = float(q @ bed) * rate + a * 0.45
+        joint = abs(level - round(level)) * 2             # 0 au fond du joint
+        groove = max(1 - joint / 0.30, 0.0) ** 2 * (0.55 + 0.45 * noise.noise(v * 1.7 + Vector((seed, 9, 0))))
+        crack = max(1 - abs(noise.noise(v * (1.5 / amp) + Vector((3, seed, 1)))) / 0.045, 0) * (0 if kind == "grauwacke" else 1)
+        move[i] = amp * (big * a + fine * b - beds * groove - 0.028 * crack)
+        tone[i] = 0.46 + 0.16 * a + 0.12 * b - 0.20 * groove * (beds > 0.02) - 0.20 * crack + 0.05 * math.sin(round(level) * 2.4)
+    p = p + n * move[:, None]
+    ob.modifiers.clear()
+    low = bpy.data.meshes.new("grain")
+    low.from_pydata(p.tolist(), [], f.tolist())
+    low.color_attributes.new("ton", "FLOAT_COLOR", "POINT").data.foreach_set("color", np.repeat(tone, 4).astype(np.float32))
+    ob.data = low
+    out = {"bvh": BVHTree.FromPolygons(p.tolist(), f.tolist()), "box": (p.min(0), p.max(0)), "lods": []}
+    from mathutils.kdtree import KDTree
+    tree = KDTree(len(p))
+    for i, q in enumerate(p):
+        tree.insert(q, i)
+    tree.balance()
+    for k in (1.0, 0.22, 0.055):
+        ob.modifiers.clear()
+        modified(ob, "DECIMATE", ratio=min(budget * k / len(f), 1.0))
+        q, m, h = snapshot(ob)
+        near = np.array([tree.find(x)[1] for x in q])
+        out["lods"].append((q, m, h, tone[near]))
+    bpy.data.objects.remove(ob)
+    _blocs[key] = out
+    return out
+
+
+def rock(t: Taille, block: dict, lod: int, snow: float, cell: float) -> None:
+    """Pose la roche, puis son manteau : une nappe qui suit le dessus et plonge dans la pierre là où elle se redresse."""
+    p, n, f, tone = block["lods"][lod]
+    y0 = -0.75 - 0.25 * snow
+    keep = p[f][:, :, 1].max(1) > y0
+    idx = f[keep].ravel()
+    t.pos.extend(p[idx])
+    t.nor.extend(n[idx])
+    c = np.clip(tone, 0.05, 1)
+    t.col.extend(np.stack([c, c, c, np.ones_like(c)], 1)[idx])
+    t.uv.extend([(-2.0, ROCK_FLEX)] * len(idx))
+    t.uv2.extend([(0.0, 0.0)] * len(idx))
+    if snow <= 0:
+        return
+    lo, hi = block["box"]
+    cell = cell * pick(lod, 1, 1.8, 2.8)
+    nx, nz = (max(int((hi[k] - lo[k]) / cell) + 3, 4) for k in (0, 2))
+    xs, zs = np.linspace(lo[0] - cell, hi[0] + cell, nx), np.linspace(lo[2] - cell, hi[2] + cell, nz)
+    H, M = np.full((nx, nz), np.nan), np.zeros((nx, nz))
+    for i, x in enumerate(xs):
+        for j, z in enumerate(zs):
+            hit = block["bvh"].ray_cast(Vector((x, hi[1] + 1, z)), Vector((0, -1, 0)))
+            if hit[0] is not None:
+                H[i, j] = hit[0].y
+                M[i, j] = np.clip((hit[1].y - 0.60) / 0.26, 0, 1) * np.clip((hit[0].y - 0.02) / 0.10, 0, 1)
+    miss = np.isnan(H)
+    H[miss] = lo[1]
+    pad = np.pad(H, 1, mode="edge")
+    around_ = np.stack([pad[1 + a:nx + 1 + a, 1 + b:nz + 1 + b] for a in (-1, 0, 1) for b in (-1, 0, 1)])
+    steep = np.maximum(H - around_.min(0), around_.max(0) - H) > 1.6 * cell
+    M[steep] = 0        # au bord d'un à-pic, rien ne tient
+    blur = lambda a: sum(np.pad(a, 1, mode="edge")[1 + i:nx + 1 + i, 1 + j:nz + 1 + j] * w for i, w0 in ((-1, 1), (0, 2), (1, 1)) for j, w in ((-1, w0), (0, 2 * w0), (1, w0))) / 16
+    B = blur(M) if lod else blur(blur(M))
+    thick = snow * np.clip((B - pick(lod, 0.30, 0.22, 0.12)) / 0.60, 0, 1) ** 0.6 - 0.07 * (1 - np.clip(B / 0.45, 0, 1))
+    thick[steep] = -0.10    # le bord de la nappe plonge dans la pierre
+    wave = np.array([[noise.noise(Vector((x * 1.3, z * 1.3, lo[0]))) for z in zs] for x in xs])
+    y = np.where(miss, H, np.maximum(blur(H), H - 0.02) if lod else H * 0.5 + np.maximum(blur(H), H - 0.03) * 0.5) + thick * (1 + 0.25 * wave)
+    y[steep] = H[steep] - 0.10
+    live = (thick > 0) & ~miss
+    y[~live] = H[~live] - 0.10    # hors de la neige, la nappe reste sous la pierre
+    X, Z = np.meshgrid(xs, zs, indexing="ij")
+    P = np.stack([X, y, Z], -1)
+    # normale de la nappe entière, puis seules les cases touchées par la neige
+    du, dv = np.gradient(P, axis=0), np.gradient(P, axis=1)
+    N = np.cross(dv, du)
+    N /= np.linalg.norm(N, axis=-1, keepdims=True)
+    N[miss] = UP
+    shade = SNOW_LOW + (SNOW - SNOW_LOW) * np.clip(thick / (0.5 * snow), 0, 1)[..., None]
+    fat = np.maximum(thick, 0) + 0.05
+    for i in range(nx - 1):
+        for j in range(nz - 1):
+            s = (slice(i, i + 2), slice(j, j + 2))
+            high = H[s] > H[s].max() - pick(lod, 1.6, 1.5, 1.1) * cell
+            if not (live[s] & high).any():
+                continue
+            q = P[s].copy()
+            if not high.all():    # au bord d'un à-pic, le coin bas rentre sous la crête : pas de rideau, pas de trou
+                crest = v3(*q[high].mean(0))
+                q[~high] = crest * 0.6 + q[~high] * 0.4
+                q[~high, 1] = H[s][high].min() - 0.10
+            t.sheet(q, shade[s], 0.0, None, fat[s], 0.0, 1.0, N[s], UP)
+
+
+def volumes(t: Taille, tris: list, slices: int) -> None:
+    """Volumes durs d'un bloc : une boîte serrée par tranche de hauteur."""
+    w = np.array([(a, b, 1 - a - b) for a in np.linspace(0, 1, 6) for b in np.linspace(0, 1 - a, 6)])
+    p = np.concatenate([w @ np.array(tri) for tri in tris])
+    top = float(p[:, 1].max())
+    if top < 0.25:
+        return
+    for k in range(slices):
+        lo, hi = top * k / slices, top * (k + 1) / slices
+        q = p[(p[:, 1] >= lo - 0.02) & (p[:, 1] <= hi)][:, [0, 2]]
+        if len(q) < 3:
+            continue
+        best = None
+        for a in np.linspace(0, math.pi / 2, 19)[:-1]:
+            u = q @ np.array([[math.cos(a), -math.sin(a)], [math.sin(a), math.cos(a)]])
+            size, mid = u.max(0) - u.min(0), (u.max(0) + u.min(0)) / 2
+            if best is None or size[0] * size[1] < best[0]:
+                best = (size[0] * size[1], a, size, mid)
+        _, a, size, mid = best
+        x, z = mid[0] * math.cos(a) - mid[1] * math.sin(a), mid[0] * math.sin(a) + mid[1] * math.cos(a)
+        t.solids.append(("boite", *(round(float(v), 3) for v in (x, z, size[0] * 0.92, size[1] * 0.92, a, -0.8 if k == 0 else lo, hi))))
+
+
 def boulder(seed: int, lod: int, kind: str, size: float, tall: float = 0.8, snow: float = 0.22, pieces: int = 1) -> Taille:
     """Une famille par géologie : schiste, gneiss, calcaire, andesite, grauwacke."""
     t = Taille()
     g = sub(seed, 0)
-    d = 1 if lod == 0 else 0
+    parts, bed = [], UP
     for k in range(pieces):
-        off = v3(0, 0, 0) if k == 0 else around(g.uniform(0, 6.3)) * size * g.uniform(0.75, 1.15)
-        s = size * (1 if k == 0 else g.uniform(0.3, 0.6))
+        off = v3(0, 0, 0) if k == 0 else around(g.uniform(0, 6.3)) * size * g.uniform(0.75, 1.0)
+        s = size * (1 if k == 0 else g.uniform(0.35, 0.6))
         yaw = g.uniform(0, 6.3)
         rot = np.array([[math.cos(yaw), 0, math.sin(yaw)], [0, 1, 0], [-math.sin(yaw), 0, math.cos(yaw)]])
         if kind == "schiste":  # dalles feuilletées, empilées et basculées
             tilt = unit(v3(g.uniform(0.25, 0.6), 1, g.uniform(-0.25, 0.25)))
-            layers = (4 if lod == 0 else 2) if k == 0 else 2
-            y = -0.25 * s
+            layers = 4 if k == 0 else 2
+            y, slabs = -0.55 * s, []
             for m in range(layers):
-                th = s * tall * g.uniform(0.7, 1.3) / layers * 1.5
-                w = 1 - 0.13 * m
-                pts = cloud(g, 16, s * w * g.uniform(0.8, 1.05), th * 0.5, s * w * g.uniform(0.5, 0.75), 0.75) + v3(g.uniform(-0.18, 0.18) * s, 0, g.uniform(-0.15, 0.15) * s)
+                th = s * tall * g.uniform(0.8, 1.3) / layers * 1.9
+                w = 1 - 0.09 * m
+                pts = cloud(g, 18, s * w * g.uniform(0.92, 1.04), th * 0.6, s * w * g.uniform(0.66, 0.76), 0.75) + v3(g.uniform(-0.07, 0.07) * s, 0, g.uniform(-0.06, 0.06) * s)
                 pts += UP * (y + th * 0.5)
-                pts[:, 1] += pts[:, 0] * tilt[0] * 0.55 + pts[:, 2] * tilt[2] * 0.4
-                stone(t, hull(pts @ rot.T + off, [], 0), g, snow if m == layers - 1 else snow * 0.45, 0.05, -0.08 + 0.05 * m, tilt)
-                y += th * 0.74
+                pts[:, 1] += pts[:, 0] * tilt[0] * 0.5 + pts[:, 2] * tilt[2] * 0.4
+                slabs.append(hull(pts @ rot.T + off, []))
+                y += th * 0.60
+            heart = np.array([p for slab in slabs for tri in slab for p in tri])   # comble les encoches entre dalles
+            mid = heart.mean(0)
+            slabs.append(hull(mid + (heart - mid) * v3(0.90, 0.97, 0.90), []))
+            parts += slabs
+            if lod == 0:
+                volumes(t, [tri for slab in slabs for tri in slab], 3 if s * tall > 0.9 else 2)
+            if k == 0:
+                bed = unit(rot @ unit(v3(-tilt[0] * 0.5, 1, -tilt[2] * 0.4)))
             continue
         if kind == "gneiss":  # blocs anguleux, arêtes vives
-            pts = cloud(g, 14, s, s * tall, s * g.uniform(0.65, 0.9), 0.35)
-            cuts = [(unit(v3(*n)) * s * g.uniform(0.52, 0.72), unit(v3(*n))) for n in g.normal(0, 1, (7, 3)) * [1, 0.75, 1]]
-            args = (0.10, 0.02, unit(v3(0.5, 1, 0.3)))
+            pts = cloud(g, 16, s, s * tall, s * g.uniform(0.7, 0.92), 0.40)
+            cuts = [(unit(v3(*n)) * s * g.uniform(0.60, 0.80), unit(v3(*n))) for n in g.normal(0, 1, (7, 3)) * [1, 0.75, 1]]
+            bed = unit(v3(0.5, 1, 0.3))
         elif kind == "calcaire":  # bancs épais, blocs carrés au sommet plat
-            pts = cloud(g, 18, s, s * tall, s * g.uniform(0.7, 0.95), 0.8)
+            pts = cloud(g, 20, s, s * tall, s * g.uniform(0.7, 0.95), 0.8)
             cuts = [(UP * s * tall * 0.62, unit(v3(g.uniform(-0.2, 0.2), 1, g.uniform(-0.2, 0.2))))]
-            cuts += [(around(a) * s * 0.80, unit(around(a) + UP * g.uniform(-0.1, 0.25))) for a in g.uniform(0, 6.3, 4)]
-            args = (0.12, 0.10, UP)
+            cuts += [(around(a) * s * 0.82, unit(around(a) + UP * g.uniform(-0.1, 0.25))) for a in g.uniform(0, 6.3, 4)]
         elif kind == "andesite":  # lave : bloc trapu aux joints prismés
-            pts = cloud(g, 24, s, s * tall, s * g.uniform(0.7, 0.95), 0.42)
-            cuts = [(unit(v3(*n)) * s * g.uniform(0.60, 0.80), unit(v3(*n))) for n in g.normal(0, 1, (6, 3)) * [1, 0.7, 1]]
-            args = (0.04, 0.10, unit(v3(0.2, 1, 0.1)))
+            pts = cloud(g, 26, s, s * tall, s * g.uniform(0.7, 0.95), 0.42)
+            cuts = [(unit(v3(*n)) * s * g.uniform(0.66, 0.84), unit(v3(*n))) for n in g.normal(0, 1, (6, 3)) * [1, 0.7, 1]]
+            bed = unit(v3(0.2, 1, 0.1))
         else:  # grauwacke et granite des Vosges : boules usées
-            pts = cloud(g, 34, s, s * tall, s * g.uniform(0.75, 1.0), 0.12)
-            cuts = [(unit(v3(*n)) * s * 0.80, unit(v3(*n))) for n in g.normal(0, 1, (3, 3))]
-            args = (0.03, 0.02, UP)
-        tris = hull(pts, cuts, d)
-        tris = [tuple(rot @ p + off + UP * s * tall * 0.34 for p in tri) for tri in tris]
-        stone(t, tris, g, snow * (1 if k == 0 else 0.6), *args)
-        if kind == "andesite" and k == 0 and lod == 0:  # colonnes voisines
+            pts = cloud(g, 40, s, s * tall, s * g.uniform(0.75, 1.0), 0.12)
+            cuts = [(unit(v3(*n)) * s * 0.84, unit(v3(*n))) for n in g.normal(0, 1, (3, 3))]
+        tris = [tuple(rot @ p + off + UP * s * tall * (0.16 if kind == "andesite" else 0.30) for p in tri) for tri in hull(pts, cuts)]
+        parts.append(tris)
+        if lod == 0:
+            volumes(t, tris, 3 if s * tall > 0.9 else 2)
+        if kind == "andesite" and k == 0:  # colonnes voisines
             for m in range(3):
                 a = yaw + 2.0 * m
                 r = s * g.uniform(0.28, 0.4)
-                h = s * tall * g.uniform(0.5, 1.15)
-                c = around(a) * s * 0.92 + off
-                lean = v3(g.uniform(-0.35, 0.35), 0, g.uniform(-0.35, 0.35)) * h
-                col = np.array([c + around(math.tau * i / 6 + a) * r * g.uniform(0.7, 1.15) * (1 if y_ < 0 else 0.72) + (UP * -0.3 if y_ < 0 else UP * h * g.uniform(0.62, 1.08) + lean) for i in range(6) for y_ in (-1, 1)])
-                stone(t, hull(col, [], 0), g, snow * 0.6, 0.03, 0.10, UP)
+                h = s * tall * g.uniform(0.5, 1.10)
+                c = around(a) * s * 0.80 + off
+                lean = v3(g.uniform(-0.25, 0.25), 0, g.uniform(-0.25, 0.25)) * h
+                col = np.array([c + around(math.tau * i / 6 + a) * r * g.uniform(0.8, 1.1) * (1 if y_ < 0 else 0.78) + (UP * -0.7 if y_ < 0 else UP * h * g.uniform(0.80, 1.0) + lean) for i in range(6) for y_ in (-1, 1)])
+                parts.append(hull(col, []))
+                if lod == 0:
+                    volumes(t, parts[-1], 1)
+    budget = int(np.clip(900 + size * 900, 1400, 3200))
+    rock(t, carve((seed, kind), parts, kind, size, bed, budget), lod, snow, max(size * 0.085, 0.07))
     return t
 
 
-def scree(seed: int, lod: int, kind: str, count: int = 11, spread: float = 1.7, size: float = 0.34) -> Taille:
-    """Éboulis : petits blocs serrés qui percent la neige."""
+def scree(seed: int, lod: int, kind: str, count: int = 11, spread: float = 1.7, size: float = 0.34, snow: float = 0.10, box: float | None = None) -> Taille:
+    """Éboulis ou galets : petits blocs serrés qui percent la neige."""
     t = Taille()
     g = sub(seed, 0)
-    box = {"schiste": 0.8, "calcaire": 0.75, "gneiss": 0.4, "andesite": 0.45}.get(kind, 0.15)
+    box = {"schiste": 0.8, "calcaire": 0.75, "gneiss": 0.45, "andesite": 0.45}.get(kind, 0.12) if box is None else box
     flat = 0.42 if kind == "schiste" else 0.75
-    for k in range(count if lod == 0 else count // 2):
-        s = size * g.uniform(0.45, 1.6)
-        c = around(g.uniform(0, 6.3)) * spread * math.sqrt(g.random()) + UP * s * 0.12
-        pts = cloud(g, 10, s, s * flat, s * g.uniform(0.6, 0.95), box)
+    parts = []
+    for k in range(count):
+        s = size * g.uniform(0.5, 1.5)
+        c = around(k * 2.399 + g.uniform(-0.4, 0.4)) * spread * math.sqrt((k + g.uniform(0.2, 0.8)) / count) + UP * s * 0.12
+        pts = cloud(g, 14, s, s * flat, s * g.uniform(0.65, 0.95), box)
         pts[:, 1] += pts[:, 0] * g.uniform(-0.3, 0.3)
-        stone(t, hull(pts + c, [], 0), g, s * 0.24, 0.0, g.uniform(-0.1, 0.12), UP)
+        parts.append(hull(pts + c, []))
+        if lod == 0:
+            volumes(t, parts[-1], 1)
+    rock(t, carve((seed, kind), parts, kind, size, UP, 2400), lod, snow, 0.095)
     return t
 
 
 # --- catalogue ----------------------------------------------------------------
 
 ROCKS = ("schiste", "gneiss", "calcaire", "andesite", "grauwacke")
+POUSSE = dict(dead=0, well=False)
 MODELS: dict[str, tuple] = {
-    "pousse_epicea_a": (conifer, dict(seed=901, h=1.9, r=0.72, trunk=0.045, base=0.02, levels=7, per=6, teeth=3, dead=0, well=False, snow=1.3, fold=0.4, droop=0.2)),
-    "pousse_epicea_b": (conifer, dict(seed=917, h=1.1, r=0.55, trunk=0.035, base=0.02, levels=5, per=6, teeth=3, dead=0, well=False, snow=1.8, snowy=1.0, fold=0.4)),
-    "pousse_epicea_c": (conifer, dict(seed=931, h=2.7, r=0.85, trunk=0.06, base=0.03, levels=8, per=6, teeth=3, dead=0, well=False, lean=0.12, gaps=0.15)),
-    "pousse_meleze": (conifer, dict(seed=944, h=2.4, r=0.8, trunk=0.045, base=0.05, levels=7, per=5, teeth=4, dead=0, well=False, bare=True, thin=0.86, wide=0.32, fold=0.4, dark=hexa("85603f"), lit=hexa("cfa566"), wood=hexa("5d4137"), snowy=0.3)),
-    "pousse_pin": (pine, dict(seed=958, h=1.7, r=0.62, trunk=0.06, boughs=9, sub=1, tuft=0.42, base=0.08, well=False)),
+    "pousse_epicea_a": (conifer, dict(seed=901, h=1.9, r=0.72, trunk=0.035, base=0.02, levels=12, per=7, snow=1.2, fold=0.4, droop=0.2, **POUSSE)),
+    "pousse_epicea_b": (conifer, dict(seed=917, h=1.1, r=0.55, trunk=0.028, base=0.02, levels=9, per=7, snow=1.6, snowy=1.0, fold=0.4, **POUSSE)),
+    "pousse_epicea_c": (conifer, dict(seed=931, h=2.7, r=0.85, trunk=0.045, base=0.03, levels=11, per=7, lean=0.12, gaps=0.12, **POUSSE)),
+    "pousse_meleze": (conifer, dict(seed=944, h=2.4, r=0.8, trunk=0.032, base=0.05, levels=10, per=6, bare=True, wide=0.42, layer="vieille", tint=np.array([0.56, 0.52, 0.47]), snowy=0.3, **POUSSE)),
+    "pousse_pin": (pine, dict(seed=958, h=1.7, r=0.60, trunk=0.045, boughs=13, sub=1, tuft=0.36, base=0.08, well=False)),
     "arbuste_givre_a": (shrub, dict(seed=11, h=1.5, stems=10)),
     "arbuste_givre_b": (shrub, dict(seed=23, h=0.9, stems=9, spread=1.1)),
-    "arbuste_givre_c": (shrub, dict(seed=37, h=2.3, stems=8, forks=6, spread=0.6, thick=0.04)),
-    "arbuste_sorbier": (shrub, dict(seed=41, h=2.6, stems=6, forks=6, spread=0.55, thick=0.045, col=hexa("76666c"), tip=hexa("b9b2bd"), berries=hexa("c93a24"))),
-    "arbuste_hetre": (shrub, dict(seed=59, h=1.6, stems=7, forks=6, col=hexa("7f7476"), tip=hexa("a48c80"), leaf=hexa("b8733a"))),
-    "rhododendron_a": (cushion, dict(seed=61, h=0.62, r=0.95, blades=80, dark=hexa("33402f"), lit=hexa("6e7a48"), accent=hexa("9c5138"))),
-    "rhododendron_b": (cushion, dict(seed=73, h=0.42, r=0.70, blades=60, dark=hexa("37392f"), lit=hexa("7a7145"), accent=hexa("a85a3c"))),
-    "genevrier_a": (cushion, dict(seed=83, h=0.55, r=1.25, blades=95, dark=hexa("24453f"), lit=hexa("6f938a"), blade=0.24, up=1.0)),
-    "genevrier_b": (cushion, dict(seed=97, h=0.8, r=0.75, blades=75, dark=hexa("24453f"), lit=hexa("678a78"), blade=0.26, up=1.5)),
-    "myrtille": (cushion, dict(seed=101, h=0.26, r=0.62, blades=55, dark=hexa("54343a"), lit=hexa("9a5f55"), accent=hexa("7e8a52"), blade=0.12, snow=0.4, up=1.4)),
-    "armoise_a": (cushion, dict(seed=109, h=0.7, r=0.62, blades=70, dark=hexa("5d6b66"), lit=hexa("b5bfa8"), blade=0.24, up=1.7, snow=0.5)),
-    "armoise_b": (cushion, dict(seed=127, h=0.5, r=0.8, blades=70, dark=hexa("5a6661"), lit=hexa("a9b59c"), blade=0.22, up=1.4, snow=0.6)),
-    "herbe_a": (tussock, dict(seed=131, h=0.6, n=24)),
-    "herbe_b": (tussock, dict(seed=149, h=0.38, n=20, col=hexa("a57f55"), droop=0.8)),
-    "herbe_c": (tussock, dict(seed=157, h=0.95, n=16, col=hexa("c4a064"), tip=hexa("f1e2b8"), droop=0.25)),
+    "arbuste_givre_c": (shrub, dict(seed=37, h=2.3, stems=8, forks=6, spread=0.6, thick=0.020)),
+    "arbuste_sorbier": (shrub, dict(seed=41, h=2.6, stems=6, forks=6, spread=0.75, thick=0.018, bark=hexa("857b72"), berries=hexa("a5301f"))),
+    "arbuste_hetre": (shrub, dict(seed=59, h=1.6, stems=7, forks=6, bark=hexa("858078"), leaf=hexa("9c6a42"))),
+    "rhododendron_a": (cushion, dict(seed=61, h=0.62, r=0.95, n=26)),
+    "rhododendron_b": (cushion, dict(seed=73, h=0.42, r=0.70, n=22, tint=np.array([0.54, 0.47, 0.43]))),
+    "genevrier_a": (cushion, dict(seed=83, h=0.55, r=1.25, n=30, tile="genevrier", spread=1.3)),
+    "genevrier_b": (cushion, dict(seed=97, h=0.8, r=0.75, n=22, tile="genevrier", spread=0.6)),
+    "myrtille": (cushion, dict(seed=101, h=0.30, r=0.62, n=30, tint=np.array([0.62, 0.38, 0.38]), snow=0.4)),
+    "armoise_a": (cushion, dict(seed=109, h=0.7, r=0.62, n=20, tile="genevrier", tint=np.array([0.62, 0.60, 0.57]), snow=0.5)),
+    "armoise_b": (cushion, dict(seed=127, h=0.5, r=0.8, n=22, tile="genevrier", tint=np.array([0.60, 0.58, 0.54]), snow=0.6)),
+    "herbe_a": (tussock, dict(seed=131, h=0.6)),
+    "herbe_b": (tussock, dict(seed=149, h=0.40, r=0.16, spread=0.9, bend=0.35, tint=np.array([0.48, 0.45, 0.43]))),
+    "herbe_c": (tussock, dict(seed=157, h=0.95, n=6, spread=0.35, wide=0.75, tint=np.array([0.55, 0.53, 0.48]))),
     "sasa_a": (sasa, dict(seed=163, h=1.0)),
-    "sasa_b": (sasa, dict(seed=179, h=0.7, stems=11, leaves=5)),
-    "sasa_c": (sasa, dict(seed=191, h=1.35, stems=7, leaves=7)),
+    "sasa_b": (sasa, dict(seed=179, h=0.7, n=13, r=0.6)),
+    "sasa_c": (sasa, dict(seed=191, h=1.35, n=10)),
     "souche_coupee": (stump, dict(seed=201)),
     "souche_eclatee": (stump, dict(seed=211, h=1.5, r=0.33, cut=False, snow=0.55)),
-    "souche_vieille": (stump, dict(seed=223, h=0.45, r=0.5, bark=hexa("857069"), snow=1.0)),
+    "souche_vieille": (stump, dict(seed=223, h=0.45, r=0.5, bark=hexa("8f8279"))),
     "tronc_couche_a": (log, dict(seed=231, length=6.0)),
     "tronc_couche_b": (log, dict(seed=241, length=8.5, r=0.34, roots=True, branches=8)),
-    "tronc_couche_c": (log, dict(seed=251, length=4.2, r=0.2, branches=6, bark=hexa("b3a193"))),
-    "chandelle_a": (shards, dict(seed=281, h=5.2, r=0.55)),
-    "chandelle_b": (shards, dict(seed=287, h=3.2, r=0.75, count=8, split=0.5)),
+    "tronc_couche_c": (log, dict(seed=251, length=4.2, r=0.2, branches=6, bark=hexa("c4b9aa"), layer="bouleau")),
+    "chandelle_a": (shards, dict(seed=281, h=5.2, r=0.45)),
+    "chandelle_b": (shards, dict(seed=287, h=3.2, r=0.55, jag=0.7)),
     "chablis": (windfall, dict(seed=293)),
-    "berge_galets_a": (pebbles, dict(seed=401)),
-    "berge_galets_b": (pebbles, dict(seed=409, count=6, spread=1.0, size=0.62)),
+    "berge_galets_a": (scree, dict(seed=401, kind="grauwacke", count=11, spread=1.3, size=0.36)),
+    "berge_galets_b": (scree, dict(seed=409, kind="grauwacke", count=6, spread=1.0, size=0.55)),
     "berge_roseaux": (reeds, dict(seed=419)),
-    "berge_carex": (tussock, dict(seed=431, h=0.7, n=30, col=hexa("8f7a45"), tip=hexa("d9c98f"), droop=0.95, width=0.024)),
+    "berge_carex": (tussock, dict(seed=431, h=0.7, n=9, r=0.22, spread=1.0, bend=0.45, tint=np.array([0.44, 0.45, 0.37]))),
     "branche_verte": (fallen_branch, dict(seed=261)),
     "branche_seche": (fallen_branch, dict(seed=271, length=2.3, green=False)),
 }
 for i, k in enumerate(ROCKS):
     MODELS |= {
-        f"roc_{k}_a": (boulder, dict(seed=300 + 40 * i, kind=k, size=0.85, tall=0.7, snow=0.20)),
-        f"roc_{k}_b": (boulder, dict(seed=307 + 40 * i, kind=k, size=1.5, tall=0.85, snow=0.30, pieces=2)),
-        f"roc_{k}_c": (boulder, dict(seed=313 + 40 * i, kind=k, size=2.6, tall=0.9, snow=0.42, pieces=3)),
-        f"roc_{k}_d": (boulder, dict(seed=321 + 40 * i, kind=k, size=1.3, tall=1.5, snow=0.34, pieces=2)),
+        f"roc_{k}_a": (boulder, dict(seed=300 + 40 * i, kind=k, size=0.85, tall=0.7, snow=0.16)),
+        f"roc_{k}_b": (boulder, dict(seed=307 + 40 * i, kind=k, size=1.5, tall=0.85, snow=0.24, pieces=2)),
+        f"roc_{k}_c": (boulder, dict(seed=313 + 40 * i, kind=k, size=2.6, tall=0.9, snow=0.34, pieces=3)),
+        f"roc_{k}_d": (boulder, dict(seed=321 + 40 * i, kind=k, size=1.3, tall=1.5, snow=0.26, pieces=2)),
         f"eboulis_{k}_a": (scree, dict(seed=331 + 40 * i, kind=k)),
         f"eboulis_{k}_b": (scree, dict(seed=337 + 40 * i, kind=k, count=7, spread=1.2, size=0.5)),
     }
