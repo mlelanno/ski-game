@@ -4,6 +4,10 @@ extends Node3D
 
 const QUADS := 16
 const MAX_PATCHES := 3000
+const FAR_PATCH := 4000.0        ## dalle du relief lointain (m), 25 mailles de 160 m
+const FAR_JOIN := 900.0          ## largeur du raccord autour du domaine (m), comme dans horizon.gdshaderinc
+const FAR_TREES := [0, 130, 200, 260]   ## arbres par côté de la grille lointaine, selon la qualité
+const FAR_SPACING := 7.0
 
 var station: StationData
 var material := ShaderMaterial.new()
@@ -23,7 +27,8 @@ var _cam := Vector3.ZERO
 var _agl := 0.0
 var _block := 0.0
 var _heights_of := {}                         ## carré -> min/max, gardé d'une image à l'autre
-var _horizon_mat: ShaderMaterial
+var _horizon_mat := ShaderMaterial.new()
+var _far_trees := MultiMeshInstance3D.new()
 
 
 func setup(data: StationData) -> void:
@@ -41,7 +46,7 @@ func setup(data: StationData) -> void:
 	add_child(maps)
 	material.set_shader_parameter("form_map", maps.forms.get_texture())
 	material.set_shader_parameter("shade_map", maps.shade.get_texture())
-	material.set_shader_parameter("treeline", (float(data.doc.treeline_m) - float(data.doc.base_alt)) * float(data.doc.exaggeration))
+	material.set_shader_parameter("neige_grain", load("res://textures/neige_grain.webp"))
 	_paint(material)
 	_mm.transform_format = MultiMesh.TRANSFORM_3D
 	_mm.mesh = _patch_mesh()
@@ -55,20 +60,34 @@ func setup(data: StationData) -> void:
 	node.custom_aabb = AABB(Vector3(-20000, -500, -20000), Vector3(40000, 7000, 40000))
 	add_child(node)
 	_build_bounds()
+	_horizon()
 	set_quality(Save.settings.quality)
-	add_child(_horizon())
 
 
 func set_quality(q: int) -> void:
 	# Le premier niveau descend à 12 cm entre deux sommets en qualité haute : les sillons sont en relief.
-	base_patch = [12.0, 4.0, 2.0, 2.0][q]
-	base_range = [63.0, 21.0, 10.6, 16.0][q]   # au moins 5,1 dalles, sinon le fondu de niveau casse
+	base_patch = [12.0, 4.0, 1.0, 1.0][q]
+	base_range = [63.0, 21.0, 8.0, 12.0][q]   # au moins 5,1 dalles, sinon le fondu de niveau casse
 	material.set_shader_parameter("detail", [0.0, 0.7, 1.0, 1.0][q])
 	material.set_shader_parameter("base_patch", base_patch)
 	material.set_shader_parameter("base_range", base_range)
+	var side: int = FAR_TREES[q]
+	_far_trees.visible = side > 0
+	_far_trees.multimesh.visible_instance_count = side * side
+	(_far_trees.material_override as ShaderMaterial).set_shader_parameter("side_count", side)
+	_horizon_mat.set_shader_parameter("wood_near", maxf(side * FAR_SPACING * 0.5, 1.0))
 	_levels = 0
 	while base_patch * pow(2, _levels) < maxf(station.half.x, station.half.y) * 2.0:
 		_levels += 1
+
+
+func apply_graphics(g: Dictionary) -> void:
+	set_quality(int(g.snow_detail))
+
+
+## Tout ce qui dessine le sol, du ski à l'horizon.
+func materials() -> Array[ShaderMaterial]:
+	return [material, _horizon_mat, _far_trees.material_override as ShaderMaterial]
 
 
 func _patch_mesh() -> ArrayMesh:
@@ -151,24 +170,31 @@ func update_view(cam: Camera3D) -> void:
 	material.set_shader_parameter("cam_pos", _cam)
 	material.set_shader_parameter("cam_agl", _agl)
 	_horizon_mat.set_shader_parameter("cam_pos", _cam)
+	# Les arbres lointains ne servent que si leur grille dépasse du domaine.
+	var trees := _far_trees.material_override as ShaderMaterial
+	var reach := float(trees.get_shader_parameter("side_count")) * FAR_SPACING * 0.5
+	_far_trees.visible = reach > 0.0 and not station.inside(_cam.x, _cam.z, reach)
+	trees.set_shader_parameter("cam_pos", _cam)
 
 
-## Direction de l'astre qui éclaire : ombre portée des montagnes et côté sombre des hachures.
+## Direction de l'astre qui éclaire : ombre portée des montagnes.
 func set_light(to_light: Vector3) -> void:
 	maps.update_light(to_light)
 	material.set_shader_parameter("has_maps", 1.0 if maps.ready_frames > 2 else 0.0)
-	material.set_shader_parameter("to_sun", to_light)
-	_horizon_mat.set_shader_parameter("to_sun", to_light)
 
 
 ## Pigments de la station.
 func _paint(m: ShaderMaterial) -> void:
 	var c := Palette.station(station.id)
-	m.set_shader_parameter("rock_a", c.rock_a)
-	m.set_shader_parameter("rock_b", c.rock_b)
+	# Roche naturelle : la teinte de la station, retenue.
+	for key: String in ["rock_a", "rock_b"]:
+		var tint: Color = c[key]
+		var grey := tint.get_luminance()
+		m.set_shader_parameter(key, tint.lerp(Color(grey, grey, grey), 0.7))
+	m.set_shader_parameter("roche_paroi", load("res://textures/roche_paroi.webp"))
+	m.set_shader_parameter("roche_grain", load("res://textures/roche_grain.webp"))
 	m.set_shader_parameter("snow_col", Palette.SNOW_LIT)
 	m.set_shader_parameter("forest_col", Palette.SPRUCE)
-	m.set_shader_parameter("shade_col", c.shade)
 
 
 ## Canal alpha de detail.bin : 1 sur les pistes que les données disent non damées (bosses).
@@ -251,29 +277,113 @@ func _select(x: float, z: float, size: float, level: int, mm: Vector2, cuts: int
 	patches += 1
 
 
-func _horizon() -> MeshInstance3D:
+## Relief réel autour du domaine : dalles de 160 m de maille au loin, de 40 m contre la limite.
+func _horizon() -> void:
 	var h: Dictionary = station.doc.horizon
-	var n := int(h.n)
-	var plane := PlaneMesh.new()
-	plane.size = Vector2.ONE * (n - 1) * float(h.cell)
-	plane.subdivide_width = n - 2
-	plane.subdivide_depth = n - 2
-	var mat := ShaderMaterial.new()
-	mat.shader = load("res://shaders/horizon.gdshader")
-	var tex := ImageTexture.create_from_image(station.horizon_image)
-	mat.set_shader_parameter("height_map", tex)
-	mat.set_shader_parameter("height_lin", tex)
-	mat.set_shader_parameter("grid_step", float(h.cell))
-	mat.set_shader_parameter("grid_half", (n - 1) * float(h.cell) * 0.5)
-	_paint(mat)
-	_horizon_mat = mat
-	mat.set_shader_parameter("inner_half", station.half)
+	var half := (int(h.n) - 1) * float(h.cell) * 0.5
 	var ex := float(station.doc.exaggeration)
-	mat.set_shader_parameter("treeline", (float(station.doc.treeline_m) - float(station.doc.base_alt)) * ex)
-	mat.set_shader_parameter("sea_level", (1.0 - float(station.doc.base_alt)) * ex)
+	var tex := ImageTexture.create_from_image(station.horizon_image)
+	_horizon_mat.shader = load("res://shaders/horizon.gdshader")
+	var trees := ShaderMaterial.new()
+	trees.shader = load("res://shaders/horizon_arbres.gdshader")
+	for m: ShaderMaterial in [_horizon_mat, trees]:
+		for key: String in ["height_map", "surface_map", "half_size", "cell"]:
+			m.set_shader_parameter(key, material.get_shader_parameter(key))
+		m.set_shader_parameter("horizon_map", tex)
+		m.set_shader_parameter("horizon_lin", tex)
+		m.set_shader_parameter("grid_step", float(h.cell))
+		m.set_shader_parameter("grid_half", half)
+		m.set_shader_parameter("treeline", (float(station.doc.treeline_m) - float(station.doc.base_alt)) * ex)
+		m.set_shader_parameter("sea_level", (1.0 - float(station.doc.base_alt)) * ex)
+		_paint(m)
+	var mesh := _far_mesh()
+	var n := roundi(half * 2.0 / FAR_PATCH)
+	var close := station.half + Vector2.ONE * FAR_JOIN
+	for r in n:
+		for c in n:
+			var corner := Vector2(c, r) * FAR_PATCH - Vector2.ONE * half
+			if not _meets(corner, FAR_PATCH, close):
+				_far_patch(mesh, corner, FAR_PATCH)
+				continue
+			for k in 16:
+				var small := corner + Vector2(k % 4, k / 4) * FAR_PATCH * 0.25
+				var center := small + Vector2.ONE * FAR_PATCH * 0.125
+				if not station.inside(center.x, center.y, FAR_PATCH * 0.125 + 50.0):
+					_far_patch(mesh, small, FAR_PATCH * 0.25)
+	var mm := MultiMesh.new()
+	mm.transform_format = MultiMesh.TRANSFORM_3D
+	mm.mesh = _far_tree()
+	mm.instance_count = int(FAR_TREES[-1]) ** 2
+	var same := PackedFloat32Array([1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0])
+	var all := PackedFloat32Array()
+	while all.size() < mm.instance_count * 12:
+		all.append_array(all if all.size() > 0 and all.size() * 2 <= mm.instance_count * 12 else same)
+	mm.buffer = all
+	_far_trees.multimesh = mm
+	_far_trees.material_override = trees
+	_far_trees.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_far_trees.custom_aabb = AABB(Vector3(-33000, -4000, -33000), Vector3(66000, 9000, 66000))
+	add_child(_far_trees)
+
+
+func _meets(corner: Vector2, size: float, half: Vector2) -> bool:
+	return corner.x < half.x and corner.y < half.y and corner.x + size > -half.x and corner.y + size > -half.y
+
+
+func _far_patch(mesh: ArrayMesh, corner: Vector2, size: float) -> void:
 	var node := MeshInstance3D.new()
-	node.mesh = plane
-	node.material_override = mat
+	node.mesh = mesh
+	node.material_override = _horizon_mat
 	node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	node.custom_aabb = AABB(Vector3(-33000, -4000, -33000), Vector3(66000, 9000, 66000))
-	return node
+	node.position = Vector3(corner.x, 0, corner.y)
+	node.scale = Vector3(size, 1.0, size)
+	node.custom_aabb = AABB(Vector3(0, -4000, 0), Vector3(1, 9000, 1))
+	add_child(node)
+
+
+## Carré de 25 x 25 mailles, entouré d'une jupe (normale vers le bas) qui bouche les fentes.
+func _far_mesh() -> ArrayMesh:
+	const N := 25
+	var v := PackedVector3Array()
+	var normals := PackedVector3Array()
+	var idx := PackedInt32Array()
+	for z in range(-1, N + 2):
+		for x in range(-1, N + 2):
+			v.append(Vector3(clampi(x, 0, N) / float(N), 0, clampi(z, 0, N) / float(N)))
+			normals.append(Vector3.UP if x == clampi(x, 0, N) and z == clampi(z, 0, N) else Vector3.DOWN)
+	for z in N + 2:
+		for x in N + 2:
+			var a := z * (N + 3) + x
+			var b := a + N + 3
+			idx.append_array([a, a + 1, b + 1, a, b + 1, b])
+	return _mesh_of(v, normals, idx)
+
+
+## Conifère simple : deux étages en cône, 1 m de haut et de rayon.
+func _far_tree() -> ArrayMesh:
+	const N := 6
+	var v := PackedVector3Array()
+	var normals := PackedVector3Array()
+	var idx := PackedInt32Array()
+	for tier: Vector3 in [Vector3(0.06, 0.66, 1.0), Vector3(0.42, 1.0, 0.62)]:   # bas, sommet, rayon
+		for i in N:
+			var base := v.size()
+			for k in 2:
+				var a := (i + k) / float(N) * TAU
+				v.append(Vector3(cos(a) * tier.z, tier.x, sin(a) * tier.z))
+				normals.append(Vector3(cos(a), 0.45, sin(a)).normalized())
+			v.append(Vector3(0, tier.y, 0))
+			normals.append(Vector3(cos((i + 0.5) / N * TAU), 0.8, sin((i + 0.5) / N * TAU)).normalized())
+			idx.append_array([base, base + 1, base + 2])
+	return _mesh_of(v, normals, idx)
+
+
+func _mesh_of(v: PackedVector3Array, normals: PackedVector3Array, idx: PackedInt32Array) -> ArrayMesh:
+	var arrays := []
+	arrays.resize(Mesh.ARRAY_MAX)
+	arrays[Mesh.ARRAY_VERTEX] = v
+	arrays[Mesh.ARRAY_NORMAL] = normals
+	arrays[Mesh.ARRAY_INDEX] = idx
+	var m := ArrayMesh.new()
+	m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+	return m
