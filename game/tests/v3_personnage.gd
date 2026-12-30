@@ -1,5 +1,5 @@
 extends "res://tests/pose_sheet.gd"
-## Contrôles du skieur : godot --headless --path game res://tests/v3_personnage.tscn [-- catalogue,habits,poses,mort,stations]
+## Contrôles du skieur : godot --headless --path game res://tests/v3_personnage.tscn [-- catalogue,habits,poses,mort,stations [station,…]]
 ## habits : toutes les paires de pièces voisines, dans six poses ; on compte les points d'une pièce qui sortent de celle qui la couvre.
 ## Quitte avec le code 1 au moindre échec.
 
@@ -346,7 +346,8 @@ func _t_mort() -> void:
 
 ## Le skieur est posé à l'arrêt, lancé, freinant et en montée au départ, au milieu et au pied de chaque descente des stations.
 func _t_stations() -> void:
-	for id in StationData.list_ids():
+	var a := OS.get_cmdline_user_args()
+	for id in (Array(a[1].split(",")) if a.size() > 1 else Array(StationData.list_ids())):
 		var w := World.build(id)
 		add_child(w)
 		var s := Skier.new()

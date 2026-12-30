@@ -89,6 +89,17 @@
 	{"id": "technoalpin_tt10", "marque": "TechnoAlpin", "modele": "TT10", "detail": "Canon à neige sur tour, 8 nucléateurs et 24 buses", "dimensions": {"largeur": 122, "hauteur": 410, "longueur": 178}, "couleurs": ["#e3b23c", "#17181b"], "source": "https://www.technoalpin.com/en/snow-guns/fan-guns/tt10/"},
 	{"id": "technoalpin_tl8", "marque": "TechnoAlpin", "modele": "TL8", "detail": "Perche à neige de 7 m, 3 nucléateurs et 12 buses", "dimensions": {"hauteur": 717}, "couleurs": ["#b9bec2", "#c8322b"], "source": "https://www.technoalpin.com/en/snow-guns/snow-lances/tl8/"},
 	{"id": "skidoo_skandic", "marque": "Ski-Doo", "modele": "Skandic SE", "detail": "Motoneige de service", "dimensions": {"largeur": 109, "hauteur": 151, "longueur": 322}, "couleurs": ["#e3b23c", "#17181b"], "source": "https://ski-doo.brp.com/us/en/models/snowmobiles/utility/skandic.html"}
+]},
+{"id": "remontee", "nom": "Remontées mécaniques", "articles": [
+	{"id": "leitner_td28", "marque": "Leitner", "modele": "TD28", "detail": "Télécabine à trois câbles, cabines Pininfarina : Matterhorn Glacier Ride, Zermatt", "annee": "2018", "couleurs": ["#2b2e33", "#c9ccd0"], "source": "https://www.leitner.com/en/products-references/references/td28-matterhorn-glacier-ride-1900"},
+	{"id": "doppelmayr_tram_jackson", "marque": "Doppelmayr", "modele": "Téléphérique", "detail": "Aerial Tram, Jackson Hole", "annee": "2008", "couleurs": ["#c8322b", "#c9ccd0"], "source": "https://www.skiresort.com/en/ski-resort/jackson-hole/ski-lifts/"},
+	{"id": "doppelmayr_3s_olympique", "marque": "Doppelmayr", "modele": "3S", "detail": "Télécabine à trois câbles : Olympique, Val d'Isère", "annee": "2002", "couleurs": ["#c9ccd0", "#2b2e33"], "source": "https://www.skiresort.fr/domaine-skiable/tignesval-disere/remontees-mecaniques/"},
+	{"id": "poma_telecabine_daille", "marque": "Poma", "modele": "Télécabine débrayable", "detail": "La Daille, Val d'Isère", "annee": "2018", "couleurs": ["#c9ccd0", "#2b2e33"], "source": "https://www.skiresort.fr/domaine-skiable/tignesval-disere/remontees-mecaniques/"},
+	{"id": "leitner_poma_sublette", "marque": "Leitner-Poma", "modele": "Télésiège débrayable", "detail": "Sublette, Jackson Hole", "annee": "2024", "couleurs": ["#c8322b", "#17181b"], "source": "https://www.skiresort.com/en/ski-resort/jackson-hole/ski-lifts/"},
+	{"id": "doppelmayr_telesiege_ruia", "marque": "Doppelmayr", "modele": "Télésiège débrayable à bulles", "detail": "Ruia, six places, Poiana Brașov", "couleurs": ["#e3b23c", "#17181b"], "source": "https://www.skiresort.fr/domaine-skiable/poiana-brasov/remontees-mecaniques/"},
+	{"id": "poma_teleski_tremplin", "marque": "Poma", "modele": "Téléski", "detail": "Tremplin, Le Markstein", "annee": "1974", "couleurs": ["#3e6b4f", "#b9bec2"], "source": "https://www.skiresort.fr/domaine-skiable/le-markstein/remontees-mecaniques/"},
+	{"id": "vonroll_perce_neige", "marque": "Von Roll", "modele": "Funiculaire souterrain", "detail": "Perce-Neige, Tignes", "annee": "1989", "couleurs": ["#2c62a8", "#e8e9e6"], "source": "https://www.skiresort.fr/domaine-skiable/tignesval-disere/remontees-mecaniques/"},
+	{"id": "sunkid_tapis_pim", "marque": "Sunkid", "modele": "Tapis roulant", "detail": "Pim et Pam, Tignes", "couleurs": ["#17181b", "#c8322b"], "source": "https://www.skiresort.fr/domaine-skiable/tignesval-disere/remontees-mecaniques/"}
 ]}
 ],
 "tenues": [

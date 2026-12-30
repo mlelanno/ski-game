@@ -82,7 +82,7 @@ void fragment() {
 	float px = length(fwidth(rest_pos));
 	vec3 rest_n = normalize(cross(dFdy(rest_pos), dFdx(rest_pos)) + 1e-12);
 	rest_n *= sign(dot(cross(dFdy(VERTEX), dFdx(VERTEX)), NORMAL));
-	float shade = pow(COLOR.g, 0.4545) * 1.5;
+	float shade = pow(max(COLOR.g, 0.0), 0.4545) * 1.5;   // le lissage des bords prolonge la teinte sous zéro
 	vec3 col = slots[slot];
 	float rough = m.y;
 	float metal = m.z;
@@ -126,7 +126,8 @@ void fragment() {
 	vec3 r2 = cross(NORMAL, dx);
 	float det = dot(dx, r1);
 	vec3 grad = sign(det) * (dFdx(bump) * r1 + dFdy(bump) * r2);
-	NORMAL = normalize(abs(det) * NORMAL - grad * smoothstep(0.010, 0.002, px) + NORMAL * 1e-9);
+	vec3 bosse = abs(det) * NORMAL - grad * smoothstep(0.010, 0.002, px);
+	NORMAL = normalize(dot(bosse, bosse) > 1e-24 ? bosse : NORMAL);
 
 	for (int i = 0; i < 3; i++) {
 		if (marque_ligne[i] < 0.0 || slot == 6) {
@@ -148,7 +149,7 @@ void fragment() {
 		col = mix(col, col.rbg * 1.2, 0.25 * smoothstep(1.62, 1.70, rest_pos.y));
 	}
 	float need = mix(1.25, 0.05, powder);
-	float snowy = smoothstep(need - 0.05 - px * 12.0, need + 0.08 + px * 12.0, normalize(world_n).y * 0.7 + (gros - 0.5) * 0.9 + (fin - 0.5) * 0.6) * COLOR.a * step(0.02, powder);
+	float snowy = smoothstep(need - 0.05 - px * 12.0, need + 0.08 + px * 12.0, normalize(world_n).y * 0.7 + (gros - 0.5) * 0.9 + (fin - 0.5) * 0.6) * clamp(COLOR.a, 0.0, 1.0) * step(0.02, powder);
 	ALBEDO = mix(col * mix(1.0, shade, 0.8), vec3(0.90, 0.93, 0.97), snowy);
 	ROUGHNESS = clamp(mix(rough, 0.95, snowy), 0.04, 1.0);
 	METALLIC = metal * (1.0 - snowy);
