@@ -589,7 +589,7 @@ func open_pause() -> void:
 	_remember()
 	_push(Screens.pause(self))
 func open_settings() -> void: _push(SettingsScreen.build(self))
-func open_gear() -> void: _push(Screens.gear(self))
+func open_gear() -> void: _push(Wardrobe.new(self))
 func open_credits() -> void: _push(Screens.credits(self))
 func open_journal() -> void:
 	if loaded():  # sinon le carnet lirait la station qui s'en va
@@ -643,7 +643,7 @@ func wear(family: String, article: String) -> void:
 
 func _wear_all() -> void:
 	if model.has_method("wear"):
-		model.call("wear", Save.settings.wear)
+		model.call("wear", Wardrobe.look())
 
 
 ## Qualité générale : règle toutes les lignes d'un coup.

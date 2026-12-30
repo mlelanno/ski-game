@@ -44,7 +44,7 @@ func _ready() -> void:
 		await get_tree().process_frame
 	check(main.world.station.id == a[0], "la station demandée est revenue")
 	main.menu.show_page("accueil")
-	for s: Array in [["réglages", main.open_settings], ["crédits", main.open_credits], ["tenue", main.open_gear], ["carnet", main.open_journal]]:
+	for s: Array in [["réglages", main.open_settings], ["crédits", main.open_credits], ["vestiaire", main.open_gear], ["carnet", main.open_journal]]:
 		s[1].call()
 		await wait(0.3)
 		await _walk(s[0] + " depuis le menu", main._stack[-1])
@@ -71,9 +71,9 @@ func _ready() -> void:
 	check(not main.ui_open(), "Échap referme la pause")
 	main.open_gear()
 	await wait(0.2)
-	await _walk("tenue", main._stack[-1])
+	await _walk("vestiaire", main._stack[-1])
 	await pad(JOY_BUTTON_B)
-	check(not main.ui_open(), "B referme la tenue")
+	check(not main.ui_open(), "B referme le vestiaire")
 
 	await _map()
 	print("INTERFACE %s : %d échec(s)" % [a[0], bad])

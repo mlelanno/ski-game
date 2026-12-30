@@ -151,7 +151,7 @@ func _make_home(v: VBoxContainer) -> void:
 	_first["accueil"] = go
 	v.add_child(go)
 	for a: Array in [["Stations", show_page.bind("stations"), "stations"], ["Carnet", _open_journal, "carnet"],
-			["Matériel et tenue", _main.open_gear, "materiel"], ["Réglages", _main.open_settings, "reglages"],
+			["Vestiaire", _main.open_gear, "materiel"], ["Réglages", _main.open_settings, "reglages"],
 			["Crédits", _main.open_credits, "credits"], ["Quitter", _main.quit_game, "quitter"]]:
 		v.add_child(UiKit.button(a[0], a[1], false, a[2]))
 

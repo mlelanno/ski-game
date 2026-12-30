@@ -30,12 +30,13 @@ func _ready() -> void:
 		await get_tree().process_frame
 	main.map.instant = true
 	if a.size() > 1:
-		await _captures(a[1])
+		await _captures(a[1], a.size() > 2)          # troisième mot : le vestiaire seulement
 	else:
 		_save_file()
 		await _keys()
 		await _image()
 		await _others()
+		await _wardrobe()
 		await _resume()
 		await _death()
 		print("INTERFACE V3 %s : %d échec(s)" % [a[0], bad])
@@ -362,24 +363,75 @@ func _others() -> void:
 	Save.settings.volume = 0.8
 	main.apply_settings()
 	main.close_screen()
-	main.open_gear()
-	await wait(0.3)
-	var pieces := _dials()
-	for label: String in pieces:
-		var d: UiKit.Dial = pieces[label]
-		if not d is Screens.PieceDial:
-			continue
-		var taken := 0
-		for i in d.names.size():
-			d._nudge(1)
-			taken += int(Save.settings.wear.get(d._family.id, d._usual()) == d._article().id)
-		check(taken == d.names.size() and Save.settings.wear.is_empty(), "%s : %d articles sur %d choisis, retour à la tenue" % [label, taken, d.names.size()])
 	main.close_screen()
 	for mode in 3:
 		Save.settings.hud_mode = mode
 		await wait(0.3)
 		check(main.hud._map.visible == (mode < 2), "informations en skiant, choix %d : petite carte %s" % [mode, "montrée" if mode < 2 else "cachée"])
 	Save.settings.hud_mode = 0
+
+
+# ---------------------------------------------------------------- vestiaire
+
+func _wardrobe() -> void:
+	print("Vestiaire")
+	Save.settings.outfit = 3                  # tenue d'une sauvegarde de la V2, sans pièces
+	Save.settings.wear = {"casque": "article_disparu"}
+	main.set_gear("ski", 3)
+	main.open_gear()
+	await wait(0.3)
+	var w := main._stack[-1] as Wardrobe
+	check(w._worn_card().article.id == "3", "l'ancienne tenue enregistrée est retrouvée")
+	var sets: Array = Wardrobe.stock().tenues
+	if not sets.is_empty():
+		check(Wardrobe.look().casque == sets[3].choix.casque, "une pièce qui n'existe plus rend celle de l'ensemble")
+	for f: Dictionary in w._families:
+		(w._rail[f.id] as Control).grab_focus()
+		await wait(0.1)
+		var good := 0
+		var cards := w._grid.get_children()
+		for c: Wardrobe.Card in cards:
+			c.grab_focus()
+			await key(KEY_ENTER, 1)
+			var ok := c.on and w._name.text == str(c.article.modele)
+			if f.id == "tenue":
+				ok = ok and int(Save.settings.outfit) == int(c.article.id)
+			else:
+				ok = ok and str(Wardrobe.look()[f.id]).get_slice("/", 0) == c.article.id and (not f.id in ["ski", "snowboard"] or Save.settings.gear == f.id)
+			if ok and w._tint:
+				for i in w._tint.names.size():
+					w._tint._nudge(1)
+					ok = ok and Wardrobe.look()[f.id] == "%s/%s" % [c.article.id, Wardrobe.tints(c.article)[int(w._tint.value)].id]
+			good += int(ok)
+		check(good == cards.size(), "%s : %d articles sur %d essayés, portés et décrits" % [f.nom, good, cards.size()])
+	var yaw := w._stage._yaw_to
+	press(KEY_D, true)
+	await wait(0.3)
+	press(KEY_D, false)
+	check(absf(w._stage._yaw_to - yaw) > 0.2, "le skieur tourne au clavier")
+	main.close_screen()
+	await wait(0.1)
+	check(not get_viewport().disable_3d, "la montagne revient après le vestiaire")
+	main.set_gear("ski", 0)
+
+
+func _wardrobe_shots(dir: String, tag: String, all: bool) -> void:
+	main.open_gear()
+	await wait(1.5)
+	var w := main._stack[-1] as Wardrobe
+	_fits(tag + " vestiaire", w)
+	for f: Dictionary in w._families if all else w._families.slice(0, 2):
+		(w._rail[f.id] as Control).grab_focus()
+		await wait(1.4)
+		await _save(dir, "%s_vestiaire_%s" % [tag, f.id])
+		if w._can_isolate():
+			w._alone = true
+			w._refresh_alone()
+			await wait(0.9)
+			await _save(dir, "%s_vestiaire_%s_seul" % [tag, f.id])
+			w._alone = false
+			w._refresh_alone()
+	main.close_screen()
 
 
 # ---------------------------------------------------------------- reprise et mort
@@ -437,7 +489,7 @@ func _save(dir: String, name_: String) -> void:
 	get_viewport().get_texture().get_image().save_png("%s/%s.png" % [dir, name_])
 
 
-func _captures(dir: String) -> void:
+func _captures(dir: String, wardrobe_only: bool) -> void:
 	Save.progress["reprise"] = {"station": main.world.station.id, "x": 0.0, "z": 0.0, "fx": 1.0, "fz": 0.0, "hour": 14.4, "weather": -1}
 	for size_: Vector2i in SIZES:
 		for scale_: float in [1.0, 1.5]:
@@ -446,6 +498,9 @@ func _captures(dir: String) -> void:
 			Save.settings.ui_scale = scale_
 			main.apply_settings()
 			await wait(0.6)
+			if wardrobe_only:
+				await _wardrobe_shots(dir, tag, size_.y == 1080 and scale_ == 1.0)
+				continue
 			if main.state != Main.State.MENU:
 				main.to_menu()
 			for p: String in ["accueil", "depart", "stations"]:
@@ -463,9 +518,7 @@ func _captures(dir: String) -> void:
 				await _scrolls_through(dir, "%s_reglages_%d" % [tag, i + 1])
 			await _conflict_shot(dir, tag)
 			main.close_screen()
-			main.open_gear()
-			await _scrolls_through(dir, tag + "_tenue")
-			main.close_screen()
+			await _wardrobe_shots(dir, tag, size_.y == 1080 and scale_ == 1.0)
 			main._on_died("Un arbre")
 			Save.settings.show_fps = true
 			await wait(0.6)

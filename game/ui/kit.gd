@@ -481,7 +481,6 @@ class Dial extends Control:
 	var value := 0.0
 	var format := Callable()
 	var help := ""              ## une phrase d'explication sous la ligne
-	var widest := 340.0         ## largeur du réglage, au plus
 	var suffix := ""            ## ajouté au choix affiché
 	var _hold := false
 
@@ -534,9 +533,9 @@ class Dial extends Control:
 	func _line() -> float:
 		return size.y if help == "" else float(UiKit.TARGET)
 
-	## Le réglage occupe la moitié droite, au plus `widest` unités.
+	## Le réglage occupe la moitié droite, au plus 340 unités.
 	func _zone() -> Rect2:
-		var w := minf(widest, size.x * 0.62 if widest > 340.0 else size.x * 0.52)
+		var w := minf(340.0, size.x * 0.52)
 		return Rect2(size.x - w - 22.0, 0, w, _line())
 
 	func _gui_input(e: InputEvent) -> void:
