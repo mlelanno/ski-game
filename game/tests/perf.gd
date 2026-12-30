@@ -2,6 +2,7 @@ extends "res://tests/shots.gd"
 ## Fluidité réelle : godot --path game res://tests/perf.tscn -- <station[:qualité[:neige]],...> [qualité 0..3] [neige]
 ## Plusieurs mesures dans un seul lancement : la file d'attente n'est bloquée qu'une fois.
 ## « station@0 » : la même descente sans personne dans la station (part de la foule, 1 = normale).
+## « station@1@nrs » : n = de nuit (18 h 30), r = marche dans la rue la mieux éclairée, s = sans routes, voitures ni lampes.
 ## Descend 12 s en temps réel, sans synchronisation verticale, puis affiche les images/s.
 
 
@@ -17,6 +18,7 @@ func _ready() -> void:
 func _mesure(station: String, qualite: int, neige: bool) -> void:
 	Save.persistent = false
 	var part := float(station.get_slice("@", 1)) if "@" in station else 1.0
+	var mode := station.get_slice("@", 2) if station.get_slice_count("@") > 2 else ""
 	station = station.get_slice("@", 0)
 	Save.progress = {"derniere": station}
 	Save.settings.quality = qualite
@@ -30,11 +32,26 @@ func _mesure(station: String, qualite: int, neige: bool) -> void:
 	Engine.max_fps = 0
 	_play()
 	main.world.sky.auto_weather = false
-	main.world.sky.hour = 11.0
+	main.world.sky.hour = 18.5 if "n" in mode else 11.0
 	main.world.foule._part = part
 	get_viewport().use_occlusion_culling = not OS.get_cmdline_user_args().has("sans_occlusion")
 	if neige:
 		main.world.sky.set_weather(1, true)
+	var pas := Vector3.ZERO
+	if "r" in mode:
+		var e := main.world.eclairage
+		var mieux := 0
+		for c: Vector2i in e._cases:
+			var l: Array = e._cases[c].filter(func(s: Eclairage.Source) -> bool: return s.vers == Vector3.ZERO)
+			if l.size() > mieux:
+				mieux = l.size()
+				main.skier.pos = main.world.station.ground(l[0].p.x + 1.5, l[0].p.z)
+		pas = Vector3(1.2, 0, 0)
+	if "s" in mode:
+		main.world.trafic._troncons.clear()
+		main.world.trafic.voitures.clear()
+		main.world.trafic.visible = false
+		main.world.eclairage.visible = false
 	for i in 60:
 		await get_tree().process_frame
 	var times := PackedFloat32Array()
@@ -45,14 +62,19 @@ func _mesure(station: String, qualite: int, neige: bool) -> void:
 		var dt := (Time.get_ticks_usec() - t0) / 1e6
 		main.controls.tuck = 0.5
 		main.controls.steer = _follow() + sin(total * 1.6) * 0.6
-		main._glide_step(minf(dt, 0.05))
+		if pas == Vector3.ZERO:
+			main._glide_step(minf(dt, 0.05))
+		else:
+			var q := main.skier.pos + pas * dt
+			main.skier.pos = main.world.station.ground(q.x, q.z)
+			main.world.advance(dt, main.skier.pos)
 		main.cam.follow(main.skier.pos, main.skier.yaw, main.skier.speed(), minf(dt, 0.05))
 		times.append(dt)
 		total += dt
 	times.sort()
 	var worst := times[int(times.size() * 0.99)]
 	print("PERF %s q%d : %.0f images/s en moyenne, %.0f au pire centile, %d primitives, %d appels, %.0f Mo vidéo" % [
-		station + (" neige" if neige else "") + (" sans foule" if part == 0.0 else ""), Save.settings.quality, times.size() / total, 1.0 / worst,
+		station + (" neige" if neige else "") + (" sans foule" if part == 0.0 else "") + (" " + mode if mode else ""), Save.settings.quality, times.size() / total, 1.0 / worst,
 		Performance.get_monitor(Performance.RENDER_TOTAL_PRIMITIVES_IN_FRAME),
 		Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME),
 		Performance.get_monitor(Performance.RENDER_VIDEO_MEM_USED) / 1048576.0])
