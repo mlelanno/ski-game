@@ -264,7 +264,7 @@ func _on_landed(impact: float, air: float, spin: float) -> void:
 
 
 func _on_crashed(reason: String) -> void:
-	Sfx.play("tree" if reason == "Un arbre" else "crash")
+	Sfx.play({"Un arbre": "tree", "Un mur": "wall"}.get(reason, "crash"))
 	spray.burst(skier, 0.9)
 	cam.shake(0.8)
 	hud.toast("Petite chute", reason, UiKit.ACCENT)
