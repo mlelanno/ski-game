@@ -45,7 +45,7 @@ func _ready() -> void:
 	var objets := Modeles.matiere([Palette.WOOD_NEW], teintes, Vector2(-1.0, 1e9), "objets")
 	var poil := Modeles.matiere([Palette.WOOD_NEW], [Palette.WOOD_NEW], Vector2(-1.0, 1e9), "faune")
 	var noms := Modeles.noms().filter(func(n: StringName) -> bool:
-		return Array(a[1].split(",")).any(func(p: String) -> bool: return String(n).begins_with(p)))
+		return a.size() < 2 or Array(a[1].split(",")).any(func(p: String) -> bool: return String(n).begins_with(p)))
 	var i := 0
 	for nom: StringName in noms:
 		if Volumes.DURS.has(String(nom)) or nom.begins_with("ani_") or String(nom) in Volumes.SOUPLES or nom in [&"porte", &"fanions", &"filet_m", &"pont_culee", &"tas_pied"] or nom.begins_with("signe_"):

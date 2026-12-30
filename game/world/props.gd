@@ -471,6 +471,15 @@ func _enneigeur(q: Vector2, vers: Vector2) -> void:
 	if _objet("enneigeur_canon" if canon else "enneigeur_perche", _droit(q.x, q.y, vers), [JAUNE, VERMILLON, VERTE, BLEUE][hash(station.id) % 4], "moyen"):
 		_prendre(q.x, q.y, 2.0)
 		engins.append([q.x, q.y, 1.0, 1.0, 0.0, 3.5])
+		if canon:
+			_marque("TT10", Vector3(0.575, 2.1, 0), 90.0, Vector2(0.28, 0.12))
+		else:
+			_marque("TL8", Vector3(-0.395, 0.86, 0), -90.0, Vector2(0.26, 0.11))
+
+
+## Nom du modèle réel, en lettres, sur l'engin qui vient d'être posé (sources : docs/credits/v3_decor.md).
+func _marque(nom: String, lieu: Vector3, tour: float, place: Vector2, encre := Palette.INK) -> void:
+	_texte(nom, _fin.translated_local(lieu).rotated_local(Vector3.UP, deg_to_rad(tour)), place.x, place.y, encre, 40.0)
 
 
 ## Panneau au départ de la piste, à droite, tourné vers le skieur qui arrive d'en haut.
@@ -563,13 +572,17 @@ func _departs() -> void:
 		if gares.size() < 7 and gares.all(func(q: Vector2) -> bool: return q.distance_to(p) > 700.0):
 			for essai in 6:
 				var q := _place(p.x, p.y, 5.2, 22.0, 75.0, 0.985)
-				if q == Vector2.INF or not _objet("dameuse", _couche(_droit(q.x, q.y, Vector2.from_angle(_r.randf() * TAU))), [VERMILLON, JAUNE, VERMILLON][gares.size() % 3], "grand"):
+				if q == Vector2.INF or not _objet("dameuse", _couche(_droit(q.x, q.y, Vector2.from_angle(_r.randf() * TAU))), VERMILLON, "grand"):
 					continue
 				gares.append(p)
 				_solide(_fin, 4.6, 7.6)
+				for cote: float in [-1.0, 1.0]:
+					_marque("PistenBully 600", Vector3(cote * 1.078, 1.62, -0.62), cote * 90.0, Vector2(0.74, 0.16), Palette.PAPER)
 				var m := _place(q.x, q.y, 1.6, 7.0, 16.0)
-				if m != Vector2.INF and _objet("motoneige", _couche(_droit(m.x, m.y, Vector2.from_angle(_r.randf() * TAU))), JAUNE if gares.size() % 3 != 1 else VERMILLON, "moyen"):
+				if m != Vector2.INF and _objet("motoneige", _couche(_droit(m.x, m.y, Vector2.from_angle(_r.randf() * TAU))), JAUNE, "moyen"):
 					_solide(_fin, 1.2, 3.0)
+					for cote: float in [-1.0, 1.0]:
+						_marque("SKANDIC", Vector3(cote * 0.266, 0.405, -0.5), cote * 90.0, Vector2(0.6, 0.075), Palette.PAPER)
 				break
 
 
@@ -744,44 +757,122 @@ func _au_pied(repere: Transform3D, ecart: Vector3) -> Transform3D:
 
 # ------------------------------------------------------------------- ponts
 
-## Ponts skiables d'OSM : le tablier relie les deux rives du relief réel.
+## Ponts skiables d'OSM : le tablier relie les deux rives du relief réel et suit leur dévers.
 func _lire_ponts() -> void:
-	var texte := FileAccess.get_file_as_string("%s/%s/bridges.json" % [StationData.ROOT, station.id]) if FileAccess.file_exists("%s/%s/bridges.json" % [StationData.ROOT, station.id]) else ""
-	if texte == "":
+	var chemin := "%s/%s/bridges.json" % [StationData.ROOT, station.id]
+	if not FileAccess.file_exists(chemin):
 		return
-	for p: Dictionary in JSON.parse_string(texte).bridges:
+	for p: Dictionary in JSON.parse_string(FileAccess.get_file_as_string(chemin)).bridges:
 		var a := Vector2(p.line[0][0], p.line[0][1])
 		var b := Vector2(p.line[-1][0], p.line[-1][1])
 		var d := (b - a).normalized()
 		a -= d * 1.5
 		b += d * 1.5
+		var large: float = p.width_m
 		var ya := station.height_at(a.x, a.y)
 		var yb := station.height_at(b.x, b.y)
-		var long := a.distance_to(b)
 		var creux := 0.0
 		var bute := false
 		for i in 9:
 			var q := a.lerp(b, i / 8.0)
-			bute = bute or not _batiment(q.x, q.y, float(p.width_m) * 0.5).is_empty() or not _seul(q.x, q.y, 0.0)
+			bute = bute or not _batiment(q.x, q.y, large * 0.5).is_empty() or not _seul(q.x, q.y, 0.0)
 			creux = maxf(creux, lerpf(ya, yb, i / 8.0) - station.height_at(q.x, q.y))
 		if creux < 0.7 or bute:
 			continue  # le relief porte déjà le chemin, ou le tablier entrerait dans un mur ou une gare
-		var large: float = p.width_m
-		_ponts.append({"a": a, "d": d, "long": long, "ya": ya + 0.06, "yb": yb + 0.06, "demi": large * 0.5})
-		var travees := maxi(1, roundi(long / 5.0))
+		var long := a.distance_to(b)
+		var da := _devers(a, d, large)
+		var db := _devers(b, d, large)
+		var travees := maxi(maxi(2, roundi(long / 5.0)), mini(roundi(long / 2.5), ceili(absf(da - db) / 0.04)))
+		var pont := {"a": a, "d": d, "long": long, "demi": large * 0.5, "y": PackedFloat32Array(), "devers": PackedFloat32Array()}
+		for i in travees + 1:
+			pont.y.append(lerpf(ya, yb, float(i) / travees))
+			pont.devers.append(lerpf(da, db, float(i) / travees))
+		_cintrer(pont)
+		_ponts.append(pont)
 		var droite := Vector3(-d.y, 0, d.x)
 		for i in travees:
 			var o := a.lerp(b, (i + 0.5) / travees)
-			var pas := Vector3(b.x - a.x, yb - ya, b.y - a.y) / travees
-			var xf := Transform3D(Basis(-droite * large, Vector3.UP, pas), Vector3(o.x, lerpf(ya, yb, (i + 0.5) / travees) + 0.04, o.y))
+			var dev: float = (pont.devers[i] + pont.devers[i + 1]) * 0.5
+			var pas: Vector3 = Vector3(b.x - a.x, 0, b.y - a.y) / travees + Vector3.UP * (pont.y[i + 1] - pont.y[i])
+			var xf := Transform3D(Basis(-(droite + Vector3.UP * dev) * large, Vector3.UP, pas), Vector3(o.x, (pont.y[i] + pont.y[i + 1]) * 0.5 - 0.02, o.y))
 			_pose("pont_travee", xf, 0, "grand")
 			_inscrire(Volumes.monde(&"pont_travee", xf))
-			var demi := absf(pas.y) * 0.5
+			var demi := absf(pas.y) * 0.5 + absf(dev) * large * 0.5
 			solids.add_box(o.x, o.y, large, long / travees, atan2(xf.basis.x.z, xf.basis.x.x), xf.origin.y - 0.6 - demi, xf.origin.y - 0.02 - demi, "Le tablier du pont")
-		for bout: Array in [[a, ya, d], [b, yb, -d]]:
+		for bout: Array in [[a, ya, d, da], [b, yb, -d, -db]]:
 			var o: Vector2 = bout[0] + bout[2] * 0.4
-			_pose("pont_culee", Transform3D(Basis(Vector3(bout[2].y, 0, -bout[2].x) * large, Vector3.UP * (creux + 2.5), Vector3(bout[2].x, 0, bout[2].y)), Vector3(o.x, float(bout[1]) - 0.3, o.y)), 0, "grand")
+			var travers := Vector3(bout[2].y, -float(bout[3]), -bout[2].x) * large
+			_pose("pont_culee", Transform3D(Basis(travers, Vector3.UP * (creux + 2.5), Vector3(bout[2].x, 0, bout[2].y)), Vector3(o.x, float(bout[1]) - 0.3, o.y)), 0, "grand")
+		_neige_pont(pont)
 		_prendre((a.x + b.x) * 0.5, (a.y + b.y) * 0.5, long * 0.5)
+
+
+## Pente en travers de la rive, vers la droite de `d`.
+func _devers(o: Vector2, d: Vector2, large: float) -> float:
+	var n := Vector2(-d.y, d.x)
+	var s := 0.0
+	for k in [-2, -1, 1, 2]:
+		var q: Vector2 = o + n * large * 0.25 * k
+		s += k * station.height_at(q.x, q.y)
+	return s / (large * 0.25 * 10.0)
+
+
+## Relève le tablier là où le relief le traverserait.
+func _cintrer(p: Dictionary) -> void:
+	var n: int = p.y.size() - 1
+	var hausse := PackedFloat32Array()
+	hausse.resize(n + 1)
+	for i in n * 4 + 1:
+		for c in [-1.0, -0.5, 0.0, 0.5, 1.0]:
+			var t := float(i) / (n * 4)
+			var q: Vector2 = p.a + p.d * p.long * t + Vector2(-p.d.y, p.d.x) * p.demi * c
+			var trop := station.height_at(q.x, q.y) + 0.04 - _tablier(p, p.long * t, p.demi * c)
+			if trop > 0.0:
+				for j in n + 1:
+					var loin := maxf(absf(t - float(j) / n) - 1.0 / n, 0.0) * float(p.long)
+					hausse[j] = maxf(hausse[j], minf(trop - loin * 0.12, 0.32 if j % n == 0 else INF))
+	for j in n + 1:
+		p.y[j] += hausse[j]
+
+
+## Dessus de la neige du pont, à `t` m de la rive a et `c` m de l'axe.
+func _tablier(p: Dictionary, t: float, c: float) -> float:
+	var n: int = p.y.size() - 1
+	var u := clampf(t / float(p.long), 0.0, 1.0) * n
+	var i := mini(int(u), n - 1)
+	var bord := clampf(minf(t, float(p.long) - t) / 1.5, 0.0, 1.0)
+	return lerpf(p.y[i], p.y[i + 1], u - i) + lerpf(p.devers[i], p.devers[i + 1], u - i) * c + lerpf(0.03, 0.12, bord)
+
+
+## Un seul tapis de neige d'une rive à l'autre, fondu dans le sol à ses bouts.
+func _neige_pont(p: Dictionary) -> void:
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	st.set_color(Modeles.mesh(&"tas_pied").surface_get_arrays(0)[Mesh.ARRAY_COLOR][0])
+	st.set_uv(Vector2.ZERO)
+	st.set_uv2(Vector2(0, 4))
+	var rangs := ceili(p.long) + 1
+	var cols := 11
+	for r in rangs + 2:
+		var t: float = -1.6 if r == 0 else (p.long + 1.6 if r == rangs + 1 else p.long * (r - 1) / (rangs - 1))
+		for k in cols:
+			var c := clampf((k - 1) / float(cols - 3), 0.0, 1.0) * 2.0 - 1.0
+			var q: Vector2 = p.a + p.d * t + Vector2(-p.d.y, p.d.x) * p.demi * c
+			var y := _tablier(p, t, p.demi * c) - (0.16 if k == 0 or k == cols - 1 else 0.0)
+			if r == 0 or r == rangs + 1:
+				y = station.height_at(q.x, q.y) - 0.06
+			st.add_vertex(Vector3(q.x, y, q.y))
+	for r in rangs + 1:
+		for k in cols - 1:
+			var i := r * cols + k
+			for e: int in [i, i + 1, i + cols, i + 1, i + cols + 1, i + cols]:
+				st.add_index(e)
+	st.generate_normals()
+	var vue := MeshInstance3D.new()
+	vue.mesh = st.commit()
+	vue.material_override = _mat
+	vue.visibility_range_end = PORTEES.grand
+	add_child(vue)
 
 
 ## Hauteur d'un tablier de pont ou d'une terrasse au-dessus du sol. Avec `y` (pieds du skieur), rien pour qui passe dessous.
@@ -793,9 +884,10 @@ func ramp_height(x: float, z: float, y := INF) -> float:
 	for p in _ponts:
 		var q := Vector2(x, z) - (p.a as Vector2)
 		var t: float = q.dot(p.d)
-		if t >= 0.0 and t <= p.long and absf(q.cross(p.d)) < p.demi + 0.1:
-			var tablier := lerpf(p.ya, p.yb, t / p.long)
-			return maxf(tablier - station.height_at(x, z), 0.0) if y > tablier - 1.0 else 0.0
+		var c: float = (p.d as Vector2).cross(q)
+		if t >= 0.0 and t <= p.long and absf(c) < p.demi + 0.1:
+			var dessus := _tablier(p, t, c)
+			return maxf(dessus - station.height_at(x, z), 0.0) if y > dessus - 1.0 else 0.0
 	return 0.0
 
 

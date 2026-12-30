@@ -85,13 +85,13 @@ def dameuse(formes) -> None:
             for k in range(11):  # barbotin denté
                 a = k * 2 * math.pi / 11
                 f.boite((x, 0.70 + 0.385 * math.sin(a), -2.02 + 0.385 * math.cos(a)), (0.09, 0.05, 0.09), SOMBRE, neige=0, ch=0, r=rot("x", -math.degrees(a)))
-        f.boite((s * 0.5, 0.62, 0), (0.12, 0.26, 3.7), SOMBRE, neige=0)
+        f.boite((s * 0.47, 0.62, 0), (0.12, 0.26, 3.7), SOMBRE, neige=0)
     f.boite((0, 0.72, -0.05), (0.88, 0.72, 4.3), SOMBRE, neige=0.2, ch=0.05)
     # caisse et garde-boue, 2,50 m de large
     f.boite((0, 1.23, -0.12), (2.50, 0.13, 4.45), NOIR, neige=0.35, ch=0.03)
     for s in (-1, 1):
         f.boite((s * 1.24, 1.235, -0.12), (0.05, 0.16, 4.47), UNI, TEINTE_B, 0.1, ch=0.012)
-        f.boite((s * 0.98, 1.31, 1.35), (0.42, 0.03, 0.9), SOMBRE, neige=0.5)
+        f.boite((s * 0.98, 1.306, 1.35), (0.42, 0.03, 0.9), SOMBRE, neige=0.5)
     # capot moteur derrière la cabine
     f.boite((0, 1.60, -0.62), (2.14, 0.66, 0.86), UNI, TEINTE_B, 0.15, ch=0.07, haut=0.97)
     for s in (-1, 1):
@@ -114,7 +114,7 @@ def dameuse(formes) -> None:
     niveaux = [(1.28, plan(1.02, -0.12, 1.30, 0.42)), (1.62, plan(1.06, -0.16, 1.38, 0.50)), (2.62, plan(0.92, -0.10, 0.92, 0.32)), (2.70, plan(0.90, -0.10, 0.88, 0.30))]
     A = [[np.array((x, y, z)) for x, z in q] for y, q in niveaux]
     f.peau(A[:2], UNI, TEINTE_B, 0.1)
-    f.peau(A[1:], NOIR, neige=0)
+    f.peau([[p + (0, 0.004, 0) for p in A[1]], *A[2:]], NOIR, neige=0)
     centre = np.array((0, 2.1, 0.6))
     for i in range(6):
         j = (i + 1) % 6
@@ -294,7 +294,7 @@ def motoneige(formes) -> None:
         f.tube([(x * 0.86, 0.26, 0.84), (s * 0.20, 0.62, 0.70)], 0.032, 10, JAUNE, neige=0)
         f.boite((s * 0.36, 0.30, -0.25), (0.20, 0.03, 1.25), NOIR, neige=0.5, r=rot("z", s * 5))  # marchepied
         f.boite((s * 0.455, 0.345, -0.25), (0.02, 0.06, 1.25), NOIR, neige=0.2)
-    f.boite((0, 0.40, -0.5), (0.52, 0.10, 1.75), NOIR, neige=0.1, ch=0.02)  # tunnel
+    f.boite((0, 0.405, -0.5), (0.53, 0.10, 1.75), NOIR, neige=0.1, ch=0.02)  # tunnel
     section = lambda z, l, bas, haut: [np.array((x, y, z)) for x, y in ((-l * 0.7, bas), (l * 0.7, bas), (l, bas + (haut - bas) * 0.35), (l * 0.93, bas + (haut - bas) * 0.72),
                                        (l * 0.5, haut), (-l * 0.5, haut), (-l * 0.93, bas + (haut - bas) * 0.72), (-l, bas + (haut - bas) * 0.35))]
     f.peau([section(1.20, 0.13, 0.34, 0.48), section(1.12, 0.25, 0.28, 0.60), section(0.92, 0.36, 0.26, 0.76), section(0.62, 0.42, 0.26, 0.92), section(0.34, 0.40, 0.30, 0.98), section(0.12, 0.30, 0.34, 0.90)], UNI, TEINTE_B, 0.2)

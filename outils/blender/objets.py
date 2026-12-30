@@ -135,16 +135,16 @@ def panneaux() -> None:
         pts = [(x * (1 - 2 * (k == 1)), y * ech + dy + f.bruit(0.04)) for x, y in crete]
         if k == 1:
             pts.reverse()
-        f.profil((0, 1.95, 0.1 + k * 0.012), [(2.0, -1.04), *reversed(pts), (-2.0, -1.04)], 0, 0.012, col, neige=0)
+        f.profil((0, 1.95, 0.098 + k * 0.016), [(2.0 - k * 0.004, -1.036 + k * 0.004), *reversed([(max(-2 + k * 0.004, min(2 - k * 0.004, x)), y) for x, y in pts]), (-2.0 + k * 0.004, -1.036 + k * 0.004)], 0, 0.016, col, neige=0)
     for x0, coul in ((-1.35, P["BLEUE"]), (-0.7, ROUGE), (-0.05, P["NOIRE"]), (0.6, P["VERTE"]), (1.25, P["BLEUE"]), (1.0, ROUGE)):
         q = [(x0, 0.42)]
         for i in range(6):
             q.append((q[-1][0] + f.bruit(0.16) + (0.03 if i % 2 else -0.05), 0.42 - (i + 1) * 0.2))
         for a, b in zip(q, q[1:]):
-            f.poutre((a[0], 1.95 + a[1], 0.142), (b[0], 1.95 + b[1], 0.142), 0.045, 0.01, coul, neige=0, haut=(0, 0, 1), bouts=False)
+            f.poutre((a[0], 1.95 + a[1], 0.152), (b[0], 1.95 + b[1], 0.152), 0.045, 0.01, coul, neige=0, haut=(0, 0, 1), bouts=False)
     for i in range(9):  # bois de sapins peints
         x, y = f.bruit(1.8), -0.45 - f.r.random() * 0.45
-        f.tri((x - 0.06, 1.95 + y, 0.146), (x + 0.06, 1.95 + y, 0.146), (x, 2.12 + y, 0.146), P["SPRUCE"], neige=0)
+        f.tri((x - 0.06, 1.95 + y, 0.162), (x + 0.06, 1.95 + y, 0.162), (x, 2.12 + y, 0.162), P["SPRUCE"], neige=0)
     for s in (-1, 1):
         f.boite((0, 3.35, s * 0.36 + 0.05), (4.95, 0.08, 0.86), BOIS_NOIR, BARDAGE, r=rot("x", s * 24))
     f.coussin((0, 3.46, 0.44), 5.0, 0.86, 0.24, 6, 2, r=rot("x", 24))
@@ -308,7 +308,7 @@ def terrasses() -> None:
     for k, ((y0, z0), (y1, z1)) in enumerate(zip(toile, toile[1:])):
         for i in range(4):
             x0, x1 = -0.27 + i * 0.135, -0.27 + (i + 1) * 0.135
-            f.quad((x0, y0, z0), (x1, y0, z0), (x1, y1, z1), (x0, y1, z1), BLANC if i % 2 else UNI, FIXE if i % 2 else TEINTE_B, 0.5)
+            f.quad((x0, y0, z0), (x1, y0, z0), (x1, y1, z1), (x0, y1, z1), BLANC if i % 2 else UNI, FIXE if i % 2 else TEINTE_B, 0)
     f.poutre((-0.32, 0.95, -0.55), (0.32, 0.95, -0.55), 0.05, 0.05, MIEL)
     f.coussin((0, 0.36, 0.13), 0.48, 0.34, 0.09, 2, 1)
 
@@ -349,21 +349,22 @@ def terrasses() -> None:
         r = rot("x", -s * 13)
         planche(f, (0, 0.56, s * 0.14), 0.66, 1.1, 0.03, BOIS, r=r)
         planche(f, (0, 0.6, s * 0.16), 0.54, 0.86, 0.02, mele(P["INK"], P["SPRUCE"], 0.4), r=r)
-    for k in range(6):
-        l = 0.36 - (k % 3) * 0.07
-        f.poutre((-l / 2, 0.86 - k * 0.09, 0.185 + k * 0.021), (l / 2, 0.86 - k * 0.09, 0.185 + k * 0.021), 0.012, 0.018, BLANC, neige=0)
+        for k in range(6):
+            l = 0.36 - (k % 3) * 0.07
+            c = np.array((0, 0.6, s * 0.16)) + r @ np.array((0, 0.27 - k * 0.09, s * 0.0115))
+            f.boite(tuple(c), (l, 0.018, 0.004), BLANC, neige=0, ch=0, r=r)
     f.coussin((0, 1.1, 0), 0.62, 0.12, 0.08, 2, 1)
     f = forme("tonneau")
-    f.tour((0, 0, 0), [(0.29, 0), (0.35, 0.28), (0.37, 0.47), (0.35, 0.66), (0.29, 0.94)], 12, BOIS, BARDAGE)
+    f.tour((0, 0, 0), [(0.29, 0), (0.35, 0.28), (0.37, 0.47), (0.35, 0.66), (0.29, 0.94)], 20, BOIS)
     for y, ray in ((0.14, 0.335), (0.72, 0.35), (0.3, 0.362)):
-        f.tour((0, y, 0), [(ray + 0.006, 0), (ray + 0.012, 0.05)], 12, ACIER_NOIR, neige=0.2, bouts=False)
+        f.tour((0, y, 0), [(ray + 0.006, 0), (ray + 0.012, 0.05)], 20, ACIER_NOIR, neige=0.2, bouts=False)
     f.tour((0, 0.94, 0), [(0.29, 0), (0.26, 0.12), (0.12, 0.17)], 9, NEIGE_COL, NEIGE, irr=0.06)
     f = forme("brasero")
     for a in (0, 120, 240):
         c = rot("y", a) @ np.array((0.3, 0, 0))
         f.poutre(tuple(c * 1.2), (c[0] * 0.8, 0.5, c[2] * 0.8), 0.04, 0.04, ACIER_NOIR)
-    f.tour((0, 0.4, 0), [(0.14, 0), (0.36, 0.14), (0.44, 0.3), (0.4, 0.3), (0.3, 0.17)], 10, ACIER_NOIR, neige=0, bouts=False)
-    f.tour((0, 0.56, 0), [(0.32, 0), (0.2, 0.05)], 8, mele(ORANGE, ROUGE, 0.5), LAMPE)
+    f.tour((0, 0.4, 0), [(0.01, 0), (0.14, 0), (0.36, 0.14), (0.44, 0.3), (0.4, 0.3), (0.3, 0.17)], 16, ACIER_NOIR, neige=0, bouts=False)
+    f.tour((0, 0.565, 0), [(0.29, 0.005), (0.2, 0.05)], 16, mele(ORANGE, ROUGE, 0.5), LAMPE)
     for a in (10, 75, 140):
         d = rot("y", a) @ np.array((0.26, 0, 0))
         f.tube([(-d[0], 0.61, -d[2]), (d[0], 0.68, d[2])], 0.05, 6, P["BARK"], neige=0)
@@ -424,8 +425,8 @@ def montagne() -> None:
         d = rot("z", 45 + a * 90) @ np.array((1, 0, 0))
         f.poutre((d[0] * 0.12, 3.75 + d[1] * 0.12, 0), (d[0] * 0.5, 3.75 + d[1] * 0.5, 0), 0.04, 0.05, ACIER)
     for a in (30, 150, 270):
-        d = rot("y", a) @ np.array((2.05, 0, 0))
-        f.tube([(d[0], -0.66, d[2]), (0, 3.2, 0)], 0.01, 4, GALVA, neige=0)
+        d = rot("y", a) @ np.array((0.98, 0, 0))  # ancrés dans le socle
+        f.tube([(d[0], 0.3, d[2]), (0, 3.2, 0)], 0.01, 4, GALVA, neige=0)
     f.coussin((0, 3.82, 0), 1.9, 0.17, 0.1, 5, 1)
     f = forme("croix_bois")
     f.boite((0, 1.6, 0), (0.24, 4.2, 0.2), VIEUX, BARDAGE, ch=0.02)
@@ -448,11 +449,21 @@ def montagne() -> None:
         d = np.array((math.cos(a), 0, math.sin(a)))
         f.poutre(tuple(np.array((0, 0.975, 0)) + q @ (d * 0.16 + (0, 0.012, 0))), tuple(np.array((0, 0.975, 0)) + q @ (d * (0.46 + f.bruit(0.1)) + (0, 0.012, 0))), 0.012, 0.01, P["INK"], neige=0)
     f.coussin((-0.3, 0.95, -0.38), 0.75, 0.42, 0.12, 2, 1, r=q)
-    f = forme("longue_vue")
-    f.tube([(0, -0.6, 0), (0, 1.05, 0)], [0.09, 0.06], 8, UNI, TEINTE_B)
-    f.boite((0, 1.12, 0), (0.12, 0.16, 0.14), ACIER_NOIR, ch=0.02)
-    f.tour((0, 1.3, -0.28), [(0.07, 0), (0.09, 0.05), (0.09, 0.3), (0.12, 0.42), (0.12, 0.62)], 10, UNI, TEINTE_B, r=rot("x", 86), neige=0.8)
-    f.coussin((0, 1.39, 0.02), 0.16, 0.45, 0.07, 1, 2)
+    f = forme("longue_vue")  # longue-vue à pièces sur sa fourche
+    f.tube([(0, -0.6, 0), (0, 1.0, 0)], [0.085, 0.06], 12, UNI, TEINTE_B)
+    f.tour((0, 0.98, 0), [(0.1, 0), (0.1, 0.05), (0.05, 0.08)], 16, ACIER_NOIR)
+    for s in (-1, 1):
+        f.poutre((0, 1.05, 0), (s * 0.16, 1.12, 0), 0.05, 0.035, ACIER_NOIR)
+        f.poutre((s * 0.16, 1.1, 0), (s * 0.16, 1.36, 0), 0.06, 0.03, ACIER_NOIR)
+        f.tube([(s * 0.12, 1.33, 0), (s * 0.19, 1.33, 0)], 0.035, 12, ACIER)
+    q = rot("x", 84)
+    lieu = lambda x, y, z: tuple(np.array((0, 1.33, 0)) + q @ np.array((x, y, z)))
+    f.tour(lieu(0, -0.24, 0), [(0.075, 0), (0.12, 0.05), (0.13, 0.12), (0.13, 0.36), (0.105, 0.44), (0.105, 0.56), (0.12, 0.57), (0.12, 0.66), (0.10, 0.66), (0.095, 0.60)], 24, UNI, TEINTE_B, r=q, neige=0.6)
+    f.tour(lieu(0, 0.35, 0), [(0.094, 0), (0.094, 0.004)], 20, VERRE, VITRE, r=q, neige=0)
+    for s in (-1, 1):
+        f.tour(lieu(s * 0.036, -0.33, 0), [(0.034, 0), (0.034, 0.03), (0.024, 0.04), (0.024, 0.12)], 12, GOMME, r=q, neige=0)
+    f.boite((0, 1.17, 0.02), (0.13, 0.12, 0.12), ACIER, neige=0.3)  # monnayeur
+    f.boite((0, 1.18, -0.043), (0.012, 0.045, 0.006), P["INK"], neige=0, ch=0)
 
     f = forme("oratoire")  # petit oratoire de pierre près d'une chapelle
     f.boite((0, 0.05, 0), (0.95, 2.5, 0.8), BLANC, PIERRE_M, ch=0.03)
@@ -496,7 +507,7 @@ def neige_au_pied() -> None:
     f = forme("tas_pied")
     n = 14
     bords = [1 + 0.08 * math.sin(4 * k * math.pi / n + 1) + f.bruit(0.06) for k in range(n)]
-    anneaux = [[(math.cos(a) * ray * b, y * (1 + f.bruit(0.08)), math.sin(a) * ray * b) for a, b in ((2 * math.pi * k / n, bords[k]) for k in range(n))]
+    anneaux = [[(math.cos(a) * ray * b, y * (1 + f.bruit(0.02)), math.sin(a) * ray * b) for a, b in ((2 * math.pi * k / n, bords[k]) for k in range(n))]
                for ray, y in ((0.60, -0.7), (0.50, 0.03), (0.42, 0.40), (0.30, 0.78), (0.14, 1.0))]
     f.peau([[f.base(p) for p in a] for a in anneaux], NEIGE_COL, NEIGE)
 
@@ -529,9 +540,11 @@ def jeu() -> None:
             f.boite((x, 0.2 + k * 0.3, 0), (0.62 - k * 0.03, 0.28, 0.62 - k * 0.03), (UNI, BLANC, UNI)[k], (TEINTE_B, FIXE, TEINTE_B)[k], ch=0.06)
     f.boite((0, 4.32, 0), (10.8, 0.24, 0.26), BOIS, PLANCHES)
     f.boite((0, 3.7, 0.0), (7.2, 0.95, 0.06), UNI, TEINTE_B, neige=0.3)
+    for i in range(7):  # sangles entre la poutre et la banderole
+        f.boite((-3.3 + i * 1.1, 4.19, 0), (0.06, 0.12, 0.08), ACIER_NOIR, neige=0, ch=0)
     for i in range(24):  # damier sous la banderole
         for j in range(2):
-            f.boite((-3.45 + i * 0.3, 3.12 - j * 0.13 + 0.06, 0.0), (0.3, 0.13, 0.05), (P["INK"], BLANC)[(i + j) % 2], neige=0)
+            f.boite((-3.45 + i * 0.3, 3.095 - j * 0.13 + 0.06, 0.0), (0.3, 0.13, 0.05), (P["INK"], BLANC)[(i + j) % 2], neige=0)
     for s in (-1, 1):
         f.boite((0, 4.62, s * 0.38), (11.2, 0.07, 0.86), BOIS_NOIR, BARDAGE, r=rot("x", s * 28))
         f.coussin((0, 4.66, s * 0.38), 11.2, 0.88, 0.26, 10, 1, r=rot("x", s * 28))

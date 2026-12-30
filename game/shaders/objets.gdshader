@@ -57,6 +57,8 @@ void fragment() {
 	float pres = 1.0 - smoothstep(12.0, 45.0, -VERTEX.z);  // le détail fin s'éteint avant de scintiller
 	float seche = clamp(COLOR.a, 0.0, 1.0);
 	float neige = k == NEIGE ? 1.0 : (k == LAMPE ? 0.0 : snow_on(nw, seche, k == TOLE || k == LAUZE ? 0.5 : b.r));
+	// même neige que le terrain (terrain.gdshader), pour que le tas et la piste se confondent
+	col = mix(col, mix(snow_col, vec3(0.90, 0.94, 0.98), 0.75) * (0.84 + (b.g - 0.5) * 0.05), neige);
 	vec4 fin = brush_at(v_local, nw, 1.7);
 	if (k >= BOIS && k < PEINT) {
 		vec3 q = k == BOIS ? v_local.yzx : (k == BOIS + 1 ? v_local.xzy : v_local.xyz);  // q.z suit le fil
@@ -89,8 +91,8 @@ void fragment() {
 	} else if (k == VITRE) {
 		rug = 0.07;
 	}
-	h = mix(h, texture(brush_tex, v_world.xz * 1.3).g * 0.006, neige) * pres;
-	rug = mix(rug, 0.88, neige);
+	h = mix(h, texture(brush_tex, v_world.xz * 0.35).g * 0.004, neige) * pres;
+	rug = mix(rug, 0.80, neige);
 	metal *= 1.0 - neige;
 	ALBEDO = col;
 	EMISSION = lueur;

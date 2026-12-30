@@ -98,6 +98,17 @@ func _controle(w: World, total: Dictionary) -> int:
 			fautes.piste.append(ou)
 		if _voisin(w, grille, i, vols, nom):
 			fautes.croise.append(ou)
+	for p in w.props._ponts:
+		var pire := Vector2.ZERO   # terrain au-dessus du tablier, vide sous ses deux bouts
+		for i in 25:
+			for c in [-1.0, -0.5, 0.0, 0.5, 1.0]:
+				var q: Vector2 = p.a + p.d * p.long * (i / 24.0) + Vector2(-p.d.y, p.d.x) * p.demi * c
+				var ecart := w.props._tablier(p, p.long * i / 24.0, p.demi * c) - s.height_at(q.x, q.y)
+				pire = Vector2(maxf(pire.x, -ecart), maxf(pire.y, ecart if i % 24 == 0 else 0.0))
+		print("  pont (%.0f, %.0f) : enfoui %.2f m, vide au bout %.2f m, dévers %.0f et %.0f degrés" % [p.a.x, p.a.y, pire.x, pire.y,
+			rad_to_deg(atan(p.devers[0])), rad_to_deg(atan(p.devers[-1]))])
+		if pire.x > 0.15 or pire.y > 0.6:
+			(fautes.enterre if pire.x > 0.15 else fautes.flotte).append("pont (%.0f, %.0f)" % [p.a.x, p.a.y])
 	print("%s : %d exemplaires" % [s.id, tout.size()])
 	for f: String in fautes:
 		total[f] = int(total.get(f, 0)) + (fautes[f] as Array).size()
