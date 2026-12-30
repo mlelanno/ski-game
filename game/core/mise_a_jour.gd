@@ -47,6 +47,9 @@ static func _dossier() -> String:
 
 func chercher() -> void:
 	_fermer()
+	if Save.settings.get("hors_connexion", false):
+		echec.emit("Mode hors connexion : aucune recherche.")
+		return
 	_http = _requete(12.0)
 	_http.request_completed.connect(_reponse)
 	if _http.request(adresse, ["Accept: application/vnd.github+json", "User-Agent: GrandDomaine"]) != OK:
@@ -79,6 +82,9 @@ func _reponse(result: int, code: int, _h: PackedStringArray, body: PackedByteArr
 
 func telecharger() -> void:
 	_fermer()
+	if Save.settings.get("hors_connexion", false):
+		echec.emit("Mode hors connexion : aucun téléchargement.")
+		return
 	_zip = _dossier().path_join("sauvegarde").path_join("maj.zip")
 	DirAccess.make_dir_recursive_absolute(_zip.get_base_dir())
 	_http = _requete(0.0)

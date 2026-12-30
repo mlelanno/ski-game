@@ -76,3 +76,29 @@ func _v_hachures() -> void:
 			await get_tree().process_frame
 		await _garde("hach_" + nom)
 	main.set_quality(1)
+
+## Un matériau volontairement invalide dans le ciel : point noir et halo sans le filet, rien avec.
+func _v_invalide() -> void:
+	main.set_quality(2)
+	_play()
+	main.set_quality(2)
+	main.place(main.world.spawn(), main.world.spawn_heading())
+	main._fade.visible = false
+	sim(2.0, 0.6, 0.0)
+	main.set_process(false)
+	var s := Shader.new()
+	s.code = "shader_type spatial; render_mode unshaded; uniform float zero = 0.0; void fragment() { ALBEDO = vec3(1.0 / zero, zero / zero, -1.0 / zero); }"
+	var m := ShaderMaterial.new()
+	m.shader = s
+	var q := MeshInstance3D.new()
+	q.mesh = SphereMesh.new()
+	(q.mesh as SphereMesh).radius = 0.25
+	(q.mesh as SphereMesh).height = 0.5
+	q.material_override = m
+	main.add_child(q)
+	q.global_position = main.cam.global_transform * Vector3(4, 5, -30)
+	for on: bool in [false, true]:
+		main.world.sky._sain.enabled = on
+		for i in 12:
+			await get_tree().process_frame
+		await _garde("invalide_" + ("avec" if on else "sans"))

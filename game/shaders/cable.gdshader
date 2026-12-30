@@ -20,7 +20,7 @@ void vertex() {
 	v_loin = d;
 	v_air = reste_visible(CAMERA_POSITION_WORLD, VERTEX);
 	v_part = clamp(UV.y / large, 0.0, 1.0);
-	v_cote = normalize(cross(NORMAL, vers));
+	v_cote = normalize(cross(NORMAL, vers) + vec3(1e-6, 0.0, 1e-6));   // câble vu par le bout
 	v_u = UV.x;
 	VERTEX += v_cote * UV.x * large * 0.5;
 }

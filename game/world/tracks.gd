@@ -350,6 +350,8 @@ func _aim(i: int, v: SubViewport, rect: Vector3, slack: float, wait: int, focus:
 
 
 func _dessiner(v: SubViewport, rect: Vector3) -> void:
+	if not v.is_inside_tree():
+		return   # réglage fait avant l'entrée en scène : _aim() dessinera
 	var k := v.size.x / rect.z
 	v.canvas_transform = Transform2D(Vector2(k, 0), Vector2(0, k), (Vector2.ONE * rect.z * 0.5 - Vector2(rect.x, rect.y)) * k)
 	v.render_target_update_mode = SubViewport.UPDATE_ONCE

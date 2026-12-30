@@ -24,6 +24,17 @@ func _ready() -> void:
 		_ok(fin[0] == c[1], "%s : %s" % [c[0], fin[0]])
 		m.annuler()
 		m.queue_free()
+	# Hors connexion : le serveur a une version neuve, mais rien ne doit partir.
+	Save.settings.hors_connexion = true
+	MiseAJour.adresse = base + "/neuve.json"
+	var muet := MiseAJour.new()
+	add_child(muet)
+	var vu := [""]
+	muet.echec.connect(func(x: String) -> void: vu[0] = x)
+	muet.trouvee.connect(func(_v: String, _n: String, _t: int) -> void: vu[0] = "trouvee")
+	muet.chercher()
+	_ok(vu[0].begins_with("Mode hors") and muet._http == null, "hors connexion : aucune demande")
+	Save.settings.hors_connexion = false
 	print("v31_maj : %d faute(s)" % fautes)
 	get_tree().quit(fautes)
 
