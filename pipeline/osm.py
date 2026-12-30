@@ -26,6 +26,8 @@ QUERIES = {
     "lieux": '(node["natural"="peak"]["name"]{b};nwr["tourism"~"^(alpine_hut|wilderness_hut|viewpoint)$"]{b};'
              'nwr["amenity"="restaurant"]["name"]{b};nwr["natural"="glacier"]["name"]{b};'
              'nwr["waterway"="waterfall"]{b};nwr["amenity"="place_of_worship"]["name"]{b};);out tags center;',
+    "routes": '(way["highway"~"^(motorway|trunk|primary|secondary|tertiary|unclassified|residential|living_street|service|pedestrian|footway|steps|path)(_link)?$"]{b};'
+              'nwr["amenity"="parking"]{b};node["highway"~"^(bus_stop|street_lamp)$"]{b};);out geom;',
 }
 
 

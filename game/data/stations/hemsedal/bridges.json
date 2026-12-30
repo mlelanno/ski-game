@@ -1,0 +1,20 @@
+{
+ "source": "OpenStreetMap (ODbL)",
+ "bridges": [
+  {
+   "osm": 332253565,
+   "name": "Alpinstien",
+   "width_m": 9.0,
+   "line": [
+    [
+     -748.1,
+     -1109.7
+    ],
+    [
+     -717.9,
+     -1121.8
+    ]
+   ]
+  }
+ ]
+}

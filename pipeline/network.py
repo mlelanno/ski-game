@@ -77,7 +77,8 @@ def gone_reason(t: dict) -> str:
 
 
 def kinds_of(t: dict) -> set[str]:
-    return set(re.split(r"[;|,]", t.get("piste:type", "")))
+    kinds = set(re.split(r"[;|,]", t.get("piste:type", "")))
+    return {"downhill" if k.startswith("downhill") else k for k in kinds}  # « downhillsurface=gravel » : balise mal saisie (Åre)
 
 
 def flag(value: str | None) -> bool | None:
@@ -364,6 +365,21 @@ def real_supports(dist: np.ndarray, ground: np.ndarray, at: list[float], max_spa
     return out
 
 
+def turns(line: LineString, at: list[float], limit: float = 1.5) -> list[float]:
+    """Sommets d'OSM que la ligne droite entre supports couperait : un câble ne tourne que sur un support."""
+    corners = np.cumsum(np.hypot(*np.diff(np.array(line.coords), axis=0).T))[:-1]
+    kept, added = [0.0, *at, line.length], []
+    while len(corners):
+        rope = LineString([line.interpolate(d) for d in sorted(kept)])
+        off = [rope.distance(line.interpolate(d)) for d in corners]
+        k = int(np.argmax(off))
+        if off[k] <= limit:
+            break
+        kept.append(float(corners[k]))
+        added.append(float(corners[k]))
+    return added
+
+
 # --- remontées ---------------------------------------------------------------
 
 def longest_track(lines: list[LineString]) -> LineString:
@@ -453,6 +469,12 @@ def build_lifts(st: Station, raw: list[dict], nodes: list[dict], real: np.ndarra
             sup = real_supports(dist, ground, at, span, tower, clear)
         else:
             sup = supports(dist, ground, span, tower, clear)
+        count = len(sup)
+        if tower:
+            inner = [d for d, _ in sup[1:-1]]
+            bent = turns(line, inner)
+            if bent:
+                sup = real_supports(dist, ground, sorted({*inner, *bent}), span, tower, clear)
         points = [[round(q.x, 1), round(y, 2), round(q.y, 1)] for d, y in sup for q in [line.interpolate(d)]]
         t = w["tags"]
         took = minutes(t.get("aerialway:duration"))
@@ -465,6 +487,6 @@ def build_lifts(st: Station, raw: list[dict], nodes: list[dict], real: np.ndarra
         lifts.append({"name": w["name"], "kind": kind, "speed": round(told, 1) if 0.8 <= told <= 14 else speed, "points": points,
                       "line": line, "length_m": round(line.length), "vertical_m": round(float(h[-1] - h[0])),
                       "bottom_m": round(float(h[0])), "top_m": round(float(h[-1])), "seats": int(number(t.get("aerialway:occupancy")) or 0),
-                      "osm": w["type"], "osm_ids": w["osm_ids"], "pylons": "aucun" if not tower else "estimes" if not at else "osm" if len(sup) <= len(at) + 2 else "partiels",
+                      "osm": w["type"], "osm_ids": w["osm_ids"], "pylons": "aucun" if not tower else "estimes" if not at else "osm" if count <= len(at) + 2 else "partiels",
                       **{k: v for k, v in extra.items() if v is not None}})
     return sorted(lifts, key=lambda x: -x["length_m"])

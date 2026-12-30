@@ -15,7 +15,8 @@ import numpy as np
 from PIL import Image
 from scipy.ndimage import distance_transform_edt, gaussian_filter, gaussian_filter1d, map_coordinates
 from scipy.spatial import cKDTree
-from shapely.geometry import LineString
+from shapely.geometry import LineString, Point
+from shapely.ops import substring
 
 from . import landcover, nature, osm, relief
 from .config import OUTPUT, Station, all_ids, load_station, sample
@@ -79,7 +80,14 @@ class PisteField:
         c, r = self.st.grid_index(self.axis[near][:, 0], self.axis[near][:, 1])
         delta[near] -= map_coordinates(delta, [r, c], order=1, mode="nearest")
         weight = np.clip(self.sdf / 6, 0, 1) * (near & self.soft)
-        return (height + np.clip(delta, -GROOM_MAX_M, GROOM_MAX_M) * weight).astype(np.float32)
+        delta = np.clip(delta, -GROOM_MAX_M, GROOM_MAX_M) * weight
+        # L'axe passe entre les sommets : le résidu interpolé y est retiré, en s'effaçant à 12 m.
+        rows, cols = np.nonzero(near)
+        away = np.hypot(cols - c, rows - r) * self.st.cell
+        fade = np.clip(1.5 - away / 8, 0, 1)
+        for _ in range(4):
+            delta[near] -= map_coordinates(delta, [r, c], order=1, mode="nearest") * fade
+        return (height + delta).astype(np.float32)
 
 
 # --- éléments posés ----------------------------------------------------------
@@ -198,14 +206,18 @@ def along(line: LineString, d: float) -> tuple[float, float, float]:
     return p.x, p.y, math.atan2(b.y - a.y, b.x - a.x)
 
 
-def clear_start(line: LineString, lifts: list[dict], buildings: list) -> tuple[float, float, float]:
+def clear_start(line: LineString, lifts: list[dict], buildings: list, height=None) -> tuple[float, float, float]:
     """Premier point de la piste dégagé des gares et des bâtiments, pour que la caméra voie le skieur."""
     solids = [(p[0], p[2], 34.0) for l in lifts for p in (l["points"][0], l["points"][-1])]
     solids += [(b[0], b[1], 20.0 + max(b[2], b[3]) / 2) for b in buildings]
+    posts = [(p[0], p[2]) for l in lifts for p in l["points"]]
     end = min(line.length * 0.4, 240)
     for d in range(12, max(13, int(end)), 6):
         x, z, a = along(line, d)
-        if all(math.hypot(x - sx, z - sz) > r for sx, sz, r in solids):
+        if height and height(x, z) - height(*line.interpolate(d + 30).coords[0]) < 1.5:
+            continue  # replat ou contre-pente : on n'y prend pas d'élan
+        ahead = [(x + math.cos(a) * t, z + math.sin(a) * t) for t in range(0, 50, 4)]
+        if all(math.hypot(x - sx, z - sz) > r for sx, sz, r in solids) and all(math.hypot(u - px, v - pz) > 6 for u, v in ahead for px, pz in posts):
             return x, z, a
     return along(line, 12)
 
@@ -237,6 +249,8 @@ def scatter(st: Station, count: int, ok: np.ndarray, gap: float, rng: np.random.
     """Positions tirées au hasard dans les cellules autorisées, espacées de `gap`."""
     rr, cc = np.nonzero(ok)
     out: list[list[float]] = []
+    if count <= 0:
+        return out
     for i in rng.permutation(len(rr))[:6000]:
         x, z = cc[i] * st.cell - st.size_x / 2, rr[i] * st.cell - st.size_z / 2
         if st.inside(x, z, 250) and all(math.hypot(x - q[0], z - q[1]) > gap for q in out):
@@ -290,6 +304,29 @@ def u8(a: np.ndarray) -> np.ndarray:
     return np.clip(np.round(a * 255), 0, 255).astype(np.uint8)
 
 
+BORD = 95.0  # m : le jeu repousse le skieur dans les 90 derniers mètres
+
+
+def pres_du_bord(st: Station, points) -> bool:
+    """Un tracé coupé par la carte finit sur son bord : sa gare ou son arrivée y serait fausse."""
+    hx, hz = st.cols * st.cell / 2 - BORD, st.rows * st.cell / 2 - BORD
+    return any(abs(p[0]) > hx or abs(p[-1]) > hz for p in points)
+
+
+def reachable(runs: list[dict], tops: list) -> set[int]:
+    """Pistes que l'on peut prendre depuis ces gares hautes, directement ou d'une piste à l'autre."""
+    whole = [LineString(r["main"].coords) for r in runs]
+    upper = [substring(l, 0, 0.75, normalized=True) for l in whole]
+    todo = [i for i, u in enumerate(upper) if any(u.distance(Point(t)) < 150 for t in tops)]
+    seen = set(todo)
+    while todo:
+        line = whole[todo.pop()]
+        new = [i for i, u in enumerate(upper) if i not in seen and u.distance(line) < 40]
+        seen.update(new)
+        todo += new
+    return seen
+
+
 def build(station_id: str) -> dict:
     t0 = time.time()
     st = load_station(station_id)
@@ -299,6 +336,14 @@ def build(station_id: str) -> dict:
     cover = landcover.fetch_landcover(st)
     raw = osm.fetch(st, "osm_brut")
     runs, areas = build_runs(st, raw, real)
+    for run in runs:  # coupée par la carte : dessinée, mais ni départ, ni slalom, ni objectif
+        if pres_du_bord(st, run["main"].coords):
+            run["tracked"] = False
+    if runs and not any(r["tracked"] for r in runs):  # aucune piste nommée dans OSM : la plus longue sert, sans nom inventé
+        whole = [r for r in runs if not pres_du_bord(st, r["main"].coords)]
+        if whole:
+            main = max(whole, key=lambda r: r["length_m"])
+            main["name"], main["tracked"] = main["name"] or "Piste sans nom", True
     base = float(math.floor(real.min()))
     water, lakes = build_water(st, osm.fetch(st, "eau_brut"), real, base, runs)
     cover["water"] = raster(st, [l["poly"] for l in lakes], touched=True).astype(np.float32)
@@ -307,6 +352,11 @@ def build(station_id: str) -> dict:
     # Écarts au relief réel : le lissage du damage, le sol passé sous les lacs, puis le lit des rivières.
     game = carve_lakes(st, field.groom(real - base), lakes)
     lifts = build_lifts(st, raw, osm.fetch(st, "pylones"), real, np.round(game * 64) / 64)
+    summit = lambda ls: [(l["points"][-1][0], l["points"][-1][2]) for l in ls]
+    kept = [l for l in lifts if not pres_du_bord(st, (l["points"][0], l["points"][-1]))]
+    for i in reachable(runs, summit(lifts)) - reachable(runs, summit(kept)):  # sa seule remontée sort de la carte
+        runs[i]["tracked"] = False
+    lifts = kept
     buildings = build_buildings(st, osm.fetch(st, "batiments"), runs)
     game = carve_lakes(st, carve(st, game, water, lakes, freedom(st, field.sdf, runs, buildings, lifts)), lakes)
     game = np.round(game * 64) / 64  # 1,5 cm : compresse bien mieux
@@ -320,7 +370,7 @@ def build(station_id: str) -> dict:
     fauna = scatter(st, 9, wild & (reach > 60) & (reach < 420), 500, rng)
 
     spawn_run = pick_run(runs, st.raw.get("spawn_piste", []))
-    sx, sz, sa = clear_start(spawn_run["main"], lifts, buildings) if spawn_run else (0.0, 0.0, 0.0)
+    sx, sz, sa = clear_start(spawn_run["main"], lifts, buildings, lambda x, z: float(sample(game, st, x, z))) if spawn_run else (0.0, 0.0, 0.0)
 
     out = OUTPUT / st.id
     out.mkdir(parents=True, exist_ok=True)
@@ -354,7 +404,7 @@ def build(station_id: str) -> dict:
         **{k: st.raw[k] for k in ("id", "name", "short_name", "country", "region", "tagline", "order", "official", "season_sun_deg")},
         "forest": st.raw["forest"], "treeline_m": st.raw.get("treeline_m", 1800), "fauna_kinds": st.raw.get("fauna", ["renard"]),
         "relief_source": st.raw["relief"][0], "relief_sources": relief.used_sources(st), "exaggeration": 1.0, "base_alt": base,
-        "lat": round(st.lat0, 4), "lon": round(st.lon0, 4), "origin_note": "x = est, z = sud, mètres",
+        "lat": round(st.lat0, 4), "lon": round(st.lon0, 4), "continent": st.raw.get("continent", ""), "origin_note": "x = est, z = sud, mètres",
         "cols": st.cols, "rows": st.rows, "cell": st.cell, "size": [(st.cols - 1) * st.cell, (st.rows - 1) * st.cell],
         "bounds_cells": BOUNDS_CELLS, "horizon": {"n": horizon.shape[0], "cell": 160},
         "alt_min": round(float(real.min())), "alt_max": round(float(real.max())),

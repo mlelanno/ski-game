@@ -1,0 +1,50 @@
+{
+ "source": "OpenStreetMap (ODbL)",
+ "bridges": [
+  {
+   "osm": 29331128,
+   "name": "Village Run",
+   "width_m": 9.0,
+   "line": [
+    [
+     -1376.1,
+     -3274.0
+    ],
+    [
+     -1398.5,
+     -3302.9
+    ]
+   ]
+  },
+  {
+   "osm": 1310685815,
+   "name": "Blackcomb Glacier Road - Lower",
+   "width_m": 8.0,
+   "line": [
+    [
+     1355.3,
+     -3407.2
+    ],
+    [
+     1344.9,
+     -3395.0
+    ]
+   ]
+  },
+  {
+   "osm": 1430127334,
+   "name": "Village Run",
+   "width_m": 9.0,
+   "line": [
+    [
+     -1092.0,
+     -3134.6
+    ],
+    [
+     -1112.9,
+     -3146.5
+    ]
+   ]
+  }
+ ]
+}

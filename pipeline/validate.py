@@ -165,7 +165,7 @@ def compare(doc: dict) -> list[dict]:
     rows = []
     game = heights(doc)
     st = load_station(doc["id"])
-    for ref in PUBLISHED[doc["id"]]:
+    for ref in PUBLISHED.get(doc["id"], []):
         items = doc["pistes"] if ref["kind"] == "piste" else doc["lifts"]
         same = [i for i in items if i["name"] == ref["name"]]
         if not same:

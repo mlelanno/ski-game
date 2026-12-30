@@ -26,11 +26,39 @@ Les témoins de `tests/reference` ne se refont que lorsqu'on change volontaireme
 | Poiana Brașov | [FABDEM V1-2](https://data.bris.ac.uk/data/dataset/s5hqmjcdj8yo2ibzi9b4ew3sn) | 30 m | 5 m | **CC BY-NC-SA 4.0 : usage non commercial seulement** |
 | Niseko | [tuiles laser DEM1A (GSI)](https://maps.gsi.go.jp/development/ichiran.html), puis DEM5 et DEM10B dans les trous | 1 m | 5 m | conditions GSI, crédit obligatoire |
 | Le Markstein | [LiDAR HD (IGN)](https://geoservices.ign.fr/lidarhd) | lu à 2 m | 4 m | Licence Ouverte 2.0 |
+| Chamonix – Brévent et Flégère | [LiDAR HD, MNT (IGN)](https://geoservices.ign.fr/lidarhd) | lu à 2 m | 5 m | Licence Ouverte Etalab 2.0 |
+| Val Thorens | [LiDAR HD, MNT (IGN)](https://geoservices.ign.fr/lidarhd) | lu à 2 m | 6 m | Licence Ouverte Etalab 2.0 |
+| Alpe d'Huez | [LiDAR HD, MNT (IGN)](https://geoservices.ign.fr/lidarhd) | lu à 2 m | 6 m | Licence Ouverte Etalab 2.0 |
+| La Bresse – Hohneck | [LiDAR HD, MNT (IGN)](https://geoservices.ign.fr/lidarhd) | lu à 2 m | 4 m | Licence Ouverte Etalab 2.0 |
+| Kitzbühel – Hahnenkamm | [MNT laser 1 m d'Autriche (BEV) (via Mapterhorn)](https://mapterhorn.com/attribution) | 1 m | 5 m | CC BY 4.0 |
+| Val Gardena | [MNT laser 2,5 m de la province de Bolzano (via Mapterhorn)](https://mapterhorn.com/attribution) | 2,5 m | 6 m | CC0 |
+| Wengen – Kleine Scheidegg | [swissALTI3D 2 m (swisstopo)](https://www.swisstopo.admin.ch/fr/modele-altimetrique-swissalti3d) | 2 m | 6 m | données ouvertes swisstopo, source à citer |
+| Grand Tourmalet | [LiDAR HD, MNT (IGN)](https://geoservices.ign.fr/lidarhd) | lu à 2 m | 6 m | Licence Ouverte Etalab 2.0 |
+| Åre | [Markhöjdmodell 1 m (Lantmäteriet) (via Mapterhorn)](https://mapterhorn.com/attribution) | 1 m | 5 m | CC0 |
+| Hemsedal | [MNT laser 1 m de Norvège (Kartverket) (via Mapterhorn)](https://mapterhorn.com/attribution) | 1 m | 4 m | CC BY 4.0 |
+| Glencoe Mountain | [LiDAR for Scotland 1 m (Scottish Government) (via Mapterhorn)](https://mapterhorn.com/attribution) | 1 m | 4 m | Open Government Licence |
+| Sierra Nevada | [MNT laser d'Espagne, 0,5 à 2 m (IGN-CNIG) (via Mapterhorn)](https://mapterhorn.com/attribution) | 0,5 à 2 m | 5 m | CC BY 4.0 |
+| Gudauri | [FABDEM V1-2 30 m](https://data.bris.ac.uk/data/dataset/s5hqmjcdj8yo2ibzi9b4ew3sn) | 30 m | 6 m | CC BY-NC-SA 4.0 (usage non commercial) |
+| Afriski Mountain Resort | [FABDEM V1-2 30 m](https://data.bris.ac.uk/data/dataset/s5hqmjcdj8yo2ibzi9b4ew3sn) | 30 m | 4 m | CC BY-NC-SA 4.0 (usage non commercial) |
+| Whistler Blackcomb | [HRDEM laser 2 m (Ressources naturelles Canada) (via Mapterhorn)](https://mapterhorn.com/attribution) | 2 m | 6 m | Licence du gouvernement ouvert, Canada |
+| Mont-Tremblant | [HRDEM laser 2 m (Ressources naturelles Canada) (via Mapterhorn)](https://mapterhorn.com/attribution) | 2 m | 4 m | Licence du gouvernement ouvert, Canada |
+| Aspen Mountain et Highlands | [3DEP (USGS)](https://www.usgs.gov/3d-elevation-program) | lu à 2 m | 5 m | domaine public |
+| Valle Nevado – La Parva – El Colorado | [FABDEM V1-2 30 m](https://data.bris.ac.uk/data/dataset/s5hqmjcdj8yo2ibzi9b4ew3sn) | 30 m | 5 m | CC BY-NC-SA 4.0 (usage non commercial) |
+| Cerro Catedral | [FABDEM V1-2 30 m](https://data.bris.ac.uk/data/dataset/s5hqmjcdj8yo2ibzi9b4ew3sn) | 30 m | 5 m | CC BY-NC-SA 4.0 (usage non commercial) |
+| Hakuba – Happo, 47 et Goryu | [DEM1A laser 1 m (GSI)](https://maps.gsi.go.jp/development/ichiran.html) | 1 m | 5 m | conditions GSI, crédit obligatoire |
+| Yongpyong | [FABDEM V1-2 30 m](https://data.bris.ac.uk/data/dataset/s5hqmjcdj8yo2ibzi9b4ew3sn) | 30 m | 5 m | CC BY-NC-SA 4.0 (usage non commercial) |
+| Shymbulak | [FABDEM V1-2 30 m](https://data.bris.ac.uk/data/dataset/s5hqmjcdj8yo2ibzi9b4ew3sn) | 30 m | 5 m | CC BY-NC-SA 4.0 (usage non commercial) |
+| Cardrona | [New Zealand LiDAR 1m DEM (LINZ) (via Mapterhorn)](https://mapterhorn.com/attribution) | 1 m | 4 m | CC BY 4.0 |
+| Thredbo | [NSW 5 m Elevation (Spatial Services NSW)](https://maps.six.nsw.gov.au/arcgis/rest/services/public/NSW_5M_Elevation/ImageServer) | 5 m | 5 m | CC BY 4.0 |
+
+« Pas d'origine » est celui de la source. Les tuiles Mapterhorn sont lues au zoom 15, soit quelques mètres par pixel selon la latitude : le détail sous cette taille est perdu.
 
 La part exacte de chaque source est dans `relief_sources` de `station.json`.
 Les montagnes lointaines viennent de [Copernicus GLO-30](https://spacedata.copernicus.eu/collections/copernicus-digital-elevation-model) ; les forêts, la neige et la glace d'ESA WorldCover.
 
-**Poiana Brașov est la station la moins fine.** Le portail roumain ([ANCPI](https://geoportal.ancpi.ro/)) est en reconstruction : le MDT v3 n'était pas téléchargeable.
+**Sept stations n'ont qu'un relief à 30 m (FABDEM) : Poiana Brașov, Gudauri, Afriski, Valle Nevado, Cerro Catedral, Yongpyong et Shymbulak.** Ce sont les moins fines, et l'usage non commercial s'y applique.
+
+Pour Poiana Brașov : Le portail roumain ([ANCPI](https://geoportal.ancpi.ro/)) est en reconstruction : le MDT v3 n'était pas téléchargeable.
 FABDEM décrit le sol sans les arbres, mais à 30 m : talus, chemins et petits ravins n'y sont pas. Pour un usage commercial,
 remplacer `fabdem` par `copernicus` dans `stations/poiana_brasov.json` : ce relief contient alors une partie de la hauteur des arbres.
 
@@ -77,6 +105,11 @@ Portes de slalom, secrets, animaux et position de chaque arbre sont des élémen
 
 ## Limites connues
 
+- Domaines partiels : Val Thorens, L'Alpe d'Huez, Kitzbühel, Val Gardena, Wengen et Åre ne montrent que le cœur d'un domaine plus grand. Leurs totaux de pistes et de remontées ne se comparent donc pas au domaine complet.
+- Une piste coupée par le bord de la carte est dessinée, mais ne sert ni de départ, ni de slalom, ni d'objectif. Une remontée dont une gare tombe près du bord est retirée.
+- Afriski n'a qu'une piste et deux téléskis dans OSM, sans aucun nom : la piste s'appelle « Piste sans nom » dans le jeu.
+- Chiffres officiels des 24 stations ajoutées : lus surtout sur l'annuaire skiresort.info, pas sur le site de chaque station. L'adresse exacte est dans `official.sources`.
+- Climat, essences des forêts et couleurs des remontées des stations ajoutées : plausibles pour la région, pas relevés.
 - Beaucoup de pistes n'ont ni nom, ni damage, ni surface dans OSM : voir le tableau de VALIDATION.md. Une difficulté absente est affichée bleue et porte `difficulty_unknown`.
 - La carte de Zermatt s'arrête avant Valtournenche : le télésiège Motta et cinq pistes (Motta, Rientro 1, Reine Bianche, Chateau, Crot) y sont coupés au bord sud.
 - Le jeu repousse le skieur dans les 90 derniers mètres de la carte : les zones laissent cette marge autour des pistes entières.

@@ -28,7 +28,8 @@ SWISS = "https://ogd.swisstopo.admin.ch/services/swiseld/services/assets/ch.swis
 GSI = "https://cyberjapandata.gsi.go.jp/xyz/{kind}/{{z}}/{{x}}/{{y}}.png"
 MAPTERHORN = "https://tiles.mapterhorn.com/{z}/{x}/{y}.webp"
 FABDEM = ("https://huggingface.co/buckets/links-ads/fabdem/resolve/tiles/"
-          "N{a:02d}E{b:03d}-N{a2:02d}E{b2:03d}_FABDEM_V1-2/N{lat:02d}E{lon:03d}_FABDEM_V1-2.tif")
+          "{sw}-{ne}_FABDEM_V1-2/{tile}_FABDEM_V1-2.tif")
+NSW = "https://maps.six.nsw.gov.au/arcgis/rest/services/public/NSW_5M_Elevation/ImageServer/exportImage"
 
 
 # --- outils ------------------------------------------------------------------
@@ -139,13 +140,22 @@ def copernicus(st: Station, dst_transform=None, shape=None, bounds=None, step: f
 
 def fabdem(st: Station, need: np.ndarray) -> np.ndarray:
     """FABDEM : Copernicus 30 m sans les arbres ni les bâtiments."""
-    lat, lon = math.floor(st.lat0), math.floor(st.lon0)
-    path = CACHE / "fabdem" / f"N{lat:02d}E{lon:03d}.tif"
-    a, b = lat // 10 * 10, lon // 10 * 10
-    _get(FABDEM.format(lat=lat, lon=lon, a=a, b=b, a2=a + 10, b2=b + 10), path)
-    with rasterio.open(path) as ds:
-        win = rasterio.windows.from_bounds(*st.bounds_lonlat(200), ds.transform).round_offsets().round_lengths()
-        return _to_grid(st, ds.read(1, window=win), ds.window_transform(win), ds.crs, nodata=ds.nodata, how=Resampling.cubic_spline)
+    def corner(lat: int, lon: int) -> str:
+        return f"{'N' if lat >= 0 else 'S'}{abs(lat):02d}{'E' if lon >= 0 else 'W'}{abs(lon):03d}"
+
+    west, south, east, north = st.bounds_lonlat(200)
+    out = _empty(st)
+    for lat in range(math.floor(south), math.floor(north) + 1):
+        for lon in range(math.floor(west), math.floor(east) + 1):
+            a, b = lat // 10 * 10, lon // 10 * 10
+            path = CACHE / "fabdem" / f"{corner(lat, lon)}.tif"
+            if not _get(FABDEM.format(sw=corner(a, b), ne=corner(a + 10, b + 10), tile=corner(lat, lon)), path):
+                continue
+            with rasterio.open(path) as ds:
+                win = rasterio.windows.from_bounds(max(west, ds.bounds.left), max(south, ds.bounds.bottom), min(east, ds.bounds.right),
+                                                   min(north, ds.bounds.top), ds.transform).round_offsets().round_lengths()
+                out = _join(out, _to_grid(st, ds.read(1, window=win), ds.window_transform(win), ds.crs, nodata=ds.nodata, how=Resampling.cubic_spline))
+    return out
 
 
 def _ign(st: Station, layer: str, short: str) -> np.ndarray:
@@ -191,6 +201,22 @@ def usgs_3dep(st: Station, need: np.ndarray) -> np.ndarray:
             data = _get(USGS, CACHE / "tuiles" / "usgs" / f"{x}_{y}.tif", params, lambda r: r.content[:2] in (b"II", b"MM"))
             with MemoryFile(data) as mem, mem.open() as ds:
                 out = _join(out, _to_grid(st, ds.read(1), ds.transform, ds.crs, nodata=ds.nodata, how=Resampling.average))
+    return out
+
+
+def nsw_5m(st: Station, need: np.ndarray) -> np.ndarray:
+    """Nouvelle-Galles du Sud : MNT de l'État au pas de 5 m, tiré de photos aériennes stéréo."""
+    x0, y0, x1, y1 = transform_bounds("EPSG:4326", "EPSG:32755", *st.bounds_lonlat(60))
+    n, step = 1000, 5000
+    out = _empty(st)
+    for x in range(int(x0 // step) * step, int(x1) + 1, step):
+        for y in range(int(y0 // step) * step, int(y1) + 1, step):
+            params = dict(bbox=f"{x},{y},{x + step},{y + step}", bboxSR=32755, imageSR=32755, size=f"{n},{n}",
+                          format="tiff", pixelType="F32", interpolation="RSP_BilinearInterpolation", f="image")
+            data = _get(NSW, CACHE / "tuiles" / "nsw" / f"{x}_{y}.tif", params, lambda r: r.content[:2] in (b"II", b"MM"))
+            with MemoryFile(data) as mem, mem.open() as ds:
+                a = ds.read(1)
+                out = _join(out, _to_grid(st, np.where((a < -50) | (a > 3000), np.nan, a), ds.transform, ds.crs, how=Resampling.cubic))
     return out
 
 
@@ -245,6 +271,20 @@ SOURCES = {
     "swissalti3d": (swissalti3d, "swissALTI3D 2 m (swisstopo)", "données ouvertes swisstopo, source à citer",
                     "https://www.swisstopo.admin.ch/fr/modele-altimetrique-swissalti3d"),
     "mapterhorn": (mapterhorn, "MNT laser 2 m de la Vallée d'Aoste (via Mapterhorn)", "CC BY 4.0", "https://mapterhorn.com/attribution"),
+    # MNT nationaux ouverts redistribués en tuiles par Mapterhorn, lus au zoom 15. Le modèle mondial à 30 m
+    # n'y existe que jusqu'au zoom 12 : une tuile absente est donc un vrai trou, comblé par la source suivante.
+    **{f"mapterhorn_{k}": (mapterhorn, f"{label} (via Mapterhorn)", licence, "https://mapterhorn.com/attribution") for k, label, licence in (
+        ("autriche", "MNT laser 1 m d'Autriche (BEV)", "CC BY 4.0"),
+        ("bozen", "MNT laser 2,5 m de la province de Bolzano", "CC0"),
+        ("espagne", "MNT laser d'Espagne, 0,5 à 2 m (IGN-CNIG)", "CC BY 4.0"),
+        ("suede", "Markhöjdmodell 1 m (Lantmäteriet)", "CC0"),
+        ("norvege", "MNT laser 1 m de Norvège (Kartverket)", "CC BY 4.0"),
+        ("ecosse", "LiDAR for Scotland 1 m (Scottish Government)", "Open Government Licence"),
+        ("canada", "HRDEM laser 2 m (Ressources naturelles Canada)", "Licence du gouvernement ouvert, Canada"),
+        ("nz", "New Zealand LiDAR 1m DEM (LINZ)", "CC BY 4.0"),
+        ("slovaquie", "DMR 5.0 laser 1 m (ÚGKK SR)", "CC BY 4.0"),
+    )},
+    "nsw_5m": (nsw_5m, "NSW 5 m Elevation (Spatial Services NSW)", "CC BY 4.0", "https://maps.six.nsw.gov.au/arcgis/rest/services/public/NSW_5M_Elevation/ImageServer"),
     "usgs_3dep": (usgs_3dep, "3DEP (USGS)", "domaine public", "https://www.usgs.gov/3d-elevation-program"),
     "gsi_1m": (gsi_1m, "DEM1A laser 1 m (GSI)", "conditions GSI, crédit obligatoire", "https://maps.gsi.go.jp/development/ichiran.html"),
     "gsi_5m": (gsi_5m, "DEM5 5 m (GSI)", "conditions GSI, crédit obligatoire", "https://maps.gsi.go.jp/development/ichiran.html"),

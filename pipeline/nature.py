@@ -37,6 +37,32 @@ SPECIES: dict[str, tuple[dict[str, float], ...]] = {
                      {"subalpin": .60, "epicea": .20, "arolle": .20}),
     "poiana_brasov": ({"hetre": .48, "carpates": .39, "sapin": .13}, {"carpates": .75, "sapin": .17, "hetre": .08}, {"carpates": .80, "crochets": .20}),
     "niseko": ({"bouleau": .52, "sapin": .48}, {"bouleau": .66, "sapin": .34}, {"bouleau": .93, "sapin": .07}),
+    # Stations ajoutées ensuite : essences dominantes de la région, avec le modèle le plus proche du catalogue.
+    "chamonix": ({"epicea": .72, "meleze": .22, "bouleau": .06}, {"epicea": .52, "meleze": .42, "arolle": .06}, {"meleze": .70, "arolle": .20, "epicea": .10}),
+    "val_thorens": ({"epicea": .50, "meleze": .30, "arolle": .20}, {"epicea": .30, "arolle": .40, "meleze": .30}, {"arolle": .60, "meleze": .30, "crochets": .10}),
+    "alpe_dhuez": ({"epicea": .55, "meleze": .30, "hetre": .15}, {"epicea": .45, "meleze": .40, "arolle": .15}, {"crochets": .40, "arolle": .30, "meleze": .30}),
+    "la_bresse": ({"hetre": .40, "sapin": .38, "epicea": .22}, {"hetre": .50, "sapin": .32, "epicea": .18}, {"hetre": .84, "sapin": .08, "epicea": .08}),
+    "kitzbuehel": ({"epicea": .74, "sapin": .10, "hetre": .10, "meleze": .06}, {"epicea": .88, "meleze": .12}, {"epicea": .75, "meleze": .13, "arolle": .12}),
+    "val_gardena": ({"epicea": .82, "meleze": .18}, {"epicea": .66, "meleze": .22, "arolle": .12}, {"arolle": .52, "meleze": .34, "epicea": .14}),
+    "wengen": ({"epicea": .70, "sapin": .12, "hetre": .18}, {"epicea": .94, "meleze": .06}, {"epicea": .74, "arolle": .26}),
+    "grand_tourmalet": ({"hetre": .52, "sapin": .48}, {"sapin": .42, "crochets": .44, "hetre": .14}, {"crochets": 1.0}),
+    "are": ({"epicea": .66, "bouleau": .34}, {"epicea": .50, "bouleau": .50}, {"bouleau": .95, "epicea": .05}),
+    "hemsedal": ({"epicea": .62, "bouleau": .38}, {"epicea": .38, "bouleau": .62}, {"bouleau": .97, "epicea": .03}),
+    "glencoe": ({"epicea": .55, "bouleau": .45}, {"bouleau": .85, "epicea": .15}, {"bouleau": 1.0}),
+    "sierra_nevada": ({"crochets": 1.0}, {"crochets": 1.0}, {"crochets": 1.0}),            # pins sylvestres et maritimes
+    "gudauri": ({"hetre": .55, "bouleau": .45}, {"bouleau": .85, "hetre": .15}, {"bouleau": 1.0}),
+    "afriski": ({"crochets": 1.0}, {"crochets": 1.0}, {"crochets": 1.0}),                  # prairie d'altitude, sans arbres
+    "jasna": ({"epicea": .78, "hetre": .16, "sapin": .06}, {"epicea": .92, "bouleau": .08}, {"epicea": .55, "crochets": .45}),
+    "whistler": ({"epicea": .55, "subalpin": .35, "lodgepole": .10}, {"subalpin": .60, "epicea": .40}, {"subalpin": .85, "epicea": .15}),
+    "tremblant": ({"hetre": .46, "bouleau": .24, "sapin": .30}, {"bouleau": .34, "sapin": .48, "epicea": .18}, {"sapin": .66, "epicea": .34}),
+    "aspen": ({"tremble": .62, "subalpin": .16, "epicea": .14, "lodgepole": .08}, {"subalpin": .48, "epicea": .34, "tremble": .18}, {"epicea": .54, "subalpin": .46}),
+    "valle_nevado": ({"crochets": 1.0}, {"crochets": 1.0}, {"crochets": 1.0}),             # presque aucun arbre à cette altitude
+    "cerro_catedral": ({"hetre": 1.0}, {"hetre": 1.0}, {"hetre": 1.0}),                    # coihues et lengas, des Nothofagus proches du hêtre
+    "hakuba": ({"hetre": .40, "bouleau": .22, "sapin": .20, "meleze": .18}, {"bouleau": .46, "sapin": .36, "hetre": .18}, {"bouleau": .85, "sapin": .15}),
+    "yongpyong": ({"hetre": .50, "meleze": .22, "bouleau": .16, "crochets": .12}, {"hetre": .52, "bouleau": .28, "sapin": .20}, {"bouleau": .55, "sapin": .45}),
+    "shymbulak": ({"epicea": .74, "tremble": .16, "bouleau": .10}, {"epicea": 1.0}, {"epicea": 1.0}),   # épicéa de Schrenk
+    "cardrona": ({"hetre": 1.0}, {"hetre": 1.0}, {"hetre": 1.0}),
+    "thredbo": ({"bouleau": 1.0}, {"bouleau": 1.0}, {"bouleau": 1.0}),                     # gommier des neiges : écorce claire, faute de modèle d'eucalyptus
     "markstein": ({"hetre": .42, "sapin": .45, "epicea": .13}, {"hetre": .56, "sapin": .34, "epicea": .10}, {"hetre": .86, "sapin": .07, "epicea": .07}),
 }
 # Allure : poids de base, effet de la lisière, effet de l'altitude (0 en forêt basse, 1 à la limite des arbres).
@@ -130,6 +156,9 @@ def free_space(doc: dict, g: Grid, surface: np.ndarray) -> tuple[np.ndarray, np.
     # le jeu pose un point de contrôle tous les 55 m : couper droit de l'un à l'autre doit rester possible
     cuts = [shortcut(densify(l, 3.0)) for r in doc["pistes"] for l in r["lines"] if len(l) > 1]
     free = np.minimum(free, near(cuts, gx, gz) - 5)
+    # l'axe peut longer le bord de la surface tracée dans OSM : il garde aussi son passage
+    axes = [densify(l, 2.0) for r in doc["pistes"] for l in r["lines"] if len(l) > 1]
+    free = np.minimum(free, near(axes, gx, gz) - 2.5)
     return free, route
 
 
@@ -148,7 +177,7 @@ def dry_land(folder: Path, g: Grid, surface: np.ndarray, free: np.ndarray) -> np
             if not s["intermittent"] and len(s["line"]) > 1:
                 by_width.setdefault(float(s["width"]), []).append(densify(np.array(s["line"], float)[:, [0, 2]], 2.0))
         for width, lines in by_width.items():
-            away = near(lines, gx, gz)
+            away = near(lines, gx, gz, max(64.0, width / 2 + 16))  # un fleuve est plus large que la portée habituelle
             dry &= away > width / 2 + 2 + g.cell / 2
             np.minimum(free, away - width / 2 + 1.2, out=free)
     return dry.astype(np.float32)
@@ -182,7 +211,7 @@ def write(folder: Path) -> None:
     slope = np.degrees(np.arctan(np.hypot(dx, dz)))
     south = dz / np.maximum(np.hypot(dx, dz), 1e-3)  # +1 : versant qui descend vers le nord
     alt = height / float(doc["exaggeration"]) + float(doc["base_alt"])
-    limit = float(doc["treeline_m"]) - 45 * south  # l'arbre monte plus haut au soleil
+    limit = float(doc["treeline_m"]) - 45 * south * (1 if doc.get("lat", 45) >= 0 else -1)  # l'arbre monte plus haut au soleil
     high = np.clip((alt - (limit - 650)) / 650, 0, 1)
     over = np.clip((alt - limit) / 160, 0, 1)
     solid = wood > 0.45

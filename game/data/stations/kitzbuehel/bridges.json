@@ -1,0 +1,20 @@
+{
+ "source": "OpenStreetMap (ODbL)",
+ "bridges": [
+  {
+   "osm": 318839613,
+   "name": "Asten",
+   "width_m": 9.0,
+   "line": [
+    [
+     2622.6,
+     -2134.6
+    ],
+    [
+     2604.8,
+     -2144.5
+    ]
+   ]
+  }
+ ]
+}

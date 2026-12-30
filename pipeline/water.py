@@ -18,6 +18,7 @@ from .config import Station, sample
 
 WIDTH = {"river": 8.0, "canal": 2.5, "stream": 2.0, "ditch": 1.0, "drain": 1.0}  # quand OSM ne dit rien
 SHORE = 0.8         # au-dessus du niveau, le relief mesuré est une berge
+BANK = 1.5          # au-dessus du niveau, à l'intérieur du tracé : une rive, pas une île d'eau
 LAKE_DEPTH = 0.5   # le sol sous la surface d'un lac : fond inconnu, on le met juste dessous
 MIN_LAKE_M2 = 60.0
 STEP = 6.0
@@ -77,6 +78,17 @@ def lake_level(st: Station, relief: np.ndarray, poly: Polygon) -> float:
     return min(level, float(np.percentile(sample(relief, st, ring[:, 0], ring[:, 1]), 40)))
 
 
+def off_the_bank(st: Station, relief: np.ndarray, poly: Polygon, level: float) -> Polygon:
+    """Retire du lac les bouts de rive haute que le tracé d'OSM recouvre de quelques mètres."""
+    inside = raster(st, [poly])
+    rows, cols = np.nonzero(inside & (relief > level + BANK))
+    if not len(rows) or len(rows) > 0.02 * inside.sum():   # beaucoup : un lac en eaux basses, le jeu s'en charge
+        return poly
+    x, z = (cols - (st.cols - 1) / 2) * st.cell, (rows - (st.rows - 1) / 2) * st.cell
+    left = poly.difference(unary_union([Point(a, b).buffer(1.5 * st.cell, quad_segs=2) for a, b in zip(x, z)]))
+    return max(left.geoms, key=lambda p: p.area) if left.geom_type == "MultiPolygon" else left
+
+
 def build_lakes(st: Station, raw: list[dict], relief: np.ndarray, base: float) -> list[dict]:
     out = []
     for e in raw:
@@ -96,9 +108,12 @@ def build_lakes(st: Station, raw: list[dict], relief: np.ndarray, base: float) -
                 kind = t["water"]
             else:
                 kind = "lake" if poly.area > 5000 else "pond"
+            level = lake_level(st, relief, poly)
+            if kind != "reservoir":
+                poly = off_the_bank(st, relief, poly, level)
             shape = poly.simplify(0.4)
             shape = shape if shape.geom_type == "Polygon" and not shape.is_empty else poly
-            lake = {"name": t.get("name", ""), "kind": kind, "level": round(lake_level(st, relief, poly) - base, 2),
+            lake = {"name": t.get("name", ""), "kind": kind, "level": round(level - base, 2),
                     "rings": [[[round(x, 1), round(z, 1)] for x, z in r.coords[:-1]] for r in (shape.exterior, *shape.interiors)],
                     "osm": f"{e['type']}/{e['id']}", "poly": poly}
             if t.get("intermittent") == "yes" or t.get("seasonal") == "yes":
@@ -192,6 +207,8 @@ def build_streams(st: Station, raw: list[dict], relief: np.ndarray, base: float,
             if width is None:
                 mid = g.interpolate(0.5, normalized=True)
                 near = next((b for b in banks if b.distance(mid) < 1), None)
+                if near is not None and w["kind"] in ("stream", "ditch", "drain") and 2 * near.area / near.length > 12:
+                    near = None  # ruisseau qui se jette dans un fleuve : cette surface n'est pas la sienne
                 width = 2 * near.area / near.length if near is not None else WIDTH[w["kind"]]
                 guess = near is None
             out.append({"name": w["name"], "kind": "river" if w["kind"] == "river" else "stream", "width": round(max(width, 0.5), 1),

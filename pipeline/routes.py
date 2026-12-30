@@ -1,6 +1,7 @@
 """Routes, parkings, lampadaires, arrêts, cheminements et pistes éclairées -> game/data/stations/*/routes.json.
 
     python -m pipeline.routes [station ...]
+    python -m pipeline.routes --arbres [station ...]   ne refait que la liste des arbres écartés, sans réseau
 
 Source : OpenStreetMap (ODbL). Une route fermée l'hiver n'est pas gardée : elle est sous la neige, parfois sous une
 piste. Les chaussées sont coupées à leurs carrefours pour former un graphe que les voitures suivent.
@@ -15,6 +16,7 @@ import re
 import sys
 
 import numpy as np
+import shapely
 from shapely import affinity
 from shapely.geometry import LineString, Point, Polygon, box
 from shapely.ops import unary_union
@@ -115,6 +117,33 @@ def places(p: Polygon, gene: list[Voisins], r: np.random.Generator) -> list:
         z += 11.0 if rang % 2 == 0 else 5.0      # allée, puis dos à dos
         rang += 1
     return out
+
+
+def ecarter(st, vides: list) -> tuple[int, list]:
+    """Nombre d'arbres de la station, et [numéro, x, z] de ceux qu'on pousse à la place libre la plus proche (au mètre, dans leur bloc de 256 m)."""
+    nature = json.loads((OUTPUT / st.id / "nature.json").read_text(encoding="utf-8"))
+    brut = np.frombuffer(gzip.decompress((OUTPUT / st.id / "nature.bin").read_bytes()), np.uint8).reshape(-1, 4)
+    taille = json.loads((OUTPUT / st.id / "station.json").read_text(encoding="utf-8"))["size"]    # celle du jeu, pas st.size_x : jusqu'à 5 m d'écart
+    base = np.zeros((len(brut), 2))
+    for bx, bz, d, n in nature["blocks"]:
+        base[d:d + n] = (bx * 256.0 - taille[0] / 2, bz * 256.0 - taille[1] / 2)
+    if not vides:
+        return len(brut), []
+    pieds = base + brut[:, :2]
+    arbre = STRtree(vides)
+    pris = np.unique(arbre.query(shapely.points(pieds), predicate="intersects")[0])
+    r = np.arange(-24, 25)
+    pas = np.array([(x, z) for x in r for z in r])
+    pas = pas[np.argsort(np.hypot(*pas.T), kind="stable")]
+    ecartes = []
+    for i in pris:
+        q = brut[i, :2].astype(int) + pas
+        q = q[((q >= 0) & (q <= 255)).all(1)]
+        libre = np.ones(len(q), bool)
+        libre[arbre.query(shapely.points(base[i] + q), predicate="intersects")[0]] = False
+        if libre.any():
+            ecartes.append([int(i), *map(int, q[libre.argmax()])])
+    return len(brut), ecartes
 
 
 def construire(st: Station) -> dict:
@@ -283,24 +312,9 @@ def construire(st: Station) -> dict:
                     if not projecteurs or min(math.dist(a, x[:2]) for x in projecteurs) > 16:
                         projecteurs.append([*arrondi(a), round(math.atan2(-c[1], -c[0]), 2)])
 
-    # ---- arbres plantés sur une chaussée ou un parking : poussés au bord (1 m près, dans leur bloc de 256 m)
-    nature = json.loads((OUTPUT / st.id / "nature.json").read_text(encoding="utf-8"))
-    brut = np.frombuffer(gzip.decompress((OUTPUT / st.id / "nature.bin").read_bytes()), np.uint8).reshape(-1, 4)
-    pieds = np.zeros((len(brut), 2))
-    base = np.zeros((len(brut), 2))
-    for bx, bz, d, n in nature["blocks"]:
-        base[d:d + n] = (bx * 256.0 - st.size_x / 2, bz * 256.0 - st.size_z / 2)
-        pieds[d:d + n] = base[d:d + n] + brut[d:d + n, :2]
-    vides = [l.buffer(f["w"] / 2 + 1.6) for l, f in zip(lignes, troncons) if not f.get("t")] + [p.buffer(1.0) for p in parkings]
-    ecartes = {}
-    if vides:
-        nuage = STRtree([Point(p) for p in pieds])
-        for v in vides:
-            for i in nuage.query(v, predicate="contains"):
-                bord = v.exterior.interpolate(v.exterior.project(Point(pieds[i])))
-                d = np.array((bord.x, bord.y)) - pieds[i]
-                q = pieds[i] + d + d / max(np.hypot(*d), 1e-6) * 0.8 - base[i]
-                ecartes[int(i)] = [int(i), int(np.clip(round(q[0]), 0, 255)), int(np.clip(round(q[1]), 0, 255))]
+    # ---- arbres plantés sur une chaussée ou un parking
+    vides = [l.buffer(f["w"] / 2 + 2.0) for l, f in zip(lignes, troncons) if not f.get("t")] + [p.buffer(1.0) for p in parkings]
+    total, ecartes = ecarter(st, vides)
 
     for f in troncons:
         f["p"] = [arrondi(q) for q in f["p"]]
@@ -310,17 +324,26 @@ def construire(st: Station) -> dict:
           f"{len(projecteurs)} projecteurs, {len(chemins)} chemins, {len(ecartes)} arbres écartés, {sum('pont' in f for f in troncons)} ponts")
     sortie = {"source": "OpenStreetMap, ODbL", "troncons": troncons, "chemins": [[arrondi(p) for p in q] for q in chemins],
               "aires": [[arrondi(p) for p in a.simplify(0.8).exterior.coords[:-1]] for a in parkings], "garees": garees,
-              "lampes": pose, "arrets": arrets, "projecteurs": projecteurs, "arbres_total": len(brut), "arbres": list(ecartes.values())}
+              "lampes": pose, "arrets": arrets, "projecteurs": projecteurs, "arbres_total": total, "arbres": ecartes}
     if soir:
         sortie["soir"] = soir
     return sortie
 
 
 def main() -> None:
-    noms = sys.argv[1:] or [p.stem for p in sorted(STATIONS.glob("*.json"))]
+    noms = [a for a in sys.argv[1:] if a != "--arbres"] or [p.stem for p in sorted(STATIONS.glob("*.json"))]
     for nom in noms:
         st = load_station(nom)
-        (OUTPUT / st.id / "routes.json").write_text(json.dumps(construire(st), ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
+        fichier = OUTPUT / st.id / "routes.json"
+        if "--arbres" in sys.argv:
+            if fichier.exists():
+                doc = json.loads(fichier.read_text(encoding="utf-8"))
+                vides = [LineString(f["p"]).buffer(f["w"] / 2 + 2.0) for f in doc["troncons"] if not f.get("t") and len(f["p"]) > 1]
+                doc["arbres_total"], doc["arbres"] = ecarter(st, vides + [Polygon(a).buffer(1.0) for a in doc["aires"]])
+                fichier.write_text(json.dumps(doc, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
+                print(st.id, len(doc["arbres"]), "arbres écartés")
+            continue
+        fichier.write_text(json.dumps(construire(st), ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
 
 
 if __name__ == "__main__":
