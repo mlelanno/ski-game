@@ -23,7 +23,7 @@ const PRESETS := {
 	"snow_detail": [0, 1, 2, 3],        ## finesse du terrain et des traces
 	"vegetation": [0, 1, 2, 3],         ## densité des sous-bois
 	"view_distance": [0, 1, 2, 3],      ## distance des modèles détaillés
-	"particles": [0, 1, 2, 3],
+	"particles": [0, 1, 2, 2],          ## 2 = tout
 	"bloom": [false, true, true, true],
 }
 ## Appliqués par l'interface à la fenêtre, même sans station chargée.
@@ -39,6 +39,7 @@ static func values() -> Dictionary:
 	for key: String in own:
 		if g.has(key):
 			g[key] = type_convert(own[key], typeof(g[key]))   # le JSON ne connaît que les réels
+	g.particles = mini(g.particles, 2)                       # ancien niveau 3, identique au 2
 	return g
 
 

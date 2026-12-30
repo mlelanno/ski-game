@@ -318,8 +318,8 @@ func _image() -> void:
 				var diff := _gap(first, last)
 				var views := OS.get_environment("OST_VUES")          # dossier où garder les paires d'images, sur demande
 				if views:
-					first.save_png("%s/%s_min.png" % [views, k])
-					last.save_png("%s/%s_max.png" % [views, k])
+					first.save_png("%s/%s_%s_min.png" % [views, main.world.station.id, k])
+					last.save_png("%s/%s_%s_max.png" % [views, main.world.station.id, k])
 				if k == "particles":
 					main.change_sky(-1.0, SkyCycle.Weather.CLAIR, 0.0)
 				(seen if diff > 0.15 else mute).append("%s (%.2f)" % [row[1], diff])

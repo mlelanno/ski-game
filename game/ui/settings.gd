@@ -29,7 +29,7 @@ const IMAGE := [
 			"Bord plus net et plus stable pour les ombres des arbres et du relief. Fluidité : gros effet."],
 		["shadow_distance", "Distance des ombres", ["180\u00a0m", "320\u00a0m", "480\u00a0m", "700\u00a0m"], [180.0, 320.0, 480.0, 700.0],
 			"Jusqu'où les objets portent une ombre devant toi. Fluidité : effet moyen."],
-		["ambient_occlusion", "Ombres dans les creux", ["Non", "Légères", "Moyennes", "Fortes"], [0, 1, 2, 3],
+		["ambient_occlusion", "Ombres dans les creux", ["Non", "Simples", "Fines", "Très fines"], [0, 1, 2, 3],
 			"Assombrit le pied des arbres, les coins et le dessous des toits, pour que rien n'ait l'air posé dans le vide. Fluidité : effet moyen."],
 		["volumetric", "Rayons et brume au soleil", ["Non", "Légers", "Complets"], [0, 1, 2],
 			"Rayons entre les arbres et brume qui s'éclaire. Fluidité : gros effet."],
@@ -44,7 +44,7 @@ const IMAGE := [
 			"Quantité de buissons, d'herbes et de branches. Fluidité : effet moyen, en forêt surtout."],
 		["view_distance", "Détail au loin", ["Court", "Moyen", "Long", "Très long"], [0, 1, 2, 3],
 			"Distance jusqu'où les arbres et les rochers gardent tous leurs détails. Fluidité : gros effet en forêt."],
-		["particles", "Flocons et neige projetée", ["Peu", "Moyen", "Beaucoup", "Maximum"], [0, 1, 2, 3],
+		["particles", "Flocons et neige projetée", ["Peu", "Moyen", "Beaucoup"], [0, 1, 2],
 			"Nombre de flocons et de grains de neige levés par les skis. Fluidité : petit effet, plus marqué quand il neige."],
 	]],
 	["Flou", [
