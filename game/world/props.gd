@@ -780,7 +780,7 @@ func _lire_ponts() -> void:
 			solids.add_box(o.x, o.y, large, long / travees, atan2(xf.basis.x.z, xf.basis.x.x), xf.origin.y - 0.6 - demi, xf.origin.y - 0.02 - demi, "Le tablier du pont")
 		for bout: Array in [[a, ya, d], [b, yb, -d]]:
 			var o: Vector2 = bout[0] + bout[2] * 0.4
-			_pose("pont_culee", Transform3D(Basis(Vector3(bout[2].y, 0, -bout[2].x) * large, Vector3.UP * (creux + 1.5), Vector3(bout[2].x, 0, bout[2].y)), Vector3(o.x, float(bout[1]) - 0.3, o.y)), 0, "grand")
+			_pose("pont_culee", Transform3D(Basis(Vector3(bout[2].y, 0, -bout[2].x) * large, Vector3.UP * (creux + 2.5), Vector3(bout[2].x, 0, bout[2].y)), Vector3(o.x, float(bout[1]) - 0.3, o.y)), 0, "grand")
 		_prendre((a.x + b.x) * 0.5, (a.y + b.y) * 0.5, long * 0.5)
 
 
@@ -816,8 +816,12 @@ func _seul_noeud(nom: String, teinte: int, portee: float, mat: ShaderMaterial) -
 func _bonhomme(s: Array, i: int) -> Node3D:
 	var n := _seul_noeud("bonhomme_" + "abc"[i % 3], [VERMILLON, JAUNE, BLEUE, VERTE][i % 4], 500.0, _mat)
 	var nom := "bonhomme_" + "abc"[i % 3]
-	n.transform = Transform3D(Basis(Vector3.UP, i * 1.7), station.ground(s[0], s[1]))
-	n.position.y += _assise(nom, n.transform).x
+	for k in 24:  # au plus près du lieu prévu, mais jamais sur une piste ni contre un obstacle
+		var q := Vector2(s[0], s[1]) + Vector2.from_angle(k * 2.4) * (k * 0.8)
+		n.transform = Transform3D(Basis(Vector3.UP, i * 1.7), station.ground(q.x, q.y))
+		n.position.y += _assise(nom, n.transform).x
+		if Volumes.monde(StringName(nom), n.transform).all(func(v: Dictionary) -> bool: return _passe(v)):
+			break
 	_inscrire(Volumes.monde(StringName(nom), n.transform))
 	_tas(nom, n.transform)
 	return n

@@ -519,9 +519,9 @@ def jeu() -> None:
     f = forme("depart")  # portique de départ en charpente
     for s in (-1, 1):
         x = s * 5.0
-        piquet(f, x, 0, 4.4, 0.3, BOIS, bas=-3.0, bonnet=False)
-        for k in range(11):
-            f.boite((x, -2.9 + k * 0.28, 0), (0.9, 0.25, 2.3) if k % 2 else (0.98, 0.25, 2.2), f.ton(BOIS, 0.12), BARDAGE, ch=0.03)
+        piquet(f, x, 0, 4.4, 0.3, BOIS, bas=-5.7, bonnet=False)
+        for k in range(21):
+            f.boite((x, -5.7 + k * 0.28, 0), (0.9, 0.25, 2.3) if k % 2 else (0.98, 0.25, 2.2), f.ton(BOIS, 0.12), BARDAGE, ch=0.03)
         f.poutre((x, 0.1, 1.0), (x, 2.2, 0.05), 0.14, 0.16, BOIS)
         f.poutre((x, 0.1, -1.0), (x, 2.2, -0.05), 0.14, 0.16, BOIS)
         f.poutre((x, 3.2, 0), (x - s * 1.1, 4.25, 0), 0.14, 0.16, BOIS)
