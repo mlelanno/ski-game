@@ -1,13 +1,22 @@
 extends "res://tests/shots.gd"
-## Fluidité réelle : godot --path game res://tests/perf.tscn -- <station> <qualité 0..3> [neige]
+## Fluidité réelle : godot --path game res://tests/perf.tscn -- <station[:qualité[:neige]],...> [qualité 0..3] [neige]
+## Plusieurs mesures dans un seul lancement : la file d'attente n'est bloquée qu'une fois.
 ## Descend 12 s en temps réel, sans synchronisation verticale, puis affiche les images/s.
 
 
 func _ready() -> void:
 	var a := OS.get_cmdline_user_args()
+	for cas in a[0].split(","):
+		var c := cas.split(":")
+		var qualite := int(c[1]) if c.size() > 1 else (int(a[1]) if a.size() > 1 else 2)
+		await _mesure(c[0], qualite, c.size() > 2 or a.size() > 2)
+	get_tree().quit()
+
+
+func _mesure(station: String, qualite: int, neige: bool) -> void:
 	Save.persistent = false
-	Save.progress = {"derniere": a[0]}
-	Save.settings.quality = int(a[1]) if a.size() > 1 else 2
+	Save.progress = {"derniere": station}
+	Save.settings.quality = qualite
 	seed(3)
 	main = load("res://main.tscn").instantiate()
 	main.scripted = true
@@ -18,7 +27,7 @@ func _ready() -> void:
 	Engine.max_fps = 0
 	_play()
 	main.world.sky.auto_weather = false
-	if a.size() > 2:
+	if neige:
 		main.world.sky.set_weather(1, true)
 	for i in 60:
 		await get_tree().process_frame
@@ -37,8 +46,10 @@ func _ready() -> void:
 	times.sort()
 	var worst := times[int(times.size() * 0.99)]
 	print("PERF %s q%d : %.0f images/s en moyenne, %.0f au pire centile, %d primitives, %d appels, %.0f Mo vidéo" % [
-		a[0], Save.settings.quality, times.size() / total, 1.0 / worst,
+		station + (" neige" if neige else ""), Save.settings.quality, times.size() / total, 1.0 / worst,
 		Performance.get_monitor(Performance.RENDER_TOTAL_PRIMITIVES_IN_FRAME),
 		Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME),
 		Performance.get_monitor(Performance.RENDER_VIDEO_MEM_USED) / 1048576.0])
-	get_tree().quit()
+	main.queue_free()
+	for i in 5:
+		await get_tree().process_frame

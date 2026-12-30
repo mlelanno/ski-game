@@ -387,6 +387,65 @@ func _v_flou() -> void:
 		_grab().save_png("%s/%s_flou_%d.png" % [out, id, int(strength * 100)])
 
 
+## Sous-bois à contre-jour, matin et soir, sans puis avec la brume éclairée : les rayons passent entre les troncs.
+func _v_rayons() -> void:
+	await _compare("rayons", "volumetric", [0, 1, 2], [8.6, 15.9], func() -> void:
+		var d := main.world.station
+		var from := main.world.spawn()
+		var light := main.world.sky.light_dir
+		var toward := Vector2(light.x, light.z).normalized()
+		for r in range(20, 2500, 15):
+			for i in 24:
+				var q := Vector2(from.x, from.z) + Vector2.from_angle(TAU * i / 24.0) * r
+				if not d.inside(q.x, q.y, 200.0) or _tree_count(q) + _tree_count(q + toward * 5.0) > 0:
+					continue
+				var near := 0
+				for m: float in [12.0, 19.0, 26.0, 33.0]:
+					near += _tree_count(q + toward * m)
+				if near >= 5:
+					var eye := d.ground(q.x, q.y) + Vector3.UP * 1.8
+					get_viewport().get_camera_3d().look_at_from_position(eye, eye + Vector3(toward.x, 0.12, toward.y) * 10.0)
+					return
+		print("RAYONS %s : pas de sous-bois trouvé" % id))
+
+
+## Façade de près : vitres et métaux, sans puis avec les reflets d'écran.
+func _v_reflets() -> void:
+	await _bati(2.0, 11.0, 2.4)
+	await _compare("reflets", "reflections", [0, 1, 2], [10.0, 16.2], func() -> void: pass)
+
+
+## Planche : une ligne par niveau du réglage, une colonne par heure ; dit la part d'image changée.
+func _compare(title: String, key: String, levels: Array, hours: Array, aim: Callable) -> void:
+	main.set_process(false)
+	main.set_physics_process(false)
+	var cam := get_viewport().get_camera_3d()
+	var w := 960
+	var h := 540
+	var sheet := Image.create(w * hours.size(), h * levels.size(), false, Image.FORMAT_RGB8)
+	for col in hours.size():
+		_calm(hours[col])
+		main.world.sky.speed = 0.0
+		aim.call()
+		var before := PackedByteArray()
+		for row in levels.size():
+			var g := Graphics.values()
+			g[key] = levels[row]
+			main.world.sky.apply_graphics(g)
+			for f in 40:
+				await _tick(cam, 1.0 / 60.0)
+			var img := _grab()
+			var px := _thin(img)
+			var changed := 0
+			for i in before.size():
+				changed += int(absi(px[i] - before[i]) > 3)
+			before = px
+			if row > 0:
+				print("%s %s %.1f h, niveau %s : %.1f %% de l'image change" % [title.to_upper(), id, hours[col], str(levels[row]), 100.0 * changed / px.size()])
+			img.resize(w, h, Image.INTERPOLATE_LANCZOS)
+			sheet.blit_rect(img, Rect2i(0, 0, w, h), Vector2i(col * w, row * h))
+	sheet.save_jpg("%s/%s_%s.jpg" % [out, id, title], 0.92)
+
 ## Coût de chaque réglage, en ms de carte graphique, et part de l'image qu'il change (doit être visible).
 func _v_couts() -> void:
 	main.set_process(false)
