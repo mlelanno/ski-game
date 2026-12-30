@@ -14,7 +14,8 @@ vec2 fade_at(float dist) {
 	return vec2(smoothstep(band.x, band.y, dist), 1.0 - smoothstep(band.z, band.w, dist));
 }
 
-// Fondu tramé : la trame du niveau qui part est l'exact complément de celle du niveau qui arrive.
+// Fondu tramé. Les bandes se suivent : un niveau est entier avant que le précédent ne commence à partir,
+// la trame ne se voit donc que là où les deux silhouettes diffèrent.
 bool faded(vec2 pixel) {
 	float n = fract(52.9829189 * fract(dot(pixel, vec2(0.06711056, 0.00583715))));
 	return n < 1.0 - v_fade.x || n >= v_fade.y;

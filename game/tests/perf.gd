@@ -1,5 +1,5 @@
 extends "res://tests/shots.gd"
-## Fluidité réelle : godot --path game res://tests/perf.tscn -- <station> <qualité 0..3> [neige]
+## Fluidité réelle : godot --path game res://tests/perf.tscn -- <station> <qualité 0..3> [neige] [sans_occlusion]
 ## Descend 12 s en temps réel, sans synchronisation verticale, puis affiche les images/s.
 
 
@@ -18,7 +18,8 @@ func _ready() -> void:
 	Engine.max_fps = 0
 	_play()
 	main.world.sky.auto_weather = false
-	if a.size() > 2:
+	get_viewport().use_occlusion_culling = not a.has("sans_occlusion")
+	if a.has("neige"):
 		main.world.sky.set_weather(1, true)
 	for i in 60:
 		await get_tree().process_frame

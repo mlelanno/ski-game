@@ -1,10 +1,12 @@
 """Fabrique la végétation et les rochers du jeu.
 
-blender --background --factory-startup --python outils/blender/nature.py -- [filtre] [--planche dossier]
-Écrit game/assets/models/nature/<nom>.glb ; `--planche` dessine en plus une planche de contrôle par famille.
+blender --background --factory-startup --python outils/blender/nature.py -- [filtre] [--planche dossier [--pres]] [--sans-export]
+Écrit game/assets/models/nature/<nom>.glb (niveaux L0, L1, L2) et volumes.json (volumes durs de chaque modèle).
+`--planche` dessine chaque modèle sous six angles (face, côté, dos, autre côté, dessus, dessous), puis L1 et L2.
 """
 from __future__ import annotations
 
+import json
 import math
 import sys
 import time
@@ -16,100 +18,97 @@ import bpy  # noqa: E402
 
 import arbres  # noqa: E402
 import sousbois  # noqa: E402
-from taille import clear_scene, save_glb  # noqa: E402
+from taille import NATURE, clear_scene, peintures, save_glb  # noqa: E402
 
-OUT = Path(__file__).resolve().parents[2] / "game/assets/models/nature"
+LODS = (0, 1, 2)
+PRES = "--pres" in sys.argv
+PAR_PLANCHE = 2 if PRES else 4
 
 
 def build(name: str, lod: int):
     return arbres.make_tree(name, lod) if name in arbres.TREES else sousbois.make(name, lod)
 
 
-def material() -> bpy.types.Material:
-    """Peinture de contrôle : couleur de sommet, dessous des palmes assombri."""
-    m = bpy.data.materials.new("controle")
-    n, l = m.node_tree.nodes, m.node_tree.links
-    bsdf = n["Principled BSDF"]
-    bsdf.inputs["Roughness"].default_value = 1
-    bsdf.inputs["Specular IOR Level"].default_value = 0
-    col, geo, mix_ = n.new("ShaderNodeVertexColor"), n.new("ShaderNodeNewGeometry"), n.new("ShaderNodeMixRGB")
-    col.layer_name = "Couleur"
-    mix_.blend_type = "MULTIPLY"
-    mix_.inputs[2].default_value = (0.30, 0.38, 0.55, 1)
-    l.new(geo.outputs["Backfacing"], mix_.inputs[0])
-    l.new(col.outputs[0], mix_.inputs[1])
-    l.new(mix_.outputs[0], bsdf.inputs["Base Color"])
-    return m
+def rock_layer(name: str) -> str:
+    return next((k for k in sousbois.ROCKS if k in name), "grauwacke")
 
 
-def sheet(names: list[str], path: Path, lods=(0, 1)) -> None:
+def sheet(names: list[str], parts: dict, path: Path) -> None:
+    """Une ligne par modèle : six angles du niveau 0, puis les niveaux 1 et 2."""
     clear_scene()
     scene = bpy.context.scene
-    mat = material()
-    x, tall = 0.0, 0.0
+    y0, wide = 0.0, (4 if PRES else 8) * 1.15
     for name in names:
-        for lod in lods:
-            t = build(name, lod)
-            ob = t.export(f"{name}_{lod}")
-            ob.data.materials.append(mat)
-            wide = max(ob.dimensions.x, 0.6) * 1.1
-            ob.location.x = x + wide / 2
-            x += wide
-            tall = max(tall, ob.dimensions.z)
-    ground = bpy.data.meshes.new("sol")
-    ground.from_pydata([(-99, -40, 0), (x + 99, -40, 0), (x + 99, 60, 0), (-99, 60, 0)], [], [(0, 1, 2, 3)])
-    g = bpy.data.objects.new("sol", ground)
-    scene.collection.objects.link(g)
-    white = bpy.data.materials.new("neige")
-    white.node_tree.nodes["Principled BSDF"].inputs["Base Color"].default_value = (0.86, 0.88, 0.95, 1)
-    ground.materials.append(white)
+        mats = peintures("lumiere", rock_layer(name))
+        ob = [parts[name][k].export(f"{name}_{k}", mats) for k in LODS]
+        size = max(max(ob[0].dimensions), 0.3)
+        y0 -= 1.12
+        mid = [(min(c[i] for c in ob[0].bound_box) + max(c[i] for c in ob[0].bound_box)) / 2 for i in range(3)]
+        if PRES:   # deux vues du niveau 0, puis les niveaux 1 et 2, en grand
+            views = [(ob[0], (0, 0, 20)), (ob[0], (0, 0, 200)), (ob[1], (0, 0, 20)), (ob[2], (0, 0, 20))]
+        else:
+            views = [(ob[0], (0, 0, a)) for a in (0, 90, 180, 270)] + [(ob[0], (90, 0, 0)), (ob[0], (-90, 0, 0)), (ob[1], (0, 0, 0)), (ob[2], (0, 0, 0))]
+        for i, (source, turn) in enumerate(views):
+            o = bpy.data.objects.new("vue", source.data)
+            scene.collection.objects.link(o)
+            o.rotation_euler = [math.radians(a) for a in turn]
+            o.scale = (1 / size,) * 3
+            bpy.context.view_layer.update()
+            c = o.matrix_world.to_3x3() @ __import__("mathutils").Vector(mid)
+            o.location = (0.58 + i * 1.15 - c.x, -c.y, y0 + 0.55 - c.z)
+        for o in ob:
+            bpy.data.objects.remove(o)
     sun = bpy.data.objects.new("soleil", bpy.data.lights.new("soleil", "SUN"))
-    sun.data.energy, sun.data.color, sun.data.angle = 3.2, (1, 0.92, 0.78), 0.02
-    sun.rotation_euler = (math.radians(58), 0, math.radians(-42))
+    sun.data.energy, sun.data.color, sun.data.angle = 3.6, (1, 0.94, 0.84), 0.01
+    sun.rotation_euler = (math.radians(52), 0, math.radians(-38))
     scene.collection.objects.link(sun)
-    world = scene.world or bpy.data.worlds.new("ciel")
-    scene.world = world
-    world.node_tree.nodes["Background"].inputs[0].default_value = (0.36, 0.50, 0.95, 1)
-    world.node_tree.nodes["Background"].inputs[1].default_value = 0.75
+    scene.world = scene.world or bpy.data.worlds.new("ciel")
+    back = scene.world.node_tree.nodes["Background"]
+    back.inputs[0].default_value, back.inputs[1].default_value = (0.42, 0.55, 0.80, 1), 0.75
     cam = bpy.data.objects.new("camera", bpy.data.cameras.new("camera"))
     scene.collection.objects.link(cam)
     scene.camera = cam
-    w, h = 1900, int(min(max(1900 * (tall * 1.15) / x, 420), 1100))
-    cam.data.type = "ORTHO"
-    cam.data.ortho_scale = max(x, tall * 1.15 * w / h)
-    cam.location = (x / 2, -60 * math.cos(0.16), tall * 0.48 + 60 * math.sin(0.16))
-    cam.rotation_euler = (math.pi / 2 - 0.16, 0, 0)
-    cam.data.clip_end = 400
+    w = 2000
+    h = int(w * -y0 / wide)
+    cam.data.type, cam.data.ortho_scale, cam.data.clip_end = "ORTHO", max(wide, -y0), 60
+    cam.location, cam.rotation_euler = (wide / 2, -20, y0 / 2), (math.pi / 2, 0, 0)
     r = scene.render
     r.engine, r.resolution_x, r.resolution_y, r.film_transparent = "CYCLES", w, h, False
     scene.cycles.samples, scene.cycles.use_denoising, scene.cycles.device = 24, False, "CPU"
-    scene.cycles.max_bounces = 2
+    scene.cycles.max_bounces, scene.cycles.transparent_max_bounces = 2, 24
     scene.view_settings.view_transform = "Standard"
-    r.filepath = str(path)
+    r.image_settings.file_format, r.filepath = "JPEG", str(path)
     bpy.ops.render.render(write_still=True)
 
 
 def main() -> None:
     args = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
-    folder = None
+    folder, write = None, "--sans-export" not in args
     if "--planche" in args:
         i = args.index("--planche")
         folder = Path(args[i + 1])
         del args[i:i + 2]
+    args = [a for a in args if not a.startswith("--")]
     names = [n for n in [*arbres.TREES, *sousbois.MODELS] if not args or any(a in n for a in args)]
-    t0 = time.time()
+    book_path = NATURE / "volumes.json"
+    book = json.loads(book_path.read_text(encoding="utf-8")) if book_path.exists() else {}
+    t0, parts = time.time(), {}
     for name in names:
-        parts = {f"L{k}": build(name, k) for k in (0, 1)}
-        save_glb(OUT / f"{name}.glb", parts)
-        print(f"MODELE {name:22s} L0 {parts['L0'].tris:5d}  L1 {parts['L1'].tris:4d}")
-    print(f"{len(names)} modèles en {time.time() - t0:.0f} s")
+        clear_scene()
+        p = parts[name] = [build(name, k) for k in LODS]
+        book[name] = p[0].solids
+        if write:
+            save_glb(NATURE / f"{name}.glb", {f"L{k}": p[k] for k in LODS})
+        print(f"MODELE {name:22s} L0 {p[0].tris:5d}  L1 {p[1].tris:5d}  L2 {p[2].tris:4d}  volumes {len(p[0].solids)}", flush=True)
+    if write:
+        rows = (f'"{k}": {json.dumps([list(map(lambda v: v if isinstance(v, str) else float(v), s)) for s in book[k]])}' for k in sorted(book) if k in arbres.TREES or k in sousbois.MODELS)
+        book_path.write_text("{\n" + ",\n".join(rows) + "\n}\n", encoding="utf-8", newline="\n")
+    print(f"{len(names)} modèles en {time.time() - t0:.0f} s", flush=True)
     if folder:
         folder.mkdir(parents=True, exist_ok=True)
-        families: dict[str, list[str]] = {}
-        for n in names:
-            families.setdefault(n.split("_")[0], []).append(n)
-        for fam, items in families.items():
-            sheet(items, folder / f"{fam}.png", (0, 1) if len(items) < 5 else (0,))
+        for i in range(0, len(names), PAR_PLANCHE):
+            group = names[i:i + PAR_PLANCHE]
+            sheet(group, parts, folder / f"{i // PAR_PLANCHE:02d}_{group[0]}.jpg")
 
 
 main()
