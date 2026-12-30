@@ -471,7 +471,7 @@ func _voie(l: Lift, pres: Dictionary, loin: Dictionary) -> void:
 			var dans := (b - a if tunnel else a - _sur_rail(l, l.length * (k - 1) / n)).normalized() * (1.0 if tunnel else -1.0)
 			var seuil := Transform3D(Basis.looking_at(dans).scaled_local(Vector3(1, 1, 0.8)), a + dans * 0.4)
 			_poser(pres, "voie", seuil, g, _teinte(l))
-			_remblai(l, pres, seuil, 2.1, 0.02, g)
+			_remblai(l, pres, seuil.scaled_local(Vector3(1, 1, 1.8)), 2.1, 0.02, g)    # les traverses débordent du bout
 			_case(loin, m, 640.0).pose("portail", bouche, Vector2(m.x, m.z), g, _teinte(l))
 			for x: float in [-3.45, 3.45]:
 				_dur(bouche, Vector3(x, 0, -1.5), Vector2(2.3, 3.0), bouche.origin.y - 5.0, bouche.origin.y + 5.0, "Un tunnel")
