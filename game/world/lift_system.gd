@@ -33,7 +33,6 @@ var _profils := {}    ## Lift -> [hauteurs du rail, passages en tunnel], un poin
 var _voies := {}      ## case de 4 m -> tronçons de voie déjà posés
 var _abords: Array[Callable] = []   ## panneaux et cabanes, placés quand toutes les gares sont inscrites
 var _maisons := {}    ## bâtiments par case de 64 m
-var _quais := {}      ## gares de télécabine, pour reconnaître les gares intermédiaires
 
 
 func setup(data: StationData) -> void:
@@ -50,11 +49,7 @@ func setup(data: StationData) -> void:
 		"markstein": [Palette.SPRUCE_LIT, Palette.YELLOW, Palette.VERMILION, Palette.SNOW_DEEP],
 	}.get(data.id, PAINTS)
 	for i in (data.doc.lifts as Array).size():
-		lifts.append(Lift.create(data.doc.lifts[i], i, data))
-	for l in lifts:
-		if l.kind == "telecabine":
-			for p: Vector3 in [l.bottom, l.top]:
-				_quais[p] = l
+		lifts.append(Lift.create(data.doc.lifts[i], i, data, _batis))
 	var pres := {}   # case de 160 m -> Lot détaillé
 	var loin := {}   # case de 640 m -> Lot léger
 	for l in lifts:
@@ -269,6 +264,22 @@ func _tapis(l: Lift, pres: Dictionary) -> void:
 		var b := _sur_rail(l, l.length * (k + 1) / n)
 		var xf := Transform3D(Basis.looking_at(b - a).scaled_local(Vector3(1, 1, a.distance_to(b) + 0.04)), (a + b) * 0.5)
 		_poser(pres, "tapis", xf, k, _teinte(l))
+		_remblai(l, pres, xf, 1.5, 0.45, k)
+
+
+## Lit maçonné sous un tronçon que la neige ne porte pas : `dessous` = du repère au bas du modèle.
+func _remblai(l: Lift, cases: Dictionary, xf: Transform3D, large: float, dessous: float, g: float) -> void:
+	var vide := 0.0
+	for x: float in [-0.5, 0.5]:
+		for z: float in [-0.5, 0.0, 0.5]:
+			var q := xf * Vector3(x * large, -dessous, z)
+			vide = maxf(vide, q.y - station.height_at(q.x, q.z))
+	if vide <= 0.01:
+		return
+	var h := vide + 0.4
+	_poser(cases, "soubassement", Transform3D(xf.basis.scaled_local(Vector3(large, h, 1.0)), xf * Vector3(0, -dessous + 0.03 - h, 0)), g, _teinte(l))
+	if vide > 0.6:
+		_dur(xf, Vector3.ZERO, Vector2(large, 1.0), xf.origin.y - h, xf.origin.y - dessous, "Un remblai")
 
 
 ## Fil neige : corde sans fin entre deux poulies debout ; le brin bas porte les poignées, le brin haut revient.
@@ -282,7 +293,7 @@ func _fil_neige(l: Lift, pres: Dictionary) -> void:
 	for tour in 40:    # la corde est tendue : elle ne suit pas les creux, elle passe les bosses
 		for k in range(1, bas.size() - 1):
 			var sol := station.height_at(bas[k].x, bas[k].z) + FIL_BAS
-			bas[k].y = maxf(sol, (bas[k - 1].y + bas[k + 1].y) * 0.5)
+			bas[k].y = clampf((bas[k - 1].y + bas[k + 1].y) * 0.5, sol, sol + 0.35)   # des galets la rabattent dans les creux
 	var r := FIL_RAYON
 	var boucle := PackedVector3Array()
 	var f0 := Vector3(bas[1].x - bas[0].x, 0, bas[1].z - bas[0].z).normalized()
@@ -348,19 +359,37 @@ func _profil(l: Lift) -> Array:
 				sous[j] = 0
 				y[j] = sols[j]
 		debut = k
-	for passe in 2:
-		var lisse := y.duplicate()
-		for k in n + 1:
-			var s := 0.0
-			var c := 0
-			for j in range(maxi(k - 3, 0), mini(k + 3, n) + 1):
-				if sous[j] == sous[k]:
-					s += y[j]
-					c += 1
-			lisse[k] = s / c if sous[k] else maxf(s / c, sols[k])
-		y = lisse
+	# On adoucit, puis on relève doucement là où le sol dépasserait : jamais enfoui, jamais de ressaut.
+	var rayons := PackedByteArray()
+	for k in n + 1:
+		var r := 0
+		while r < 4 and k - r > 0 and k + r < n and sous[k - r - 1] == sous[k] and sous[k + r + 1] == sous[k]:
+			r += 1
+		rayons.append(r)
+	y = _moyenne(_moyenne(y, rayons), rayons)
+	var manque := PackedFloat32Array()
+	for k in n + 1:
+		manque.append(0.0 if sous[k] else sols[k] - y[k])
+	var large := manque.duplicate()
+	for k in n + 1:
+		for j in range(maxi(k - 4, 0), mini(k + 4, n) + 1):
+			large[k] = maxf(large[k], manque[j] if sous[j] == sous[k] else -INF)
+	large = _moyenne(large, rayons)
+	for k in n + 1:
+		if not sous[k]:
+			y[k] += maxf(large[k], manque[k])
 	_profils[l] = [y, sous]
 	return _profils[l]
+
+
+func _moyenne(v: PackedFloat32Array, rayons: PackedByteArray) -> PackedFloat32Array:
+	var r := v.duplicate()
+	for k in v.size():
+		var s := 0.0
+		for j in range(k - rayons[k], k + rayons[k] + 1):
+			s += v[j]
+		r[k] = s / (rayons[k] * 2 + 1)
+	return r
 
 
 func _sous_terre(l: Lift, d: float) -> bool:
@@ -403,6 +432,8 @@ func _voie(l: Lift, pres: Dictionary, loin: Dictionary) -> void:
 					_poser(pres, "pile", q, g, _teinte(l))
 					_dur(q, Vector3.ZERO, Vector2(2.2, 1.4), sol - 2.0, m.y - 0.3, "Une pile de viaduc")
 					_case(loin, m, 640.0).pose("pile", q, Vector2(m.x, m.z), g, _teinte(l))
+			else:
+				_remblai(l, pres, xf, 2.1, 0.02, g)
 		if tunnel != dedans and k > 0 and not double:
 			var bouche := Transform3D(Basis.looking_at(Vector3(b.x - a.x, 0, b.z - a.z) * (1.0 if tunnel else -1.0)), station.ground(a.x, a.z))
 			_poser(pres, "portail", bouche, g, _teinte(l))
@@ -454,7 +485,15 @@ func _gares(l: Lift, pres: Dictionary, loin: Dictionary) -> void:
 				cabane = Vector3(-7.4 * ampleur, 0, -3.0)
 				enseigne = Vector3(8.0 * ampleur, 0, -11.5)
 			"telecabine":
-				var double := _quais.keys().any(func(e: Vector3) -> bool: return _quais[e] != l and e.distance_to(sol) < 34.0)
+				var double := lifts.any(func(m: Lift) -> bool: return m != l and m.kind == "telecabine" and minf(m.bottom.distance_to(sol), m.top.distance_to(sol)) < Lift.JUMELLES)
+				if _coupee(l, sol):    # une autre ligne passe au milieu : la poulie reste nue, sans halle
+					var fixe := b.scaled_local(Vector3(l.side / 2.7, 1, 1))
+					_pose(lp, ll, "gare_fixe", Transform3D(fixe, p), g, _teinte(l, 1, 2))
+					_volumes("gare_fixe", Transform3D(fixe, p), sol.y)
+					_soubassement(lp, Transform3D(fixe, p), Vector3(0, -8.7, 0), Vector2(1.9, 1.9), g, l)
+					enseigne = Vector3(9.4 * ampleur, 0, -9.0)
+					_abords.append(_poser_abords.bind(l, bout, b, sol, enseigne, cabane, g, lp))
+					continue
 				var ouverte := double or _traverse(Transform3D(b, sol + b.z * -0.5).affine_inverse(), Vector2(7.2, 9.4) * ampleur)
 				if ouverte:  # deux tronçons se suivent, ou une vraie piste passe dedans : gare ouverte des deux côtés
 					traversees += int(not double)
@@ -566,10 +605,12 @@ func _soubassement(lot: Modeles.Lot, xf: Transform3D, c: Vector3, taille: Vector
 
 
 func _portillons(lot: Modeles.Lot, l: Lift, b: Basis, sol: Vector3, ecart: Vector3, g: float) -> void:
-	ecart = _place_libre(b, sol, ecart, Vector2(5.8, 5.0), false)
+	ecart = _place_libre(b, sol, ecart + Vector3(2.9, 0, 0), Vector2(6.4, 5.7), false)
 	if ecart == Vector3.INF:    # ni place ni file d'attente : le quai reste nu
 		return
-	var x := _au_sol(lot, "portillons", b, sol, ecart, -PI / 2, g, _teinte(l))
+	# Les bornes côté quai, la file entre ses filets vers l'extérieur.
+	var s0 := signf(ecart.x)
+	var x := _au_sol(lot, "portillons", b, sol, ecart - Vector3(2.9 * s0, 0, 0), PI / 2 * s0, g, _teinte(l))
 	var y := x.origin.y
 	for i in 5:
 		_dur(x, Vector3((i - 2) * PORTILLON, 0, 0), Vector2(0.16, 0.55), y - 1.0, y + 1.25, "Un portillon")
@@ -583,18 +624,35 @@ func _place_libre(b: Basis, sol: Vector3, ecart: Vector3, taille: Vector2, oblig
 	var moins := INF
 	for cote: float in [1.0, -1.0]:
 		for dx: float in [0.0, 2.0, 4.0, 7.0, 10.0, 14.0]:
-			for dz: float in [0.0, 3.0, -3.0, 6.0, -6.0, 9.0]:
+			for dz: float in [0.0, 3.0, -3.0, 6.0, -6.0, 9.0, -9.0, 13.0, -13.0]:
 				var e := Vector3((ecart.x + signf(ecart.x) * dx) * cote, 0, ecart.z + dz)
 				var o := sol + b * e
 				var gene := dx + absf(dz) * 0.8 + (3.0 if cote < 0.0 else 0.0) + clampf(station.piste_distance(o.x, o.z) + taille.x * 0.5, 0.0, 10.0) * 1.5
-				if not _degage(o, taille.length() * 0.5):
-					gene += 1000.0
+				if gene >= moins:
+					continue
 				var h := station.footprint(o.x, o.z, taille.x, taille.y, atan2(b.x.z, b.x.x))
 				gene += maxf(h.y - h.x - 0.6, 0.0) * 6.0
+				if h.y - h.x > 0.75 and not oblige:
+					gene += 1000.0
+				if gene < moins and not _place_nette(b, o, taille):
+					gene += 1000.0
 				if gene < moins:
 					moins = gene
 					meilleur = e
 	return meilleur if oblige or moins < 1000.0 else Vector3.INF
+
+
+## Le rectangle est vide : on le couvre de disques, pour ne pas exiger tout le cercle autour.
+func _place_nette(b: Basis, o: Vector3, taille: Vector2) -> bool:
+	var pas := minf(minf(taille.x, taille.y), 3.0)
+	var nx := ceili(taille.x / pas)
+	var nz := ceili(taille.y / pas)
+	var r := Vector2(taille.x / nx, taille.y / nz).length() * 0.5
+	for i in nx:
+		for j in nz:
+			if not _degage(o + b * Vector3((float(i) + 0.5) / nx * taille.x - taille.x * 0.5, 0, (float(j) + 0.5) / nz * taille.y - taille.y * 0.5), r):
+				return false
+	return true
 
 
 func _degage(o: Vector3, rayon: float) -> bool:
@@ -605,7 +663,7 @@ func _degage(o: Vector3, rayon: float) -> bool:
 		if Solids._overlap(s, Vector2(o.x, o.z), rayon) != null and s.top > o.y and s.bottom < o.y + 4.0:
 			return false
 	for v: Array in _batis(o):
-		if _dans(v, o, 1.2 + rayon):
+		if _dans(v, o, (1.2 if v[-1] is not int else 0.3) + rayon):
 			return false
 	for l in lifts:    # hors du couloir des véhicules et de l'aire d'embarquement
 		if (l.boite as AABB).grow(20.0).has_point(o) and l.nearest(o).y < l.side + 1.6 + rayon * 0.7:
@@ -618,10 +676,22 @@ func _dans(v: Array, o: Vector3, marge: float) -> bool:
 	return absf(d.x) < float(v[2]) * 0.5 + marge and absf(d.y) < float(v[3]) * 0.5 + marge
 
 
+## Bâtiments dessinés, et gares sous la forme [x, z, longueur, largeur, angle, hauteur, remontée].
 func _batis(o: Vector3) -> Array:
 	if _maisons.is_empty():
 		_maisons[Vector2i.MAX] = []
-		for v: Array in station.doc.buildings:
+		var gares := Lift.quais(station.doc)
+		var liste := (station.doc.buildings as Array).filter(func(v: Array) -> bool: return not Lift.couvre(gares, v))
+		for i in (station.doc.lifts as Array).size():
+			var d: Dictionary = station.doc.lifts[i]
+			for bout in (2 if Lift.EMPRISE.has(d.kind) else 0):
+				var a: Array = d.points[0] if bout == 0 else d.points[-1]
+				var z: Array = d.points[1] if bout == 0 else d.points[-2]
+				var f := (Vector2(z[0], z[2]) - Vector2(a[0], a[2])).normalized()
+				var e: Vector3 = Lift.EMPRISE[d.kind] * Lift.ampleur(d)
+				var c := Vector2(a[0], a[2]) + f * (e.y - e.z) * 0.5
+				liste.append([c.x, c.y, e.y + e.z, e.x * 2.0, f.angle(), 12.5 if d.kind == "telepherique" else 9.0, i])
+		for v: Array in liste:
 			var r := Vector2(v[2], v[3]).length() * 0.5 + 6.0
 			for i in range(floori((v[0] - r) / 64.0), floori((v[0] + r) / 64.0) + 1):
 				for j in range(floori((v[1] - r) / 64.0), floori((v[1] + r) / 64.0) + 1):
@@ -634,6 +704,17 @@ func _au_sol(lot: Modeles.Lot, nom: String, b: Basis, sol: Vector3, ecart: Vecto
 	var xf := Transform3D(b * Basis(Vector3.UP, tour), station.ground(o.x, o.z))
 	lot.pose(nom, xf, Vector2(o.x, o.z), graine, t)
 	return xf
+
+
+## Vrai si les véhicules d'une ligne qui n'est pas de la même gare passent dans la halle.
+func _coupee(l: Lift, sol: Vector3) -> bool:
+	for m in lifts:
+		if m == l or not m.aerial() or (m.kind == "telecabine" and minf(m.bottom.distance_to(sol), m.top.distance_to(sol)) < Lift.JUMELLES):
+			continue
+		var e := m.nearest(sol)
+		if e.y < m.side + 6.0 and m.at(e.x).origin.y < sol.y + 18.0:
+			return true
+	return false
 
 
 ## Vrai si l'axe d'une piste entre dans le volume et en ressort. Une piste qui y naît ou y finit ne compte pas.

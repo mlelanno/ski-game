@@ -4,7 +4,7 @@ extends Node
 ## Mesure la géométrie réellement posée (sommets des modèles), pas les intentions du code.
 ## Quitte avec le code 1 au moindre défaut.
 
-const AU_SOL := ["fut_", "gare_", "retour_", "cabane", "portillons", "panneau_gare", "matelas", "tapis_bout", "socle", "soubassement", "pile", "fil_"]
+const AU_SOL := ["fut_", "gare_", "retour_", "cabane", "portillons", "panneau_gare", "matelas", "tapis_bout", "socle", "soubassement", "pile", "fil_", "voie", "tapis"]
 const QUAI := 16.0      ## autour des gares, le véhicule frôle la neige pour qu'on s'y assoie
 const TOLERANCE := 0.03
 
@@ -16,6 +16,7 @@ var _grille := {}       ## bâtiments par case de 64 m
 var _massifs := {}      ## socles et soubassements par case de 64 m
 var comptes := {}       ## ce qui a été contrôlé
 var _demi := {}         ## modèle -> demi-largeur et demi-longueur
+var _croises := {}      ## tête et véhicule -> cases communes, vues dans l'axe
 var _tour := {}         ## modèle -> emprise exacte en plan
 
 
@@ -28,7 +29,7 @@ func _ready() -> void:
 		ids.assign(Array(a[0].split(",")))
 	var total := {}
 	for id in ids:
-		fautes = {"sol": [], "câble": [], "pied": [], "solide": [], "quai": [], "pylône": [], "choc": [], "bâti": []}
+		fautes = {"sol": [], "câble": [], "pied": [], "solide": [], "quai": [], "pylône": [], "choc": [], "bâti": [], "voie": [], "tête": [], "abords": []}
 		LiftSystem.releve = []
 		var debut := Time.get_ticks_msec()
 		var w := World.build(id)
@@ -36,9 +37,9 @@ func _ready() -> void:
 		var pose := Time.get_ticks_msec() - debut
 		_grille.clear()
 		_massifs.clear()
-		var reels := w.village._quais(w.station)
+		var gares := Lift.quais(w.station.doc)
 		for v: Array in w.station.doc.buildings:
-			if reels.any(func(q: Vector2) -> bool: return w.village._contient(v, q)):
+			if Lift.couvre(gares, v):
 				continue    # la gare réelle : le village ne la dessine pas, notre modèle la remplace
 			var r := Vector2(v[2], v[3]).length() * 0.5 + 1.0
 			for i in range(floori((v[0] - r) / 64.0), floori((v[0] + r) / 64.0) + 1):
@@ -46,9 +47,12 @@ func _ready() -> void:
 					_grille.get_or_add(Vector2i(i, j), []).append(v)
 		_poses(w)
 		_bati(w)
+		_abords(w)
 		for l in w.lifts.lifts:
 			_ligne(w, l)
 			_gabarit(w, l)
+			_tetes(w, l)
+			_voie(w, l)
 			_quais(w, l)
 		var bilan := PackedStringArray()
 		for g: String in fautes:
@@ -56,7 +60,7 @@ func _ready() -> void:
 			bilan.append("%s %d" % [g, fautes[g].size()])
 		print("%s : %d remontées ; %s (monde posé en %.1f s, contrôlé en %.1f s)" % [id, w.lifts.lifts.size(), ", ".join(bilan), pose / 1000.0, (Time.get_ticks_msec() - debut - pose) / 1000.0])
 		for g: String in fautes:
-			for m: String in (fautes[g] as Array).slice(0, 6):
+			for m: String in (fautes[g] as Array).slice(0, 40):
 				print("  %s : %s" % [g, m])
 		remove_child(w)
 		w.free()
@@ -103,7 +107,7 @@ func _mesurer(nom: StringName) -> void:
 				bas = minf(bas, u[i].y)
 	var semelle := {}
 	for i in v.size():
-		if v[i].y + u[i].y < bas + 0.35 and (not etire or v[i].y < 0.01):
+		if v[i].y + u[i].y < bas + (0.1 if etire or nom in [&"voie", &"tapis"] else 0.35) and (not etire or v[i].y < 0.01):
 			semelle[[v[i], Vector3(u[i].x, u[i].y, w[i].x)]] = true
 	_bas[nom] = bas
 	_pieds[nom] = semelle.keys()
@@ -116,14 +120,17 @@ func _poses(w: World) -> void:
 	var pieces := []
 	for lot: Modeles.Lot in LiftSystem.releve:
 		for nom: StringName in lot.pieces:
-			if String(nom).ends_with("_m") or not AU_SOL.any(func(p: String) -> bool: return String(nom).begins_with(p)):
+			if String(nom).ends_with("_m") or not (nom.begins_with("viaduc") or AU_SOL.any(func(p: String) -> bool: return String(nom).begins_with(p))):
 				continue
 			_mesurer(nom)
 			var b: PackedFloat32Array = lot.pieces[nom]
 			for i in range(0, b.size(), 16):
 				var xf := Transform3D(Basis(Vector3(b[i], b[i + 4], b[i + 8]), Vector3(b[i + 1], b[i + 5], b[i + 9]), Vector3(b[i + 2], b[i + 6], b[i + 10])), Vector3(b[i + 3], b[i + 7], b[i + 11]))
-				pieces.append([nom, xf])
-				if nom in [&"socle", &"soubassement"]:
+				if not nom.begins_with("viaduc"):
+					pieces.append([nom, xf])
+				if nom in [&"socle", &"soubassement"] or nom.begins_with("viaduc"):
+					if nom.begins_with("viaduc"):    # le tablier porte la voie, ses piles sont contrôlées à part
+						xf = Transform3D(xf.basis.scaled_local(Vector3(2.4, 0.5, 1.0)), xf * Vector3(0, -0.57, 0))
 					var o := xf.origin
 					for i2 in [-1, 0, 1]:
 						for j2 in [-1, 0, 1]:
@@ -268,6 +275,7 @@ func _gabarit(w: World, l: Lift) -> void:
 				poses.append(Transform3D(Basis(Vector3.UP, yaw), l._loop_p[k].lerp(l._loop_p[k + 1], float(i) / n)))
 	comptes["poses de véhicule"] = int(comptes.get("poses de véhicule", 0)) + poses.size()
 	var touches := {}
+	comptes["pas de câble"] = int(comptes.get("pas de câble", 0)) + l.pts.size()
 	var d := _demi[nom] as Vector2 - Vector2(0.05, 0.05)
 	for xf in poses:
 		for x: float in [-1.0, 0.0, 1.0]:
@@ -280,7 +288,7 @@ func _gabarit(w: World, l: Lift) -> void:
 				if not b.is_empty() and w.station.height_at(q.x, q.z) + float(b[5]) > q.y + _bas[nom]:
 					touches["un bâtiment"] = q
 	for t: String in touches:
-		_faute("choc", "%s : le véhicule touche %s en (%.0f, %.0f)" % [l.title(), t, touches[t].x, touches[t].z])
+		_faute("choc", "%s : le véhicule touche %s en (%.0f, %.0f), à %.0f m sur %.0f" % [l.title(), t, touches[t].x, touches[t].z, l.nearest(touches[t]).x, l.length])
 
 
 func _batiment(w: World, q: Vector3, marge: float) -> Array:
@@ -304,6 +312,122 @@ func _bati(w: World) -> void:
 			if not _batiment(w, q, 0.6).is_empty():
 				_faute("bâti", "%s en (%.0f, %.0f) dans un bâtiment" % [nom, xf.origin.x, xf.origin.z])
 				break
+
+
+## Cabanes, panneaux et portillons ne se mêlent ni entre eux ni aux gares ni aux pylônes.
+func _abords(w: World) -> void:
+	var plans := []
+	for p: Array in _poses_faites:
+		var nom := String(p[0])
+		if not (nom.begins_with("gare_") or nom.begins_with("retour_") or nom.begins_with("fut_") or nom in ["cabane", "panneau_gare", "portillons", "tapis_bout"]):
+			continue
+		var t := (_tour[p[0]] as Rect2).grow(-0.1)
+		if nom.begins_with("fut_"):
+			t = Rect2(-0.4, -0.4, 0.8, 0.8)
+		var xf: Transform3D = p[1]
+		var plan := PackedVector2Array()
+		for c: Vector2 in [t.position, Vector2(t.end.x, t.position.y), t.end, Vector2(t.position.x, t.end.y)]:
+			var q := xf * Vector3(c.x, 0, c.y)
+			plan.append(Vector2(q.x, q.z))
+		plans.append([nom, plan, Vector2(xf.origin.x, xf.origin.z), xf])
+	for i in plans.size():
+		var petit: bool = plans[i][0] in ["cabane", "panneau_gare", "portillons"]
+		if petit:
+			comptes["abords"] = int(comptes.get("abords", 0)) + 1
+			if w.station.piste_distance(plans[i][2].x, plans[i][2].y) > 0.0:
+				comptes["abords sur une piste"] = int(comptes.get("abords sur une piste", 0)) + 1
+			var xf: Transform3D = plans[i][3]
+			var t: Rect2 = (_tour[plans[i][0]] as Rect2).grow(-0.15)
+			var contre := ""
+			for a in 9:
+				for b in 9:
+					var q := xf * Vector3(t.position.x + t.size.x * a / 8.0, 0, t.position.y + t.size.y * b / 8.0)
+					for s in w.solids.near(q.x, q.z, 0.05):
+						if s.top > q.y + 0.2 and s.bottom < q.y + 2.2 and not (s.center.distance_to(plans[i][2]) < 7.0 and s.label in ["Une cabane", "Un panneau", "Un portillon", "Un filet"]) \
+								and not (plans[i][0] == "cabane" and s.label == "Une gare" and s.center.distance_to(plans[i][2]) < 0.6) \
+								and Solids._overlap(s, Vector2(q.x, q.z), 0.05) != null:
+							contre = s.label
+			if contre != "":
+				_faute("abords", "%s dans %s en (%.0f, %.0f)" % [plans[i][0], contre, plans[i][2].x, plans[i][2].y])
+		for j in i:
+			if plans[j][0] in ["gare_siege", "gare_fixe", "gare_ouverte"] or plans[i][0] in ["gare_siege", "gare_fixe", "gare_ouverte"]:
+				continue    # leur toit passe au-dessus : les volumes suffisent
+			if not petit and plans[j][0] not in ["cabane", "panneau_gare", "portillons"]:
+				continue
+			if (plans[i][2] as Vector2).distance_to(plans[j][2]) < 40.0 and not Geometry2D.intersect_polygons(plans[i][1], plans[j][1]).is_empty():
+				_faute("abords", "%s et %s se mêlent en (%.0f, %.0f)" % [plans[i][0], plans[j][0], plans[i][2].x, plans[i][2].y])
+
+
+## Triangles d'un modèle vus dans l'axe de la ligne, en cases de 10 cm.
+func _silhouette(nom: StringName, large: float) -> Dictionary:
+	var a := Modeles.mesh(nom).surface_get_arrays(0)
+	var v: PackedVector3Array = a[Mesh.ARRAY_VERTEX]
+	var u: PackedVector2Array = a[Mesh.ARRAY_TEX_UV]
+	var idx: PackedInt32Array = a[Mesh.ARRAY_INDEX]
+	var cases := {}
+	for i in range(0, idx.size(), 3):
+		var t: Array[Vector2] = []
+		for k in 3:
+			var n := idx[i + k]
+			t.append(Vector2(v[n].x * large + u[n].x, v[n].y + u[n].y))
+		var pas := ceili(maxf(t[0].distance_to(t[1]), maxf(t[1].distance_to(t[2]), t[2].distance_to(t[0]))) / 0.07) + 1
+		for x in pas + 1:
+			for y in pas + 1 - x:
+				var q := t[0] + (t[1] - t[0]) * x / pas + (t[2] - t[0]) * y / pas
+				cases[Vector2i((q * 10.0).round())] = true
+	return cases
+
+
+## Le véhicule passe sous les têtes de pylône ; seule la pince touche les galets.
+func _tetes(w: World, l: Lift) -> void:
+	if l.pylons.is_empty() or not (l.aerial() or l.kind == "teleski"):
+		return
+	var trois := l.kind == "telecabine" and int(l.info.seats) >= 16
+	var tete: StringName = &"tete_3s" if trois else {"telesiege": &"tete_siege", "telecabine": &"tete_cabine", "telepherique": &"tete_tram", "teleski": &"tete_teleski"}[l.kind]
+	var nom := _vehicule(l, w)
+	if l.kind == "telepherique" and int(l.info.seats) in range(1, 91):
+		nom = &"tram_petit"
+	var cle := "%s %s %.2f" % [tete, nom, l.side]
+	if not _croises.has(cle):
+		var a := _silhouette(tete, l.side / float(Lift.SIDE[l.kind]))
+		var b := _silhouette(nom, 1.0)
+		var pire := Vector2.ZERO
+		var n := 0
+		for c: Vector2i in a:
+			for cote: float in [-1.0, 1.0]:
+				var q := Vector2i(roundi((c.x * 0.1 * cote - l.side) * 10.0), c.y)
+				if b.has(q) and (absi(q.x) > 4 or absi(q.y) > 4):
+					n += 1
+					if Vector2(q).length() * 0.1 > pire.length():
+						pire = Vector2(q) * 0.1
+		_croises[cle] = [n, pire]
+	comptes["têtes"] = int(comptes.get("têtes", 0)) + l.pylons.size()
+	if _croises[cle][0] > 0:
+		_faute("tête", "%s : %s dans %s, %d cases, jusqu'à %s de la pince" % [l.title(), nom, tete, _croises[cle][0], _croises[cle][1]])
+
+
+## Voie et tapis : posés sur la neige ou sur un viaduc, sans ressaut, et jamais enfouis hors tunnel.
+func _voie(w: World, l: Lift) -> void:
+	if l.kind not in ["tapis", "funiculaire"] or l.info.get("osm", "") == "rope_tow":
+		return
+	var avant := NAN
+	var d := 0.0
+	while d < l.length - 2.5:
+		var a := w.lifts._sur_rail(l, d)
+		var b := w.lifts._sur_rail(l, d + 2.5)
+		d += 2.5
+		comptes["points de voie"] = int(comptes.get("points de voie", 0)) + 1
+		if w.lifts._sous_terre(l, d) or w.lifts._sous_terre(l, d - 2.5):
+			avant = NAN
+			continue
+		var pente := atan2(b.y - a.y, Vector2(b.x - a.x, b.z - a.z).length())
+		if not is_nan(avant) and absf(pente - avant) > deg_to_rad(14.0):
+			_faute("voie", "%s : ressaut de %.0f° à %.0f m" % [l.title(), rad_to_deg(absf(pente - avant)), d])
+		avant = pente
+		var m := (a + b) * 0.5
+		var enfoui := w.station.height_at(m.x, m.z) - m.y
+		if enfoui > 0.12:
+			_faute("voie", "%s : enfoui de %.2f m à %.0f m" % [l.title(), enfoui, d])
 
 
 ## On monte et on descend sans obstacle : de la place debout au point de prise et à l'arrivée.

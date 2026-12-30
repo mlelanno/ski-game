@@ -26,7 +26,7 @@ var _ici := Vector2.INF
 
 func setup(data: StationData) -> void:
 	_station = data
-	var quais := _quais(data)
+	var quais := Lift.quais(data.doc)
 	data.doc.buildings = _degager(data.doc, quais)
 	_archi = Architecture.new(data)
 	var g := Architecture.gammes(data.id)
@@ -40,7 +40,7 @@ func setup(data: StationData) -> void:
 	var lots := {}
 	for b: Array in data.doc.buildings:
 		var p := Vector2(b[0], b[1])
-		if quais.any(func(q: Vector2) -> bool: return _contient(b, q)):
+		if Lift.couvre(quais, b):
 			continue  # gare de remontée, sculptée par LiftSystem
 		_ranger(_cells, Vector2i((p / 64.0).floor()), b)
 		_ranger(_quartiers, Vector2i((p / QUARTIER).floor()), b)
@@ -60,7 +60,7 @@ func setup(data: StationData) -> void:
 
 ## Les emprises sont des rectangles autour des vrais contours : quand l'axe d'une piste en traverse un,
 ## la piste a raison et le bâtiment s'arrête au bord du passage.
-func _degager(doc: Dictionary, quais: Array[Vector2]) -> Array:
+func _degager(doc: Dictionary, quais: Dictionary) -> Array:
 	var axes := {}  # case de 64 m -> points de piste, tous les 2 m
 	for p: Dictionary in doc.pistes:
 		for l: Array in p.lines:
@@ -73,7 +73,7 @@ func _degager(doc: Dictionary, quais: Array[Vector2]) -> Array:
 					_ranger(axes, Vector2i((q / 64.0).floor()), q)
 	var r := []
 	for b: Array in doc.buildings:
-		if quais.any(func(q: Vector2) -> bool: return _contient(b, q)):
+		if Lift.couvre(quais, b):
 			r.append(b)  # gare : sculptée à part
 		else:
 			r.append_array(_tailler(b, axes, 2))
@@ -130,26 +130,6 @@ func _tailler(b: Array, axes: Dictionary, reste: int) -> Array:
 			m[2 + axe] = demi[axe]
 			mieux.append_array(_tailler(m, axes, reste - 1))
 	return mieux
-
-
-## Points occupés par les gares : le bout du câble et l'axe de la halle.
-func _quais(data: StationData) -> Array[Vector2]:
-	var r: Array[Vector2] = []
-	for l: Dictionary in data.doc.lifts:
-		r.append_array(Lift.emprise(l, 0) + Lift.emprise(l, 1))
-		if l.kind in ["tapis", "teleski"]:
-			continue
-		var pts: Array = l.points
-		for bout: Array in [[pts[0], pts[1]], [pts[-1], pts[-2]]]:
-			var p := Vector2(bout[0][0], bout[0][2])
-			var f := (Vector2(bout[1][0], bout[1][2]) - p).normalized()
-			r.append_array([p, p + f * 7.0, p - f * 4.0])
-	return r
-
-
-func _contient(b: Array, q: Vector2) -> bool:
-	var e := (q - Vector2(b[0], b[1])).rotated(-float(b[4]))
-	return absf(e.x) < float(b[2]) * 0.5 + 1.0 and absf(e.y) < float(b[3]) * 0.5 + 1.0 and float(b[2]) * float(b[3]) < 2500.0
 
 
 func _ranger(d: Dictionary, c: Vector2i, b: Variant) -> void:

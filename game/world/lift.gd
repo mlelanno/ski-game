@@ -18,6 +18,8 @@ const LONG := {"telesiege": 0.9, "telecabine": 1.3, "telepherique": 3.6, "telesk
 ## Emprise au sol d'une gare : demi-largeur, longueur vers la ligne, longueur derrière.
 const EMPRISE := {"telesiege": Vector3(4.6, 10.4, 6.8), "telecabine": Vector3(8.2, 11.6, 10.4), "telepherique": Vector3(10.9, 8.4, 14.4),
 	"teleski": Vector3(1.6, 3.3, 1.6), "funiculaire": Vector3(5.2, 4.4, 10.4)}
+const SORTIE := 27      ## longueur de ligne dégagée de tout bâtiment devant une gare
+const JUMELLES := 34.0  ## deux gares de télécabine plus proches que cela n'en font qu'une
 const QUAI := 11.0      ## longueur de câble horizontal sous une gare
 const ATTENTE := 0.07   ## part du va-et-vient passée à quai
 
@@ -38,14 +40,17 @@ var phase := 0.0                   ## avancement de la boucle, 0 à 1
 var bottom := Vector3.ZERO         ## au sol
 var top := Vector3.ZERO
 var period := 1.0                  ## durée d'un tour complet, en secondes
+var _batis := Callable()           ## bâtiments dessinés près d'un point
+var _voisines: Array[Array] = []   ## autres lignes du ciel : [demi-largeur interdite, points du plan]
 var _loop_d := PackedFloat32Array()  ## montée 0..length, puis descente jusqu'à 2 * length
 var _loop_t := PackedFloat32Array()
 var _loop_p := PackedVector3Array()
 var _loop_yaw := PackedFloat32Array()
 
 
-static func create(d: Dictionary, i: int, station: StationData) -> Lift:
+static func create(d: Dictionary, i: int, station: StationData, batis := Callable()) -> Lift:
 	var l := Lift.new()
+	l._batis = batis
 	l.index = i
 	l.info = d
 	l.kind = d.kind
@@ -62,6 +67,7 @@ static func create(d: Dictionary, i: int, station: StationData) -> Lift:
 			var p := l.supports[bout]
 			l.supports[bout].y = station.height_at(p.x, p.z) + float(EN_GARE.teleski)
 	if DESSOUS.has(l.kind):
+		l._croiser(station)
 		l._degager(station)
 	for k in range(2 if l.aerial() else 1, l.supports.size() - (2 if l.aerial() else 1)):
 		l.pylons.append(k)
@@ -111,7 +117,42 @@ static func emprise(d: Dictionary, bout: int) -> Array[Vector2]:
 	for i in nx + 1:
 		for j in nz + 1:
 			r.append(p + f.orthogonal() * lerpf(-e.x, e.x, float(i) / nx) + f * lerpf(-e.z, e.y, float(j) / nz))
+	if HANG.has(d.kind):    # au sortir de la gare, le véhicule est encore trop bas pour passer un toit
+		for x: float in [-1.0, 0.0, 1.0]:
+			for z in range(3, SORTIE + 1, 3):
+				r.append(p + f.orthogonal() * x * (float(SIDE[d.kind]) + float(DEMI[d.kind])) * ampleur(d) + f * z)
 	return r
+
+
+## Points de toutes les gares, par case de 32 m.
+static func quais(doc: Dictionary) -> Dictionary:
+	var r := {}
+	for d: Dictionary in doc.lifts:
+		if HANG.has(d.kind):
+			for a: Array in [d.points[0], d.points[-1]]:
+				(r.get_or_add("centres", []) as Array).append(Vector2(a[0], a[2]))
+		for q: Vector2 in emprise(d, 0) + emprise(d, 1):
+			(r.get_or_add(Vector2i((q / 32.0).floor()), []) as Array).append(q)
+	return r
+
+
+## Vrai si une gare occupe ce bâtiment [x, z, longueur, largeur, angle, hauteur] : notre modèle le remplace.
+static func couvre(points: Dictionary, b: Array) -> bool:
+	var c := Vector2(b[0], b[1])
+	if float(b[2]) * float(b[3]) >= 2500.0:    # un grand bâtiment ne cède que s'il contient la gare elle-même
+		return (points.get("centres", []) as Array).any(func(q: Vector2) -> bool:
+			var e := (q - c).rotated(-float(b[4]))
+			return absf(e.x) < float(b[2]) * 0.5 and absf(e.y) < float(b[3]) * 0.5)
+	var r := Vector2(b[2], b[3]).length() * 0.5 + 1.5
+	var a := Vector2i(((c - Vector2(r, r)) / 32.0).floor())
+	var z := Vector2i(((c + Vector2(r, r)) / 32.0).floor())
+	for i in range(a.x, z.x + 1):
+		for j in range(a.y, z.y + 1):
+			for q: Vector2 in points.get(Vector2i(i, j), []):
+				var e := (q - c).rotated(-float(b[4]))
+				if absf(e.x) < float(b[2]) * 0.5 + 1.0 and absf(e.y) < float(b[3]) * 0.5 + 1.0:
+					return true
+	return false
 
 
 ## Creux du câble au milieu d'une portée ; tendu à plat sous les gares.
@@ -131,7 +172,59 @@ func _besoin(station: StationData, p: Vector3, travers: Vector3, bord: float) ->
 			var q := p + travers * large * t + long * u
 			sol = maxf(sol, station.height_at(q.x, q.z))
 	var ligne := float(DESSOUS[kind]) + float(MARGE[kind])
-	return sol + lerpf(minf(float(EN_GARE[kind]) - 0.05, ligne), ligne, smoothstep(11.0, 26.0, bord))
+	var haut := sol + lerpf(minf(float(EN_GARE[kind]) - 0.05, ligne), ligne, smoothstep(11.0, 26.0, bord))
+	if bord > SORTIE - 2.0 and _batis.is_valid():
+		for b: Array in _batis.call(p):
+			if b[-1] is int and b[-1] == index:
+				continue
+			var e := (Vector2(p.x, p.z) - Vector2(b[0], b[1])).rotated(-float(b[4]))
+			if absf(e.x) < float(b[2]) * 0.5 + large + 0.5 and absf(e.y) < float(b[3]) * 0.5 + large + 0.5:
+				haut = maxf(haut, maxf(sol, station.height_at(b[0], b[1])) + float(b[5]) + float(DESSOUS[kind]) + 1.0)
+	return haut
+
+
+## Fait glisser le long de sa ligne un pylône planté dans le passage d'une autre.
+func _croiser(station: StationData) -> void:
+	var moi := Rect2(supports[0].x, supports[0].z, 0, 0)
+	for p in supports:
+		moi = moi.expand(Vector2(p.x, p.z))
+	for i in (station.doc.lifts as Array).size():
+		var d: Dictionary = station.doc.lifts[i]
+		if i == index or not DESSOUS.has(d.kind):
+			continue
+		var plan := PackedVector2Array()
+		var boite := Rect2(d.points[0][0], d.points[0][2], 0, 0)
+		for p: Array in d.points:
+			plan.append(Vector2(p[0], p[2]))
+			boite = boite.expand(plan[-1])
+		if boite.grow(20.0).intersects(moi):
+			_voisines.append([(float(SIDE[d.kind]) + float(DEMI[d.kind])) * ampleur(d) + 1.1, plan])
+	var fixes := 2 if aerial() else 1
+	for k in range(fixes, supports.size() - fixes):
+		supports[k] = _hors_passage(station, supports[k], supports[k - 1], supports[k + 1])
+
+
+func _hors_passage(station: StationData, p: Vector3, avant: Vector3, apres: Vector3) -> Vector3:
+	if _voisines.is_empty():
+		return p
+	for pas: float in [0.0, 2.0, -2.0, 4.0, -4.0, 6.0, -6.0, 9.0, -9.0, 12.0, -12.0, 16.0, -16.0, 22.0, -22.0, 28.0, -28.0]:
+		var vers := apres if pas > 0.0 else avant
+		if _plan(p, vers) < absf(pas) + 6.0:
+			continue
+		var q := p.move_toward(Vector3(vers.x, p.y, vers.z), absf(pas))
+		if _voisines.any(func(v: Array) -> bool: return _ecart_ligne(v[1], Vector2(q.x, q.z)) < v[0]):
+			continue
+		if pas != 0.0:
+			q.y += station.height_at(q.x, q.z) - station.height_at(p.x, p.z)
+		return q
+	return p    # deux lignes côte à côte : rien à gagner
+
+
+static func _ecart_ligne(plan: PackedVector2Array, q: Vector2) -> float:
+	var r := INF
+	for k in plan.size() - 1:
+		r = minf(r, Geometry2D.get_closest_point_to_segment(q, plan[k], plan[k + 1]).distance_to(q))
+	return r
 
 
 ## Relève les pylônes, ou en ajoute un, jusqu'à ce qu'aucun véhicule ne touche la neige.
@@ -140,6 +233,8 @@ func _degager(station: StationData) -> void:
 	var loin := 0.0
 	for k in supports.size() - 1:
 		loin += _plan(supports[k], supports[k + 1])
+	var besoins: Array[PackedFloat32Array] = []    # par portée : le sol ne change pas quand un pylône monte
+	besoins.resize(supports.size() - 1)
 	for tour in 200:
 		var pire := 0.02
 		var ou := -1
@@ -152,11 +247,15 @@ func _degager(station: StationData) -> void:
 			var travers := Vector3(b.x - a.x, 0, b.z - a.z).normalized().cross(Vector3.UP)
 			var sag := _fleche(span)
 			var n := maxi(ceili(span / 4.0), 1)
+			if besoins[k].is_empty():
+				var liste := PackedFloat32Array()
+				for j in n + 1:
+					var d := avant + span * j / n
+					liste.append(_besoin(station, a.lerp(b, float(j) / n), travers, minf(d, loin - d)))
+				besoins[k] = liste
 			for j in n + 1:
 				var t := float(j) / n
-				var p := a.lerp(b, t) - Vector3(0, sag * 4.0 * t * (1.0 - t), 0)
-				var d := avant + span * t
-				var manque := _besoin(station, p, travers, minf(d, loin - d)) - p.y
+				var manque := besoins[k][j] - lerpf(a.y, b.y, t) + sag * 4.0 * t * (1.0 - t)
 				if manque > pire:
 					pire = manque
 					ou = k
@@ -181,8 +280,11 @@ func _degager(station: StationData) -> void:
 		if trop and place > 9.0:
 			var p := a.lerp(b, part)
 			var travers := Vector3(b.x - a.x, 0, b.z - a.z).normalized().cross(Vector3.UP)
+			p = _hors_passage(station, p, a, b)
 			p.y = _besoin(station, p, travers, INF) + 0.5
 			supports.insert(ou + 1, p)
+			besoins[ou] = PackedFloat32Array()
+			besoins.insert(ou, PackedFloat32Array())
 		elif force > 0.0:      # pas la place d'un pylône : on relève tout de même
 			if libre_a:
 				supports[ou].y += pire * wa / force + 0.05
@@ -231,17 +333,31 @@ func _mettre_a_quai(station: StationData) -> void:
 
 func _quai(station: StationData, p: Vector3, vers: Vector3) -> Array[Vector3]:
 	var q := p + Vector3(vers.x - p.x, 0, vers.z - p.z).normalized() * QUAI
-	# Le quai se règle sur le point le plus haut que survolent les véhicules, demi-tour compris.
-	var f := (q - p).normalized()
-	var large := side + float(DEMI[kind]) * ampleur(info)
+	var sol := _sol_quai(station, info, 0 if p.is_equal_approx(supports[0]) else 1)
+	if kind == "telecabine":    # deux tronçons qui se suivent partagent le même niveau de quai
+		for d: Dictionary in station.doc.lifts:
+			for bout in 2:
+				var a: Array = d.points[0] if bout == 0 else d.points[-1]
+				if d.kind == kind and Vector2(p.x - a[0], p.z - a[2]).length() < JUMELLES:
+					sol = maxf(sol, _sol_quai(station, d, bout))
+	p.y = sol + float(EN_GARE[kind])
+	q.y = p.y
+	return [p, q]
+
+
+## Point le plus haut que survolent les véhicules au quai, demi-tour compris.
+static func _sol_quai(station: StationData, d: Dictionary, bout: int) -> float:
+	var a: Array = d.points[0] if bout == 0 else d.points[-1]
+	var b: Array = d.points[1] if bout == 0 else d.points[-2]
+	var p := Vector3(a[0], 0, a[2])
+	var f := Vector3(b[0] - p.x, 0, b[2] - p.z).normalized()
+	var large := (float(SIDE[d.kind]) + float(DEMI[d.kind])) * ampleur(d)
 	var sol := -INF
 	for i in 5:
 		for j in 7:
 			var m := p + f * lerpf(-large, QUAI, j / 6.0) + f.cross(Vector3.UP) * lerpf(-large, large, i / 4.0)
 			sol = maxf(sol, station.height_at(m.x, m.z))
-	p.y = sol + float(EN_GARE[kind])
-	q.y = p.y
-	return [p, q]
+	return sol
 
 
 static func _plan(a: Vector3, b: Vector3) -> float:
