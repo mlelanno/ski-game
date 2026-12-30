@@ -166,7 +166,7 @@ static func _grille(s: Array) -> Dictionary:
 	return g
 
 
-## Points de `dedans` posés devant la surface `dehors` : [nombre, profondeur du pire, où].
+## Points de `dedans` posés devant la surface `dehors` : [nombre, profondeur du pire, où au repos].
 ## Un point compte s'il se projette dans un triangle tourné comme lui ; au-delà d'un ourlet il ne se projette sur rien.
 static func _perces(dehors: Array, g: Dictionary, dedans: Array, tol: float, haut := 9.0, bras := Vector4(0, 0, 0, 1)) -> Array:
 	var n := 0
@@ -210,7 +210,7 @@ static func _perces(dehors: Array, g: Dictionary, dedans: Array, tol: float, hau
 			n += 1
 			if h > pire:
 				pire = h
-				ou = q
+				ou = o
 	return [n, pire, ou]
 
 func _t_habits() -> void:
@@ -259,7 +259,7 @@ func _t_habits() -> void:
 						var cle := "%s sur %s" % [a, b]
 						if not fautes.has(cle):
 							fautes[cle] = []
-						fautes[cle].append("%s %d pts, %.0f mm en %.2v" % [geste, r[0], r[1] * 1000.0, r[2]])
+						fautes[cle].append("%s %d pts, %.0f mm au repos en %.3v" % [geste, r[0], r[1] * 1000.0, r[2]])
 		m.free()
 	for cle: String in fautes:
 		print("    ", cle, " : ", " ; ".join(fautes[cle].slice(0, 3)))

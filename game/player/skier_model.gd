@@ -137,6 +137,10 @@ func wear(choix: Dictionary) -> void:
 				(_parts[n] as MeshInstance3D).visible = n == forme
 		if forme:
 			SkierGear.peindre(_mat(forme), f, _worn[f])
+	if board:      # sur la planche, des bottes souples remplacent les chaussures de ski
+		(_parts[_worn.chaussure.forme] as MeshInstance3D).visible = false
+		(_parts["ChaussuresSouple"] as MeshInstance3D).visible = true
+		SkierGear.colorie(_mat("ChaussuresSouple"), {"gant": "#25272b"})
 	_mat(_worn.pantalon.forme).set_shader_parameter("cache_haut", _ourlet(_worn.veste.forme))
 	_mat(_worn.veste.forme).set_shader_parameter("cache_bras", _poignet(_worn.gant.forme))
 	for n in _poles:
@@ -155,7 +159,7 @@ func wear(choix: Dictionary) -> void:
 ## Le tissu caché n'est pas dessiné, pour ne jamais percer la pièce qui le couvre.
 ## Hauteur au repos au-dessus de laquelle la veste cache le pantalon.
 func _ourlet(veste: String) -> float:
-	return (_parts[veste] as MeshInstance3D).mesh.get_aabb().position.y + 0.022
+	return (_parts[veste] as MeshInstance3D).mesh.get_aabb().position.y + 0.012
 
 
 ## Plan au repos au-delà duquel un gant à manchette cache la manche ; les gants courts ne cachent rien.
@@ -745,32 +749,50 @@ func _grip(i: int, hand: Vector3, fore: Vector3, k: float, phase: float, climbin
 	var slant := fore.dot(dir)
 	if absf(slant) > 0.86:
 		dir = (dir - fore * (slant - signf(slant) * 0.86)).normalized()
-		if not board and _seat == 0.0 and _lie < 0.5:   # la neige passe avant le poignet, qui déplace un peu la poignée
-			dir = _above(grip, dir, 0.04)
-		slant = fore.dot(dir)
 	var s := "_g" if i == 0 else "_d"
-	var y := (fore - dir * slant).normalized()
 	var rest_y := ((_j["main" + s] as Vector3) - (_j["coude" + s] as Vector3)).normalized()
 	var rest := _aim(_j["main" + s], (_j["main" + s] as Vector3) + rest_y, Vector3.FORWARD)
-	var now := _aim(hand, hand + y, -dir)
+	var now: Transform3D
+	var at: Vector3
+	for n in 4:   # la neige passe avant le poignet ; tourner la main déplace un peu la poignée
+		now = _aim(hand, hand + (fore - dir * fore.dot(dir)).normalized(), -dir)
+		at = now * Vector3(k * PRISE.x, PRISE.y, 0)
+		var free := dir if board or _seat > 0.0 or _lie >= 0.5 else _above(at, dir)
+		if free != dir and _hits(at, free, legs):   # mur raide : la tige relevée passe à côté des jambes
+			for a: float in [0.3, -0.3, 0.6, -0.6, 0.9, -0.9, 1.3, -1.3]:
+				var autre := _above(at, dir.rotated(Vector3.UP, a))
+				if not _hits(at, autre, legs):
+					free = autre
+					break
+		if n == 3 or free.is_equal_approx(dir):
+			break
+		dir = free
 	_put("main" + s, now * rest.affine_inverse())
-	var at := now * Vector3(k * PRISE.x, PRISE.y, 0)
 	_poles[i].transform = Transform3D(Basis(dir.cross(now.basis.y).normalized(), -dir, -now.basis.y), at)
 
 
+func _hits(grip: Vector3, dir: Vector3, legs: Array) -> bool:
+	for l: Array in legs:
+		for n in 3:
+			var pts := Geometry3D.get_closest_points_between_segments(grip, grip + dir * POLE, l[n], l[n + 1])
+			if pts[0].distance_to(pts[1]) < 0.10 - 0.01 * n:
+				return true
+	return false
+
+
 ## Relève la pointe d'un bâton qui traverserait la neige, vraie surface comprise.
-func _above(grip: Vector3, dir: Vector3, marge := 0.01) -> Vector3:
-	for n in 4:
+func _above(grip: Vector3, dir: Vector3) -> Vector3:
+	for n in 6:
 		var tip := grip + dir * POLE
 		var low := -tip.y
 		if _ground.is_valid():
 			var w := position + _root.basis * tip
-			low = (float(_ground.call(w.x, w.z)) - w.y) * _plumb.y
-		if low + marge <= 0.01:
+			low = (float(_ground.call(w.x, w.z)) - w.y) * _plumb.y   # épaisseur mesurée d'équerre avec la neige
+		if low <= 0.0:
 			break
 		# On couche la tige juste assez : la relever tout droit la raccourcirait.
-		var plomb := clampf(-dir.dot(_plumb) - (low + marge) / POLE, -0.9, 1.0)
-		var plat := dir + _plumb * -dir.dot(_plumb)
+		var pique := clampf(-dir.y - (low + 0.01) / POLE, -0.9, 1.0)
+		var plat := Vector3(dir.x, 0.0, dir.z)
 		plat = plat.normalized() if plat.length() > 0.02 else Vector3.BACK
-		dir = plat * sqrt(1.0 - plomb * plomb) - _plumb * plomb
+		dir = plat * sqrt(1.0 - pique * pique) - Vector3.UP * pique
 	return dir

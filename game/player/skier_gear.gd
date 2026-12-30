@@ -21,6 +21,9 @@ const PLACES := {
 	"Masque": [[Vector3(0.130, 1.647, 0.045), 0.029, Vector3.FORWARD, Vector3.UP], [Vector3(-0.130, 1.647, 0.045), 0.029, Vector3.BACK, Vector3.UP]],
 	"Chaussures": [[Vector3(0.170, 0.078, -0.045), 0.030, Vector3.FORWARD, Vector3.UP], [Vector3(-0.170, 0.078, -0.045), 0.030, Vector3.BACK, Vector3.UP]],
 	"Sac": [[Vector3(0, 1.225, 0.27), 0.030, Vector3.RIGHT, Vector3.UP]],
+	"SacCourt": [[Vector3(0, 1.262, 0.26), 0.026, Vector3.RIGHT, Vector3.UP]],
+	"SacEtroit": [[Vector3(0, 1.293, 0.26), 0.024, Vector3.RIGHT, Vector3.UP]],
+	"SacGonflable": [[Vector3(0, 1.250, 0.29), 0.028, Vector3.RIGHT, Vector3.UP]],
 	"Baton": [[Vector3(0, -0.36, 0.009), 0.017, Vector3.UP, Vector3.LEFT], [Vector3(0, -0.36, -0.009), 0.017, Vector3.UP, Vector3.RIGHT]],
 }
 
@@ -119,7 +122,7 @@ static func peindre(m: ShaderMaterial, famille: String, a: Dictionary, peau := f
 		"masque": colorie(m, {"decor": c[0], "ecran": c[1], "lettres": c[2]}, a, "Masque")
 		"chaussure": colorie(m, {"chaussure": c[0], "collier": c[1], "decor": c[2], "semelle": c[0] if a.usage == "randonnee" else "#1a1b1d"}, a, "Chaussures")
 		"gant": colorie(m, {"gant": c[0], "decor": c[1], "encre": c[2]})
-		"sac": colorie(m, {"sac": c[0], "decor": c[1]}, a, "Sac")
+		"sac": colorie(m, {"sac": c[0], "decor": c[1]}, a, str(a.forme) if PLACES.has(a.get("forme", "")) else "Sac")
 		"baton": colorie(m, {"ski": c[0], "decor": c[1]}, a, "Baton")
 		"fixation": colorie(m, {"fixation": c[0], "decor": c[1]})
 		"ski", "snowboard": dessus(m, a, peau)

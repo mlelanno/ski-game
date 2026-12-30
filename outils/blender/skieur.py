@@ -315,7 +315,7 @@ def torse_w(u, y):
     if y < 1.02:
         w = {"bassin": 1 - lisse(.88, 1.02, y), "taille": lisse(.88, 1.02, y)}
         k = lisse(-.09, .07, HA[1] - y)           # mêmes os que le pantalon dessous (voir jambe_w) : la cuisse ne perce pas
-        d = lisse(-.5, .5, math.sin(TAU * u))
+        d = lisse(-.28, .28, math.sin(TAU * u))
         return melange(("bassin", w["bassin"] * (1 - k)), ("taille", w["taille"] * (1 - k)), ("hanche_d", k * d), ("hanche_g", k * (1 - d)))
     if y < 1.22:
         return entre("taille", "buste", lisse(1.02, 1.20, y))
@@ -329,7 +329,7 @@ def veste(genre=""):
     """`` coque longue ; `Sobre` poches obliques ; `Course` matelassée et courte ; `Ample` longue à grandes poches ; `Rando` courte, poche ventrale."""
     p = Piece()
     bas = {"Course": .800, "Rando": .800, "Ample": .752}.get(genre, .785)
-    AMPLE["bas"], AMPLE["bras"] = {"Ample": (.016, 1.07), "Rando": (0, .965), "Course": (0, .985)}.get(genre, (0, 1))
+    AMPLE["bas"], AMPLE["bras"] = {"Ample": (.016, 1.07), "Rando": (.010, .965), "Course": (.010, .985)}.get(genre, (.006, 1))
     def ombre(u, y):
         return .93 + .10 * lisse(.8, 1.35, y)
     vs = pas(bas, .97, 7) + pas(.97, 1.06, 9)[1:] + pas(1.06, 1.36, 15)[1:] + pas(1.36, 1.45, 6)[1:]
@@ -475,7 +475,7 @@ def manche(p, genre=""):
         p.ruban(BRAS, [(.5, .06), (.5, fin - .03)], .005, .0022, "veste", .72)
         p.ruban(BRAS, [(.88, .10), (.84, .19)], .012, .0040, "empiecement", neige=0)
         p.ruban(BRAS, [(.88, .10), (.84, .19)], .0045, .0055, "encre", neige=0)
-    p.panneau(BRAS, .37, .63, LA - .055, LA + .065, .0040, "empiecement" if genre in ("", "Rando") else "veste", 5, 5, .45, .003, .95)        # renfort de coude
+    p.panneau(BRAS, .37, .63, LA - .055, LA + .065, .0055, "empiecement" if genre in ("", "Rando") else "veste", 6, 9, .45, .003, .95)        # renfort de coude
     p.panneau(BRAS, .70, .80, .165, .205, .0040, "decor", 2, 2, .5, .002, neige=0)                       # écusson
 
 
@@ -508,8 +508,8 @@ def gants(genre=""):
         plis = lambda u, y: 1 + .02 * math.sin(y * 170 + 2 * math.sin(TAU * u))
         g = Surf(lambda u, y: at(tour(u, *M(y), 2.2)[0] * plis(u, y), y, tour(u, *M(y), 2.2)[1] * plis(u, y)), lambda u, y: entre("coude_d", "main_d", lisse(-.05, -.005, y)), lambda y: at(0, y, 0))
         p.nappe(g, us, pas(-.125, .004, 8), "encre" if genre == "" else "gant", neige=.5, fonds=((.12, "encre"), None))
-        p.ruban(g, [(i / 10, -.119) for i in range(11)], .010, .0030, "encre", ferme=True, neige=.2)
-        p.ruban(g, [(i / 10, -.026) for i in range(11)], .018, .0040, "encre", ferme=True, neige=.1)       # sangle du poignet
+        p.ruban(g, [(i / 20, -.119) for i in range(21)], .010, .0048, "encre", ferme=True, neige=.2, pas_=.012)
+        p.ruban(g, [(i / 20, -.026) for i in range(21)], .018, .0048, "encre", ferme=True, neige=.1, pas_=.012)       # sangle du poignet
         p.panneau(g, .68, .82, -.095, -.055, .0035, "decor", 3, 3, .5, .002, neige=.1)
     if genre == "Course":                                          # plaque du dos et quatre coques
         p.panneau(s, .62, .88, .020, .066, .0110, "decor", 5, 4, .6, .004, neige=.4)
@@ -614,8 +614,10 @@ def pantalon(genre=""):
 # ------------------------------------------------------------------ chaussures
 
 def chaussures(genre):
-    """`Shadow` : quatre crochets, bielle de cheville ; `Cabrio` : trois pièces, languette nervurée ; `Piste` : molette et câble ; `Freeride` : quatre crochets ; `Rando` : trois crochets, semelle crantée."""
+    """`Shadow` : quatre crochets, bielle de cheville ; `Cabrio` : trois pièces, languette nervurée ; `Piste` : molette et câble ; `Freeride` : quatre crochets ; `Rando` : trois crochets, semelle crantée ; `Souple` : botte de snowboard à lacets."""
     p = Piece()
+    souple = genre == "Souple"
+    cuir = "gant" if souple else "chaussure"
     x0 = .118
     pied, tibia = {"pied_d": 1}, {"genou_d": .8, "pied_d": .2}
     # Coque basse : anneaux du bout de pied au talon
@@ -627,7 +629,7 @@ def chaussures(genre):
         return V([x0 + sx * (1 + .06 * lisse(-.02, -.14, z)), y + sy, z])
     coque = Surf(bas_p, lambda u, z: pied, lambda z: V([x0, BAS(z)[2], z]))
     us = [i / max(int(20 * Q), 6) for i in range(max(int(20 * Q), 6))]
-    p.nappe(coque, us, pas(-.186, .116, 16), "chaussure", neige=.9, fonds=((.9, "chaussure"), (.9, "chaussure")))
+    p.nappe(coque, us, pas(-.186, .116, 16), cuir, neige=.9, fonds=((.9, cuir), (.9, cuir)))
     # Semelle : débords plats devant et derrière, où mord la fixation ; crampons
     contour = [(-.200, .024), (-.192, .032), (-.165, .035), (-.12, .046), (-.05, .044), (.02, .037), (.085, .036), (.118, .034), (.128, .026)]
     for (y0, y1, e, t) in ((.021, .031, -.002, "encre"), (.031, .041, 0, "semelle")):
@@ -643,7 +645,20 @@ def chaussures(genre):
     col = Surf(col_p, lambda u, y: entre("pied_d", "genou_d", .25 + .65 * lisse(.10, .20, y)), lambda y: V([x0, y, COL(y)[2]]))
     bord = lambda u: 0
     vs = pas(.090, .335, 10)
-    p.nappe(col, us, vs, "collier", ombre=lambda u, y: 1.0, neige=.5, fonds=(None, (.25, "mousse")))
+    p.nappe(col, us, vs, cuir if souple else "collier", ombre=lambda u, y: 1.0, neige=.5, fonds=(None, (.25, "mousse")))
+    if souple:
+        p.panneau(col, -.10, .10, .105, .345, .0090, "mousse", 5, 10, .3, .006)                         # languette
+        for a, b in ((.115, .20), (.80, .885)):                                                         # quartiers lacés
+            p.panneau(col, a, b, .110, .325, .0070, cuir, 3, 9, .2, .004, 1.06)
+        p.panneau(coque, .30, .70, -.176, -.120, .0040, "encre", 7, 4, .4, .003, 1)                     # bout renforcé
+        p.panneau(coque, .22, .78, .050, .112, .0045, "encre", 8, 4, .3, .003, 1)                       # contrefort
+        for i, z in enumerate(np.linspace(-.105, -.040, 4)):
+            p.ruban(coque, [(.40, z), (.50, z - .003), (.60, z + .012 * (-1) ** i)], .006, .0060, "boucle", neige=.1, h0=.001, pas_=.012)
+        for i, y in enumerate(np.linspace(.125, .305, 7)):
+            p.ruban(col, [(-.12, y), (0, y + .004), (.12, y + .012 * (-1) ** i)], .006, .0125, "boucle", neige=.1, h0=.007, pas_=.012)
+        p.ruban(col, [(i / 12, .312) for i in range(13)], .028, .0100, "encre", ferme=True, neige=.2)   # sangle du haut
+        p.tube([col.at(.47, .325, .004), col.at(.5, .368, .012), col.at(.53, .325, .004)], .0050, "encre", tibia, 6, .2)
+        return p.double()
     p.panneau(col, .22, .78, .115, .30, .0055, "collier", 8, 6, .35, .004)                            # spoiler
     p.panneau(col, -.13, .15, .125, .32, .0050, "collier", 6, 7, .2, .004, 1.10)                    # recouvrement
     p.ruban(col, [(.13, .118), (.16, .18), (.15, .32)], .006, .0085, "decor", neige=0)
@@ -734,8 +749,8 @@ def tete():
     # Cou, cheveux courts sous le casque
     p.tube([(0, 1.39, .012), (0, 1.45, .010), (0, 1.53, .008)], .058, "peau", lambda i: ({"cou": 1}, {"cou": .7, "tete": .3}, {"tete": 1})[i], 14, 0)
     H = courbe([(1.520, .067, .080, .026), (1.55, .078, .092, .020), (1.60, .088, .102, .014), (1.66, .090, .106, .012)])
-    nuque = Surf(lambda u, y: V([tour(u, *H(y)[:2])[0], y, tour(u, *H(y)[:2])[1] + H(y)[2]]) * V([1, 1, 1]) + V([0, .006 * math.sin(u * 60), 0]), lambda u, y: TETE, lambda y: V([0, y, H(y)[2]]))
-    p.nappe(nuque, pas(.285, .715, 22), pas(1.522, 1.66, 5), "cheveux", boucle=False, neige=.2, ombre=lambda u, y: .85 + .22 * abs(math.sin(u * 95)), relief=lambda u, y: .003 * abs(math.sin(u * 95)))
+    nuque = Surf(lambda u, y: V([tour(u, *H(y)[:2])[0], y, tour(u, *H(y)[:2])[1] + H(y)[2]]) * V([1, 1, 1]) + V([0, .0012 * math.sin(u * 60), 0]), lambda u, y: TETE, lambda y: V([0, y, H(y)[2]]))
+    p.nappe(nuque, pas(.285, .715, 44 if Q > .6 else 14), pas(1.522, 1.66, 5), "cheveux", boucle=False, neige=.2, ombre=lambda u, y: .85 + .22 * abs(math.sin(u * 95)), relief=lambda u, y: .003 * abs(math.sin(u * 95)))
     return p
 
 
@@ -788,6 +803,15 @@ def casque(genre):
             A_, B_, C_ = (p.v[i] for i in q[:3])
             bas = np.cross(B_ - A_, C_ - A_)[1] < 0
             p.f.append((q if bas else q[::-1], S["encre" if r == 0 else "mousse"], 0))
+    if Q > .6:                                                     # paroi intérieure, vue par le jour au-dessus du masque
+        mur = [[p.add(f(u, v) + (CC - f(u, v)) * V([1, 0, 1]) * .07, TETE, .4) for u in us] for v in (0, .15, .32)]
+        for a, b_ in zip(mur, mur[1:]):
+            for j in range(n):
+                k = (j + 1) % n
+                q = [a[j], a[k], b_[k], b_[j]]
+                A_, B_, C_ = (p.v[i] for i in q[:3])
+                dedans = np.cross(B_ - A_, C_ - A_).dot(CC - A_) > 0
+                p.f.append((q if dedans else q[::-1], S["mousse"], 0))
     p.ruban(s, [(i / 36, .025) for i in range(37)], .008, .0030, "encre", ferme=True, neige=.3, pas_=.02)
     # Coque du dessus, relevée, et ouïes d'aération de chaque côté
     dessus = Surf(lambda b, a: calotte(b, a), lambda b, a: TETE, lambda a: CC)
@@ -868,7 +892,9 @@ def masque(genre=""):
             p.f.append((q, S["ecran"], .1))
     bord = [(i, 0) for i in range(nx)] + [(nx, j) for j in range(ny)] + [(i, ny) for i in range(nx, 0, -1)] + [(0, j) for j in range(ny, 0, -1)]
     # Monture : cadre bombé autour de l'écran, puis mousse contre le visage
-    coupe = [(0, avance, "monture"), (.0015 * cadre, .0100 + .0045 * cadre, "monture"), (.0065 * cadre, .0090 + .0045 * cadre, "monture"), (.0065 * cadre + .002, .004, "monture"), (.0065, -.006, "monture"), (.002, -.022, "mousse")]
+    coupe = [(0, avance, "monture"), (.0015 * cadre, .0100 + .0045 * cadre, "monture"), (.0065 * cadre, .0090 + .0045 * cadre, "monture"), (.0065 * cadre + .002, .004, "monture"), (.0065, -.006, "monture"), (.002, -.022, "mousse"), (.002, -.026, "mousse"), (.0, -.045, "mousse")]
+    if Q < .6:
+        del coupe[-2]
     rangs = []
     for ecart, h, _ in coupe:
         r = []
@@ -879,7 +905,8 @@ def masque(genre=""):
             n = s.n(*q)
             d = b - c
             d = unit(d - n * d.dot(n))
-            r.append(p.add(b + d * ecart + n * h, TETE, (1, 1.1, 1.0, .9, .75, .5)[len(rangs)]))
+            leve = .027 * max(q[1], 0) ** .5 if 5 <= len(rangs) < len(coupe) - 1 else 0         # la mousse ferme le jour sous le casque
+            r.append(p.add(b + d * ecart + n * h + V([0, leve, 0]), TETE, (1, 1.1, 1.0, .9, .75, .6, .6, .5)[len(rangs)]))
         rangs.append(r)
     for k, (a, b) in enumerate(zip(rangs, rangs[1:])):
         for j in range(len(bord)):
@@ -1020,53 +1047,6 @@ def sac(genre=""):
         p.ruban(TORSO, [(q(.108), 1.235), (q(.05), 1.238), (q(.0), 1.238)], .013, .0145, "encre", neige=.1, h0=.004)
         if genre == "Gonflable" and k > 0:                         # poignée de déclenchement
             p.bloc(TORSO.at(q(.106), 1.225, .022), (.020, .075, .014), "decor", torse_w(q(.106), 1.225), repere((0, 1, 0), TORSO.n(q(.106), 1.225)), .004, neige=.1)
-    p.bloc(TORSO.at(0, .985, .016), (.046, .030, .011), "boucle", torse_w(0, .985), ch=.004, neige=.1)
-    p.bloc(TORSO.at(0, 1.238, .019), (.030, .019, .008), "boucle", torse_w(0, 1.238), ch=.003, neige=.1)
-    return p
-
-
-    F = courbe([(.955, .085, .030, .196), (.965, .112, .048, .198), (1.00, .128, .062, .203), (1.10, .134, .068, .206), (1.22, .131, .066, .203), (1.31, .120, .056, .192), (1.36, .105, .042, .180), (1.382, .085, .026, .172)])
-
-    def f(u, y):
-        a, b, z = F(y)
-        x, zz = tour(u, a, b, 3.0)
-        d = .0035 * (abs(math.sin(y * 34 + 1.2 * math.sin(TAU * u * 2))) - .5) * cloche(y, 1.13, .12)
-        k = 1 + d / math.hypot(x, zz)
-        return V([x * k, y, z + zz * k])
-    s = Surf(f, lambda u, y: w0(y), lambda y: V([0, y, F(y)[2]]))
-    n = max(int(28 * Q), 8)
-    p.nappe(s, [(i + .5) / n for i in range(n)], pas(.957, 1.382, 16), "sac", neige=1, fonds=((.9, "encre"), (.9, "sac")), ombre=lambda u, y: .9 + .12 * lisse(.96, 1.3, y))
-    # Rabat du haut, poche, fermetures
-    p.panneau(s, .30, .70, 1.275, 1.372, .0100, "decor", 9, 4, .18, .005, neige=1)
-    p.panneau(s, .345, .655, .985, 1.175, .0200, "sac", 7, 6, .22, .010, 1.05)
-    p.ruban(s, [(.352, 1.125), (.42, 1.165), (.58, 1.165), (.648, 1.125)], .007, .0245, "encre", neige=0, h0=.018, pas_=.02)
-    p.bloc(s.at(.63, 1.128, .024), (.007, .030, .005), "decor", w0(1.13), ch=.0015, neige=0)
-    for u in (.40, .60):                                                                             # sangles du rabat
-        p.ruban(s, [(u, 1.36), (u, 1.285), (u, 1.215)], .020, .0135, "encre", neige=.4, h0=.0, pas_=.025)
-        p.bloc(s.at(u, 1.232, .017), (.030, .026, .009), "boucle", w0(1.23), ch=.003, neige=.2)
-    for y in (1.05, 1.20):                                                                           # compression sur les côtés
-        for a, b in ((.14, .335), (.86, .665)):
-            p.ruban(s, [(a, y), (b, y - .012)], .014, .0045, "encre", neige=.2, pas_=.025)
-    # Pelle rangée dans son passant : manche et poignée
-    if Q > .6:
-        man = [s.at(.305, 1.02, .013), s.at(.305, 1.20, .013), s.at(.305, 1.35, .017) + V([0, .02, 0])]
-        p.tube(man, .0115, "boucle", w0(1.2), 8, .2)
-        h = man[-1]
-        p.tube([h + V([-.036, .012, 0]), h + V([0, .016, 0]), h + V([.036, .012, 0])], .0105, "encre", w0(1.3), 7, .4)
-        p.ruban(s, [(.255, 1.13), (.305, 1.13), (.345, 1.13)], .016, .026, "encre", neige=.1, h0=.0, pas_=.012)
-    p.tube([(-.030, 1.378, .150), (-.026, 1.412, .152), (.026, 1.412, .152), (.030, 1.378, .150)], .0060, "encre", w0(1.4), 6, .5)
-    p.panneau(s, .47, .53, 1.045, 1.075, .0245, "decor", 2, 2, .8, .002, neige=0)
-    # Bretelles et ceinture : posées sur la veste
-    for k in (-1, 1):
-        q = lambda u: u if k > 0 else 1 - u
-        ch = [(.415, 1.315), (.385, 1.36), (.33, 1.392), (.25, 1.405), (.165, 1.388), (.125, 1.34), (.105, 1.27), (.105, 1.19), (.125, 1.10), (.17, 1.04)]
-        p.ruban(TORSO, [(q(u), y) for u, y in ch], .044, .0135, "sac", .95, .8, .028)
-        p.ruban(TORSO, [(q(u), y) for u, y in ch[4:]], .016, .0165, "encre", neige=.3, h0=.010)
-        p.ruban(TORSO, [(q(.17), 1.045), (q(.235), 1.02), (q(.33), 1.015)], .016, .0080, "encre", neige=.2)
-        p.bloc(TORSO.at(q(.122), 1.115, .017), (.026, .024, .008), "boucle", torse_w(q(.12), 1.115), repere((0, 1, 0), TORSO.n(q(.122), 1.115)), .002, neige=.1)
-        p.ruban(TORSO, [(q(.36), .995), (q(.25), .985), (q(.17), .985)], .052, .0140, "sac", .92, .5)
-        p.ruban(TORSO, [(q(.17), .985), (q(.09), .985), (q(.0), .985)], .020, .0110, "encre", neige=.2)
-        p.ruban(TORSO, [(q(.108), 1.235), (q(.05), 1.238), (q(.0), 1.238)], .013, .0145, "encre", neige=.1, h0=.004)
     p.bloc(TORSO.at(0, .985, .016), (.046, .030, .011), "boucle", torse_w(0, .985), ch=.004, neige=.1)
     p.bloc(TORSO.at(0, 1.238, .019), (.030, .019, .008), "boucle", torse_w(0, 1.238), ch=.003, neige=.1)
     return p
@@ -1386,7 +1366,7 @@ def exporter(fichier, finesse):
     arm = armature()
     corps = {"Veste" + g: veste(g) for g in ("", "Sobre", "Course", "Ample", "Rando")}
     corps.update({"Pantalon" + g: pantalon(g) for g in ("", "Sobre", "Course", "Ample", "Rando")})
-    corps.update({"Chaussures" + g: chaussures(g) for g in ("Piste", "Freeride", "Rando", "Shadow", "Cabrio")})
+    corps.update({"Chaussures" + g: chaussures(g) for g in ("Piste", "Freeride", "Rando", "Shadow", "Cabrio", "Souple")})
     corps.update({"Gants" + g: gants(g) for g in ("", "Heli", "Course", "Fin", "Moufle")})
     corps.update({"Casque" + g: casque(g) for g in ("Vantage", "Lisse", "Redster", "Obex", "Grid")})
     corps.update({"Masque" + g: masque(g) for g in MASQUES})
