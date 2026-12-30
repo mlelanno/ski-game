@@ -240,9 +240,16 @@ func _dials() -> Dictionary:
 
 
 ## Image de la montagne seule, en petit, pour comparer deux réglages.
-func _shot() -> Image:
+## Le flou de vitesse se juge caméra en mouvement, les flocons une fois tombés.
+func _shot(what := "") -> Image:
 	main._ui.visible = false
+	var cam := main.cam
+	var home := cam.global_position
+	if what == "particles":
+		await wait(1.5)
 	for i in 12:
+		if what == "motion_blur":
+			cam.global_position = home + cam.global_basis.x * (i - 11) * 0.4
 		await get_tree().process_frame
 	await RenderingServer.frame_post_draw
 	var img := get_viewport().get_texture().get_image()
@@ -284,11 +291,13 @@ func _image() -> void:
 			var wrong := 0
 			var steps: Array = range(d.names.size()) if not d.names.is_empty() else [d.lo, 1.0 if d.hi > 1.0 else 0.5, d.hi]
 			var first: Image
+			if k == "particles":
+				main.change_sky(-1.0, SkyCycle.Weather.NEIGE, 0.0)
 			for x: float in steps:
 				d.put(x)
 				await get_tree().process_frame
 				if x == steps[0]:
-					first = await _shot()
+					first = await _shot(k)
 				var ok := true
 				var want: Variant = list[int(x)] if not list.is_empty() else x
 				match k:
@@ -305,7 +314,9 @@ func _image() -> void:
 				wrong += int(not ok)
 			check(wrong == 0, "%s : %d valeurs essayées, toutes transmises" % [row[1], steps.size()])
 			if not k in ["fullscreen", "show_fps", "fps_limit", "vsync"]:
-				var diff := _gap(first, await _shot())
+				var diff := _gap(first, await _shot(k))
+				if k == "particles":
+					main.change_sky(-1.0, SkyCycle.Weather.CLAIR, 0.0)
 				(seen if diff > 0.15 else mute).append("%s (%.2f)" % [row[1], diff])
 			d.put(float(list.find(Graphics.PRESETS[k][2])) if Graphics.PRESETS.has(k) and not list.is_empty() else (0.0 if Save.DEFAULTS.has(k) else ({"fps_limit": 5.0, "vsync": 1.0, "motion_blur": 0.25}.get(k, 1.0))))
 			await get_tree().process_frame
