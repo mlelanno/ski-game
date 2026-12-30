@@ -41,6 +41,7 @@ var _prompt_shown := ""
 var _slalom := PanelContainer.new()
 var _slalom_text := UiKit.title("", 40)
 var _toasts := UiKit.vbox(UiKit.S2)
+var _toast_queue: Array[Array] = []
 var _map := MiniMap.new()
 var _but := Buts.new()
 var _legende: Legendes
@@ -406,8 +407,14 @@ func _show_prompt() -> void:
 	_prompt.reset_size()
 
 
+## Deux annonces à la fois au plus : les suivantes attendent leur tour.
 func toast(title: String, content: String, color: Color) -> void:
+	if _toasts.get_child_count() >= 2:
+		if _toast_queue.size() < 6:
+			_toast_queue.append([title, content, color])
+		return
 	var p := PanelContainer.new()
+	p.tree_exited.connect(_next_toast, CONNECT_DEFERRED)
 	p.add_theme_stylebox_override("panel", UiKit.flat(UiKit.PLATE, UiKit.RADIUS, Vector2(UiKit.S4, UiKit.S3)))
 	p.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	p.size_flags_horizontal = Control.SIZE_SHRINK_END
@@ -423,11 +430,15 @@ func toast(title: String, content: String, color: Color) -> void:
 	v.add_child(UiKit.title(title, 32))
 	v.add_child(UiKit.soft(content))
 	_toasts.add_child(p)
-	if _toasts.get_child_count() > 3:
-		_toasts.get_child(0).queue_free()
 	p.modulate.a = 0.0
 	var tw := p.create_tween()
 	tw.tween_property(p, "modulate:a", 1.0, UiKit.time(UiKit.D_SHORT))
-	tw.tween_interval(3.6)
+	tw.tween_interval(3.6 if _toast_queue.is_empty() else 2.4)
 	tw.tween_property(p, "modulate:a", 0.0, UiKit.time(UiKit.D_LONG))
 	tw.tween_callback(p.queue_free)
+
+
+func _next_toast() -> void:
+	if is_inside_tree() and not _toast_queue.is_empty() and _toasts.get_child_count() < 2:
+		var t: Array = _toast_queue.pop_front()
+		toast(t[0], t[1], t[2])
