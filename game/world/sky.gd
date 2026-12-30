@@ -183,7 +183,8 @@ func apply_graphics(g: Dictionary) -> void:
 	var ao := clampi(int(g.ambient_occlusion), 0, 3)
 	env.ssao_enabled = ao > 0     # impose une passe de profondeur complète
 	env.ssao_radius = 1.6
-	env.ssao_intensity = 1.6
+	env.ssao_intensity = 2.4
+	env.ssao_light_affect = 0.12   # un peu d'ombre de contact même au soleil
 	RenderingServer.environment_set_ssao_quality(
 		[RenderingServer.ENV_SSAO_QUALITY_LOW, RenderingServer.ENV_SSAO_QUALITY_LOW, RenderingServer.ENV_SSAO_QUALITY_MEDIUM, RenderingServer.ENV_SSAO_QUALITY_HIGH][ao],
 		ao < 3, 0.5, 2, 60.0, 220.0)
@@ -451,6 +452,8 @@ func apply() -> void:
 	if _volumetric > 0:   # brume qui prend le soleil : rayons sous les arbres, plus nets quand l'astre est bas
 		env.volumetric_fog_density = lerpf(0.0010, 0.0008, day) + minf(_now[HAZE] * 0.5, 0.004)
 		env.volumetric_fog_albedo = sun
+		# L'énergie éclaire les rayons sans épaissir l'air : le lointain garde sa clarté.
+		_sun.light_volumetric_fog_energy = lerpf(1.6, 1.0, smoothstep(0.12, 0.60, light_dir.y))
 	# Brouillard et neige dispersent la lumière : il n'y reste presque pas d'ombre portée.
 	var diffuse := maxf(thick * 0.75, smoothstep(0.0004, 0.004, _now[HAZE]))
 	_sun.shadow_opacity = lerpf(1.0, 0.15, diffuse)
