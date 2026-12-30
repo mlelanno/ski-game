@@ -152,6 +152,23 @@ func cell(key: Vector2i) -> Dictionary:
 	return found
 
 
+## Vrai si aucun arbuste ni jeune arbre ne cache ce point.
+func bare(p: Vector2, reach: float) -> bool:
+	var a := Vector2i(((p - Vector2.ONE * reach + station.half) / CELL).floor())
+	var b := Vector2i(((p + Vector2.ONE * reach + station.half) / CELL).floor())
+	for i in range(a.x, b.x + 1):
+		for j in range(a.y, b.y + 1):
+			var found: Dictionary = cell(Vector2i(i, j)).small
+			for m: int in found:
+				if not str(_small[m]).get_slice("_", 0) in ["arbuste", "pousse"]:
+					continue
+				var rows: PackedFloat32Array = found[m]
+				for k in range(0, rows.size(), Scatter.STRIDE):
+					if p.distance_to(Vector2(rows[k + 3], rows[k + 11])) < reach:
+						return false
+	return true
+
+
 ## Grandes pièces seules. On les voit de bien plus loin que les plantes : leur tapis n'est semé que de près.
 func _base(key: Vector2i) -> Dictionary:
 	var found := _kept(_bases, key)

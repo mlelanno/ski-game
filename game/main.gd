@@ -621,6 +621,16 @@ func open_journal() -> void:
 		_push(Screens.journal(self, world.activities))
 
 
+func open_objectifs() -> void:
+	if loaded():
+		_push(Collection.objectifs(self, world.activities))
+
+
+func open_collection() -> void:
+	if loaded():
+		_push(Collection.page(self, world.activities))
+
+
 func open_map() -> void:
 	_clear_stack()
 	Sfx.quiet()

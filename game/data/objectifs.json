@@ -1,0 +1,56 @@
+{
+	"station": [
+		{"id": "pistes_3", "titre": "Descendre 3 pistes différentes", "mesure": "pistes", "but": 3, "icone": "materiel"},
+		{"id": "enchaine_3", "titre": "Enchaîner 3 pistes sans tomber", "mesure": "enchaine", "but": 3, "icone": "materiel"},
+		{"id": "denivele_3000", "titre": "Descendre 3 000 m de dénivelé", "mesure": "denivele", "but": 3000, "unite": "m", "icone": "sommet"},
+		{"id": "remontees_3", "titre": "Prendre 3 remontées différentes", "mesure": "remontees", "but": 3, "icone": "telesiege"},
+		{"id": "lieux_5", "titre": "Découvrir 5 lieux", "mesure": "lieux", "but": 5, "icone": "panorama"},
+		{"id": "slalom_1", "titre": "Finir un slalom", "mesure": "slaloms", "but": 1, "icone": "repere"},
+		{"id": "slalom_net", "titre": "Passer toutes les portes d'un slalom", "mesure": "slalom_net", "but": 1, "icone": "repere"},
+		{"id": "photo_1", "titre": "Photographier un animal", "mesure": "photos", "but": 1, "icone": "panorama"},
+		{"id": "bonshommes_3", "titre": "Trouver 3 bonshommes de neige", "mesure": "bonshommes", "but": 3, "icone": "neige"},
+		{"id": "objets_1", "titre": "Trouver un objet rare", "mesure": "objets", "but": 1, "icone": "carnet"}
+	],
+	"tignes_val_disere": [
+		{"id": "l_percee", "titre": "Descendre l'Aiguille Percée", "mesure": "piste", "cle": "Aiguille Percée", "but": 1, "icone": "sommet"},
+		{"id": "l_bellevarde", "titre": "Descendre la Face de Bellevarde", "mesure": "piste", "cle": "Face de Bellevarde", "but": 1, "icone": "sommet"},
+		{"id": "l_iseran", "titre": "Aller au col de l'Iseran", "mesure": "lieu", "cle": "panorama : Col de l'Iseran", "but": 1, "icone": "panorama"}
+	],
+	"zermatt": [
+		{"id": "l_hornli", "titre": "Monter à la Hörnlihütte", "mesure": "lieu", "cle": "refuge : Hörnlihütte", "but": 1, "icone": "refuge"},
+		{"id": "l_gornergrat", "titre": "Voir le Cervin depuis le Gornergrat", "mesure": "lieu", "cle": "panorama : Gornergrat", "but": 1, "icone": "panorama"},
+		{"id": "l_lanciato", "titre": "Descendre le Kilometro Lanciato", "mesure": "piste", "cle": "Kilometro Lanciato", "but": 1, "icone": "materiel"}
+	],
+	"jackson_hole": [
+		{"id": "l_corbet", "titre": "Oser le Corbet's Couloir", "mesure": "piste", "cle": "Corbet's Couloir", "but": 1, "icone": "sommet"},
+		{"id": "l_waffles", "titre": "Passer au Top of the World Waffles", "mesure": "lieu", "cle": "restaurant : Top of the World Waffles", "but": 1, "icone": "restaurant"},
+		{"id": "l_cody", "titre": "Monter à Cody Peak", "mesure": "lieu", "cle": "sommet : Cody Peak", "but": 1, "icone": "sommet"}
+	],
+	"poiana_brasov": [
+		{"id": "l_postavaru", "titre": "Atteindre le sommet du Postăvaru", "mesure": "lieu", "cle": "sommet : Postăvaru", "but": 1, "icone": "sommet"},
+		{"id": "l_drumul", "titre": "Descendre tout le Drumul Roșu", "mesure": "piste", "cle": "Drumul Roșu", "but": 1, "icone": "materiel"}
+	],
+	"niseko": [
+		{"id": "l_annupuri", "titre": "Atteindre le sommet du Niseko Annupuri", "mesure": "lieu", "cle": "sommet : Niseko Annupuri", "but": 1, "icone": "sommet"},
+		{"id": "l_jinja", "titre": "Trouver le Yamada Jinja", "mesure": "lieu", "cle": "chapelle : Yamada Jinja", "but": 1, "icone": "chapelle"}
+	],
+	"markstein": [
+		{"id": "l_treh", "titre": "Rejoindre le Trehkopf", "mesure": "lieu", "cle": "sommet : Trehkopf", "but": 1, "icone": "sommet"},
+		{"id": "l_federale", "titre": "Descendre La Fédérale", "mesure": "piste", "cle": "La Fédérale", "but": 1, "icone": "materiel"},
+		{"id": "l_bruscher", "titre": "Trouver la cascade du Bruscher", "mesure": "lieu", "cle": "cascade : Cascade du Bruscher", "but": 1, "icone": "cascade"}
+	],
+	"partout": [
+		{"id": "g_saut", "titre": "Rester 2 secondes en l'air", "mesure": "saut", "but": 2, "unite": "s", "icone": "vent"},
+		{"id": "g_nuit", "titre": "Descendre 500 m de dénivelé la nuit", "mesure": "nuit", "but": 500, "unite": "m", "icone": "lune"},
+		{"id": "g_poudre", "titre": "Descendre 1 500 m hors des pistes", "mesure": "poudre", "but": 1500, "unite": "m", "icone": "neige"},
+		{"id": "g_pied", "titre": "Marcher 500 m", "mesure": "pied", "but": 500, "unite": "m", "icone": "refuge"},
+		{"id": "g_peaux", "titre": "Monter 300 m de dénivelé à peaux", "mesure": "peaux", "but": 300, "unite": "m", "icone": "sommet"},
+		{"id": "g_vol", "titre": "Voler 2 km en parapente", "mesure": "vol", "but": 2000, "unite": "m", "icone": "vent"},
+		{"id": "g_moto", "titre": "Rouler 3 km en motoneige", "mesure": "moto", "but": 3000, "unite": "m", "icone": "materiel"},
+		{"id": "g_legende", "titre": "Croiser une légende du ski", "mesure": "legendes", "but": 1, "icone": "credits"},
+		{"id": "g_objets", "titre": "Réunir 8 objets rares", "mesure": "objets", "but": 8, "icone": "carnet"},
+		{"id": "g_legendes", "titre": "Croiser 7 légendes", "mesure": "legendes", "but": 7, "icone": "credits"},
+		{"id": "g_stations", "titre": "Skier dans les 6 stations", "mesure": "stations", "but": 6, "icone": "stations"},
+		{"id": "g_denivele", "titre": "Descendre la hauteur de l'Everest", "mesure": "denivele", "but": 8849, "unite": "m", "icone": "sommet"}
+	]
+}

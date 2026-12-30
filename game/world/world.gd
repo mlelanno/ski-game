@@ -39,14 +39,18 @@ static func build(id: String) -> World:
 	w.sky.setup(data)
 	w.snow.setup(data, w.sky)
 	w.snow.attach(w.terrain, w.tracks)
+	w.activities.sky = w.sky
+	w.activities.legendes.foule = w.foule
 	w.activities.setup(data, w.props)
 	w.water.setup(data, w.sky, w.snow, w.terrain)
 	w.trafic.setup(data)
+	w.foule.monde = w
 	w.foule.setup(data)
 	w.eclairage.setup(data)
 	for n: Node in [w.terrain, w.forest, w.lifts, w.village, w.props, w.tracks, w.sky, w.snow, w.activities, w.water, w.trafic, w.foule, w.eclairage]:
 		w.add_child(n)
 	w.set_quality(Save.settings.quality)
+	w.activities.objets.setup(data)          # en dernier : les rochers viennent d'être inscrits
 	return w
 
 
