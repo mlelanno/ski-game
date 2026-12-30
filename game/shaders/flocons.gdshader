@@ -32,7 +32,7 @@ void vertex() {
 		c.xy += axis * q.y * (r + min(l, 1.6) * 0.5) + vec2(-axis.y, axis.x) * q.x * r;
 		c.z += s.z * q.y * 0.5;
 		float d = length(c);
-		fade = smoothstep(1.6, 4.5, d) * (1.0 - smoothstep(box * 0.36, box * 0.5, d)) / (1.0 + l / r * 0.10);
+		fade = smoothstep(2.5, 7.0, d) * (1.0 - smoothstep(box * 0.36, box * 0.5, d)) / (1.0 + l / r * 0.10);
 		VERTEX = c;
 	}
 	NORMAL = vec3(0.0, 0.0, 1.0);

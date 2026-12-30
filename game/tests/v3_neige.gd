@@ -176,8 +176,7 @@ func _rock(w: World) -> void:
 						continue
 					stony += int(w.snow.rock_at(q.x, q.y) > 0.01)
 					bumpy += int(w.snow.relief_at(q.x, q.y) > 0.45)
-	check(stony == 0 and bumpy == 0, "pistes réelles intactes : %d points dont %d hors du masque, %d sur la roche, %d bosselés à plus de 45 cm" % [points, out, stony, bumpy])
-	print("  mesure : %d points hors du masque sur la roche" % stony_out)
+	check(stony + stony_out == 0 and bumpy == 0, "pistes réelles intactes : %d points dont %d hors du masque, %d sur la roche, %d bosselés à plus de 45 cm" % [points, out, stony + stony_out, bumpy])
 	var site := 0
 	var dirty := 0
 	var raw := w.station.detail_image.get_data()

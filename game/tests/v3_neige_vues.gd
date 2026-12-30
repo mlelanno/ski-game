@@ -241,3 +241,21 @@ func _v_tirets_vent() -> void:
 	await _tirets(SkyCycle.Weather.VENT, 0.0)
 func _v_tirets_neige() -> void:
 	await _tirets(SkyCycle.Weather.NEIGE, 15.0)
+
+## Le passage le plus raide d'une piste non damée : bosses, et neige d'un bout à l'autre.
+func _v_non_damee() -> void:
+	_play()
+	var d := main.world.station
+	var best := Vector3.ZERO
+	var low := 1.0
+	for p: Dictionary in d.doc.pistes:
+		if p.get("groomed") == false and p.difficulty != "itineraire":
+			for l: Array in p.lines:
+				for q: Array in l:
+					var n := d.normal_at(q[0], q[1], 20.0)
+					if n.y < low and d.inside(q[0], q[1], 200.0):
+						low = n.y
+						best = d.ground(q[0], q[1])
+	var n := d.normal_at(best.x, best.z, 20.0)
+	print("piste non damée à %.0f degrés en %s" % [rad_to_deg(acos(low)), best])
+	await _free(best + Vector3(n.x, 0, n.z).normalized().rotated(Vector3.UP, 0.7) * 45.0 + Vector3(0, 12, 0), best, 10.5)

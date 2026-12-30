@@ -31,8 +31,9 @@ Le jeu et le shader calculent chacun la même surface : tout changement de
 (`snow_relief.gdshaderinc`, `terrain.gdshader`). `tests/v3_neige.tscn` compare les
 deux dans les six stations (affichage requis).
 
-Les bosses suivent le champ `damee` d'une piste. S'il manque, seuls les
-itinéraires en ont. À un croisement, la piste damée l'emporte.
+Les bosses suivent les pistes que le pipeline laisse hors du damage : `groomed` à
+faux, ou itinéraire. Leur passage reste enneigé, même raide. À un croisement, la
+piste damée l'emporte.
 
 ## Creuser : `world.snow.carve(p, right, edge, sink, board)`
 

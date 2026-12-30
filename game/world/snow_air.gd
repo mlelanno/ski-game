@@ -148,7 +148,7 @@ func advance(delta: float, local_wind: Vector3, fall: float, force: float, gust:
 		for n: MeshInstance3D in [_near, _far]:
 			var m := n.material_override as ShaderMaterial
 			m.set_shader_parameter("travel", _travel)
-			m.set_shader_parameter("streak", (air - move) * 0.016)
+			m.set_shader_parameter("streak", (air - move) * 0.009)
 			m.set_shader_parameter("ratio", amount)
 	var power := smoothstep(6.5, 14.0, force * (0.85 + gust * 0.5))
 	_plume_node.visible = power > 0.02 and not _ridges.is_empty()
@@ -162,7 +162,10 @@ func advance(delta: float, local_wind: Vector3, fall: float, force: float, gust:
 		pm.set_shader_parameter("travel", _blown)
 
 
+## Il neige sous un ciel couvert : les flocons prennent sa lumière diffuse, presque sans la teinte du soleil.
 func tint(lit: Color, far: Color) -> void:
-	(_near.material_override as ShaderMaterial).set_shader_parameter("near_col", lit)
-	(_far.material_override as ShaderMaterial).set_shader_parameter("near_col", lit.lerp(far, 0.3))
+	var grey := lit.get_luminance()
+	var soft := lit.lerp(Color(grey, grey, grey), 0.8)
+	(_near.material_override as ShaderMaterial).set_shader_parameter("near_col", soft)
+	(_far.material_override as ShaderMaterial).set_shader_parameter("near_col", soft.lerp(far, 0.3))
 	(_plume_node.material_override as ShaderMaterial).set_shader_parameter("near_col", lit)

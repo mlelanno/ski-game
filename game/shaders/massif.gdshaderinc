@@ -62,7 +62,7 @@ Rock rock_at(vec3 p, vec3 gx, vec3 gz, vec3 n, float dist, float spots, float bi
 	// Le plus grand motif est lu de travers : ses répétitions ne s'alignent pas avec les autres.
 	vec4 c = rock_layer(roche_paroi, p.zyx, gx.zyx, gz.zyx, w.zyx, big, far_tall);
 	vec3 push = c.bgr * mix(0.9, 1.5, smoothstep(80.0, 900.0, dist));
-	float lum = mix(1.0, c.a, 0.65);
+	float lum = mix(1.0, c.a, mix(0.65, 1.3, smoothstep(80.0, 900.0, dist)));
 	tall = far_tall;
 	// De très loin, un motif plus large encore remplace les fissures : une paroi n'est pas un papier peint.
 	float vast = smoothstep(big * 1.2, big * 5.0, dist);

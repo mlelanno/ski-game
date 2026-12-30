@@ -276,8 +276,9 @@ void fragment() {
 		if (bare > 0.0 && steep > need - 0.10) {
 			Rock r = rock_at(wpos, fx, fz, normalize(mix(base_n, n, min(sn.ridge, 1.0))), cam_dist, wide.g * 0.6 + crest.g * 0.4, 134.0);
 			rock = smoothstep(need - 0.035 - blur, need + 0.035 + blur, steep + (r.tall - 0.5) * 0.10) * bare;
-			// La neige tient sur les replats et dans les fissures.
-			float hold = r.n.y + (0.45 - r.tall) * 0.22 + (loose - 0.3) * 0.30 + hollow * 0.10 + (spot - 0.5) * 0.12;
+			// La neige tient sur les replats et dans les fissures. De loin, la normale filtrée perd
+			// ses petites vires ; la hauteur garde son contraste et prend le relais.
+			float hold = r.n.y + (0.45 - r.tall) * mix(0.22, 0.60, smoothstep(60.0, 500.0, cam_dist)) + (loose - 0.3) * 0.30 + hollow * 0.10 + (spot - 0.5) * 0.12;
 			rock *= 1.0 - smoothstep(0.66 - blur, 0.76 + blur, hold);
 			r.col = mix(r.col, vec3(0.80, 0.84, 0.90), smoothstep(0.45, 0.80, hold) * 0.30);   // givre
 			col = mix(col, r.col, rock);

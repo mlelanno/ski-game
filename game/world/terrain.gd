@@ -198,12 +198,12 @@ func _paint(m: ShaderMaterial) -> void:
 
 
 ## Canal alpha de detail.bin : 1 sur les pistes que les données disent non damées (bosses).
-## `damee` prime s'il existe ; sinon seuls les itinéraires, affichés « non damés », sont concernés.
-## Aux croisements, la piste damée l'emporte.
+## Même règle que pipeline/build.py, qui les laisse hors du masque de damage : `groomed` à faux ou itinéraire.
+## Aux croisements, la piste damée l'emporte, sur sa largeur seulement.
 func _mark_ungroomed(data: StationData) -> void:
 	for groomed: bool in [false, true]:
 		for p: Dictionary in data.doc.pistes:
-			if bool(p.get("damee", p.difficulty != "itineraire")) == groomed:
+			if (p.get("groomed") != false and p.difficulty != "itineraire") == groomed:
 				for line: Array in p.lines:
 					for i in range(1, line.size()):
 						_stamp(data, Vector2(line[i - 1][0], line[i - 1][1]), Vector2(line[i][0], line[i][1]), groomed)
@@ -224,6 +224,8 @@ func _stamp(data: StationData, a: Vector2, b: Vector2, erase: bool) -> void:
 			for dx in range(-reach, reach + 1):
 				var o := c + Vector2i(dx, dz)
 				var near := clampf(2.4 - Vector2(o).distance_to(q) * data.cell / 7.0, 0.0, 1.0)
+				if erase and data.surface_image.get_pixelv(o).r < 0.42:   # à plus de 5 m du damage
+					continue
 				var px := img.get_pixelv(o)
 				var next := minf(px.a, 1.0 - near) if erase else maxf(px.a, near)
 				if next != px.a:
