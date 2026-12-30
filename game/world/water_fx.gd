@@ -114,7 +114,7 @@ func make_mist(width: float, tall: float) -> GPUParticles3D:
 		g.fill_from = Vector2(0.5, 0.5)
 		g.fill_to = Vector2(1.0, 0.5)
 		g.gradient = Gradient.new()
-		g.gradient.colors = PackedColorArray([Color(1, 1, 1, 1), Color(1, 1, 1, 0.45), Color(1, 1, 1, 0)])
+		g.gradient.colors = PackedColorArray([Color(1, 1, 1, 1), Color(1, 1, 1, 0.30), Color(1, 1, 1, 0)])
 		g.gradient.offsets = PackedFloat32Array([0.0, 0.45, 1.0])
 		_mat_mist.albedo_texture = g
 	var p := GPUParticles3D.new()
@@ -129,12 +129,12 @@ func make_mist(width: float, tall: float) -> GPUParticles3D:
 	m.initial_velocity_min = 0.4
 	m.initial_velocity_max = clampf(tall * 0.06, 0.7, 1.8)
 	m.gravity = Vector3(0, -0.05, 0)
-	m.scale_min = 1.2
-	m.scale_max = 3.4
+	m.scale_min = 2.0
+	m.scale_max = 5.0
 	m.angle_max = 360.0
 	var ramp := GradientTexture1D.new()
 	ramp.gradient = Gradient.new()
-	ramp.gradient.colors = PackedColorArray([Color(1, 1, 1, 0), Color(1, 1, 1, 0.17), Color(1, 1, 1, 0)])
+	ramp.gradient.colors = PackedColorArray([Color(1, 1, 1, 0), Color(1, 1, 1, 0.09), Color(1, 1, 1, 0)])
 	ramp.gradient.offsets = PackedFloat32Array([0.0, 0.25, 1.0])
 	m.color_ramp = ramp
 	p.process_material = m
@@ -147,10 +147,11 @@ func make_mist(width: float, tall: float) -> GPUParticles3D:
 	return p
 
 
-func set_light(level: float, tint: Color) -> void:
-	_mat_crack.set_shader_parameter("light_level", level)
+## `light` : éclairement d'un sol plat. Traits et brume n'ont pas d'ombrage : ils renvoient cette lumière, de jour comme de nuit.
+func set_light(light: Vector3) -> void:
+	_mat_crack.set_shader_parameter("light_level", light * 0.85)
 	if _mat_mist:
-		_mat_mist.albedo_color = Color(tint.r * 1.6, tint.g * 1.6, tint.b * 1.6)   # l'exposition du jour l'assombrit
+		_mat_mist.albedo_color = Color(light.x, light.y, light.z).linear_to_srgb()
 
 
 # ---------------------------------------------------------------- découpe du terrain
@@ -367,9 +368,19 @@ func _advance_floes(delta: float, focus: Vector2) -> void:
 			var r: WaterReach = f.reach
 			var k := r.index_at(f.p.x, f.p.y)
 			if k < 0 or k > r.axis.size() - 3:
-				f.p = r.axis[1]          # repasse sous le pont de neige amont
-				f.v = Vector2.ZERO
-				k = 1
+				var next := water.beside(r, 1)
+				if next and next.node:   # la plaque continue dans le tronçon suivant
+					k = maxi(next.index_at(f.p.x, f.p.y), 0)
+				else:                    # partie sous la neige ou au loin : elle revient par l'amont, hors de vue
+					next = r
+					while water.beside(next, -1) and water.beside(next, -1).node:
+						next = water.beside(next, -1)
+					k = 0
+					f.p = next.axis[0]
+					f.y = next.y[0]
+					f.v = Vector2.ZERO
+				r = next
+				f.reach = r
 			pull = (r.dir[k] * r.speed[k] * 0.55 - f.v) * 1.5 + (r.axis[k] - f.p) * 0.25
 			f.y = lerpf(f.y, r.y[k], minf(delta * 5.0, 1.0))
 		else:

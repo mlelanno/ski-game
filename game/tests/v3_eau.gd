@@ -116,7 +116,10 @@ func _surface(water: Water) -> void:
 					var q := water.bank_near(p.x, p.y)
 					stuck += int(water.surface_at(q.x, q.z).kind == Water.Kind.OPEN)
 			for u: float in [-1.0, 1.0]:
-				var p := r.axis[i] + side * ((r.left[i] if u > 0.0 else r.right[i]) + 0.6) * u
+				var edge := 0.0        # au virage, le ruban affiché suit le rang voisin le plus large
+				for k in range(i - 2, i + 3):
+					edge = maxf(edge, r.left[k] if u > 0.0 else r.right[k])
+				var p := r.axis[i] + side * (edge + 0.6) * u
 				var j := r.index_at(p.x, p.y)
 				if j >= 0 and absi(j - i) <= maxi(3, int(r.width * 0.5)):   # plus loin, c'est une autre boucle du cours d'eau
 					spill += 1
@@ -137,12 +140,41 @@ func _meshes(water: Water) -> void:
 	var splits := _splits(water)
 	var n := 0
 	var turn := maxi(1, water.reaches.size() / 220)
-	for k in range(0, water.reaches.size(), turn):
+	var wet := 0
+	var meets := 0
+	var bare := 0
+	var worst := Vector3.ZERO       # écart de niveau, puis lieu
+	for k in water.reaches.size():
 		var r := water.reaches[k]
+		var others := water.around(r)
+		if r.down == WaterReach.End.BRIDGE:
+			var e := r.axis.size() - 1
+			for u: float in [2.0, WaterReach.UNDER - 0.5]:
+				var p := r.axis[e] + r.dir[e] * u
+				var over := r.y[e] - r._drop() * u - water.snow_top(p)
+				bare += int(over > 0.05)
+				if over > 0.05 and bare <= 4:
+					print("    eau à l'air libre de %.2f m sous un pont en %s" % [over, p])
+		if k % turn and others.is_empty():
+			continue
+		meets += int(not others.is_empty())
+		for i in range(0, r.axis.size(), 2) if not others.is_empty() else []:
+			for o in others:
+				var j := o.index_at(r.axis[i].x, r.axis[i].y)
+				if j >= 0 and absf(o.y[j] - r.y[i]) > worst.x:
+					worst = Vector3(absf(o.y[j] - r.y[i]), r.axis[i].x, r.axis[i].y)
 		r.prepare(water)
 		r.build()
 		for b: Array in r.out_arrays.banks:
 			var v: PackedVector3Array = b[Mesh.ARRAY_VERTEX]
+			for i: int in _unique(b[Mesh.ARRAY_INDEX]) if not others.is_empty() else []:
+				var p := v[i * WaterMesh.BANK_ROWS + 1].lerp(v[i * WaterMesh.BANK_ROWS + 2], 0.5)
+				for o in others:
+					var j := o.index_at(p.x, p.z)
+					if j >= 0:
+						wet += 1
+						if wet <= 4:
+							print("    berge dans l'eau d'un autre bras en %s, %.2f m au-dessus" % [p, p.y - o.y[j]])
 			for i in range(0, v.size(), WaterMesh.BANK_ROWS):
 				points += 1
 				var foot := v[i + WaterMesh.BANK_ROWS - 1]
@@ -163,9 +195,20 @@ func _meshes(water: Water) -> void:
 		n += 1
 	print("  %d tronçons montés, %d rochers et blocs, %d solides inscrits" % [n, rocks, water.solids.count - known])
 	check(splits.x, splits.y, "aucune fente entre deux tronçons, de près comme de loin")
+	print("  %d tronçons au contact d'un autre bras, eaux mêlées à %.2f m de niveau au pire en (%.0f, %.0f)" % [meets, worst.x, worst.y, worst.z])
+	check(bare, points, "sous un pont de neige, l'eau reste sous la neige")
+	check(wet, points, "aucune berge au milieu de l'eau d'un autre bras")
 	check(gaps, points, "le pied de berge plonge dans l'eau")
 	check(hang, points, "la berge rejoint la neige")
 	check(int(rocks > 0 and water.solids.count == known), 1, "rochers inscrits dans solids")
+
+
+## Rangs de rive réellement affichés.
+func _unique(idx: PackedInt32Array) -> Array:
+	var out := {}
+	for i in idx:
+		out[i / WaterMesh.BANK_ROWS] = true
+	return out.keys()
 
 
 ## Premier et dernier rang de deux tronçons qui se suivent : mêmes points, même rehaussement au loin.

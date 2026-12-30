@@ -342,6 +342,7 @@ func shores() -> Array[WaterShore]:
 			s.lake = self
 			s.pts = pts.slice(maxi(i - 1, 0), mini(end + 2, pts.size()))
 			s.seed_ = seed_ * 31 + r
+			s.start = maxi(i - 1, 0)
 			s.bound()
 			out.append(s)
 			i = end

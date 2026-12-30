@@ -22,6 +22,7 @@ SMOOTH = 15.0   # lissage du profil en long (m)
 CLIFF = 6.0          # au bord de l'eau, ce qui dépasse de plus est une paroi : elle reste (m)
 STEEP = 1.4     # pente laissée au versant, depuis la berge
 CALM = 0.9      # un lac ou un confluent ne tire le niveau que s'il est à portée
+MERGE = 1.5     # remontée admise d'un bras jusqu'à celui qu'il recouvre (m)
 
 
 def is_big(s: dict) -> bool:
@@ -85,6 +86,7 @@ def carve(st: Station, game: np.ndarray, water: dict, lakes: list[dict], free: n
         return game
     for _ in range(4):
         _join(beds, lakes)
+        _merge(beds)
 
     pts = np.vstack([b["p"] for b in beds])
     level = np.concatenate([b["y"] for b in beds])
@@ -130,3 +132,27 @@ def _join(beds: list[dict], lakes: list[dict]) -> None:
         if top is not None and abs(top - y[0]) < 3:
             y = np.minimum(y, top)
         b["y"] = np.minimum.accumulate(y)
+
+
+def _merge(beds: list[dict]) -> None:
+    """Deux bras qui se recouvrent sont une même eau : le plus court prend le niveau du plus long, sur toute la longueur commune."""
+    order = sorted(beds, key=lambda b: -b["geom"].length)
+    for i, b in enumerate(order):
+        # Une rivière qui en prolonge une autre ne part pas plus haut que son arrivée.
+        for o in beds:
+            d = np.hypot(*(o["p"] - b["p"][0]).T)
+            if o is not b and d.min() < 2.5:
+                b["y"] = np.minimum(b["y"], o["y"][d.argmin()])
+        for o in order[:i]:
+            d, j = cKDTree(o["p"]).query(b["p"])
+            want = o["y"][j]
+            gap = want - b["y"]
+            take = (d < (b["s"]["width"] + o["s"]["width"]) * 0.45) & (gap < MERGE)
+            if not take.any():
+                continue
+            y = np.where(take, want, b["y"])
+            # En amont du contact : jamais plus bas que lui, et une descente en rampe plutôt qu'une marche.
+            y = np.maximum(y, np.maximum.accumulate(np.where(take, want, -np.inf)[::-1])[::-1])
+            low = np.where(take & (gap < 0), want + 0.3 * b["at"], np.inf)
+            y = np.minimum(y, np.minimum.accumulate(low[::-1])[::-1] - 0.3 * b["at"])
+            b["y"] = np.minimum.accumulate(y)

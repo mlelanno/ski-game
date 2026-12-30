@@ -51,7 +51,7 @@ vec2 pebbles(vec2 p) {
 			}
 		}
 	}
-	return vec2(smoothstep(0.0, 0.45, second - best.x), best.y);
+	return vec2(smoothstep(-0.10, 0.60, second - best.x), best.y);
 }
 
 // Texture entraînée par le courant : deux phases décalées, elle file sans s'étirer.
@@ -88,11 +88,13 @@ void fragment() {
 	vec2 at = wpos.xz + slant * deep;
 	vec3 stone = stone_col * (0.42 + 0.30 * texture(brush_tex, at * 0.23).b);
 	if (near > 0.0 && upright < 0.5) {
-		vec2 big = pebbles(at * 1.7);
-		vec2 small = pebbles(at * 4.6 + 3.7);
+		// Contours tordus et ombres douces : des galets roulés, pas un pavage.
+		vec2 warp = (texture(brush_tex, at * 0.37).rb - 0.5) * 0.9 + (texture(brush_tex, at * 1.3).gb - 0.5) * 0.25;
+		vec2 big = pebbles((at + warp) * 1.7);
+		vec2 small = pebbles((at + warp * 0.5) * 4.6 + 3.7);
 		vec2 g = mix(small, big, smoothstep(0.35, 0.6, big.y));
 		vec3 tint = mix(vec3(0.82, 0.86, 0.95), vec3(1.10, 1.0, 0.86), fract(g.y * 7.3));
-		vec3 bed = stone_col * tint * (0.35 + 0.55 * g.y) * mix(0.30, 1.0, g.x) * (0.8 + 0.4 * texture(brush_tex, at * 0.9).b);
+		vec3 bed = stone_col * tint * (0.35 + 0.55 * g.y) * mix(0.55, 1.0, g.x) * (0.8 + 0.4 * texture(brush_tex, at * 0.9).b);
 		stone = mix(stone, bed, near);
 	}
 	float path = deep * (1.0 + 1.0 / max(-r.y, 0.45));

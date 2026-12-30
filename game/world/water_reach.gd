@@ -13,6 +13,7 @@ var axis := PackedVector2Array()     ## ligne réelle (OpenStreetMap), un point 
 var width := 2.0
 var river := false
 const PIT := 1.6                     ## profondeur d'une berge de ruisseau au-delà de laquelle il reste couvert (m)
+var rank := 0                        ## place dans Water.reaches : les tronçons d'une rivière s'y suivent
 var plunge := false                  ## bassin au pied d'une cascade
 var seed_ := 0
 var start := 0                       ## rang du premier point dans tout le cours d'eau
@@ -37,6 +38,9 @@ var _tops_r := PackedVector3Array()
 var _mids := PackedFloat32Array()        ## neige au milieu du lit : ce que l'eau franchit au loin
 var _tops_up := PackedVector3Array()     ## neige au-dessus d'un passage couvert, de gauche à droite
 var _tops_down := PackedVector3Array()
+var _room_l := PackedFloat32Array()      ## place avant l'eau d'un autre bras
+var _room_r := PackedFloat32Array()
+var _others: Array[WaterReach] = []
 var _rocks: Array[Transform3D] = []
 var _blocks: Array[Transform3D] = []
 var _icicles: Array[Transform3D] = []
@@ -70,6 +74,10 @@ func _shape() -> void:
 			half *= sqrt(clampf(ends * (2.0 - minf(ends, 1.0)), 0.0, 1.0))
 		left[i] = half * (0.92 + 0.16 * WaterMesh.noise(g / 5.3, seed_ + 1))
 		right[i] = half * (0.92 + 0.16 * WaterMesh.noise(g / 5.3, seed_ + 2))
+		# Un filet d'eau ne coule jamais en ligne droite : il serpente dans son propre lit, sans quitter le tracé réel.
+		var wander := (WaterMesh.noise(g / 6.5, seed_ + 3) - 0.5) * minf(half, 1.6) * (1.0 - smoothstep(6.0, 12.0, width))
+		left[i] += wander
+		right[i] -= wander
 	# La rive s'arrête là où un autre point du courant deviendrait plus proche.
 	var hop := maxi(1, int(width / 9.0))
 	var wide := ceili(width * 1.6 / hop)
@@ -201,11 +209,16 @@ func prepare(water: Water) -> void:
 	_tops_l.resize(n)
 	_tops_r.resize(n)
 	_mids.resize(n)
+	_room_l.resize(n)
+	_room_r.resize(n)
+	_others = water.around(self)
 	for i in n:
 		_mids[i] = water.snow_top(axis[i])
 		var side := Vector2(dir[i].y, -dir[i].x)
-		_tops_l[i] = _top(water, axis[i] + side * left[i], _outward(i, side))
-		_tops_r[i] = _top(water, axis[i] - side * right[i], _outward(i, -side))
+		_room_l[i] = Water.room(axis[i] + side * left[i], _outward(i, side), _others)
+		_room_r[i] = Water.room(axis[i] - side * right[i], _outward(i, -side), _others)
+		_tops_l[i] = _top(water, axis[i] + side * left[i], _outward(i, side) * WaterMesh.share(_room_l[i]))
+		_tops_r[i] = _top(water, axis[i] - side * right[i], _outward(i, -side) * WaterMesh.share(_room_r[i]))
 	_tops_up = _front_tops(water, 0, -dir[0]) if up == End.BRIDGE else PackedVector3Array()
 	_tops_down = _front_tops(water, n - 1, dir[n - 1]) if down == End.BRIDGE else PackedVector3Array()
 
@@ -226,7 +239,8 @@ func _front_tops(water: Water, i: int, out: Vector2) -> PackedVector3Array:
 	var list := PackedVector3Array()
 	var m := _front_count()
 	for k in range(1, m):
-		list.append(_top(water, _across(i, k / float(m)), out))
+		var p := _across(i, k / float(m))
+		list.append(_top(water, p, out * WaterMesh.share(Water.room(p, out, _others))))
 	return list
 
 
@@ -244,7 +258,7 @@ func build() -> void:
 	var strips: Array[Array] = [[]]      # [bord, vers la terre, hauteurs, pied, rang pour le bruit]
 	for i in n:
 		var side := Vector2(dir[i].y, -dir[i].x)
-		strips[-1].append([axis[i] + side * left[i], _outward(i, side), _tops_l[i], y[i], float(start + i)])
+		strips[-1].append([axis[i] + side * left[i], _outward(i, side), _tops_l[i], y[i], float(start + i), _room_l[i]])
 	if down == End.FLOW:
 		strips.append([])
 	elif down == End.BRIDGE:
@@ -253,7 +267,7 @@ func build() -> void:
 		if (i == 0 and up == End.HOLE) or (i == n - 1 and down == End.HOLE):
 			continue
 		var side := Vector2(dir[i].y, -dir[i].x)
-		strips[-1].append([axis[i] - side * right[i], _outward(i, -side), _tops_r[i], y[i], float(start + i) + 7000.5])
+		strips[-1].append([axis[i] - side * right[i], _outward(i, -side), _tops_r[i], y[i], float(start + i) + 7000.5, _room_r[i]])
 	if up == End.BRIDGE:
 		_front(strips[-1], 0, -dir[0], _tops_up, true)
 	var closed := up != End.FLOW and down != End.FLOW
@@ -272,14 +286,16 @@ func _bank(s: Array, closed: bool, rng: RandomNumberGenerator) -> Array:
 	var tops := PackedVector3Array()
 	var foot := PackedFloat32Array()
 	var along := PackedFloat32Array()
+	var rooms := PackedFloat32Array()
 	for e: Array in s:
 		edge.append(e[0])
 		out_dir.append(e[1])
 		tops.append(e[2])
 		foot.append(e[3])
 		along.append(e[4])
-	var bank := WaterMesh.bank(edge, out_dir, tops, foot, closed, 0.95 if river else 0.5, seed_, false, along)
-	_hang(bank[Mesh.ARRAY_VERTEX], out_dir, foot, rng)
+		rooms.append(e[5])
+	var bank := WaterMesh.bank(edge, out_dir, tops, foot, closed, 0.95 if river else 0.5, seed_, false, along, rooms)
+	_hang(bank[Mesh.ARRAY_VERTEX], out_dir, foot, rooms, rng)
 	return bank
 
 
@@ -288,12 +304,19 @@ func _front(list: Array, i: int, out: Vector2, tops: PackedVector3Array, back: b
 	var m := tops.size() + 1
 	for j in range(1, m):
 		var k := m - j if back else j
-		list.append([_across(i, k / float(m)), out, tops[k - 1], y[i] + _arch(k / float(m), tops[k - 1].x - y[i]), 9000.0 + start + k])
+		list.append([_across(i, k / float(m)), out, tops[k - 1], y[i] + _arch(k / float(m), tops[k - 1].x - y[i]), 9000.0 + start + k, Water.room(_across(i, k / float(m)), out, _others)])
 
 
 ## Hauteur libre sous la voûte, nulle sur les rives.
 func _arch(u: float, tall: float) -> float:
 	return clampf(tall - 0.45, 0.0, 1.5) * pow(1.0 - pow(absf(u * 2.0 - 1.0), 3.0), 0.7)
+
+
+## Pente de l'eau à son bout aval : sous un pont de neige, elle suit le versant au lieu d'en ressortir à plat.
+func _drop() -> float:
+	var n := y.size()
+	var k := mini(4, n - 1)
+	return maxf(y[n - 1 - k] - y[n - 1], 0.0) / maxi(k, 1)
 
 
 ## Le dessous de la neige : une voûte sombre qui descend jusqu'à l'eau.
@@ -317,7 +340,7 @@ func _vaults() -> Array:
 				var u := k / float(m)
 				var tall: float = _arch(u, tops[clampi(k - 1, 0, tops.size() - 1)].x - y[i])
 				var p := _across(i, u) + out * (0.06 + t * (UNDER - 1.0))
-				verts.append(Vector3(p.x, y[i] - 0.3 + (tall + 0.34) * sqrt(1.0 - t * t), p.y))
+				verts.append(Vector3(p.x, y[i] - _drop() * e * (0.06 + t * (UNDER - 1.0)) - 0.3 + (tall + 0.34) * sqrt(1.0 - t * t), p.y))
 				norms.append(Vector3(-out.x, -0.6, -out.y).normalized())
 				cols.append(Color(1.0, 0.25 * (1.0 - t), 1.0, 0.42 * (1.0 - t)))
 				uvs.append(Vector2(t, start + k))
@@ -361,11 +384,13 @@ func _water() -> Array:
 			lit = minf(lit, smoothstep(-2.5, 1.5, f) if up == End.BRIDGE else smoothstep(0.0, 1.5, f))
 		if down != End.FLOW:
 			lit = minf(lit, smoothstep(-2.5, 1.5, n - 1 - f) if down == End.BRIDGE else smoothstep(0.0, 1.5, n - 1 - f))
-		var level := _along(y, f)
+		var level := _along(y, f) - _drop() * maxf(f - (n - 1), 0.0)
 		# Interpolés comme le reste : deux tronçons voisins se rejoignent aussi quand l'eau est rehaussée au loin.
 		var mid_top := _along(_mids, f)
 		var top_l := lerpf(_tops_l[i].x, _tops_l[i + 1].x, in_)
 		var top_r := lerpf(_tops_r[i].x, _tops_r[i + 1].x, in_)
+		var free_l := smoothstep(WaterMesh.NO_BANK, 1.2, lerpf(_room_l[i], _room_l[i + 1], in_))
+		var free_r := smoothstep(WaterMesh.NO_BANK, 1.2, lerpf(_room_r[i], _room_r[i + 1], in_))
 		for c in m:
 			var u := c / float(m - 1)
 			var x := lerpf(l + 0.35, -r_ - 0.35, u)
@@ -384,7 +409,7 @@ func _water() -> Array:
 			verts.append(Vector3(p.x, level, p.y))
 			uvs.append(Vector2(x, (start + f) * STEP))
 			deep.append(Vector2(clampf(lerpf(mid_top, top_l if u < 0.5 else top_r, absf(u * 2.0 - 1.0)) - level, 0.0, maxf(mid_top - level, 0.0) + 0.5), smoothstep(3.0, 7.5, width)))
-			cols.append(Color(white, speed[i] / 5.0, pow(absf(u * 2.0 - 1.0), 3.0), lit))
+			cols.append(Color(white, speed[i] / 5.0, pow(absf(u * 2.0 - 1.0), 3.0) * (free_l if u < 0.5 else free_r), lit))
 	var a := WaterMesh.grid(verts, cols, uvs, to - from + 1, m)
 	a[Mesh.ARRAY_TEX_UV2] = deep
 	return a
@@ -421,9 +446,9 @@ func _scatter(rng: RandomNumberGenerator) -> void:
 
 
 ## Glaçons pendus sous les corniches, au creux exact du surplomb.
-func _hang(bank: PackedVector3Array, out_dir: PackedVector2Array, foot: PackedFloat32Array, rng: RandomNumberGenerator) -> void:
+func _hang(bank: PackedVector3Array, out_dir: PackedVector2Array, foot: PackedFloat32Array, rooms: PackedFloat32Array, rng: RandomNumberGenerator) -> void:
 	for j in range(2, foot.size() - 2):
-		if rng.randf() > 0.72:
+		if rng.randf() > 0.72 or rooms[j] < 1.2:
 			continue
 		var o := j * WaterMesh.BANK_ROWS
 		var nose := bank[o + 4]
@@ -437,10 +462,12 @@ func _hang(bank: PackedVector3Array, out_dir: PackedVector2Array, foot: PackedFl
 		var x := Vector3(side.y, 0.0, -side.x)   # le long de la corniche, incliné avec elle
 		var run := bank[o + 5 + WaterMesh.BANK_ROWS] - bank[o + 5 - WaterMesh.BANK_ROWS]
 		var flat := run.dot(x)
-		if absf(flat) < 0.2:
+		# Dans un virage serré, la barre de glaçons percerait la corniche.
+		var bow := absf((bank[o + 5 + WaterMesh.BANK_ROWS] + bank[o + 5 - WaterMesh.BANK_ROWS] - under * 2.0).dot(Vector3(side.x, 0.0, side.y)))
+		if absf(flat) < 0.2 or bow > 0.22:
 			continue
 		x.y = clampf(run.y / flat, -1.0, 1.0)
-		_icicles.append(Transform3D(Basis(x * size, Vector3.UP * size, Vector3(side.x, 0.0, side.y) * size), under.lerp(nose, 0.35) + Vector3.UP * 0.03))
+		_icicles.append(Transform3D(Basis(x * size, Vector3.UP * size, Vector3(side.x, 0.0, side.y) * size * 0.8), under.lerp(nose, 0.12) + Vector3.UP * 0.01))
 
 
 func finish(water: Water) -> void:
@@ -448,7 +475,7 @@ func finish(water: Water) -> void:
 	var top := WaterMesh.instance(out_arrays.water, water.mat_flow, false)
 	top.layers = WaterMirror.LAYER
 	node.add_child(top)
-	for b: Array in out_arrays.banks:
+	for b: Array in out_arrays.banks.filter(func(a: Array) -> bool: return not a[Mesh.ARRAY_INDEX].is_empty()):
 		node.add_child(WaterMesh.instance(b, water.mat_bank))
 	if not out_arrays.vaults.is_empty():
 		node.add_child(WaterMesh.instance(out_arrays.vaults, water.mat_bank, false))

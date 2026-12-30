@@ -5,6 +5,7 @@ extends RefCounted
 var lake: WaterLake
 var pts := PackedVector2Array()
 var seed_ := 0
+var start := 0                   ## rang du premier point sur le tour du lac : deux tronçons voisins se raccordent
 var center := Vector2.ZERO
 var radius := 0.0
 var node: Node3D
@@ -46,7 +47,10 @@ func build() -> void:
 	var foot := PackedFloat32Array()
 	foot.resize(pts.size())
 	foot.fill(lake.level)
-	var a := WaterMesh.bank(pts, _dirs, _tops, foot, false, 0.6, seed_, true)
+	var marks := PackedFloat32Array()
+	for i in pts.size():
+		marks.append(start + i)
+	var a := WaterMesh.bank(pts, _dirs, _tops, foot, false, 0.6, seed_, true, marks)
 	var idx: PackedInt32Array = a[Mesh.ARRAY_INDEX]
 	var kept := PackedInt32Array()
 	for k in range(0, idx.size(), 3):

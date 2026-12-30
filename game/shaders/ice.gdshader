@@ -94,20 +94,20 @@ void fragment() {
 			vec2 s = p + slant * (0.05 + k * k * 1.05);
 			veil += texture(glace_tex, s / 26.0).r * (1.0 - k * 0.82);
 			if ((i & 1) == 1) {
-				bub += texture(glace_tex, (s.yx + float(i) * 3.1) / 9.0).b * (1.0 - k * 0.55);
+				bub += texture(glace_tex, (s.yx + float(i) * 3.1) / 9.0, 1.8).b * (1.0 - k * 0.55);
 			}
 		}
 		float solid = (1.0 - thin * 0.7) * near;
-		ice = mix(ice, mix(ice_turquoise, ice_lit, 0.35), clamp(veil * 0.30, 0.0, 0.75) * solid);
-		ice = mix(ice, ice_lit, clamp(bub * 0.55, 0.0, 0.8) * solid);
+		ice = mix(ice, mix(ice_turquoise, ice_lit, 0.35), clamp(veil * 0.20, 0.0, 0.5) * solid);
+		ice = mix(ice, ice_lit, clamp(bub * 0.40, 0.0, 0.55) * solid);
 	}
 	float top = texture(glace_tex, p / 26.0).r;
 	float fine = texture(glace_tex, p.yx / 34.0 + 0.3).g * 0.7;
-	vec2 bend = (vec2(texture(glace_tex, p / 210.0).a, texture(glace_tex, p.yx / 170.0 + 0.4).a) - 0.5) * 14.0;
-	float puff = texture(brush_tex, (q + bend) * vec2(0.075, 0.15)).b * 0.6 + texture(brush_tex, (q.yx + bend) * 0.31).r * 0.4;
-	ice = mix(ice, foam_col, clamp(smoothstep(0.42, 0.75, top) * 0.75 + fine * 0.42, 0.0, 0.9) * mix(0.35, 1.0, near) * detail_far);
+	vec2 bend = (vec2(texture(glace_tex, p / 210.0).a, texture(glace_tex, p.yx / 170.0 + 0.4).a) - 0.5) * 5.0;
+	float puff = texture(glace_tex, (q + bend) / vec2(23.0, 9.0)).a * 0.6 + texture(glace_tex, (q + bend).yx / vec2(5.3, 7.9) + 0.21).a * 0.4;
+	ice = mix(ice, foam_col, clamp(smoothstep(0.60, 0.98, top) * 0.55 + fine * 0.35, 0.0, 0.7) * mix(0.35, 1.0, near) * detail_far);
 	// Givre et poudre traînée par le vent.
-	float film = dr + (puff - 0.5) * 0.24 * mix(0.35, 1.0, near) + (br.r - 0.5) * 0.035;
+	float film = dr + (puff - 0.5) * 0.20 * mix(0.35, 1.0, near) + (br.r - 0.5) * 0.035;
 	float soft = 0.02 + fwidth(film);
 	float dust = smoothstep(line - 0.105 - soft, line - 0.105 + soft, film) * 0.55 + smoothstep(line - 0.045 - soft, line - 0.045 + soft, film) * 0.45;
 	ice = mix(ice, mix(ice_lit, snow_col, 0.5), dust * 0.42 * (1.0 - thin * 0.6));

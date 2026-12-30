@@ -14,6 +14,17 @@ varying float g_wet;
 varying float g_thin;
 varying vec3 g_up;
 
+// Grain minéral sans direction : la texture au pinceau croisait ses traits comme un tissu.
+float grain3(vec3 p) {
+	vec3 i = floor(p);
+	vec3 t = fract(p);
+	t = t * t * (3.0 - 2.0 * t);
+	vec4 a = vec4(hash21(i.xz + i.y * 37.7), hash21(i.xz + vec2(1.0, 0.0) + i.y * 37.7), hash21(i.xz + vec2(0.0, 1.0) + i.y * 37.7), hash21(i.xz + 1.0 + i.y * 37.7));
+	vec4 b = vec4(hash21(i.xz + (i.y + 1.0) * 37.7), hash21(i.xz + vec2(1.0, 0.0) + (i.y + 1.0) * 37.7), hash21(i.xz + vec2(0.0, 1.0) + (i.y + 1.0) * 37.7), hash21(i.xz + 1.0 + (i.y + 1.0) * 37.7));
+	vec4 c = mix(a, b, t.y);
+	return mix(mix(c.x, c.y, t.x), mix(c.z, c.w, t.x), t.z);
+}
+
 void vertex() {
 	wpos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 	wn = normalize((MODEL_MATRIX * vec4(NORMAL, 0.0)).xyz);
@@ -24,6 +35,13 @@ void fragment() {
 	vec3 view = normalize(CAMERA_POSITION_WORLD - wpos);
 	vec4 br = brush_at(wpos, n, 0.35);
 	vec4 fine = brush_at(wpos, n, 1.7);
+	if (glassy < 0.5) {
+		vec3 q = mod(wpos, 512.0);
+		float large = grain3(q * 2.3) * 0.65 + grain3(q * 5.9 + 7.0) * 0.35;
+		float small = grain3(q * 14.0) * 0.6 + grain3(q * 37.0 + 3.0) * 0.4;
+		br = vec4(large, 1.0 - small, grain3(q * 4.1 + 19.0) * 0.6 + small * 0.4, 1.0);
+		fine = vec4(small, large, grain3(q * 19.0 + 11.0), 1.0);
+	}
 	vec3 col = pow(clamp(COLOR.rgb, 0.0, 1.0), vec3(2.2));
 	float nv = clamp(abs(dot(n, view)), 0.0, 1.0);
 	float f = 0.02 + 0.98 * pow(1.0 - nv, 5.0);

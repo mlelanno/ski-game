@@ -4,7 +4,7 @@ render_mode world_vertex_coords, unshaded, cull_disabled, blend_mix, depth_draw_
 // UV = (distance au point d'impact, profondeur 0..1), COLOR : r = 1 pour le voile, a = force.
 uniform vec3 crack_col : source_color = vec3(0.95, 1.0, 1.0);
 uniform vec3 veil_col : source_color = vec3(0.35, 0.8, 0.86);
-uniform float light_level = 1.0;
+uniform vec3 light_level = vec3(1.0);
 instance uniform float reach = 0.0;
 instance uniform vec3 hole = vec3(0.0);   // eau ouverte depuis : x, z, rayon
 varying float v_dist;

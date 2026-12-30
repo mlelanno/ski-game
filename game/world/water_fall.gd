@@ -40,9 +40,10 @@ func settle(st: StationData) -> void:
 	if a.distance_to(b) < 2.0:
 		return
 	var way := (b - a).normalized()
-	for i in 20:
+	for i in 25:
 		var next := b + way * 2.0
-		if not st.inside(next.x, next.y, 40.0) or st.height_at(b.x, b.y) - st.height_at(next.x, next.y) < 1.7:
+		var after := b + way * 8.0      # une petite vire n'est pas le pied de la paroi
+		if not st.inside(after.x, after.y, 40.0) or st.height_at(b.x, b.y) - st.height_at(after.x, after.y) < 5.0:
 			break
 		b = next
 	bottom = Vector3(b.x, st.height_at(b.x, b.y), b.y)

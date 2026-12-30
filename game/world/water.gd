@@ -22,6 +22,7 @@ class Surface:
 
 const MISFIT := 4.0                  ## écart toléré entre le tracé et le sol (m)
 const LOAD_FAR := 270.0
+const ROOM := 3.0                  ## deux berges voisines se partagent la place en dessous de cet écart (m)
 const CELL := 64.0
 const SKIM := 9.0               ## vitesse (m/s) où les skis portent sur l'eau
 
@@ -129,6 +130,8 @@ func _materials(terrain: Terrain) -> void:
 	set_all("snow_col", Palette.SNOW_LIT)
 	set_all("forest_col", Palette.SPRUCE)
 	set_all("stone_col", tint.rock_a)
+	set_all("rock_a", tint.rock_a)
+	set_all("rock_b", tint.rock_b)
 
 
 ## Réglages graphiques, aussi en cours de partie.
@@ -448,6 +451,7 @@ func _under_fall(p: Vector2) -> bool:
 
 
 func _add_reach(r: WaterReach) -> void:
+	r.rank = reaches.size()
 	reaches.append(r)
 	_index(r, Rect2(r.center - Vector2.ONE * r.radius, Vector2.ONE * r.radius * 2.0))
 
@@ -468,6 +472,41 @@ func _far_ribbon(r: WaterReach, far_: Dictionary) -> void:
 		if k < last:
 			var o := base + k * 3
 			far_.i.append_array([o, o + 3, o + 1, o + 1, o + 3, o + 4, o + 1, o + 4, o + 2, o + 2, o + 4, o + 5])
+
+
+## Tronçon qui prolonge `r` vers l'aval (1) ou l'amont (-1) sans pont ni lac, ou null.
+func beside(r: WaterReach, step: int) -> WaterReach:
+	var k := r.rank + step
+	if not r.river or k < 0 or k >= reaches.size():
+		return null
+	var o := reaches[k]
+	var a := r if step > 0 else o
+	var b := o if step > 0 else r
+	return o if o.river and o.seed_ == r.seed_ and a.start + a.axis.size() - 1 == b.start else null
+
+
+## Tronçons dont l'emprise touche celle de `r`, hors amont et aval directs.
+func around(r: WaterReach) -> Array[WaterReach]:
+	var out: Array[WaterReach] = []
+	for o in reaches:
+		if o != r and o.center.distance_to(r.center) < o.radius + r.radius + ROOM and o != beside(r, 1) and o != beside(r, -1):
+			o.profile(station)
+			out.append(o)
+	return out
+
+
+## Place libre devant une rive avant l'eau d'un autre bras (m, ROOM au plus).
+static func room(p: Vector2, out: Vector2, others: Array[WaterReach]) -> float:
+	for o in others:
+		if p.distance_to(o.center) > o.radius + ROOM:
+			continue
+		for k in 11:
+			if k * 0.3 >= ROOM:
+				break
+			var q := p + out * k * 0.3
+			if o.index_at(q.x, q.y) >= 0:
+				return k * 0.3
+	return ROOM
 
 
 ## Vrai si une rivière coule à cet endroit.
@@ -679,7 +718,8 @@ func _paint() -> void:
 	for i in mini(12, _mats.size()):
 		_turn = (_turn + 1) % _mats.size()
 		_paint_one(_mats[_turn], zenith, horizon, dir)
-	fx.set_light(clampf(horizon.get_luminance() * 1.1, 0.06, 1.0), horizon.lerp(Color.WHITE, 0.35 * horizon.get_luminance()))
+	var ground: Vector3 = m.get_shader_parameter("ground")   # ce que renvoie un sol à 55 %
+	fx.set_light(ground / 0.55)
 
 
 func _paint_one(m: ShaderMaterial, zenith: Color, horizon: Color, dir: Vector3) -> void:
