@@ -1,6 +1,6 @@
 shader_type spatial;
 render_mode unshaded, depth_test_disabled, depth_draw_never, cull_disabled, shadows_disabled, blend_mix, fog_disabled;
-// Brume en couches peintes : air lointain bleuté, vallée voilée, mer de nuages, rafales de tempête.
+// Brume en couches : air lointain bleuté, vallée voilée, mer de nuages, rafales de tempête.
 #include "gouache.gdshaderinc"
 
 uniform sampler2D depth_tex : hint_depth_texture, filter_nearest, repeat_disable;
@@ -51,12 +51,6 @@ void fragment() {
 	}
 	float f = 1.0 - exp(-amount);
 
-	// Plans successifs : l'air s'épaissit par paliers au bord tremblé, comme des lavis superposés.
-	float edge = texture(brush_tex, vec2(SCREEN_UV.x * 1.7, SCREEN_UV.y * 1.0) + 0.13).b - 0.5;
-	float steps = f * 7.0 + edge * 0.9;
-	float banded = (floor(steps) + smoothstep(0.25, 0.75, fract(steps))) / 7.0;
-	f = clamp(mix(f, banded, 0.55 * smoothstep(0.05, 0.25, f) * (1.0 - smoothstep(0.8, 1.0, f))), 0.0, 1.0);
-
 	float toward = pow(max(dot(dir, normalize(sun_dir)), 0.0), 5.0) * glow;
 	vec3 col = mix(mid_col, far_col, smoothstep(0.15, 0.85, f));
 	col = mix(col, sun_col, toward * 0.45);
@@ -79,7 +73,7 @@ void fragment() {
 			inside = hit.y < top ? len : len * (top - cam.y) / max(hit.y - cam.y, 0.01);
 		}
 		float s = 1.0 - exp(-inside * 0.0085 * sea);
-		float lit = smoothstep(0.40, 0.56, bulge + (c1.r - 0.5) * 0.12 + dot(normalize(sun_dir.xz + 1e-4), dir.xz) * 0.04);
+		float lit = smoothstep(0.30, 0.68, bulge + (c1.r - 0.5) * 0.06 + dot(normalize(sun_dir.xz + 1e-4), dir.xz) * 0.04);
 		vec3 deck = mix(mix(shade_col, far_col, 0.45), mix(far_col, sun_col, 0.35) * 1.02, lit);
 		deck = mix(deck, mix(far_col, sun_col, toward * 0.5), smoothstep(3000.0, 22000.0, t < 1e5 ? t : 0.0) * 0.8);
 		if (cam.y < top) {
@@ -88,7 +82,6 @@ void fragment() {
 		deck *= mix(1.0, 0.45, dark);
 		col = mix(col * a, deck, s) / max(a + s - a * s, 1e-3);
 		a = a + s - a * s;
-		col = min(col, vec3(1.05));
 	}
 	ALBEDO = col;
 	ALPHA = clamp(a, 0.0, 1.0);
