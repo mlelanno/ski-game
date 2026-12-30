@@ -25,6 +25,7 @@ var _panel := PanelContainer.new()
 var _scroll: ScrollContainer
 var _tint: UiKit.Dial
 var _tint_box := UiKit.vbox(0)
+var _back: Button
 var _stage: Stage
 var _booth := Booth.new()
 var _brand := UiKit.soft("", UiKit.T_BODY)
@@ -146,7 +147,8 @@ func _ready() -> void:
 
 	var foot := UiKit.hbox(UiKit.S4)
 	all.add_child(foot)
-	foot.add_child(UiKit.button("Retour", _main.back, true))
+	_back = UiKit.button("Retour", _main.back, true)
+	foot.add_child(_back)
 
 	_make_sheet()
 	resized.connect(_fit)
@@ -154,7 +156,6 @@ func _ready() -> void:
 	_stage.dress(_family)
 	get_tree().root.disable_3d = true       # la montagne est cachée : elle attend
 	show_family("tenue")
-	(_rail["tenue"] as Control).grab_focus.call_deferred()
 
 
 func _exit_tree() -> void:
@@ -190,6 +191,7 @@ func _fit() -> void:
 	_panel.offset_right = w
 	_stage.offset_left = w
 	_grid.columns = 3 if w > 780.0 else 2
+	_link()
 	var p: Control = get_node("Fiche")
 	p.offset_left = w + UiKit.S5
 	p.offset_right = -UiKit.S5
@@ -237,6 +239,37 @@ func show_family(id: String) -> void:
 	_write_tints()
 
 
+## Chemin des flèches : la catégorie, ses vignettes, le coloris, Retour. Sans ces liens, une flèche au
+## bord des vignettes sauterait dans une autre catégorie.
+func _link() -> void:
+	var n := _grid.get_child_count()
+	if n == 0:
+		return
+	var rung: Rung = _rail[_family]
+	var below: Control = _tint if _tint else _back
+	_aim(rung, SIDE_RIGHT, _worn_card())
+	for i in n:
+		var c: Card = _grid.get_child(i)
+		var col := i % _grid.columns
+		_aim(c, SIDE_LEFT, rung if col == 0 else _grid.get_child(i - 1))
+		_aim(c, SIDE_RIGHT, _grid.get_child(i + 1) if col < _grid.columns - 1 and i + 1 < n else c)
+		_aim(c, SIDE_TOP, _grid.get_child(i - _grid.columns) if i >= _grid.columns else c)
+		var last_row := i - col + _grid.columns >= n
+		_aim(c, SIDE_BOTTOM, below if last_row else _grid.get_child(mini(i + _grid.columns, n - 1)))
+	if _tint:
+		_aim(_tint, SIDE_TOP, _grid.get_child(n - 1))
+		_aim(_tint, SIDE_BOTTOM, _back)
+	_aim(_back, SIDE_TOP, rung)
+
+
+static func _aim(from: Control, side: Side, to: Control) -> void:
+	from.set_focus_neighbor(side, from.get_path_to(to))
+
+
+func focus_family() -> void:
+	(_rail[_family] as Control).grab_focus()
+
+
 func _worn_card() -> Card:
 	for c: Card in _grid.get_children():
 		if c.on:
@@ -272,6 +305,7 @@ func _write_tints() -> void:
 	var card := _worn_card() if _grid.get_child_count() > 0 else null
 	var list := tints(card.article) if card and card.on else []
 	if list.size() < 2:
+		_link()
 		return
 	var at := 0
 	for i in list.size():
@@ -288,6 +322,7 @@ func _write_tints() -> void:
 		_refresh_alone())
 	_tint_box.add_child(UiKit.rule())
 	_tint_box.add_child(_tint)
+	_link()
 
 
 func _describe(a: Dictionary) -> void:
@@ -318,7 +353,12 @@ func _describe(a: Dictionary) -> void:
 # ---------------------------------------------------------------- pièce seule et commandes
 
 func _can_isolate() -> bool:
-	return _family != "tenue" and _stage.has_pieces()
+	return _family != "tenue" and not (_worn().get("couleurs", []) as Array).is_empty()
+
+
+## Fiche de la pièce portée dans la catégorie ouverte.
+func _worn() -> Dictionary:
+	return article(_family, _choice(_family))
 
 
 func _refresh_alone() -> void:
@@ -489,14 +529,10 @@ class Stage extends SubViewportContainer:
 		_cam.fov = FOV
 		_view.add_child(_cam)
 
-	static func has_pieces() -> bool:
-		return (SkierModel as Script).get_script_method_list().any(func(m: Dictionary) -> bool: return m.name == "piece")
-
 	## Feuilleter les skis ou les snowboards les montre aux pieds, sans changer le matériel du joueur.
 	func dress(family := "") -> void:
 		model.dress(int(Save.settings.outfit), family == "snowboard" or (Save.settings.gear == "snowboard" and not family in ["ski", "fixation", "baton"]))
-		if model.has_method("wear"):
-			model.call("wear", Wardrobe.look())
+		model.wear(Wardrobe.look())
 
 	func frame(family: String) -> void:
 		var v: Array = VIEWS.get(family, VIEWS.tenue)
@@ -516,11 +552,7 @@ class Stage extends SubViewportContainer:
 				frame(get_parent()._family)
 			return
 		_piece = Node3D.new()
-		var p: Node3D = (SkierModel as Script).call("piece", family, choice)
-		if p == null:
-			model.visible = true
-			_piece = null
-			return
+		var p := SkierModel.piece(family, choice)
 		if family in LONG:
 			p.transform = Transform3D(Basis(Vector3.UP, PI) * Basis(Vector3.RIGHT, PI * 0.5) if family != "baton" else Basis(), Vector3.ZERO) * p.transform
 		_piece.add_child(p)
@@ -553,10 +585,7 @@ class Stage extends SubViewportContainer:
 	func _process(delta: float) -> void:
 		if not is_visible_in_tree():
 			return
-		if model.has_method("pose_idle"):
-			model.call("pose_idle", delta)
-		else:
-			model.pose_seated(Transform3D(), true)
+		model.pose_idle(delta)
 		var k := 1.0 if UiKit.calm() else 1.0 - exp(-delta * 7.0)
 		_yaw = lerpf(_yaw, _yaw_to, k)
 		_at = lerpf(_at, _at_to, k)
@@ -595,7 +624,7 @@ class Booth extends SubViewport:
 		add_child(_cam)
 
 	func ask(key: String, family: String, choice: String) -> void:
-		if shots.has(key) or (family != "tenue" and not Stage.has_pieces()):
+		if shots.has(key):
 			return
 		_queue.append([key, family, choice])
 
@@ -614,17 +643,14 @@ class Booth extends SubViewport:
 				add_child(_doll)
 			_doll.visible = true
 			_doll.dress(int(job[2]), false)
-			if _doll.has_method("wear"):
-				_doll.call("wear", Wardrobe.look(int(job[2])))
-			if _doll.has_method("pose_idle"):
-				_doll.call("pose_idle", 0.02)
-			else:
-				_doll.pose_seated(Transform3D(), true)
+			_doll.wear(Wardrobe.look(int(job[2])))
+			_doll.pose_idle(0.02)
 			n = _doll
 			_aim(AABB(Vector3(-0.3, 0.82, -0.05), Vector3(0.6, 0.84, 0.1)), Vector3(0.5, 0.12, -1.0))
 		else:
-			n = (SkierModel as Script).call("piece", job[1], job[2])
-			if n == null:
+			n = SkierModel.piece(job[1], job[2])
+			if n.get_child_count() == 0:       # « Sans sac »
+				n.free()
 				return
 			var holder := Node3D.new()
 			holder.add_child(n)

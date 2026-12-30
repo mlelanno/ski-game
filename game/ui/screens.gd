@@ -84,6 +84,9 @@ static func _group(v: VBoxContainer, name_: String) -> void:
 
 ## Donne le focus à la commande principale (indispensable au clavier et à la manette).
 static func focus_first(c: Control) -> void:
+	if c is Wardrobe:
+		(c as Wardrobe).focus_family.call_deferred()
+		return
 	for b in c.find_children("*", "Button", true, false):
 		if b.theme_type_variation == "Primary" and b.is_visible_in_tree():
 			b.grab_focus.call_deferred()
@@ -103,7 +106,7 @@ static func pause(main: Node) -> Control:
 	v.add_child(UiKit.button("Menu principal", main.to_menu, false, "stations"))
 	v.add_child(UiKit.rule())
 	var sky: SkyCycle = main.world.sky
-	var now: float = sky.call("target_hour") if sky.has_method("target_hour") else sky.hour
+	var now: float = sky.target_hour()
 	var near := 0
 	for i in Menu.HOURS.size():
 		if absf(now - Menu.HOURS[i][1]) < absf(now - Menu.HOURS[near][1]):

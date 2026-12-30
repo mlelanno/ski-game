@@ -211,16 +211,7 @@ func _notification(what: int) -> void:
 
 ## Heure et météo : le ciel fond de l'un à l'autre. Heure négative : inchangée ; météo -1 : changeante.
 func change_sky(hour: float, weather: int, seconds := 6.0) -> void:
-	var sky := world.sky
-	if sky.has_method("fade_to"):
-		sky.call("fade_to", hour, weather, seconds)
-		return
-	if hour >= 0.0:
-		sky.hour = hour
-	sky.auto_weather = weather < 0
-	if weather >= 0 or seconds <= 0.0:
-		sky.set_weather(maxi(weather, 0), true)
-	sky.apply()
+	world.sky.fade_to(hour, weather, seconds)
 
 
 func to_menu() -> void:
@@ -642,8 +633,7 @@ func wear(family: String, article: String) -> void:
 
 
 func _wear_all() -> void:
-	if model.has_method("wear"):
-		model.call("wear", Wardrobe.look())
+	model.wear(Wardrobe.look())
 
 
 ## Qualité générale : règle toutes les lignes d'un coup.
@@ -652,6 +642,7 @@ func set_quality(q: int) -> void:
 	Graphics.apply_window(get_viewport(), not scripted)
 	if world:
 		world.set_quality(q)
+	_spray_graphics()
 	Save.store()
 
 
@@ -660,9 +651,17 @@ func set_graphic(key: String, value: Variant) -> void:
 	Graphics.put(key, value)
 	if key in Graphics.WINDOW:
 		Graphics.apply_window(get_viewport(), not scripted)
-	elif world:
-		world.apply_graphics(Graphics.values())
+	else:
+		_spray_graphics()
+		if world:
+			world.apply_graphics(Graphics.values())
 	Save.store()
+
+
+## Les gerbes vivent hors du monde. Méthode livrée par la neige.
+func _spray_graphics() -> void:
+	if spray.has_method("apply_graphics"):
+		spray.call("apply_graphics", Graphics.values())
 
 
 ## Touches changées : tout ce qui en affiche une se réécrit.
