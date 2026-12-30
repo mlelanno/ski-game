@@ -79,12 +79,13 @@ static func load_station(station_id: String) -> StationData:
 	s.half = Vector2(s.doc.size[0], s.doc.size[1]) * 0.5
 	var raw := s._gz("height.bin")
 	s.heights = raw.to_float32_array()
-	s.height_image = Image.create_from_data(s.cols, s.rows, false, Image.FORMAT_RF, raw)
 	s.surface = s._gz("surface.bin")
 	s.surface_image = Image.create_from_data(s.cols, s.rows, false, Image.FORMAT_RGBA8, s.surface)
 	s.surface_image.generate_mipmaps()
 	s.detail_image = Image.create_from_data(s.cols, s.rows, false, Image.FORMAT_RGBA8, s._gz("detail.bin"))
 	s.block_bounds = s._gz("bounds.bin").to_float32_array()
+	Terrassement.gares(s)   # avant l'image : le relief affiché est celui qu'on touche
+	s.height_image = Image.create_from_data(s.cols, s.rows, false, Image.FORMAT_RF, s.heights.to_byte_array())
 	s.nature = JSON.parse_string(FileAccess.get_file_as_string("%s/%s/nature.json" % [ROOT, station_id]))
 	s.trees = s._gz("nature.bin")
 	s.free = s._gz("libre.bin")

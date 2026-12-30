@@ -82,8 +82,12 @@ def futs() -> None:
             if a and nom != "fut_teleski":  # brides boulonnées
                 f.tour((0, a, 0, 0, -0.05, 0), [(ra + 0.10, 0), (ra + 0.10, 0.1)], n, ACIER)
         if nom != "fut_teleski":
-            f.boite((0, 0, 0, 0, 0.9, 0), (r0 * 4.2, 1.2, r0 * 4.2), BETON, ch=0.12)
-            f.tour((0, 0, 0, 0, 1.5, 0), [(r0 + 0.24, 0), (r0 + 0.24, 0.1), (r0 + 0.02, 0.32)], n, ACIER)
+            f.tour((0, 0, 0, 0, 0.0, 0), [(r0 + 0.26, 0), (r0 + 0.26, 0.10), (r0 + 0.10, 0.10)], n, ACIER)  # platine
+            for i in range(n):  # tiges d'ancrage et goussets
+                a = 2 * math.pi * i / n
+                f.tour((0, 0, 0, math.cos(a) * (r0 + 0.19), 0.10, math.sin(a) * (r0 + 0.19)), [(0.035, 0), (0.035, 0.12)], 6, GALVA)
+                if i % 2 == 0:
+                    f.poutre((0, 0, 0, math.cos(a) * (r0 + 0.16), 0.12, math.sin(a) * (r0 + 0.16)), (0, 0, 0, math.cos(a) * (r0 - 0.02), 0.42, math.sin(a) * (r0 - 0.02)), 0.03, 0.12, ACIER)
             echelle(f, 0.18, 0.99, True, 0.0, r0 + 0.16, 24)
         f = forme(nom + "_m", (1, 11, 1))
         f.tube([(0, 0, 0, 0, 0, 0), (0, 1, 0, 0, 0, 0)], [r0, r1], 5, GALVA, neige=0.4, bouts=False)
@@ -96,8 +100,8 @@ def futs() -> None:
         for sx in (-1, 1):
             for sz in (-1, 1):
                 f.poutre(membrure(0, sx, sz), membrure(1, sx, sz), 0.34 * ep, 0.34 * ep, UNI, TEINTE_A, neige=0.3, bouts=False)
-                if not suffixe:
-                    f.boite((0, 0, 0, sx * 3.6, 0.7, sz * 3.0), (1.5, 1.6, 1.5), BETON, ch=0.1, haut=0.85)
+                if not suffixe:  # platine boulonnée sur le massif, posé à part
+                    f.boite((0, 0, 0, sx * 3.6, 0.09, sz * 3.0), (0.9, 0.08, 0.9), ACIER)
         for i in range(pan):
             t0, t1 = 1 - (1 - i / pan) ** 0.85, 1 - (1 - (i + 1) / pan) ** 0.85
             for (ax, az), (bx, bz) in (((-1, -1), (1, -1)), ((1, -1), (1, 1)), ((1, 1), (-1, 1)), ((-1, 1), (-1, -1))):
@@ -107,6 +111,18 @@ def futs() -> None:
                 f.poutre(membrure(t1, ax, az), membrure(t1, bx, bz), 0.18 * ep, 0.18 * ep, UNI, TEINTE_A, neige=0.8, bouts=False)
         if not suffixe:
             echelle(f, 0.03, 0.98, True, 0.0, 0.9, 40)
+
+
+def massif(nom, col, mat, ch) -> None:
+    """Fondation étirable : ancre 0..1 en y, ±0,5 en plan, arête haute abattue."""
+    f = forme(nom, (2.0, 1.6, 2.0))
+    coin = [(-1, -1), (1, -1), (1, 1), (-1, 1)]
+    an = [[(sx * 0.5, y, sz * 0.5, -sx * d, e, -sz * d) for sx, sz in coin] for y, d, e in ((0, 0, 0), (1, 0, -ch), (1, ch, 0))]
+    for a, b in zip(an, an[1:]):
+        for i in range(4):
+            j = (i + 1) % 4
+            f.quad(a[i], a[j], b[j], b[i], col, mat, 0.3)
+    f.quad(*an[-1], col, mat, 0.8)
 
 
 def balancier(f, x, n, ray, pas, leger) -> None:
@@ -193,6 +209,7 @@ def tetes() -> None:
         if not leger:
             f.coussin((0, 0.49, 0), 2.6, 0.18, 0.09, 4, 1)
     f = forme("matelas", (1, 1, 1))  # protection au bord d'une piste
+    f.tour((0, -0.6, 0), [(0.70, 0), (0.70, 0.66)], 10, BLANC)
     for i in range(3):
         f.tour((0, 0.05 + i * 0.68, 0), [(0.62, 0), (0.72, 0.06), (0.72, 0.6), (0.62, 0.66)], 10, UNI if i % 2 == 0 else BLANC, TEINTE_B if i % 2 == 0 else FIXE)
     for y in (0.4, 1.7):
@@ -458,9 +475,9 @@ def gares() -> None:
     for leger in (False, True):
         f = forme("gare_fixe" + ("_m" if leger else ""))
         f.boite((0, -4.2, 0.0), (0.95, 9.4, 0.95), GALVA, ch=0.08 if not leger else 0)
-        f.boite((0, -4.6, 0.0), (1.9, 1.4, 1.9), BETON)
+        f.boite((0, -4.25, 0.0), (1.9, 2.1, 1.9), BETON, ch=0.08 if not leger else 0)
         for s in (-1, 1):
-            f.poutre((s * 0.3, 0.4, 0.4), (s * 1.6, -8.5, 5.2), 0.34, 0.34, UNI, TEINTE_B)
+            f.poutre((s * 0.3, 0.3, -0.4), (s * 0.85, -8.5, -4.2), 0.30, 0.30, UNI, TEINTE_B)  # entre les deux brins, hors du demi-tour
         f.boite((0, 0.66, 0.2), (2.6, 0.24, 4.4), UNI, TEINTE_B)
         f.boite((0, 1.42, 1.0), (1.9, 1.3, 2.3), UNI, TEINTE_A, ch=0.06 if not leger else 0)
         f.poutre((0, 2.26, -0.4), (0, 2.12, 2.6), 2.5, 0.12, UNI, TEINTE_B)
@@ -562,16 +579,17 @@ def gares() -> None:
     # téléski : potence motrice et retour
     f = forme("gare_teleski")
     f.boite((0, -2.6, 0), (0.5, 7.0, 0.5), UNI, TEINTE_B, ch=0.05)
-    f.boite((0, -4.7, 0), (1.5, 1.6, 1.5), BETON, ch=0.08)
+    f.boite((0, -4.85, 0), (1.5, 1.8, 1.5), BETON, ch=0.08)
     poulie(f, 0.0, 1.28, 18, 5)
     f.boite((0, 0.62, 0.1), (1.0, 0.7, 1.7), UNI, TEINTE_A, ch=0.06)
     f.coussin((0, 0.95, 0.1), 1.1, 1.8, 0.26, 2, 2)
-    f.poutre((0, 0.3, 0.2), (0, -4.6, 3.2), 0.24, 0.24, UNI, TEINTE_B)
+    f.poutre((0, 0.2, -0.2), (0, -5.6, -3.0), 0.22, 0.22, UNI, TEINTE_B)
     echelle(f, -4.2, 0.4, z=-0.32, n=14)
     f.boite((0.42, -2.6, 0), (0.35, 0.6, 0.4), ACIER, ch=0.03)
     f = forme("retour_teleski")
-    f.poutre((0, -5.0, 1.3), (0, 0.35, 0.0), 0.3, 0.3, UNI, TEINTE_B)
-    f.poutre((0, -5.0, -1.6), (0, -0.4, 0.0), 0.2, 0.2, GALVA)
+    f.boite((0, -2.6, 0), (0.36, 6.0, 0.36), UNI, TEINTE_B, ch=0.04)
+    f.boite((0, -5.0, 0), (1.4, 1.6, 1.4), BETON, ch=0.08)
+    f.poutre((0, -5.6, -2.6), (0, -0.3, -0.1), 0.18, 0.18, GALVA)
     f.boite((0, 0.22, 0), (0.6, 0.3, 0.6), UNI, TEINTE_B, ch=0.04)
     poulie(f, 0.0, 1.28, 18, 5)
     f.coussin((0, 0.36, 0), 0.7, 0.7, 0.16, 2, 1)
@@ -637,20 +655,20 @@ def gares() -> None:
     f.boite((1.36, 2.55, 0.6), (0.1, 0.24, 0.2), mele(P["YELLOW"], P["PAPER"], 0.35), LAMPE)
     f = forme("portillons")
     for i in range(5):
-        x = (i - 2) * 1.05
-        f.boite((x, 0.55, 0), (0.16, 1.3, 0.55), UNI, TEINTE_B, ch=0.04)
+        x = (i - 2) * 1.35
+        f.boite((x, 0.30, 0), (0.16, 1.8, 0.55), UNI, TEINTE_B, ch=0.04)
         f.boite((x, 1.22, 0), (0.2, 0.08, 0.6), ACIER_NOIR)
         f.coussin((x, 1.25, 0), 0.2, 0.55, 0.09, 1, 2)
         if i < 4:
-            f.tube([(x + 0.08, 0.95, 0.1), (x + 0.5, 0.93, 0.42)], 0.028, 5, GALVA)
-            f.tube([(x + 0.97, 0.95, 0.1), (x + 0.56, 0.93, 0.42)], 0.028, 5, GALVA)
+            f.tube([(x + 0.08, 0.95, 0.1), (x + 0.62, 0.93, 0.46)], 0.028, 5, GALVA)
+            f.tube([(x + 1.27, 0.95, 0.1), (x + 0.73, 0.93, 0.46)], 0.028, 5, GALVA)
     for s in (-1, 1):  # filets de la file d'attente
         for k in range(4):
             z = 0.9 + k * 1.7
-            f.poutre((s * 2.5, -0.4, z), (s * 2.5, 1.05, z), 0.06, 0.06, P["YELLOW"])
+            f.poutre((s * 2.7, -0.8, z), (s * 2.7, 1.05, z), 0.06, 0.06, P["YELLOW"])
             if k:
                 for y in (0.45, 0.95):
-                    f.poutre((s * 2.5, y, z - 1.7), (s * 2.5, y, z), 0.025, 0.04, P["VERMILION"], neige=0.2, bouts=False)
+                    f.poutre((s * 2.7, y, z - 1.7), (s * 2.7, y, z), 0.025, 0.04, P["VERMILION"], neige=0.2, bouts=False)
     # --- tapis roulant : un tronçon, x = largeur, ancre z -0.5..0.5
     f = forme("tapis", (1, 1, 5))
     f.poutre((0, 0, -0.5, 0, 0.10, 0), (0, 0, 0.5, 0, 0.10, 0), 0.72, 0.12, GOMME, neige=0.0, bouts=False)
@@ -660,15 +678,32 @@ def gares() -> None:
         f.poutre((0, 0, -0.5, s * 0.55, 0.06, 0), (0, 0, 0.5, s * 0.55, 0.06, 0), 0.34, 0.34, UNI, TEINTE_B, 0.7, bouts=False)
         f.poutre((0, 0, -0.5, s * 0.70, -0.1, 0), (0, 0, 0.5, s * 0.70, -0.1, 0), 0.12, 0.7, GALVA, bouts=False)
     f = forme("tapis_bout")
-    f.boite((0, 0.05, 0), (1.7, 0.6, 1.3), UNI, TEINTE_B, ch=0.1)
+    f.boite((0, -0.20, 0), (1.7, 1.1, 1.3), UNI, TEINTE_B, ch=0.1)
     f.boite((0, 0.36, 0), (0.8, 0.05, 1.32), GOMME)
-    f.boite((0.95, 0.6, 0.2), (0.3, 1.3, 0.3), ACIER, ch=0.03)
+    f.boite((0.95, 0.30, 0.2), (0.3, 1.9, 0.3), ACIER, ch=0.03)
     f.tour((0.95, 1.25, 0.2), [(0.09, 0), (0.09, 0.08), (0.02, 0.12)], 8, P["VERMILION"])
     # --- fil neige : câble bas à poignées
     f = forme("poignee")
     f.tube([(0, 0, 0), (0, -0.12, 0.1), (0, -0.1, 0.42)], 0.02, 5, GOMME)
-    f = forme("corde", (1, 1, 5))
-    f.poutre((0, 0, -0.5, 0, 0, 0), (0, 0, 0.5, 0, 0, 0), 0.03, 0.03, GOMME, neige=0, bouts=False)
+    # poulie debout du fil neige ; origine sur le brin bas (0,85 m du sol), la ligne part vers -z
+    f = forme("fil_bout")
+    q = rot("z", 90)
+    f.tour((0.05, 0.5, 0), [(0.40, 0), (0.50, 0.0), (0.46, 0.05), (0.50, 0.10), (0.40, 0.10)], 20, UNI, TEINTE_B, r=q, bouts=False)
+    for i in range(5):
+        a = 2 * math.pi * i / 5
+        f.poutre((0, 0.5, 0), (0, 0.5 + math.cos(a) * 0.42, math.sin(a) * 0.42), 0.06, 0.05, UNI, TEINTE_B, bouts=False)
+    f.tour((0.16, 0.5, 0), [(0.07, 0), (0.07, 0.32)], 10, ACIER_NOIR, r=q)
+    for s in (-1, 1):
+        f.poutre((s * 0.14, 0.62, 0), (s * 0.14, -1.5, 0.30), 0.09, 0.12, GALVA)
+        f.poutre((s * 0.14, 0.30, 0.1), (s * 0.14, -1.5, 1.25), 0.07, 0.09, GALVA)
+    f.boite((0, 0.02, 0.92), (0.62, 0.72, 0.62), UNI, TEINTE_B, ch=0.05)  # moteur caréné
+    f.boite((0, -0.62, 0.80), (0.9, 1.0, 1.0), BETON, ch=0.06)
+    f.coussin((0, 0.37, 0.92), 0.60, 0.58, 0.12, 2, 2)
+    f = forme("fil_appui")  # petit poteau à deux galets, décalé hors du passage
+    f.tube([(0.55, -1.5, 0), (0.55, 1.25, 0)], 0.055, 8, GALVA)
+    for y in (0.0, 1.0):
+        f.poutre((0.55, y - 0.10, 0), (0.0, y - 0.10, 0), 0.06, 0.06, UNI, TEINTE_B)
+        roue(f, (0, y - 0.10, 0), 0.085, 0.07, 10)
     # --- voie ferrée : tronçon étirable, ancre z -0.5..0.5
     for leger in (False, True):
         f = forme("voie" + ("_m" if leger else ""), (1, 1, 5))
@@ -689,6 +724,8 @@ def gares() -> None:
 
 
 futs()
+massif("socle", BETON, FIXE, 0.10)
+massif("soubassement", PIERRE, PIERRE_M, 0.05)
 tetes()
 for places in (1, 2, 3, 4, 6, 8):
     for leger in (False, True):
