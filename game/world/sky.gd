@@ -443,6 +443,7 @@ func apply() -> void:
 	var dome := zenith.srgb_to_linear() * 0.55 + horizon.srgb_to_linear() * 0.45
 	var grey_light := dome.get_luminance()
 	env.ambient_light_color = Color(grey_light, grey_light, grey_light).linear_to_srgb()
+	env.ambient_light_energy = lerpf(1.0, 1.7, night)   # sapins et rochers lisibles hors de la lune
 	var direct := sun.srgb_to_linear() * (_sun.light_energy * light_dir.y)
 	var ground := (dome + direct) * 0.55
 	_sky_mat.set_shader_parameter("ground", Vector3(ground.r, ground.g, ground.b))
