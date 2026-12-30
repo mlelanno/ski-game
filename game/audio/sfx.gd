@@ -6,7 +6,7 @@ extends Node
 
 ## Niveau maximal de chaque couche. C'est ici qu'on refait le mixage à l'oreille.
 const LEVEL := {
-	"glisse_damee": 1.05, "glisse_poudre": 0.95, "glisse_glace": 1.10, "glisse_lourde": 1.00,
+	"glisse_damee": 1.05, "glisse_poudre": 0.95, "glisse_glace": 0.90, "glisse_lourde": 1.00,
 	"carre": 1.00, "derapage": 1.05, "eau_glisse": 1.10,
 	"vent_doux": 0.75, "vent": 0.95, "vent_fort": 1.15,
 	"foret": 0.70, "sommet": 0.65, "remontee": 0.70, "torrent": 0.90,
@@ -150,7 +150,7 @@ func follow(s: Skier, world: Node, delta: float) -> void:
 	var press := clampf(0.45 + 0.55 * s.load_, 0.2, 1.5)
 	var wet_feet := s.water_kind == Skier.Wet.OPEN
 	var on_snow := 0.0 if s.airborne or wet_feet else 1.0
-	var run := pow(smoothstep(0.2, 20.0, v), 0.7) * press * on_snow * (1.0 if s.fall_timer <= 0.0 else 0.5)
+	var run := pow(smoothstep(0.2, 16.0, v), 0.55) * press * on_snow * (1.0 if s.fall_timer <= 0.0 else 0.5)
 	# Mélange des neiges : quatre parts dont la somme des énergies fait 1.
 	var ice := smoothstep(0.66, 0.95, s.hardness)
 	var heavy := smoothstep(0.30, 0.75, s.wet) * (1.0 - ice)
@@ -158,7 +158,7 @@ func follow(s: Skier, world: Node, delta: float) -> void:
 	_soft = s.softness() > 0.4
 	_goal.glisse_glace = run * sqrt(ice)
 	_goal.glisse_lourde = run * sqrt(heavy)
-	_goal.glisse_poudre = run * sqrt(fluff) * 0.75
+	_goal.glisse_poudre = run * sqrt(fluff) * 0.62
 	_goal.glisse_damee = run * sqrt(maxf(1.0 - ice - heavy - fluff, 0.0)) * 0.8
 	var skid := clampf(s.slip / 6.0, 0.0, 1.0) * on_snow
 	_goal.derapage = pow(skid, 0.8) * smoothstep(0.5, 5.0, v) * press * (1.0 - 0.75 * fluff) * (0.75 + 0.35 * ice)
@@ -210,7 +210,7 @@ func quiet() -> void:
 func _air(felt: Vector3, wind: Vector3, at: Vector3, world: Node, delta: float) -> void:
 	var a := felt.length()
 	var blow := 1.0 + 0.35 * (float(world.sky.gust()) - 0.4)
-	_goal.vent_doux = (0.22 + 0.78 * smoothstep(0.0, 11.0, a)) * (1.0 - 0.7 * smoothstep(12.0, 26.0, a))
+	_goal.vent_doux = (0.14 + 0.86 * smoothstep(0.0, 12.0, a)) * (1.0 - 0.7 * smoothstep(12.0, 26.0, a))
 	_goal.vent = smoothstep(5.0, 21.0, a) * (1.0 - 0.4 * smoothstep(26.0, 44.0, a)) * blow
 	_goal.vent_fort = pow(smoothstep(11.0, 40.0, a), 0.9) * blow
 	for n: String in ["vent_doux", "vent", "vent_fort"]:

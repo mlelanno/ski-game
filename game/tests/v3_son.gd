@@ -1,7 +1,7 @@
 extends Node
 ## Son : godot --headless --path game res://tests/v3_son.tscn
 ## Rendu à écouter et à mesurer (fenêtre, sans --headless) :
-##   godot --path game --fixed-fps 30 --write-movie D:/…/rendu.avi res://tests/v3_son.tscn -- rendu
+##   godot --path game --fixed-fps 30 --write-movie D:/…/rendu.avi res://tests/v3_son.tscn -- rendu [situations]
 ## Chaque situation dure SPAN secondes et part de la vraie physique de glisse.
 ## Quitte avec le code 1 au moindre échec.
 
@@ -12,7 +12,7 @@ const SNOWS := {   # profondeur, dureté, humidité
 ## Nom -> neige, pente (degrés), braquage, recherche de vitesse, vent (m/s), arbres, frein,
 ## vitesse tenue (m/s, à 20 % près).
 const SCENES := {
-	"damee_lente": ["damée", 7.0, 0.55, 0.0, 1.0, 0, 0.0, 5.0],
+	"damee_lente": ["damée", 7.0, 0.35, 0.0, 1.0, 0, 0.0, 5.0],
 	"damee_rapide": ["damée", 17.0, 0.45, 0.6, 2.0, 0, 0.0, 20.0],
 	"poudreuse_lente": ["poudreuse", 14.0, 0.4, 0.0, 1.0, 14, 0.0, 7.0],
 	"poudreuse_rapide": ["poudreuse", 27.0, 0.4, 0.6, 2.0, 0, 0.0, 17.0],
@@ -112,6 +112,9 @@ func _ready() -> void:
 	add_child(_place)
 	if "rendu" in OS.get_cmdline_user_args():
 		Sfx._mute = false
+		var asked := _names.filter(func(n: String) -> bool: return n in OS.get_cmdline_user_args())
+		if asked:
+			_names = asked
 		return
 	set_process(false)
 	_files()
@@ -146,6 +149,7 @@ func _set_scene(n: String) -> void:
 	_skier = Skier.new()
 	_skier.setup(_place.station, _snow)
 	_skier.place(0, 0, Vector3.BACK)
+	_skier.vel = Vector3.BACK * float(d[7])
 	if n == "torrent":
 		var r := WaterReach.new()
 		r.axis = PackedVector2Array([Vector2(8, -20), Vector2(9, 0), Vector2(8, 20)])
@@ -170,7 +174,7 @@ func _step(n: String, t: float, delta: float) -> void:
 		for i in 4:
 			_skier.step(delta / 4.0, c)
 		# La pente et le braquage viennent de la physique ; seule l'allure est tenue.
-		var aim: float = d[7] * (1.0 + 0.2 * sin(t * 0.37))
+		var aim: float = d[7] * (1.0 + 0.2 * sin(t * 0.11))
 		_skier.vel *= 1.0 + clampf(aim / maxf(_skier.speed(), 1.0) - 1.0, -0.8, 0.8) * minf(delta * 2.0, 1.0)
 	_skier.wind = _place.sky.blow
 	Sfx.follow(_skier, _place, delta)
@@ -285,6 +289,7 @@ func _process(delta: float) -> void:
 	if i >= _names.size():
 		set_process(false)
 		_leave()
+		Sfx.set_process(false)
 		Sfx._exit_tree()
 		await get_tree().create_timer(0.5).timeout
 		get_tree().quit()
