@@ -1,13 +1,12 @@
 shader_type spatial;
-render_mode specular_disabled, cull_disabled, shadows_disabled, depth_draw_never;
-// Bouffée de poudreuse : une touche de gouache au bord sec, qui s'effrite en vieillissant.
-#include "res://shaders/gouache.gdshaderinc"
-
+render_mode specular_disabled, cull_disabled, depth_draw_never;
+// Poudreuse en l'air : voiles très transparents qui s'ajoutent, s'effilochent et se fondent dans le sol.
+uniform sampler2D nuage : filter_linear_mipmap, repeat_enable;   // outils/neige.py
+uniform sampler2D depth_tex : hint_depth_texture, filter_nearest, repeat_disable;
 uniform vec3 tint : source_color = vec3(0.97, 0.98, 1.0);
-uniform float density = 0.8;
+uniform float density = 0.2;
 varying vec2 seed;
 varying float age;
-varying float round_up;
 
 void vertex() {
 	seed = INSTANCE_CUSTOM.yw;
@@ -15,7 +14,6 @@ void vertex() {
 	float s = length(MODEL_MATRIX[0].xyz);
 	float a = seed.x * 6.28 + age * (seed.y - 0.5) * 1.5;
 	vec2 q = mat2(vec2(cos(a), sin(a)), vec2(-sin(a), cos(a))) * VERTEX.xy;
-	round_up = q.y;
 	vec3 c = (VIEW_MATRIX * vec4(MODEL_MATRIX[3].xyz, 1.0)).xyz;
 	MODELVIEW_MATRIX = mat4(1.0);
 	VERTEX = c + vec3(q * s, 0.0);
@@ -24,22 +22,20 @@ void vertex() {
 
 void fragment() {
 	vec2 p = UV * 2.0 - 1.0;
-	float r = dot(p, p);
-	vec4 b = texture(brush_tex, UV * 0.55 + seed * 7.0);
-	vec4 c = texture(brush_tex, UV.yx * 0.23 + seed.yx * 5.0);
-	float body = 1.0 - r - (b.r - 0.5) * 0.12 - (c.b - 0.5) * 1.7 - (b.b - 0.5) * 0.7;
-	float cut = mix(0.12, 0.95, pow(age, 0.8));
-	float a = smoothstep(cut, cut + mix(0.10, 0.35, age), body);
-	float close = smoothstep(0.4, 2.2, -VERTEX.z);   // jamais un mur blanc devant l'objectif
-	ALPHA = a * density * close * (1.0 - age * age);
-	if (ALPHA < 0.02) {
-		discard;
-	}
-	// Dessous bleuté, dessus clair : la bouffée a un volume et se détache de la neige.
-	ALBEDO = tint * mix(vec3(0.80, 0.86, 0.98), vec3(1.0), smoothstep(-0.55, 0.05, round_up + (c.b - 0.5) * 1.2));
+	float r = 1.0 - dot(p, p);
+	float cloud = texture(nuage, UV * 0.30 + seed * 7.0).r * 0.65 + texture(nuage, UV.yx * 0.83 + seed.yx * 5.0).r * 0.35;
+	float a = smoothstep(0.0, 0.9, r) * smoothstep(mix(0.10, 0.45, age), mix(0.65, 0.95, age), cloud + r * 0.35);
+	float z = texture(depth_tex, SCREEN_UV).r;
+	vec4 back = INV_PROJECTION_MATRIX * vec4(SCREEN_UV * 2.0 - 1.0, z, 1.0);
+	a *= smoothstep(0.0, 0.25, VERTEX.z - back.z / back.w);   // fond doux au contact du sol et du skieur
+	a *= smoothstep(0.4, 2.2, -VERTEX.z);                     // jamais un mur blanc devant l'objectif
+	ALPHA = a * density * 1.3 * (1.0 - age) * (1.0 - age * 0.5);
+	ALBEDO = tint;
 	ROUGHNESS = 1.0;
 }
 
 void light() {
-	DIFFUSE_LIGHT += gouache_light(dot(NORMAL, LIGHT) * 0.45 + 0.62, ATTENUATION, LIGHT_COLOR, 0.5);
+	// Grains en suspension : ils renvoient la lumière partout, et surtout vers l'avant à contre-jour.
+	float against = max(-dot(VIEW, LIGHT), 0.0);
+	DIFFUSE_LIGHT += LIGHT_COLOR * smoothstep(0.08, 0.92, ATTENUATION) * (0.62 + 0.18 * dot(NORMAL, LIGHT) + 0.5 * against * against) / PI;
 }

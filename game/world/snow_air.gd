@@ -31,6 +31,7 @@ func setup(data: StationData, axis: Vector2) -> void:
 	_plumes.instance_count = PLUMES
 	var m := ShaderMaterial.new()
 	m.shader = load("res://shaders/panache.gdshader")
+	m.set_shader_parameter("nuage", load("res://textures/nuage.webp"))
 	m.render_priority = 5
 	_plume_node.multimesh = _plumes
 	_plume_node.material_override = m
@@ -38,6 +39,10 @@ func setup(data: StationData, axis: Vector2) -> void:
 	_plume_node.custom_aabb = AABB(Vector3.ONE * -1e5, Vector3.ONE * 2e5)
 	_plume_node.visible = false
 	add_child(_plume_node)
+
+
+func apply_graphics(g: Dictionary) -> void:
+	set_quality(int(g.particles))
 
 
 func set_quality(q: int) -> void:

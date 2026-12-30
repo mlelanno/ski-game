@@ -1,17 +1,15 @@
 shader_type spatial;
 render_mode specular_disabled;
-// Petits blocs anguleux de neige, éclats de glace ou gouttes, peints comme le reste.
-#include "res://shaders/gouache.gdshaderinc"
-
+// Mottes de neige, éclats de glace ou gouttes.
 uniform vec3 tint : source_color = vec3(0.93, 0.95, 1.0);
-uniform float lit = 0.35;    // la neige diffuse : elle n'est jamais noire
+uniform float lit = 0.35;    // la lumière traverse les petites mottes : jamais noires
 
 void fragment() {
-	ALBEDO = tint;
-	EMISSION = tint * lit * 0.12;
+	ALBEDO = tint * 0.94;
 	ROUGHNESS = 1.0;
 }
 
 void light() {
-	DIFFUSE_LIGHT += gouache_light(dot(NORMAL, LIGHT) * 0.6 + 0.48, ATTENUATION, LIGHT_COLOR, 0.5);
+	float ndl = dot(NORMAL, LIGHT);
+	DIFFUSE_LIGHT += LIGHT_COLOR * smoothstep(0.08, 0.92, ATTENUATION) * mix(max(ndl, 0.0), 0.7, lit) / PI;
 }
