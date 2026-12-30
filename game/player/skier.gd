@@ -45,6 +45,7 @@ var vel := Vector3.ZERO
 var yaw := 0.0           ## cap ; avant = (-sin, 0, -cos)
 var normal := Vector3.UP
 var board := false
+var gear := GearStats.new()   ## effets du matériel porté
 var mode := Mode.GLISSE
 var engin: Engin         ## motoneige ou parapente : il déplace le skieur à la place de la glisse
 
@@ -55,6 +56,7 @@ var spin := 0.0
 var fall_timer := 0.0
 var fall_age := 0.0
 var fall_side := 1.0
+var fall_impact := Vector3.ZERO    ## vitesse juste avant la chute
 var charge := 0.0        ## flexion avant un saut
 var edge := 0.0          ## prise de carre, -1..1 (positif = virage à droite)
 var turn := 0.0          ## vitesse de rotation (rad/s, positif = droite)
@@ -500,7 +502,7 @@ func softness() -> float:
 func _sink_goal(v: float) -> float:
 	var plane := Tuning.PLANE_SPEED * (1.0 + wet * 0.7)
 	var hold := 1.0 - smoothstep(0.10, 0.55, hardness)
-	return depth * hold * Tuning.SINK / (1.0 + 0.9 * (v / plane) * (v / plane))
+	return depth * hold * Tuning.SINK * gear.enfonce / (1.0 + 0.9 * (v / plane) * (v / plane))
 
 
 ## Pente sous les skis, tremplin compris (sans sentir le vide au bout du tremplin).
@@ -560,7 +562,7 @@ func _legs(dt: float, fall_away: float, v: float, c: Controls) -> void:
 	# Neige dure et vitesse : ça tape sous les pieds. Le motif dépend du lieu, pas du temps.
 	var hard := smoothstep(0.58, 0.95, hardness) + 0.25 * smoothstep(20.0, 34.0, v) * (1.0 - softness())
 	chatter = clampf(hard * v / 22.0, 0.0, 1.0)
-	var buzz := chatter * Tuning.CHATTER * (sin(pos.x * 2.9 + pos.z * 1.7) + sin(pos.z * 4.3 - pos.x * 1.3))
+	var buzz := chatter * Tuning.CHATTER * gear.vibre * (sin(pos.x * 2.9 + pos.z * 1.7) + sin(pos.z * 4.3 - pos.x * 1.3))
 	var force := maxf(Tuning.LEG_SPRING * (rest - leg) - Tuning.LEG_DAMP * _leg_v + down, 0.0)
 	_leg_v += (force - down + fall_away + buzz) * dt
 	leg += _leg_v * dt
@@ -587,7 +589,7 @@ func _slide(dt: float, v: float, c: Controls) -> void:
 	var weight := maxf(load_, 0.3) * G
 	# Prise de carre, plus lente dans la neige profonde ou lourde.
 	var goal := signf(c.steer) * pow(absf(c.steer), Tuning.STEER_CURVE) * (1.0 - Tuning.TUCK_STEER * c.tuck * smoothstep(5.0, 9.0, v))
-	edge = move_toward(edge, goal, Tuning.EDGE_RATE * (1.0 - 0.2 * soft - 0.2 * wet * soft) * dt)
+	edge = move_toward(edge, goal, Tuning.EDGE_RATE * gear.carre * (1.0 - 0.2 * soft - 0.2 * wet * soft) * dt)
 	# Touche à fond gardée : la coupe devient dérapage, les skis passent en travers et freinent.
 	_held = _held + dt if absf(c.steer) > 0.85 and absf(edge) > 0.7 else maxf(_held - dt * 4.0, 0.0)
 	_held = minf(_held, Tuning.INSIST.y)
@@ -595,8 +597,8 @@ func _slide(dt: float, v: float, c: Controls) -> void:
 	# Le ski tourne selon son rayon tant que la carre tient ; à basse vitesse on pivote.
 	var bare := 1.0 - ice_snow if water_kind == Wet.ICE or water_kind == Wet.THIN else 0.0
 	var slick := lerpf(1.0, Tuning.SLICK, bare)
-	var hold := Tuning.by_hardness(Tuning.GRIP, hardness) * slick * lerpf(1.0, Tuning.ROCK_GRIP, rock)
-	var rate := edge * minf(v / Tuning.RADIUS, maxf(hold * Tuning.OVERTURN, Tuning.ICE_TURN) * G / maxf(v, 1.0))
+	var hold := Tuning.by_hardness(Tuning.GRIP, hardness) * gear.accroche * slick * lerpf(1.0, Tuning.ROCK_GRIP, rock)
+	var rate := edge * minf(v / (Tuning.RADIUS * gear.rayon), maxf(hold * Tuning.OVERTURN, Tuning.ICE_TURN) * G / maxf(v, 1.0))
 	rate *= 1.0 + Tuning.SKID_TURN * skid
 	rate += edge * Tuning.PIVOT * exp(-pow(v / Tuning.PIVOT_FADE, 2.0)) * (1.0 - 0.3 * soft)
 	rate *= (1.0 + 0.35 * c.brake) * lerpf(1.25, 1.0, clampf(load_, 0.0, 1.0))
@@ -625,7 +627,7 @@ func _slide(dt: float, v: float, c: Controls) -> void:
 	pushing = move_toward(pushing, 1.0 if c.tuck > 0.1 and v < ends and along < drop and fall_timer <= 0.0 else 0.0, dt * 5.0)
 	if pushing > 0.0:
 		var beat := Gait.skate_beat(push_phase)
-		var power := minf(Tuning.PUSH_FORCE, Tuning.PUSH_POWER * (1.0 - 2.5 * clampf(f.y, 0.0, 0.4)) / maxf(v, 1.0)) * (1.0 - smoothstep(Tuning.PUSH_END.x, Tuning.PUSH_END.y, v))
+		var power := minf(Tuning.PUSH_FORCE, Tuning.PUSH_POWER * gear.poussee * (1.0 - 2.5 * clampf(f.y, 0.0, 0.4)) / maxf(v, 1.0)) * (1.0 - smoothstep(Tuning.PUSH_END.x, Tuning.PUSH_END.y, v))
 		if board:
 			push_phase = fposmod(push_phase + dt * (0.62 + v * 0.03), 1.0)
 			beat = 0.35 + maxf(sin(push_phase * TAU), 0.0) * 1.5
@@ -680,7 +682,7 @@ func _on_rock(dt: float, v: float) -> void:
 ## Eau libre : l'élan franchit un filet d'eau, sinon on y tombe et elle arrête le corps.
 func _splash(dt: float, c: Controls) -> void:
 	var v := vel.length()
-	edge = move_toward(edge, c.steer, Tuning.EDGE_RATE * dt)
+	edge = move_toward(edge, c.steer, Tuning.EDGE_RATE * gear.carre * dt)
 	turn = lerpf(turn, edge * 0.45, minf(dt * 8.0, 1.0))
 	yaw -= turn * dt
 	var stop := 0.5 + Tuning.SKIM_DRAG * v * v + (Tuning.DUNK_DRAG if rescue > 0.0 else 0.0)
@@ -694,7 +696,7 @@ func _climb(dt: float, c: Controls) -> void:
 	var f := forward()
 	f = (f - normal * f.dot(normal)).normalized()
 	var hold := smoothstep(Tuning.SKIN_HOLD.x, Tuning.SKIN_HOLD.y, normal.y) * (1.0 - 0.7 * rock)
-	var want := c.tuck * (Tuning.SKIN_SPEED - clampf(f.y, 0.0, 0.7) * 4.5) * (1.0 - minf(sink, 0.4)) * lerpf(0.0 if f.y > 0.3 else 0.3, 1.0, hold) - c.brake * 1.2
+	var want := c.tuck * (Tuning.SKIN_SPEED * gear.montee - clampf(f.y, 0.0, 0.7) * 4.5) * (1.0 - minf(sink, 0.4)) * lerpf(0.0 if f.y > 0.3 else 0.3, 1.0, hold) - c.brake * 1.2
 	var vf := _trek(dt, f, want, Tuning.SKIN_HOLD.x, c.steer * 1.9)
 	push_phase = fposmod(push_phase + absf(vf) * dt * 0.42, 1.0)
 
@@ -731,7 +733,7 @@ func _jump(dt: float, c: Controls) -> bool:
 		charge = 0.0
 		return false
 	if _released:
-		var kick := (Tuning.JUMP + charge * Tuning.JUMP_CHARGE + maxf(_leg_v, 0.0) * 0.5) * (1.0 - 0.25 * softness())
+		var kick := (Tuning.JUMP + charge * Tuning.JUMP_CHARGE + maxf(_leg_v, 0.0) * 0.5) * (1.0 - 0.25 * softness()) * gear.leger
 		vel += (normal * 0.65 + Vector3.UP * 0.35) * kick
 		_take_off(0.0)
 		jumped.emit()
@@ -795,7 +797,7 @@ func _air(dt: float, c: Controls) -> void:
 	vel.y -= G * dt
 	var air := vel - wind
 	vel -= air * air.length() * lerpf(Tuning.AIR_STAND, Tuning.AIR_TUCK, c.tuck) * dt
-	turn = lerpf(turn, c.steer * Tuning.AIR_SPIN, minf(dt * 5.0, 1.0))
+	turn = lerpf(turn, c.steer * Tuning.AIR_SPIN * gear.leger, minf(dt * 5.0, 1.0))
 	edge = move_toward(edge, 0.0, dt * 2.5)
 	yaw -= turn * dt
 	spin += turn * dt
@@ -828,12 +830,12 @@ func _land() -> void:
 	if felt > Tuning.DEATH_LANDING and water_kind != Wet.OPEN:
 		_die("Une chute de trop haut")
 	elif fall_timer <= 0.0:
-		if felt > Tuning.FALL_LANDING:
+		if felt > Tuning.FALL_LANDING * gear.choc:
 			_crash("Réception trop rude")
 		elif off > Tuning.FALL_ANGLE:
 			_crash("Réception de travers")
 		else:
-			_wobble(maxf(felt - Tuning.HARD_LANDING, 0.0) * 0.16 + maxf(off - 0.5, 0.0) * 0.8)
+			_wobble(maxf(felt - Tuning.HARD_LANDING * gear.choc, 0.0) * 0.16 + maxf(off - 0.5, 0.0) * 0.8)
 	if water and water_kind != Wet.NONE:
 		water.call("touch", pos, vel, 1.0 + impact / 3.0)
 	landed.emit(impact, air_time, spin)
@@ -848,10 +850,11 @@ func _wobble(amount: float, reason := "Perte d'équilibre") -> void:
 		_crash(reason)
 
 
-func _crash(reason: String) -> void:
+func _crash(reason: String, before := Vector3.INF) -> void:
 	if fall_timer > 0.0:
 		return
 	_mishap = _ticks
+	fall_impact = vel if before == Vector3.INF else before
 	fall_timer = Tuning.FALL_TIME
 	fall_age = 0.0
 	fall_side = signf(edge) if absf(edge) > 0.05 else (1.0 if _ticks % 2 == 0 else -1.0)
@@ -869,7 +872,7 @@ func _fall(dt: float) -> Controls:
 	elif fall_timer > Tuning.RISE_TIME or vel.length() < 4.0 or fall_age > 4.0:
 		fall_timer -= dt
 	if not airborne and fall_timer > Tuning.RISE_TIME * 0.5:
-		vel = vel.move_toward(Vector3.ZERO, (Tuning.FALL_SLIDE * (1.0 - 0.5 * rock) * maxf(load_, 0.5 - 0.3 * rock) * G + 0.02 * vel.length_squared()) * dt)
+		vel = vel.move_toward(Vector3.ZERO, (Tuning.FALL_SLIDE * (1.0 - 0.75 * rock) * maxf(load_, 0.5 - 0.3 * rock) * G + 0.02 * vel.length_squared()) * dt)
 	var c := Controls.new()
 	c.brake = 0.8 if fall_timer <= Tuning.RISE_TIME else 0.0
 	return c
@@ -889,6 +892,8 @@ func _hit_solids(from: Vector3) -> void:
 		var hit := solids.touch(q, wide, tall)
 		if hit == null:
 			continue
+		if hit.solid.qui and _renverse(hit):
+			return
 		pos = q
 		for again in 3:       # un angle entre deux volumes repousse deux fois
 			_bump(hit.normal, hit.push.length(), hit.solid.label)
@@ -899,6 +904,22 @@ func _hit_solids(from: Vector3) -> void:
 			pos = from
 			vel = Vector3(0, minf(vel.y, 0.0), 0)
 		return
+
+
+## On rentre dans quelqu'un : assez vite, il tombe et l'on continue en perdant de l'élan. Vrai s'il ne barre plus la route.
+func _renverse(hit: Solids.Hit) -> bool:
+	if engin is Motoneige:
+		return engin.renverser(self, hit)
+	var into := -vel.dot(hit.normal)
+	if mode == Mode.MARCHE or into < Tuning.HIT_PERSON or fall_timer > 0.0 or not hit.solid.qui.renverser(vel, 0.6, 0.06):
+		return false
+	var before := vel
+	vel += hit.normal * into * 0.55
+	if into > Tuning.HIT_FALL:
+		_crash(hit.solid.label, before)
+	else:
+		_wobble(into * 0.10)
+	return true
 
 
 func _collide() -> void:
@@ -918,9 +939,13 @@ func _collide() -> void:
 
 
 func _bump(n: Vector3, much: float, reason: String) -> void:
+	if engin is Motoneige:
+		engin.choc(self, n, much, reason)
+		return
 	pos += n * (much + 0.02)
 	pos.y = ground(pos.x, pos.z) if not airborne and _deck == -INF else maxf(pos.y, ground(pos.x, pos.z))
 	var into := -vel.dot(n)
+	var before := vel
 	if into > Tuning.HIT_DEATH and reason != NET:
 		_die(reason)
 		into *= 0.35
@@ -931,7 +956,7 @@ func _bump(n: Vector3, much: float, reason: String) -> void:
 		vel += n * into * 1.15
 		if into > Tuning.HIT_FALL:
 			vel *= 0.5
-			_crash(reason)
+			_crash(reason, before)
 		else:
 			vel *= 1.0 - minf(into * 0.05, 0.1)
 			_wobble(into * 0.05)

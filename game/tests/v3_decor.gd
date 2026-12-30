@@ -36,7 +36,9 @@ func _exemplaires(p: Props) -> Array:
 		for n: Node3D in portes:
 			r.append([&"porte", n.transform])
 	for a: Dictionary in p.animals:
-		r.append([StringName("ani_" + String(a.kind)), (a.node as Node3D).transform])
+		if not Faune.GARROT.has(a.mesh):
+			continue   # un rapace vole
+		r.append([StringName("ani_" + String(a.mesh)), (a.node as Node3D).transform])
 	return r
 
 

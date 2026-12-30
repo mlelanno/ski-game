@@ -132,17 +132,19 @@ def ecarter(st, vides: list) -> tuple[int, list]:
     pieds = base + brut[:, :2]
     arbre = STRtree(vides)
     pris = np.unique(arbre.query(shapely.points(pieds), predicate="intersects")[0])
-    r = np.arange(-24, 25)
+    r = np.arange(-120, 121)
     pas = np.array([(x, z) for x in r for z in r])
     pas = pas[np.argsort(np.hypot(*pas.T), kind="stable")]
     ecartes = []
     for i in pris:
-        q = brut[i, :2].astype(int) + pas
-        q = q[((q >= 0) & (q <= 255)).all(1)]
-        libre = np.ones(len(q), bool)
-        libre[arbre.query(shapely.points(base[i] + q), predicate="intersects")[0]] = False
-        if libre.any():
-            ecartes.append([int(i), *map(int, q[libre.argmax()])])
+        for lot in (pas[:250], pas[250:2500], pas[2500:]):  # presque toujours tout près
+            q = brut[i, :2].astype(int) + lot
+            q = q[((q >= 0) & (q <= 255)).all(1)]
+            libre = np.ones(len(q), bool)
+            libre[arbre.query(shapely.points(base[i] + q), predicate="intersects")[0]] = False
+            if libre.any():
+                ecartes.append([int(i), *map(int, q[libre.argmax()])])
+                break
     return len(brut), ecartes
 
 

@@ -1,0 +1,6 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://tests/v31_faune_vues.gd" id="1"]
+
+[node name="Vues" type="Node"]
+script = ExtResource("1")

@@ -17,7 +17,11 @@ var spray := Spray.new()
 var cam := ChaseCamera.new()
 var lens := Lens.new()
 var hud := Hud.new()
+var gear := GearStats.new()      ## effets du matériel porté
 var engins := Engins.new(self)   ## motoneige et parapente
+var courses := Courses.new(self)   ## programme d'épreuves
+var replay := Replay.new(self)   ## les 90 dernières secondes
+var meteo := MeteoReelle.new(self)
 var menu: Menu
 var map: MapView
 var riding: Lift
@@ -43,6 +47,12 @@ func _ready() -> void:
 	GameInput.install()
 	add_child(model)
 	add_child(engins)
+	add_child(courses)
+	courses.finie.connect(func(r: Dictionary) -> void:
+		if not Direct.actif(r.epreuve):
+			_push(CoursesUi.resultat(self, r)))
+	add_child(replay)
+	add_child(meteo)
 	add_child(spray)
 	add_child(cam)
 	add_child(lens)
@@ -50,6 +60,8 @@ func _ready() -> void:
 	cam.current = true
 	add_child(_ui)
 	_ui.add_child(hud)
+	_ui.add_child(CoursesUi.Live.new(courses))
+	_ui.add_child(Direct.new(courses))
 	menu = Menu.new(self)
 	_ui.add_child(menu)
 	_fade.color = UiKit.SKY
@@ -74,7 +86,7 @@ func _ready() -> void:
 	get_window().size_changed.connect(_fit_text)
 	apply_settings()
 	var last: String = Save.progress.get("derniere", "")
-	menu.select(last if last in StationData.list_ids() else StationData.list_ids()[0])
+	menu.select(last if last in PlanData.ids() else PlanData.ids()[0])
 
 
 # ---------------------------------------------------------------- chargement
@@ -127,10 +139,12 @@ func _poll_load() -> void:
 	cam.lifts = world.lifts
 	cam.solids = world.solids
 	cam.tour(world.spawn(), 0.0)
+	courses.monde()
 	if map:
 		map.queue_free()
 	map = MapView.new()
 	map.setup(world.station)
+	map.courses = courses
 	_ui.add_child(map)
 	_ui.move_child(map, _fade.get_index())
 	map.travel.connect(_on_travel)
@@ -222,6 +236,7 @@ func change_sky(hour: float, weather: int, seconds := 6.0) -> void:
 
 
 func to_menu() -> void:
+	courses.arreter()
 	_remember()
 	_clear_stack()
 	_leave_lift()
@@ -237,9 +252,13 @@ func to_menu() -> void:
 	Save.store()
 
 
-func quit_game() -> void:
+func save_now() -> void:
 	_remember()
 	Save.store()
+
+
+func quit_game() -> void:
+	save_now()
 	get_tree().quit()
 
 
@@ -279,7 +298,7 @@ func _process(delta: float) -> void:
 			_read_controls()
 		if state == State.REMONTEE:
 			_ride_step(delta)
-		else:
+		elif not courses.retient(delta):
 			_glide_step(delta)
 		world.advance(delta, skier.pos, riding)
 		if state != State.MENU:
@@ -289,6 +308,7 @@ func _process(delta: float) -> void:
 				cam.follow(skier.view_pos, skier.view_yaw, skier.speed(), delta)
 			lens.drive(cam, world.sky.snowfall(), skier.wind - skier.vel, delta)
 			world.activities.update(delta, skier, riding != null)
+			courses.suivre(delta)
 			hud.refresh(skier, world.activities, world.sky, world.station, riding)
 			_update_prompt()
 	world.update_view(cam)
@@ -326,6 +346,7 @@ func _on_landed(impact: float, air: float, spin: float) -> void:
 		cam.shake(clampf(impact / 18.0, 0.0, 0.6))
 	if skier.fall_timer <= 0.0:
 		world.activities.landed(air, spin)
+		courses.atterri(air, spin)
 
 
 func _on_crashed(reason: String) -> void:
@@ -396,6 +417,8 @@ func _ride_step(delta: float) -> void:
 		xf = xf.translated_local(Vector3(0.0 if int(l.info.seats) in [1, 3] else 0.26, -2.93, 0.0))   # sur un siège, pas entre deux
 	else:
 		xf = xf.translated_local(Vector3(0, -float(Lift.HANG[l.kind]), 0))
+	if "perche" in model and "perche" in world.lifts:
+		model.set("perche", world.lifts.get("perche"))
 	model.pose_seated(xf, standing)
 	skier.pos = xf.origin
 	skier.yaw = atan2(xf.basis.z.x, xf.basis.z.z)
@@ -434,6 +457,13 @@ func _update_prompt() -> void:
 	if not geste.is_empty():
 		hud.prompt(geste[0], geste[1])
 		return
+	if courses.pres_du_tableau():
+		hud.prompt("interact", "Voir les épreuves")
+		return
+	var ici := courses.inscription()
+	if not ici.is_empty():
+		hud.prompt("interact", "S'inscrire et partir : %s" % ici.titre)
+		return
 	var near := world.lifts.nearest_station(skier.pos, skier.forward())
 	if near.is_empty() or skier.speed() > 9.0 or skier.airborne:
 		hud.prompt("", "")
@@ -453,6 +483,13 @@ func _interact() -> void:
 	if riding:
 		_flash(0.5)
 		_arrive(riding, ride_side)
+		return
+	if courses.pres_du_tableau():
+		open_courses()
+		return
+	var ici := courses.inscription()
+	if not ici.is_empty():
+		courses.lancer(ici)
 		return
 	var near := world.lifts.nearest_station(skier.pos, skier.forward())
 	if near.is_empty():
@@ -531,6 +568,8 @@ func _unhandled_input(e: InputEvent) -> void:
 		toggle_walk()
 	elif e.is_action_pressed("machine"):
 		toggle_machine()
+	elif e.is_action_pressed("replay"):
+		open_replay()
 	elif e.is_action_pressed("lamp"):
 		toggle_lamp()
 	elif e.is_action_pressed("respawn"):
@@ -642,9 +681,19 @@ func open_pause() -> void:
 func open_settings() -> void: _push(SettingsScreen.build(self))
 func open_gear() -> void: _push(Wardrobe.new(self))
 func open_credits() -> void: _push(Screens.credits(self))
+func open_replay() -> void:
+	if replay.duree() > 1.0:
+		_push(ReplayView.new(self, replay))
+
+
 func open_journal() -> void:
 	if loaded():  # sinon le carnet lirait la station qui s'en va
 		_push(Screens.journal(self, world.activities))
+
+
+func open_courses() -> void:
+	if loaded():
+		_push(CoursesUi.programme(self))
 
 
 func open_objectifs() -> void:
@@ -698,6 +747,9 @@ func wear(family: String, article: String) -> void:
 
 func _wear_all() -> void:
 	model.wear(Wardrobe.look())
+	gear = GearStats.of(Wardrobe.look(), Save.settings.gear == "snowboard")
+	skier.gear = gear
+	model.tenue = gear.tenue
 
 
 ## Qualité générale : règle toutes les lignes d'un coup.

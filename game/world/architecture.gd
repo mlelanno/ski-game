@@ -66,7 +66,7 @@ var fumees: Array[Vector4] = []   ## x, y, z, graine ; rempli avec les silhouett
 
 func _init(station: StationData) -> void:
 	data = station
-	id = station.id
+	id = Palette.modele(station.id)
 	style = STYLES.get(id, STYLES["tignes_val_disere"])
 	for nom: StringName in Modeles.noms():
 		if "_fen_" in nom:
@@ -374,7 +374,7 @@ func _clocher(lot: Modeles.Lot, f: Dictionary) -> void:
 	var c: float = f.tour
 	var k := c / 4.2
 	var xf: Transform3D = v.xf * Transform3D(Basis(), Vector3(-v.l * 0.5 - c * 0.3, 0, 0))
-	_pose(lot, f, &"socle", xf * _bloc(c, 0.35 - f.bas, c, Vector3(0, f.bas, 0)))
+	_pose(lot, f, &"socle_mur", xf * _bloc(c, 0.35 - f.bas, c, Vector3(0, f.bas, 0)))
 	_pose(lot, f, &"clocher", xf * _bloc(k, k, k, Vector3(0, 0.9 * k, 0)), teinte)
 	_dur(f, xf, Vector3.ZERO, c, c, f.bas, 14.5 * k, "Un clocher")
 	_dur(f, xf, Vector3.ZERO, c * 0.6, c * 0.6, 14.5 * k, 20.0 * k, "Un clocher")
@@ -438,7 +438,7 @@ func _monter(lot: Modeles.Lot, f: Dictionary, v: Dictionary, rang: int, proche: 
 	var th := Modeles.teintes(mh[0], f.volet, mh[1], not proche and not f.petit and n > 1)
 	var mur := &"corps" if proche else &"corps_loin"
 	var bas: float = f.bas
-	_pose(lot, f, &"socle_beton" if id == "niseko" else &"socle", xf * _bloc(l, 0.35 - bas, w, Vector3(0, bas, 0)))
+	_pose(lot, f, &"socle_beton" if id == "niseko" else &"socle_mur", xf * _bloc(l, 0.35 - bas, w, Vector3(0, bas, 0)))
 	# rez-de-chaussée d'une matière, étages d'une autre, en léger surplomb
 	var bois_des := 1 if barre or (n > 1 and mb != mh) else 0
 	var h := n * ETAGE
@@ -797,7 +797,7 @@ func _raccard(lot: Modeles.Lot, f: Dictionary, proche: bool) -> void:
 	var h: float = ETAGE * 0.92 * v.n
 	var bas: float = f.bas
 	var pente: float = f.pente
-	_pose(lot, f, &"socle", xf * _bloc(l, 0.1 - bas, w, Vector3(0, bas, 0)))
+	_pose(lot, f, &"socle_mur", xf * _bloc(l, 0.1 - bas, w, Vector3(0, bas, 0)))
 	if proche:
 		_pose(lot, f, &"zer_pilotis", xf * _bloc(l, 1, w, Vector3(0, 0.1, 0)), th)
 	_pose(lot, f, &"corps" if proche else &"corps_loin", xf * _bloc(l, h, w, Vector3(0, 1.45, 0)), th)

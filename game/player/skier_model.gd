@@ -21,6 +21,7 @@ static var _shelf := {}        ## pièces seules pour les vignettes : nom -> Mes
 static var OUTFITS: Array = SkierGear.tenues()   ## ensembles du menu : name, hat, coat, pants, choix
 
 var board := false
+var tenue := 1.0             ## fixations : choc supporté avant l'ouverture
 var _root := Node3D.new()
 var _skeleton: Skeleton3D
 var _bone := {}                ## nom -> [indice, repère de repos]
@@ -61,6 +62,7 @@ var _time := 0.0
 var _hands: Array[Vector3] = [Vector3.ZERO, Vector3.ZERO]
 var _hands_v: Array[Vector3] = [Vector3.ZERO, Vector3.ZERO]
 var _powder := 0.0
+const COLLEE := 0.50            ## neige que laisse une chute sur les vêtements
 var _plumb := Vector3.UP        ## verticale du monde, dans le repère du skieur
 var _skate := 0.0              ## pas de patineur, dès qu'on a pris un peu d'élan
 var _walk := 0.0               ## 1 = à pied, skis sur l'épaule ; entre les deux, on déchausse
@@ -78,6 +80,10 @@ var _soft: Array[Basis] = [Basis.IDENTITY, Basis.IDENTITY, Basis.IDENTITY]     #
 var prise: Array[Vector3] = []    ## mains imposées, debout sous la voile
 var _cale := {}                ## pose de conduite : pieds, bassin, buste, mains (voir pose_engin)
 var _doll: SkierRagdoll
+var _vus := {}                 ## orientation des volumes à la dernière image de chute
+var _avant := []               ## os affichés au début de la chute
+var sol := Callable()          ## hauteur du sol pour qui n'a pas de station (Pnj)
+var perche: Array[Vector3] = []    ## téléski : bas et haut de la tige à tenir, en repère monde
 
 
 func _init(light := false) -> void:
@@ -302,7 +308,12 @@ func pose_from(s: Skier, c: Skier.Controls, delta: float) -> void:
 	if dead != null and float(dead) >= 0.0:
 		_die(s, delta)
 		return
-	_doll = null
+	var down := s.fall_timer > 0.0
+	if not down or s.engin is Parapente or not _doll is SkierChute:
+		_doll = null
+	if down and _doll == null and s.fall_timer > Tuning.RISE_TIME * 0.5 and not s.engin is Parapente:
+		_doll = _tomber(s)
+		_vus = {}
 	_idle = 0.0
 	var v := s.speed()
 	_time += delta
@@ -315,7 +326,6 @@ func pose_from(s: Skier, c: Skier.Controls, delta: float) -> void:
 	_root.basis = _root.basis.orthonormalized().slerp(goal, _ease(22.0 if not s.airborne else 9.0, delta))
 	position = s.view_pos - up * s.dip()
 
-	var down := s.fall_timer > 0.0
 	_fast = lerpf(_fast, clampf(v / 30.0, 0.0, 1.0), _ease(3.0, delta))
 	# À l'arrêt ou presque, en travers de la pente, on se tient d'aplomb et non d'équerre avec la neige.
 	_plumb = _root.basis.inverse() * Vector3.UP
@@ -331,9 +341,9 @@ func pose_from(s: Skier, c: Skier.Controls, delta: float) -> void:
 	_leg = lerpf(_leg, s.leg - 0.12 * s.charge, _ease(30.0, delta))
 	if absf(s.edge) > 0.15:
 		_skid_side = signf(s.edge)
-	var stop := s.braking * float(not s.airborne)
+	var stop := s.braking * float(not s.airborne and _doll == null)
 	_skid = lerpf(_skid, stop * _s(3.5, 8.0, v) * _skid_side, _ease(9.0, delta))
-	_plow = lerpf(_plow, maxf(stop * _s(7.0, 3.5, v), s.plow), _ease(8.0, delta))
+	_plow = lerpf(_plow, maxf(stop * _s(7.0, 3.5, v), s.plow * float(not down)), _ease(8.0, delta))
 	var drift := 0.0
 	if v > 3.0:
 		drift = clampf(wrapf(atan2(-s.vel.x, -s.vel.z) - s.view_yaw, -PI, PI), -1.2, 1.2)
@@ -355,14 +365,19 @@ func pose_from(s: Skier, c: Skier.Controls, delta: float) -> void:
 		_was_edge = s.edge
 	_plant = move_toward(_plant, 0.0, delta * 2.4)
 
-	# Chute : culbute, glissade sur le flanc, puis on se redresse en secouant la neige.
-	if down:
+	# Chute : le corps de chiffon prend la suite (_montrer_chute). Sous une voile froissée, on se recroqueville.
+	if _doll:
+		_lie = 0.0
+		_roll = 0.0
+		_powder = maxf(move_toward(_powder, 0.1, delta * 0.5 * s.rock), COLLEE * _s(0.1, 0.9, s.fall_age) * (1.0 - _s(0.15, 0.6, s.rock)) * float(not s.airborne))
+		_leg = minf(_leg, -0.32 * _s(1.0, 0.55, 1.0 - s.fall_timer / Tuning.RISE_TIME))
+	elif down:
 		var rise := _s(Tuning.RISE_TIME, 0.12, s.fall_timer)
 		_lie = _s(0.0, 0.20, s.fall_age) * (1.0 - rise)
 		var flips := TAU * (1.0 if v > 7.0 or _roll > 0.5 else 0.0)
 		_roll = maxf(_roll, flips * _s(0.0, 0.95, s.fall_age))
 		_skid_side = s.fall_side
-		_powder = maxf(_powder, 0.95 * _s(0.1, 0.5, s.fall_age))
+		_powder = maxf(move_toward(_powder, 0.1, delta * 0.5 * s.rock), COLLEE * _s(0.1, 0.9, s.fall_age) * (1.0 - _s(0.15, 0.6, s.rock)) * float(not s.airborne))
 	else:
 		_lie = lerpf(_lie, 0.0, _ease(12.0, delta))
 		_roll = 0.0
@@ -370,7 +385,9 @@ func pose_from(s: Skier, c: Skier.Controls, delta: float) -> void:
 		var plume := s.softness() * _fast * 0.5
 		var goal_p := maxf(storm, plume)
 		_powder = move_toward(_powder, goal_p, delta * (0.05 if goal_p > _powder else 0.22))
-	_solve(s.push_phase, s.mode == Skier.Mode.PEAUX, delta)
+	_solve(s.push_phase, s.mode == Skier.Mode.PEAUX and _doll == null, delta)
+	if _doll:
+		_montrer_chute(s, delta)
 	var bend := clampf((s.load_ - 1.0) * 0.035 + s.softness() * 0.06 * float(not s.airborne), -0.03, 0.10) * (1.0 - _air)
 	for n in _skis:
 		(n.material_override as ShaderMaterial).set_shader_parameter("flex", bend)
@@ -402,44 +419,170 @@ func pose_gait(g: Gait, delta: float, lean := 0.0) -> void:
 	_solve(g.phase, false, delta)
 
 
-## Mort : le corps part en chiffon depuis la pose du moment, skis et bâtons éjectés.
-func _die(s: Skier, delta: float) -> void:
-	var ground: Callable = s.ground if s.station else func(_x: float, _z: float) -> float: return s.view_pos.y
-	if _doll == null:
-		_skeleton.force_update_transform()
-		var to_world := global_transform * _root.transform * _skeleton.transform
-		var now := {}
-		var rest := {}
-		for n: String in BONES:
+# ---------------------------------------------------------------- chute et mort : corps de chiffon
+
+func _au_monde() -> Transform3D:
+	return global_transform * _root.transform
+
+
+func _sol_de(s: Skier) -> Callable:
+	if sol.is_valid():
+		return sol
+	if s.station == null:
+		return func(_x: float, _z: float) -> float: return s.view_pos.y
+	if s.water_kind == Skier.Wet.OPEN:
+		return func(_x: float, _z: float) -> float: return s.water_y - 0.2
+	var creux := s.dip() if s.death_time < 0.0 else 0.0
+	return func(x: float, z: float) -> float: return maxf(s.ground(x, z) - creux, s._deck)
+
+
+## Articulations au repos et en repère monde.
+func _capturer() -> Array[Dictionary]:
+	_skeleton.force_update_transform()
+	var to_world := _au_monde() * _skeleton.transform
+	var now := {}
+	var rest := {}
+	for n: String in BONES:
+		if not n in ["taille", "buste", "tete"]:
 			rest[n] = _j[n]
 			now[n] = to_world * _skeleton.get_bone_pose(_bone[n][0]).origin
-		for k: Array in [["crane", "tete", Vector3(0, 0.13, 0)], ["orteil_g", "pied_g", Vector3(0, -0.09, -0.20)], ["orteil_d", "pied_d", Vector3(0, -0.09, -0.20)]]:
-			rest[k[0]] = (_j[k[1]] as Vector3) + k[2]
-			now[k[0]] = to_world * (_skeleton.get_bone_pose(_bone[k[1]][0]) * (k[2] as Vector3))
-		for n: String in ["taille", "buste", "tete"]:
-			rest.erase(n)
-			now.erase(n)
-		var impact: Variant = s.get("death_impact")
-		var hit: Vector3 = impact if impact != null else s.vel
-		_doll = SkierRagdoll.new(rest, now, hit, board)
+	for k: Array in [["crane", "tete", Vector3(0, 0.13, 0)], ["orteil_g", "pied_g", Vector3(0, -0.09, -0.20)], ["orteil_d", "pied_d", Vector3(0, -0.09, -0.20)]]:
+		rest[k[0]] = (_j[k[1]] as Vector3) + k[2]
+		now[k[0]] = to_world * (_skeleton.get_bone_pose(_bone[k[1]][0]) * (k[2] as Vector3))
+	return [rest, now]
+
+
+## Ajoute aux points le matériel encore pris : bouts des skis ou de la planche, pointes des bâtons.
+func _capturer_matos(rest: Dictionary, now: Dictionary, skis: bool, batons: bool) -> void:
+	var m := _au_monde()
+	if skis and board:
+		now.nez = m * _plank.transform * Vector3(0, 0, -SkierChute.DEMI_PLANCHE)
+		now.queue = m * _plank.transform * Vector3(0, 0, SkierChute.DEMI_PLANCHE)
+	for i in 2:
+		var e := "_g" if i == 0 else "_d"
+		if skis and not board:
+			for k: Array in [["spatule", -SkierChute.DEMI_SKI], ["talon", SkierChute.DEMI_SKI]]:
+				now[k[0] + e] = m * _skis[i].transform * Vector3(0, 0, k[1])
+				rest[k[0] + e] = Vector3((_j["pied" + e] as Vector3).x, 0.021 - SOLE, k[1])
+		if batons:
+			now["pointe" + e] = m * _poles[i].transform * Vector3(0, -POLE, 0)
+
+
+## Orientation des grands volumes telle qu'elle est affichée, en repère monde.
+func _volumes() -> Dictionary:
+	var m := _au_monde().basis.orthonormalized()
+	var out := {}
+	for n: String in SkierChute.CADRES:
+		out[n] = m * (_skeleton.get_bone_pose(_bone[n][0]).basis * (_bone[n][1] as Transform3D).basis.inverse())
+	return out
+
+
+func _os() -> Array:
+	return BONES.map(func(n: String) -> Transform3D: return _skeleton.get_bone_pose(_bone[n][0]))
+
+
+func _fondre(vers: Array, w: float) -> void:
+	for i in BONES.size():
+		var j: int = _bone[BONES[i]][0]
+		_skeleton.set_bone_pose(j, _skeleton.get_bone_pose(j).interpolate_with(vers[i], w))
+
+
+func _pieces() -> Array:
+	return _skis + _poles + [_plank]
+
+
+## Chute : on part de la pose affichée. Un gros choc ouvre les fixations, et l'on lâche ce qu'on portait.
+func _tomber(s: Skier) -> SkierChute:
+	var c := _capturer()
+	var fort := s.fall_impact if s.fall_impact != Vector3.ZERO else s.vel
+	var pied := _walk > 0.5
+	var skis := not pied and (board or fort.length() < Tuning.FALL_LOSE * tenue)
+	var batons := skis and not board
+	_capturer_matos(c[0], c[1], skis, batons)
+	_avant = _os()
+	var d := SkierChute.new(c[0], c[1], s.vel, fort, board and not pied, _au_monde().basis.x.normalized(), s.fall_side, skis, batons)
+	if pied and not porte:
+		return d
+	if pied and board:
+		d.eject(_plank, _au_monde() * _plank.transform, fort, 1.0, false)
+	if not skis and not board:
+		for i in 2:
+			var k := -1.0 if i == 0 else 1.0
+			d.eject(_skis[i], _au_monde() * _skis[i].transform, fort, k, false)
+			d.eject(_poles[i], _au_monde() * _poles[i].transform, fort, k * 1.3, true)
+	return d
+
+
+## Remplace la pose debout qu'on vient de calculer par celle du corps tombé, puis y revient.
+func _montrer_chute(s: Skier, delta: float) -> void:
+	var d := _doll as SkierChute
+	var ground := _sol_de(s)
+	d.ancre = s.view_pos
+	d.elan = s.vel
+	d.vole = s.airborne
+	d.cap = s.view_yaw
+	var debout := _os()
+	var pieces := _pieces().map(func(n: Node3D) -> Transform3D: return n.transform)
+	var t := 1.0 - s.fall_timer / Tuning.RISE_TIME
+	if t <= 0.0 or _vus.is_empty():
+		d.advance(delta, ground, s.solids)
+	else:
+		var c := _capturer()
+		_capturer_matos(c[0], c[1], d.chausse, d.points.has("pointe_g"))
+		d.lever(t, c[1], _volumes(), _vus, ground)
+	_poser_corps(d)
+	_vus = _volumes()
+	var entree := _s(0.12, 0.0, s.fall_age)
+	if entree > 0.0 and not _avant.is_empty():
+		_fondre(_avant, entree)
+	var fin := _s(0.62, 1.0, t)
+	var tous := _pieces()
+	if fin > 0.0:
+		_fondre(debout, fin)
+		for i in tous.size():
+			tous[i].transform = (tous[i].transform as Transform3D).interpolate_with(pieces[i], fin)
+	# Rechausser : les skis glissent sous les pieds, puis les bâtons reviennent aux mains.
+	for x in d.debris:
+		var w := _s(0.42, 0.92, t) if x.stick else _s(0.08, 0.50, t)
+		x.node.transform = (_au_monde().affine_inverse() * x.xf).interpolate_with(pieces[tous.find(x.node)], w)
+
+
+## Mort : le corps part en chiffon depuis la pose du moment, skis et bâtons éjectés.
+func _die(s: Skier, delta: float) -> void:
+	if _doll is SkierChute:
+		(_doll as SkierChute).mourir()
+	elif _doll == null:
+		var c := _capturer()
+		_doll = SkierRagdoll.new(c[0], c[1], s.death_impact, board)
 		if not board:
 			for i in 2:
 				var k := -1.0 if i == 0 else 1.0
-				_doll.eject(_skis[i], global_transform * _root.transform * _skis[i].transform, hit, k, false)
-				_doll.eject(_poles[i], global_transform * _root.transform * _poles[i].transform, hit, k * 1.3, true)
-	_doll.advance(delta, ground, s.solids)
-	_powder = move_toward(_powder, 0.8, delta * 1.2)
+				_doll.eject(_skis[i], _au_monde() * _skis[i].transform, s.death_impact, k, false)
+				_doll.eject(_poles[i], _au_monde() * _poles[i].transform, s.death_impact, k * 1.3, true)
+	_doll.advance(delta, _sol_de(s), s.solids)
+	_powder = move_toward(_powder, 0.1 if s.rock > 0.4 else COLLEE, delta * 0.8)
 	for m in _mats:
 		m.set_shader_parameter("powder", _powder)
 	position = s.view_pos
+	_poser_corps(_doll)
+	for d in _doll.debris:
+		d.node.transform = _au_monde().affine_inverse() * d.xf
+
+
+## Pose les os et le matériel encore pris depuis les points du corps.
+func _poser_corps(doll: SkierRagdoll) -> void:
 	_skeleton.transform = Transform3D.IDENTITY
-	var back := (Transform3D(Basis.IDENTITY, s.view_pos) * _root.transform).affine_inverse()
+	var back := _au_monde().affine_inverse()
 	var p := {}
-	for n: String in _doll.points:
-		p[n] = back * (_doll.points[n] as Vector3)
-	var hips := _frame(p.hanche_d - p.hanche_g, p.cou - p.bassin)
-	var ribs := _frame(p.epaule_d - p.epaule_g, p.cou - p.bassin)
-	var head := _frame(p.epaule_d - p.epaule_g, p.crane - p.cou)
+	for n: String in doll.points:
+		p[n] = back * (doll.points[n] as Vector3)
+	var b := {}
+	if doll is SkierChute:
+		for n: String in (doll as SkierChute).bases:
+			b[n] = back.basis.orthonormalized() * ((doll as SkierChute).bases[n] as Basis)
+	var hips: Basis = b.get("bassin", _frame(p.hanche_d - p.hanche_g, p.cou - p.bassin))
+	var ribs: Basis = b.get("buste", _frame(p.epaule_d - p.epaule_g, p.cou - p.bassin))
+	var head: Basis = b.get("tete", _frame(p.epaule_d - p.epaule_g, p.crane - p.cou))
 	var pelvis := _turned((p.hanche_g + p.hanche_d) * 0.5, hips, Vector3(0, (_j.hanche_g as Vector3).y, 0))
 	var chest := _turned(p.cou, ribs, _j.cou)
 	_put("bassin", pelvis)
@@ -448,27 +591,65 @@ func _die(s: Skier, delta: float) -> void:
 	var neck := _turned(p.cou, ribs.slerp(head, 0.45), _j.cou)
 	_put("cou", neck)
 	_put("tete", _turned(neck * (_j.tete as Vector3), head, _j.tete))
+	var pris: bool = p.has("nez") or (board and not doll is SkierChute)
+	var deck := Basis.IDENTITY
+	if pris:
+		var along: Vector3 = (p.pied_d - p.pied_g).normalized()
+		var up: Vector3 = p.genou_g + p.genou_d - p.pied_g - p.pied_d if b.is_empty() else (b.pied_g as Basis).y + (b.pied_d as Basis).y
+		up = (up - along * up.dot(along)).normalized()
+		deck = Basis(up.cross(along), up, along)
+		_plank.transform = Transform3D(deck, (p.pied_g + p.pied_d) * 0.5 - up * ((_j.pied_g as Vector3).y - 0.021 + SOLE))
 	for i in 2:
 		var e := "_g" if i == 0 else "_d"
 		var k := -1.0 if i == 0 else 1.0
 		var front: Vector3 = p["orteil" + e] - p["pied" + e]
 		var shin := _aim(p["genou" + e], p["pied" + e], front)
+		var foot := Basis(-shin.basis.x, -shin.basis.y, shin.basis.z).orthonormalized()
+		if b.has("pied" + e):
+			foot = b["pied" + e]
+		elif p.has("spatule" + e):
+			var along: Vector3 = (p["spatule" + e] - p["talon" + e]).normalized()
+			var up: Vector3 = p["genou" + e] - p["pied" + e]
+			up = (up - along * up.dot(along)).normalized()
+			foot = Basis(along.cross(up), up, -along)
+		elif pris:
+			foot = deck * Basis(Vector3.UP, -PI * 0.5 + (0.26 if i == 0 else -0.10))
 		_put("hanche" + e, _aim(p["hanche" + e], p["genou" + e], -hips.z + front * 0.5) * _aim(_j["hanche" + e], _j["genou" + e], Vector3.FORWARD).affine_inverse())
 		_put("genou" + e, shin * _aim(_j["genou" + e], _j["pied" + e], Vector3.FORWARD).affine_inverse())
-		_put("pied" + e, _turned(p["pied" + e], Basis(-shin.basis.x, -shin.basis.y, shin.basis.z).orthonormalized(), _j["pied" + e]))
+		var sole := _turned(p["pied" + e], foot, _j["pied" + e])
+		_put("pied" + e, sole)
+		if p.has("spatule" + e):
+			_skis[i].transform = sole * Transform3D(Basis.IDENTITY, Vector3((_j["pied" + e] as Vector3).x, 0.021 - SOLE, 0))
 		var rest_bend := Vector3(k * 0.3, -0.3, 0.9)
 		var bend := ribs * rest_bend
 		_put("epaule" + e, _aim(p["epaule" + e], p["coude" + e], bend) * _aim(_j["epaule" + e], _j["coude" + e], rest_bend).affine_inverse())
 		_put("coude" + e, _aim(p["coude" + e], p["main" + e], bend) * _aim(_j["coude" + e], _j["main" + e], rest_bend).affine_inverse())
-		_put("main" + e, _aim(p["main" + e], (p["main" + e] as Vector3) * 2.0 - (p["coude" + e] as Vector3), bend) * _aim(_j["main" + e], (_j["main" + e] as Vector3) * 2.0 - (_j["coude" + e] as Vector3), rest_bend).affine_inverse())
-	for d in _doll.debris:
-		d.node.transform = back * d.xf
-	if board:
-		var mid: Vector3 = (p.orteil_g + p.orteil_d + p.pied_g + p.pied_d) * 0.25
-		var along: Vector3 = (p.pied_d - p.pied_g).normalized()
-		var up: Vector3 = (p.genou_g + p.genou_d - p.pied_g - p.pied_d) * 0.5
-		up = (up - along * up.dot(along)).normalized()
-		_plank.transform = Transform3D(Basis(up.cross(along), up, along), mid - up * 0.12)
+		if p.has("pointe" + e):
+			_tenir_baton(i, p["main" + e], (p["main" + e] - p["coude" + e]).normalized(), p["pointe" + e])
+		else:
+			_put("main" + e, _aim(p["main" + e], (p["main" + e] as Vector3) * 2.0 - (p["coude" + e] as Vector3), bend) * _aim(_j["main" + e], (_j["main" + e] as Vector3) * 2.0 - (_j["coude" + e] as Vector3), rest_bend).affine_inverse())
+
+
+## Main fermée sur la poignée d'un bâton dont la pointe est en `tip`.
+func _tenir_baton(i: int, hand: Vector3, fore: Vector3, tip: Vector3) -> void:
+	var s := "_g" if i == 0 else "_d"
+	var dir := (tip - hand - fore * PRISE.y).normalized()
+	var now := _poing(i, hand, fore, dir)
+	var at := now * Vector3((-1.0 if i == 0 else 1.0) * PRISE.x, PRISE.y, 0)
+	_poles[i].transform = Transform3D(Basis(dir.cross(now.basis.y).normalized(), -dir, -now.basis.y), at)
+
+
+## Main fermée sur une tige de direction `dir`.
+func _poing(i: int, hand: Vector3, fore: Vector3, dir: Vector3) -> Transform3D:
+	var s := "_g" if i == 0 else "_d"
+	var across := fore - dir * fore.dot(dir)
+	if across.length() < 0.2:
+		across = dir.cross(Vector3.UP if absf(dir.y) < 0.8 else Vector3.RIGHT)
+	var rest_y := ((_j["main" + s] as Vector3) - (_j["coude" + s] as Vector3)).normalized()
+	var rest := _aim(_j["main" + s], (_j["main" + s] as Vector3) + rest_y, Vector3.FORWARD)
+	var now := _aim(hand, hand + across.normalized(), -dir)
+	_put("main" + s, now * rest.affine_inverse())
+	return now
 
 
 ## Repère dont x suit `right` et y `up` au mieux.
@@ -836,7 +1017,10 @@ func _arms(chest: Transform3D, legs: Array, lean: float, phase: float, climbing:
 		elif prise.size() == 2:
 			goal = goal.lerp(prise[i], 1.0 - _lie)
 		if _tow > 0.0:
-			goal = heart + Vector3(k * 0.05, -0.20 + 0.10 * k, -0.34)
+			if perche.size() == 2:      # les deux mains sur la tige, l'une au-dessus de l'autre
+				goal = _tige(shoulder.y - 0.20 + 0.09 * k) - fore_dir(shoulder, _tige(shoulder.y - 0.20 + 0.09 * k)) * PRISE.y
+			else:
+				goal = heart + facing * Vector3(k * 0.24, -0.34, -0.22)
 		# Les mains suivent avec un peu de ressort.
 		if dt >= 0.5 or _hands[i].distance_to(goal) > 1.5 or _seat > 0.0:
 			_hands[i] = goal
@@ -859,9 +1043,27 @@ func _arms(chest: Transform3D, legs: Array, lean: float, phase: float, climbing:
 		_grip(i, hand, (hand - elbow).normalized(), k, phase, climbing, legs, dt, calm, walk)
 
 
+## Point de la perche à la hauteur `y`, dans le repère du corps.
+func _tige(y: float) -> Vector3:
+	var r := _root.basis.inverse()
+	var a := r * (perche[0] - position)
+	var b := r * (perche[1] - position)
+	return a.lerp(b, clampf((y - a.y) / maxf(b.y - a.y, 0.1), 0.0, 1.0))
+
+
+static func fore_dir(from: Vector3, to: Vector3) -> Vector3:
+	return (to - from).normalized()
+
+
 ## Bâton et main : le bâton traîne en arrière, pique au planté, se range sous le bras en recherche de vitesse.
 ## La main se tourne pour garder la poignée dans le poing ; la tige évite les jambes et la neige.
 func _grip(i: int, hand: Vector3, fore: Vector3, k: float, phase: float, climbing: bool, legs: Array, dt: float, calm: float, walk: float) -> void:
+	if _tow > 0.0 and perche.size() == 2:
+		var tige := (_root.basis.inverse() * (perche[1] - perche[0])).normalized()
+		var poing := _poing(i, hand, fore, tige)
+		_tips[i] = Vector3(k * 0.30, -0.62, 0.72).normalized()      # bâtons pendus aux dragonnes
+		_poles[i].transform = Transform3D(_aim(Vector3.ZERO, -_tips[i], Vector3.RIGHT).basis, poing * Vector3(k * PRISE.x, PRISE.y - 0.03, 0))
+		return
 	var dir := Vector3(k * 0.20, -0.60, 0.72)
 	dir = dir.lerp(Vector3(k * 0.20, -0.95, -0.12), calm)
 	dir = dir.lerp(Vector3(k * 0.26, -0.10, 1.0), _tuck * (1.0 - _push))
@@ -922,8 +1124,8 @@ func _grip(i: int, hand: Vector3, fore: Vector3, k: float, phase: float, climbin
 		now = _aim(hand, hand + (fore - dir * fore.dot(dir)).normalized(), -dir)
 		at = now * Vector3(k * PRISE.x, PRISE.y, 0)
 		var free := dir if board or _seat > 0.0 or _lie >= 0.5 else _above(at, dir)
-		if free != dir and _hits(at, free, legs):   # mur raide : la tige relevée passe à côté des jambes
-			for a: float in [0.3, -0.3, 0.6, -0.6, 0.9, -0.9, 1.3, -1.3]:
+		if not board and _seat == 0.0 and _lie < 0.5 and _hits(at, free, legs):   # relevée par un mur raide ou retenue par le poignet, la tige passe à côté des jambes
+			for a: float in [0.1, -0.1, 0.3, -0.3, 0.6, -0.6, 0.9, -0.9, 1.3, -1.3]:
 				var autre := _above(at, dir.rotated(Vector3.UP, a))
 				if not _hits(at, autre, legs):
 					free = autre

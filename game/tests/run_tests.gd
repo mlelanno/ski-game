@@ -32,7 +32,7 @@ func _ready() -> void:
 	_test_graphics()
 	var a := OS.get_cmdline_user_args()
 	var ids := StationData.list_ids()
-	check(ids.size() == 6, "six stations présentes")
+	check(ids.size() == 30, "trente stations présentes (%d)" % ids.size())
 	if not a.is_empty():
 		ids.assign(Array(a[0].split(",")))
 	for id in ids:

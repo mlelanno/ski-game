@@ -17,6 +17,10 @@ Choisir une station sur la carte du monde, puis « Chausser les skis ».
 Si l'image saccade : Réglages, page Image, « Qualité générale » plus basse.
 La même page affiche les images par seconde pendant que tu règles.
 
+HORS CONNEXION
+Tout le jeu marche sans internet. Le réseau ne sert qu'à deux options :
+la météo réelle et la recherche de mise à jour. Réglages permet de les couper.
+
 COMMANDES (clavier AZERTY, ou manette ; toutes modifiables dans Réglages, Commandes)
 Q / D     tourner            Z         pousser, prendre de la vitesse
 S         freiner            Espace    sauter
@@ -36,15 +40,29 @@ DONNÉES
 Pistes, remontées, bâtiments : (c) contributeurs OpenStreetMap, licence ODbL 1.0
   https://www.openstreetmap.org/copyright
 Relief, transformé pour le jeu (grille, découpage, damage léger) :
-  Tignes – Val d'Isère, Le Markstein : IGN, MNT LiDAR HD, Licence Ouverte 2.0
-  Zermatt : (c) swisstopo, swissALTI3D
-  Côté italien de Tignes et Zermatt : Regione Autonoma Valle d'Aosta,
-    via Mapterhorn, CC BY 4.0
-  Jackson Hole : U.S. Geological Survey, 3DEP, domaine public
-  Niseko : Created by editing GSI Tiles (elevation tiles), PDL 1.0
-  Poiana Brașov : Neal et Hawker (2023), FABDEM V1-2, CC BY-NC-SA 4.0,
+  Stations françaises : IGN, MNT LiDAR HD et RGE ALTI, Licence Ouverte 2.0
+  Zermatt, Wengen : (c) swisstopo, swissALTI3D
+  Côté italien de Tignes et Zermatt : Regione Autonoma Valle d'Aosta, CC BY 4.0 *
+  Kitzbühel : BEV, CC BY 4.0 *
+  Val Gardena : Provincia autonoma di Bolzano, CC0 *
+  Sierra Nevada : IGN-CNIG, CC BY 4.0 *
+  Åre : Lantmäteriet, CC0 *
+  Hemsedal : (c) Kartverket, CC BY 4.0 *
+  Glencoe : Scottish Government, Open Government Licence *
+  Whistler, Mont-Tremblant : Ressources naturelles Canada, HRDEM,
+    Licence du gouvernement ouvert - Canada *
+  Cardrona : Toitū Te Whenua LINZ, CC BY 4.0 *
+    (*) via Mapterhorn, https://mapterhorn.com/attribution
+  Thredbo : (c) State of New South Wales (Spatial Services), CC BY 4.0
+  Jackson Hole, Aspen : U.S. Geological Survey, 3DEP, domaine public
+  Niseko, Hakuba : Created by editing GSI Tiles (elevation tiles), PDL 1.0
+  Poiana Brașov, Gudauri, Afriski, Valle Nevado, Catedral, Yongpyong, Shymbulak :
+    Neal et Hawker (2023), FABDEM V1-2, CC BY-NC-SA 4.0,
     usage non commercial uniquement
   Horizons : Copernicus WorldDEM-30, (c) DLR et Airbus Defence and Space
 Forêts, lacs, glaciers : (c) ESA WorldCover 2021, CC BY 4.0
+Météo réelle, en option : Open-Meteo.com, https://open-meteo.com/, CC BY 4.0
+Drapeaux : flag-icons, (c) 2013 Panayiotis Lipiridis, licence MIT
+Les données dérivées d'OpenStreetMap sont fournies sur demande sous ODbL.
 Le texte complet des crédits est dans le jeu, menu « Crédits ».
 Licences du moteur Godot et de la police Sofia Sans : dossier « licences ».

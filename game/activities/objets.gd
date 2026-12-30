@@ -142,17 +142,12 @@ static func modele(nom: String) -> Node3D:
 
 static func _texte(n: Node3D, contenu: String, ou: Vector3, haut: float, encre: Color) -> void:
 	var l := Label3D.new()
-	l.text = contenu
-	l.font = UiKit.font(900)
-	l.font_size = 96
-	l.outline_size = 0
-	l.pixel_size = haut / 96.0
-	l.line_spacing = -20.0
-	l.modulate = encre
+	Texte3D.regler(l, {
+		text = contenu, font = UiKit.font(900), font_size = 96, outline_size = 0, pixel_size = haut / 96.0,
+		line_spacing = -20.0, modulate = encre, shaded = true, double_sided = false,
+	})
 	l.position = ou
 	l.rotation.y = PI
-	l.shaded = true
-	l.double_sided = false
 	n.add_child(l)
 
 

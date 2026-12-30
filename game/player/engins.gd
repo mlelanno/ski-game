@@ -8,8 +8,8 @@ const LOIN := 300.0              ## au-delà, elle va attendre à la gare la plu
 const LECONS := {
 	"motoneige": [["tuck", "Gaz"], ["steer_left", "Tourner et pencher le corps"], ["brake", "Freiner, puis reculer si on garde"],
 		["jump", "Secouer la machine enlisée"], ["machine", "À l'arrêt, descendre"]],
-	"parapente": [["tuck", "Prendre de l'élan, puis accélérer en vol"], ["steer_left", "Virer"],
-		["brake", "Freiner la voile, à fond juste avant de toucher"], ["machine", "Au sol, replier la voile"]],
+	"parapente": [["tuck", "Prendre de l'élan, puis accélérer en vol"], ["steer_left", "Virer ; tourne dans les paillettes pour monter"],
+		["brake", "Ralentir ; à fond juste avant de toucher"], ["machine", "Au sol, replier la voile"]],
 }
 
 var main: Main
@@ -23,6 +23,7 @@ var _ronde := 0.0
 var _releve := 0.0
 var _cap := 0.0
 var _su := 0.0
+var _prevenu := false            ## « pas assez de pente » déjà dit pour cet élan
 
 
 func _init(m: Main) -> void:
@@ -91,6 +92,7 @@ func _deployer() -> void:
 		voile = Parapente.new()
 		add_child(voile)
 	voile.deployer()
+	_prevenu = false
 	s.engin = voile
 	Sfx.play("voile_claque", 0.8)
 
@@ -176,7 +178,10 @@ func chute() -> void:
 		return
 	_garer(p, s.yaw, true)
 	_elan = Vector3(s.vel.x, 0, s.vel.z) * 0.7 + s.forward().cross(Vector3.UP) * 1.5
-	s.pos += s.vel.normalized() * 0.5
+	var q := s.pos + s.vel.normalized() * 0.5      # éjecté devant la machine, ni dans un mur ni sous la neige
+	if s.solids == null or not s.solids.blocks(q + Vector3.UP * 0.9, 0.1):
+		s.pos = q
+	s.pos.y = maxf(s.pos.y, s.ground(s.pos.x, s.pos.z))
 
 
 func _garer(p: Vector3, cap: float, flanc := false) -> void:
@@ -243,11 +248,23 @@ func _sans_arbre(p: Vector3, marge: float) -> bool:
 
 func suivre(delta: float) -> void:
 	var s := main.skier
+	var vole: bool = voile and s.engin == voile and s.airborne
+	main.hud._mode.modulate = Color(0.35, 1.0, 0.55) if vole and voile.vario > 0.2 else Color.WHITE      # vario vert : ça monte
+	if vole and voile.monte > 1.0 and voile.vario > 0.3 and not Save.settings.hints.has("colonne"):
+		Save.settings.hints["colonne"] = 1
+		_dire("Ça monte", "Tourne pour rester dedans.")
 	if s.engin == voile and voile:
+		if voile.plat > 8.0 and not _prevenu:
+			_prevenu = true
+			if voile.allege > 0.36 and s.normal.dot(s.forward()) > 0.05:
+				_dire("Presque", "Freine un peu pour décoller.")
+			else:
+				_dire("Pas assez de pente", "Cherche plus raide pour décoller.")
+		_prevenu = _prevenu and not s.airborne
 		if s.fall_timer > 0.0 and not s.airborne:
 			chute()
 		elif voile.a_vole and not s.airborne and s.speed() < 0.6 and voile.gonfle < 0.05:
-			_dire("Voile repliée", "Beau vol.")
+			_dire("Beau vol", "%d min %02d s, %d m gagnés." % [int(voile.duree / 60.0), int(voile.duree) % 60, int(voile.gain)] if voile.gain > 15.0 else "Voile repliée.")
 			quitter()
 	if s.engin:
 		_lecon(delta)

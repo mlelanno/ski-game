@@ -10,8 +10,88 @@ const STREET := 34.0         ## entre deux bâtiments moins écartés que cela :
 const ROCK := {
 	"tignes_val_disere": ["schiste"], "zermatt": ["schiste", "gneiss"], "jackson_hole": ["gneiss", "calcaire"],
 	"poiana_brasov": ["calcaire"], "niseko": ["andesite"], "markstein": ["grauwacke"],
+	"chamonix": ["gneiss"],
+	"val_thorens": ["schiste", "gneiss"],
+	"alpe_dhuez": ["gneiss"],
+	"la_bresse": ["gneiss"],
+	"kitzbuehel": ["schiste"],
+	"val_gardena": ["calcaire"],
+	"wengen": ["calcaire"],
+	"grand_tourmalet": ["schiste"],
+	"are": ["schiste"],
+	"hemsedal": ["gneiss"],
+	"glencoe": ["andesite"],
+	"sierra_nevada": ["schiste"],
+	"gudauri": ["andesite"],
+	"afriski": ["andesite"],
+	"jasna": ["gneiss"],
+	"whistler": ["andesite"],
+	"tremblant": ["gneiss"],
+	"aspen": ["calcaire"],
+	"valle_nevado": ["andesite"],
+	"cerro_catedral": ["andesite"],
+	"hakuba": ["schiste"],
+	"yongpyong": ["gneiss"],
+	"shymbulak": ["gneiss"],
+	"cardrona": ["schiste"],
+	"thredbo": ["gneiss"],
 }
 ## Plantes basses et jeunes arbres réellement présents à chaque station.
+## Tapis et jeunes arbres : stations qui partagent la végétation d'une autre.
+const TAPIS := {
+	"chamonix": "zermatt",
+	"val_thorens": "zermatt",
+	"alpe_dhuez": "zermatt",
+	"la_bresse": "markstein",
+	"kitzbuehel": "zermatt",
+	"val_gardena": "zermatt",
+	"wengen": "zermatt",
+	"grand_tourmalet": "zermatt",
+	"are": "markstein",
+	"hemsedal": "markstein",
+	"glencoe": "markstein",
+	"sierra_nevada": "zermatt",
+	"gudauri": "poiana_brasov",
+	"afriski": "markstein",
+	"jasna": "poiana_brasov",
+	"whistler": "poiana_brasov",
+	"tremblant": "poiana_brasov",
+	"aspen": "jackson_hole",
+	"valle_nevado": "zermatt",
+	"cerro_catedral": "poiana_brasov",
+	"hakuba": "niseko",
+	"yongpyong": "niseko",
+	"shymbulak": "poiana_brasov",
+	"cardrona": "markstein",
+	"thredbo": "markstein",
+}
+const JEUNES := {
+	"chamonix": "zermatt",
+	"val_thorens": "zermatt",
+	"alpe_dhuez": "zermatt",
+	"la_bresse": "markstein",
+	"kitzbuehel": "poiana_brasov",
+	"val_gardena": "zermatt",
+	"wengen": "zermatt",
+	"grand_tourmalet": "zermatt",
+	"are": "zermatt",
+	"hemsedal": "zermatt",
+	"glencoe": "markstein",
+	"sierra_nevada": "zermatt",
+	"gudauri": "poiana_brasov",
+	"afriski": "markstein",
+	"jasna": "poiana_brasov",
+	"whistler": "jackson_hole",
+	"tremblant": "poiana_brasov",
+	"aspen": "jackson_hole",
+	"valle_nevado": "zermatt",
+	"cerro_catedral": "poiana_brasov",
+	"hakuba": "niseko",
+	"yongpyong": "niseko",
+	"shymbulak": "poiana_brasov",
+	"cardrona": "markstein",
+	"thredbo": "markstein",
+}
 const CARPET := {
 	"tignes_val_disere": ["rhododendron_a", "rhododendron_b", "genevrier_a", "myrtille"],
 	"zermatt": ["rhododendron_a", "rhododendron_b", "genevrier_a", "myrtille"],
@@ -69,8 +149,8 @@ static func models(id: String, large: bool) -> Array:
 		for r: String in rocks:
 			out += ["roc_%s_b" % r, "roc_%s_c" % r, "roc_%s_d" % r, "eboulis_%s_a" % r, "eboulis_%s_b" % r]
 		return out
-	out = SHRUB + GRASS + TWIG + BANK + CARPET.get(id, CARPET.zermatt)
-	for m: String in YOUNG.get(id, YOUNG.zermatt):
+	out = SHRUB + GRASS + TWIG + BANK + CARPET.get(TAPIS.get(id, id), CARPET.zermatt)
+	for m: String in YOUNG.get(JEUNES.get(id, id), YOUNG.zermatt):
 		if not out.has(m):
 			out.append(m)
 	for r: String in rocks:
@@ -131,8 +211,8 @@ func _pool(role: String) -> Array:
 		"bloc": return rocks.map(func(r: String) -> String: return "roc_%s_b" % r) + rocks.map(func(r: String) -> String: return "roc_%s_d" % r)
 		"eboulis": return rocks.map(func(r: String) -> String: return "eboulis_%s_a" % r) + rocks.map(func(r: String) -> String: return "eboulis_%s_b" % r)
 		"roc": return rocks.map(func(r: String) -> String: return "roc_%s_a" % r)
-		"tapis": return CARPET.get(station.id, CARPET.zermatt)
-		"jeune": return YOUNG.get(station.id, YOUNG.zermatt)
+		"tapis": return CARPET.get(TAPIS.get(station.id, station.id), CARPET.zermatt)
+		"jeune": return YOUNG.get(JEUNES.get(station.id, station.id), YOUNG.zermatt)
 		"arbuste": return SHRUB
 		"branche": return TWIG
 		"berge": return BANK

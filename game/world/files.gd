@@ -94,7 +94,7 @@ func _tenir(q: Ligne, lifts: LiftSystem, delta: float) -> void:
 			g.map(_f._rendre_modele)
 			vides.append(v)
 		else:
-			_asseoir(l, g, siege, delta)
+			_asseoir(l, v, g, siege, delta)
 	for v in vides:
 		q.charges.erase(v)
 	# --- la file
@@ -178,6 +178,8 @@ func _glisser(p: Pnj, but: Vector3, yaw: float, dt: float, pose: bool) -> void:
 ## Où se tient le passager `i` du siège : sous l'assise, au sol.
 func _assise(l: Lift, xf: Transform3D, i: int, n: int) -> Vector3:
 	var o := xf.origin
+	if l.kind == "teleski":
+		return _f.monde.lifts.tracte(xf).origin
 	if l.kind == "telesiege":
 		o = xf * Vector3((i - (n - 1) * 0.5) * _pas(l), 0, 0)
 	return Vector3(o.x, _f.sol(o.x, o.z), o.z)
@@ -188,24 +190,28 @@ static func _pas(l: Lift) -> float:
 	return minf(0.56, 2.0 * maxf(Lift.DEMI.telesiege, places * 0.27) / places)
 
 
-func _asseoir(l: Lift, g: Array, xf: Transform3D, delta: float) -> void:
+func _asseoir(l: Lift, v: int, g: Array, xf: Transform3D, delta: float) -> void:
 	for i in g.size():
 		var p: Pnj = g[i]
-		var sol := _assise(l, xf, i, g.size())
 		var but := xf
 		if l.kind == "teleski":
-			var up := _f.station.normal_at(sol.x, sol.z)
-			but = Transform3D(Foule._repere(up, atan2(xf.basis.z.x, xf.basis.z.z)), sol)
+			but = _f.monde.lifts.tracte(xf)
 		else:
 			but.origin = xf * Vector3((i - (g.size() - 1) * 0.5) * _pas(l), -2.93, 0.0)
 		if not p.assis:
+			var sol := but.origin if l.kind == "teleski" else _assise(l, xf, i, g.size())
 			p.tire = l.kind == "teleski"
 			p.passer(sol.y - but.origin.y)
 			if p.s.pos.distance_to(sol) > 3.0:       # déjà en route quand on le découvre
 				p.fondu = 1.0
+			p.ecart = Vector3(p.s.pos.x - but.origin.x, 0.0, p.s.pos.z - but.origin.z) if p.tire and p.fondu < 1.0 else Vector3.ZERO
 			p.assis = true
 		p.fondu = minf(p.fondu + delta / 0.7, 1.0)
+		if p.tire:
+			but.origin += p.ecart * (1.0 - smoothstep(0.0, 1.0, p.fondu))
 		p.siege = but
+		if p.tire:
+			p.perche.assign(_f.monde.lifts.tirer(l, v, xf, but, smoothstep(0.0, 1.0, p.fondu)))
 		p.s.pos = but.origin
 		p.s.view_pos = but.origin
 		p.s.normal = but.basis.y
@@ -287,6 +293,38 @@ func accueillir(p: Pnj) -> Array:
 		p.file = l
 		return [t, 0]
 	return []
+
+
+## Renversé dans la file, il y revient ensuite ; arraché à sa perche, il redescend par la piste.
+func perdre(p: Pnj) -> void:
+	for q: Ligne in _lignes.values():
+		for v: int in q.charges:
+			var g: Array = q.charges[v]
+			if not p in g:
+				continue
+			g.erase(p)
+			var ici := Vector2(p.s.pos.x, p.s.pos.z)
+			if p.assis:
+				p.assis = false
+				p.tire = false
+				p.arret = Pnj.Arret.NON
+				p.arrive = false
+				var pres := _f.autour(ici, 60.0).filter(func(e: Array) -> bool: return (e[0] as Pnj.Trace).reste(e[1]) > 60.0)
+				pres.sort_custom(func(a: Array, b: Array) -> bool: return a[2] < b[2])
+				p.trace = _f.ligne_de_pente(ici) if pres.is_empty() else pres[0][0]
+				p.k = 0 if pres.is_empty() else pres[0][1]
+			else:
+				p.trace = Pnj.Trace.new()
+				p.trace.chemin = true
+				for i in 3:
+					p.trace.pts.append(ici + Vector2(q.sens.x, q.sens.z) * i)
+				p.k = 0
+				p.file = q.l
+				p.arret = Pnj.Arret.POSE
+				p.attente = 1e9
+				p.arrive = true
+			_f._pnjs.append(p)
+			return
 
 
 func _longueur(q: Ligne) -> float:

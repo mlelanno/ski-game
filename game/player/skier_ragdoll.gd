@@ -31,6 +31,7 @@ var debris: Array[Debris] = []
 var calm := 0.0                  ## vitesse moyenne des points
 var _old := {}
 var _long := {}
+var _ecarts: Array = ECARTS
 var _rest := 0.0
 var _start := Vector3.ZERO
 
@@ -82,7 +83,7 @@ func _tick(ground: Callable, solids: Object) -> void:
 	for pass_ in 5:
 		for l: Array in _long:
 			_tie(l[0], l[1], _long[l], l[2])
-		for e: Array in ECARTS:
+		for e: Array in _ecarts:
 			var d: Vector3 = points[e[1]] - points[e[0]]
 			if d.length() < float(e[2]):
 				_tie(e[0], e[1], e[2], 0.6)
@@ -123,17 +124,30 @@ func _bend(a: String, m: String, b: String, toward: Vector3, least: float) -> vo
 		points[b] -= side * (least - out) * 0.10
 
 
+## Ce que la neige laisse d'un pas au contact.
+func _frotte(move: Vector3) -> Vector3:
+	var l := move.length()
+	# Frottement sec du corps dans la neige, puis tassement qui l'arrête.
+	return move * maxf(1.0 - 6.0 * STEP * STEP / maxf(l, 1e-6), 0.0) * (1.0 - (0.030 if l / STEP > 1.2 else 0.16))
+
+
+func _pente(p: Vector3, ground: Callable) -> Vector3:
+	return Vector3(float(ground.call(p.x - 0.3, p.z)) - float(ground.call(p.x + 0.3, p.z)), 0.6, float(ground.call(p.x, p.z - 0.3)) - float(ground.call(p.x, p.z + 0.3))).normalized()
+
+
 func _collide(p: Vector3, n: String, r: float, ground: Callable, solids: Object) -> Vector3:
 	var y: float = float(ground.call(p.x, p.z)) + r
 	if p.y < y:
-		var up := Vector3(float(ground.call(p.x - 0.3, p.z)) - float(ground.call(p.x + 0.3, p.z)), 0.6, float(ground.call(p.x, p.z - 0.3)) - float(ground.call(p.x, p.z + 0.3))).normalized()
-		p.y = y
+		var up := _pente(p, ground)
+		# On ressort droit de la pente : à la verticale, une paroi lancerait le corps vers le haut.
+		p += up * (y - p.y) * up.y
+		var reste := maxf(float(ground.call(p.x, p.z)) + r - p.y, 0.0)
 		# La neige freine et n'amortit presque pas de rebond.
 		var move: Vector3 = p - _old[n]
+		p.y += reste
 		var into := minf(move.dot(up), 0.0)
 		move -= up * into * 1.08
-		var grip := 0.030 if move.length() / STEP > 1.2 else 0.16
-		_old[n] = p - move * (1.0 - grip)
+		_old[n] = p - _frotte(move)
 	if solids:
 		var hit: Object = solids.call("touch", p, r, r)
 		if hit:

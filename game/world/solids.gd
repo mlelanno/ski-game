@@ -17,6 +17,7 @@ class Solid:
 	var bottom := 0.0
 	var top := 0.0
 	var label := ""             ## « Un pylône », « Une table » : affiché après une chute
+	var qui: RefCounted         ## le Pnj, quand c'est quelqu'un : il peut être renversé
 
 class Hit:
 	var push := Vector3.ZERO    ## déplacement horizontal qui sort le point du volume
@@ -85,9 +86,9 @@ func snapshot() -> Solids:
 	return s
 
 
-## Volumes dont la case touche le disque donné, sans doublon.
-func near(x: float, z: float, radius: float) -> Array[Solid]:
-	if source.is_valid():
+## Volumes dont la case touche le disque donné, sans doublon. `sous_bois` faux : sans fabriquer celui de l'endroit.
+func near(x: float, z: float, radius: float, sous_bois := true) -> Array[Solid]:
+	if sous_bois and source.is_valid():
 		source.call(Vector2(x - radius, z - radius), Vector2(x + radius, z + radius))
 	var out: Array[Solid] = []
 	var a := Vector2i(floori((x - radius) / CELL), floori((z - radius) / CELL))
@@ -114,9 +115,9 @@ func touch(p: Vector3, radius := 0.45, height := 1.75) -> Hit:
 	return best
 
 
-## Vrai si une sphère touche un volume. Pour la caméra.
-func blocks(p: Vector3, radius: float) -> bool:
-	for s in near(p.x, p.z, radius):
+## Vrai si une sphère touche un volume. Pour la caméra. `sous_bois` : comme `near`.
+func blocks(p: Vector3, radius: float, sous_bois := true) -> bool:
+	for s in near(p.x, p.z, radius, sous_bois):
 		if s.top > p.y - radius and s.bottom < p.y + radius and _overlap(s, Vector2(p.x, p.z), radius) != null:
 			return true
 	return false

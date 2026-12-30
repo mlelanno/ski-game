@@ -136,6 +136,8 @@ func drive(s: Skier, active: bool) -> void:
 		# Vu de derrière, un nuage haut et dense cacherait le pilote.
 		cloud *= 0.5
 		rise *= 0.35
+	blocks *= 1.0 - 0.7 * s.rock         # la roche nue ne poudre pas
+	cloud *= 1.0 - 0.9 * s.rock
 	_blocks.emitting = blocks > 0.03
 	_blocks.amount_ratio = blocks * _share
 	_powder.emitting = cloud > 0.05
@@ -156,7 +158,7 @@ func drive(s: Skier, active: bool) -> void:
 
 ## Gerbe d'un coup : réception, chute, choc. `power` 0..1.
 func burst(s: Skier, power: float) -> void:
-	if power < 0.05:
+	if power < 0.05 or maxf(s.rock, s._rock_here()) > 0.5:      # la roche nue ne poudre pas
 		return
 	var soft := s.softness()
 	var wet_floor := s.water_kind == Skier.Wet.OPEN

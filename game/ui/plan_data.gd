@@ -5,8 +5,13 @@ extends RefCounted
 
 const KEEP := 2                       ## stations gardées en mémoire vidéo
 const SKYLINE := 72
+const MONDE := "res://data/monde/"
+
+static var _order: Array[String] = []
 
 static var _heads := {}               ## id -> fiche station.json
+static var _index := {}               ## résumés de data/monde/stations.json
+static var _briefs := {}
 static var _ready: Array[PlanData] = []
 static var _lock := Mutex.new()
 
@@ -38,11 +43,44 @@ static func header(station_id: String) -> Dictionary:
 
 static func ids() -> Array[String]:
 	var out: Array[String] = []
-	for d in DirAccess.get_directories_at(StationData.ROOT):
-		if not header(d).is_empty():
-			out.append(d)
-	out.sort_custom(func(a: String, b: String) -> bool: return header(a).order < header(b).order)
+	if _order.is_empty():
+		for d in DirAccess.get_directories_at(StationData.ROOT):
+			if not brief(d).is_empty():
+				_order.append(d)
+		_order.sort_custom(func(a: String, b: String) -> bool:
+			var x: Dictionary = brief(a)
+			var y: Dictionary = brief(b)
+			return x.order < y.order if x.order != y.order else a < b)
+	out.assign(_order)
 	return out
+
+
+## Ce que le menu et la carte du monde montrent d'une station, sans lire sa fiche complète : le résumé
+## d'outils/index_stations.py, ou la fiche elle-même si elle a changé depuis.
+static func brief(station_id: String) -> Dictionary:
+	if _briefs.has(station_id):
+		return _briefs[station_id]
+	if _index.is_empty():
+		_index = _read_json(MONDE + "stations.json")
+	var f := FileAccess.open("%s/%s/station.json" % [StationData.ROOT, station_id], FileAccess.READ)
+	if f == null:
+		return {}
+	var b: Dictionary = _index.get(station_id, {})
+	if b.get("taille", -1) != f.get_length():
+		b = header(station_id)
+		if b.is_empty():
+			return {}
+		b = b.duplicate()
+		b.facts = _count(b)
+		for heavy: String in ["pistes", "lifts", "buildings", "areas", "tree_chunks"]:
+			b.erase(heavy)
+	_briefs[station_id] = b
+	return b
+
+
+static func _read_json(path: String) -> Dictionary:
+	var d: Variant = JSON.parse_string(FileAccess.get_file_as_string(path)) if FileAccess.file_exists(path) else null
+	return d if d is Dictionary else {}
 
 
 static func cached(station_id: String) -> PlanData:
@@ -265,7 +303,10 @@ func profile(line: PackedVector3Array, samples := 96) -> PackedFloat32Array:
 
 ## Chiffres du domaine, comptés dans les données et nulle part ailleurs.
 static func facts(station_id: String) -> Dictionary:
-	var d := header(station_id)
+	return brief(station_id).get("facts", {"named": 0, "km": 0.0, "lifts": 0, "top": 0.0, "low": 0.0, "colors": {}})
+
+
+static func _count(d: Dictionary) -> Dictionary:
 	var f := {"named": 0, "km": 0.0, "lifts": (d.lifts as Array).size(), "top": 0.0, "low": 1e9, "colors": {}}
 	for p: Dictionary in d.pistes:
 		if p.difficulty != "liaison":
@@ -281,11 +322,17 @@ static func facts(station_id: String) -> Dictionary:
 
 ## Silhouette de la montagne vue du sud : le point le plus haut de chaque colonne de relief.
 static func skyline(station_id: String) -> PackedFloat32Array:
+	var known: Array = brief(station_id).get("skyline", [])
+	if not known.is_empty():
+		return PackedFloat32Array(known)
 	var d := header(station_id)
 	var h := _gz(station_id, "height.bin").to_float32_array()
 	var c := int(d.cols)
 	var r := int(d.rows)
 	var out := PackedFloat32Array()
+	if h.size() < c * r:                 # relief en cours de fabrication : silhouette plate
+		out.resize(SKYLINE)
+		return out
 	for k in SKYLINE:
 		var top := -1e9
 		for x in range(k * c / SKYLINE, (k + 1) * c / SKYLINE, 4):

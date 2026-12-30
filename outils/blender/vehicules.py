@@ -18,6 +18,7 @@ UNI = (1, 1, 1)
 NOIR = de(mele(P["INK"], (0, 0, 0), 0.35), GOMME_M)
 SOMBRE = de(mele(P["INK"], (0, 0, 0), 0.15), PEINT_M)
 JANTE = de(mele(P["STEEL"], P["PAPER"], 0.35), ACIER_M)
+FOND_JANTE = de(mele(P["INK"], P["STEEL"], 0.15), GOMME_M)
 BLANC, ROUGE, JAUNE = P["PAPER"], P["VERMILION"], P["YELLOW"]
 GALVA = de(mele(P["STEEL"], P["PAPER"], 0.38), GALVA_M)
 formes: list[Forme] = []
@@ -30,11 +31,24 @@ def anneau(z, w, bas, haut, galbe=0.05):
     return [pt((x, y, z)) for x, y in droite] + [pt((-x, y, z)) for x, y in reversed(droite)]
 
 
-def roue(f, x, z, r, larg):
+def roue(f, x, z, r, larg, avant):
+    """Les sommets sont ancrés au centre de l'essieu et leur matière porte 64 (roue) et 128 (braque) : voir objets.gdshader."""
     s = 1 if x > 0 else -1
     q = rot("z", -90 * s)
-    f.tour((x - s * larg, r, z), [(r * 0.9, 0), (r, 0.03), (r, larg - 0.02), (r * 0.92, larg)], 20, NOIR, neige=0, r=q)
-    f.tour((x - s * 0.012, r, z), [(r * 0.66, 0), (r * 0.6, 0.016), (r * 0.18, 0.022)], 14, JANTE, neige=0, r=q)
+    debut = len(f.tris)
+
+    def a(dx, dy=0.0, dz=0.0):          # dx : retrait depuis le flanc extérieur
+        return pt((x - s * larg / 2, r, z), (s * (larg / 2 - dx), dy, dz))
+    f.tour(a(larg), [(r * 0.9, 0), (r, 0.03), (r, larg - 0.02), (r * 0.92, larg)], 20, NOIR, neige=0, r=q)
+    f.tour(a(0.004), [(r * 0.70, 0), (r * 0.70, 0.008)], 20, FOND_JANTE, neige=0, r=q)
+    f.tour(a(0.002), [(r * 0.72, 0), (r * 0.72, 0.012), (r * 0.64, 0.016), (r * 0.62, 0.004)], 20, JANTE, neige=0, r=q, bouts=False)
+    f.tour(a(0.002), [(r * 0.17, 0), (r * 0.15, 0.024)], 12, JANTE, neige=0, r=q)
+    for i in range(5):
+        t = rot("x", 72 * i)
+        f.boite(a(-0.008, *(t @ (0, r * 0.39, 0))[1:]), (0.016, r * 0.52, r * 0.15), JANTE, neige=0, r=t)
+    for i in range(debut, len(f.tris)):
+        t = f.tris[i]
+        f.tris[i] = (*t[:4], t[4] + (192 if avant else 64), *t[5:])
 
 
 def voiture(nom, L, W, H, emp, avant, r, capot, ceinture, vitres, coffre=None, garde=0.2, toit=0.80, plat=0.10, benne=None, deux_tons=False, barres=False):
@@ -81,7 +95,7 @@ def voiture(nom, L, W, H, emp, avant, r, capot, ceinture, vitres, coffre=None, g
         # passages de roue et roues
         for z in (av - avant, av - avant - emp):
             f.tour((s * (w * 0.995 - 0.10), r * 1.02, z), [(r * 1.17, 0), (r * 1.17, 0.105), (r * 1.10, 0.115)], 22, NOIR, neige=0, r=rot("z", -90 * s))
-            roue(f, s * (w * 0.995 + 0.022), z, r, 0.2)
+            roue(f, s * (w * 0.995 + 0.022), z, r, 0.2, z > av - avant - 0.1)
         # feux
         f.boite((s * w * 0.68, capot - 0.23, av - 0.045), (w * 0.44, 0.13, 0.11), clair(JAUNE, 0.8), LAMPE, 0)
         f.boite((s * w * 0.80, coffre - 0.22, -av + 0.045), (w * 0.24, 0.19 if H < 1.75 else 0.32, 0.12), fonce(ROUGE, 0.1), LAMPE, 0)

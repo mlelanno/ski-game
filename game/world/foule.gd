@@ -27,6 +27,7 @@ var _invites := {}                ## id -> Pnj
 var files := Files.new()                  ## remontées : files d'attente et passagers
 var pietons := Pietons.new()
 var sillons := Sillons.new()
+var etiquette := Etiquette.new()
 var _joueur := Vector3.INF
 var _vue := Transform3D.IDENTITY
 var _dos := Transform3D.IDENTITY          ## inverse de _vue
@@ -70,6 +71,7 @@ func setup(data: StationData) -> void:
 			_dessins.append(mm)
 			_noeuds.append(n)
 			_listes.append(PackedFloat32Array())
+	add_child(etiquette)
 	files.setup(self)
 	pietons.setup(self)
 	sillons.setup(monde.tracks)
@@ -228,16 +230,49 @@ func advance(delta: float, focus: Vector3) -> void:
 	_corps.clear()
 	for l in _listes:
 		l.clear()
-	for p: Pnj in _invites.values():
-		_avancer(p, delta)
-		p.montrer(delta)
-		corps(p.s.pos, 0.45, 1.75)
-		_creuser(p)
+	_inviter(delta)
 	files.advance(delta)
 	_peupler(delta, saut)
 	pietons.peupler(delta, saut, _plafond() - _compte())
 	_mener(delta)
+	etiquette.suivre(delta, _pnjs + files.gens + pietons.gens, focus, _elan.length(), _vue)
 	_rendre()
+
+
+## Les invités ont leur corps, au rythme de la foule : immobiles ou loin, ils bougent moins souvent.
+## Un spectateur immobile passe en silhouette à la même distance que tout le monde.
+func _inviter(delta: float) -> void:
+	var i := 0
+	for p: Pnj in _invites.values():
+		i += 1
+		var loin := p.s.pos.distance_squared_to(_vue.origin)
+		var pose := p.v < 0.05 and p.s.fall_timer <= 0.0 and loin > 1600.0
+		p.retard += delta
+		if not pose or (_tour + i) % 6 == 0:
+			_avancer(p, p.retard)
+			p.retard = 0.0
+			_creuser(p)
+		var trait_seul := pose and p.arrive and p.teintes != Vector3.ZERO and loin > (PRES * PRES if p.model.visible else PRES * PRES * 0.8)
+		if trait_seul:
+			p.model.visible = false
+			_silhouette(p)
+			continue
+		if not p.model.visible:
+			p.model.visible = true
+			p.montrer(1.0)
+		p.dette += delta
+		var pas := 1 if loin < 300.0 or p.s.fall_timer > 0.0 else (2 if loin < 900.0 else 4)
+		if pose:
+			pas = 12 if loin > 6400.0 else 6
+		if loin > 900.0 and not _visible(p.s.pos):
+			pas = 12
+		if (_tour + i) % pas == 0:
+			p.montrer(p.dette)
+			p.dette = 0.0
+		else:
+			p.model.position += p.s.pos - p.vu
+		p.vu = p.s.pos
+		corps(p.s.pos, 0.45, 1.75, p)
 
 
 func _plafond() -> int:
@@ -288,7 +323,7 @@ func _peupler(delta: float, saut: bool) -> void:
 		if p.suivi and not p.suivi in _pnjs:
 			p.suivi = null
 		p.bloque = p.bloque + delta if p.v < 0.4 else 0.0
-		if p.arrive and p.file and files.prendre(p):          # il entre dans la file, avec ses affaires
+		if p.arrive and p.file and p.s.fall_timer <= 0.0 and files.prendre(p):          # il entre dans la file, avec ses affaires
 			sillons.lacher(p)
 			_pnjs.remove_at(i)
 			continue
@@ -362,7 +397,7 @@ func _masque(o: Vector3) -> bool:
 			return true
 	if solids and o.distance_squared_to(_vue.origin) < 14400.0:      # ou un bâtiment
 		for i in range(1, 40):
-			if solids.blocks(_vue.origin.lerp(o + Vector3(0, 1.8, 0), i / 40.0), 0.0):
+			if solids.blocks(_vue.origin.lerp(o + Vector3(0, 1.8, 0), i / 40.0), 0.0, false):
 				return true
 	return false
 
@@ -451,14 +486,16 @@ func _mener(delta: float) -> void:
 		var pas := 1 if loin < 300.0 else (2 if loin < 900.0 else 4)
 		if p.fondu >= 1.0 and (p.assis or p.v < 0.2) and loin > 40.0:      # assis ou immobile : il ne bouge que la tête
 			pas = 4
+		if p.s.fall_timer > 0.0:
+			pas = 1
 		if (_tour + i) % pas == 0:
 			p.montrer(p.dette)
 			p.dette = 0.0
 		else:                                  # au loin, le corps bouge une image sur deux ou trois, la place à toutes
 			p.model.position += p.s.pos - p.vu
 		p.vu = p.s.pos
-		if not p.assis:
-			corps(p.s.pos, 0.45, 1.75 * p.taille)
+		if not p.assis or p.tire:
+			corps(p.s.pos, 0.45, 1.75 * p.taille, p)
 
 
 ## Les plus proches sont animés os par os ; ceux qui le sont déjà gardent un avantage, pour ne pas clignoter.
@@ -466,6 +503,8 @@ func _elire(gens: Array) -> void:
 	var notes := []
 	for p: Pnj in gens:
 		var d := p.s.pos.distance_to(_vue.origin) * (0.8 if p.model else 1.0) + (0.0 if _visible(p.s.pos) else 40.0)
+		if p.s.fall_timer > 0.0:           # on ne remplace pas un corps qui tombe
+			d = 0.0
 		if d < PRES:
 			notes.append([d, p])
 	notes.sort_custom(func(a: Array, b: Array) -> bool: return a[0] < b[0])
@@ -482,10 +521,10 @@ func _silhouette(p: Pnj) -> void:
 		b = p.siege.basis.scaled(Vector3.ONE * p.taille)
 	else:
 		var droit := 1.0 if p is Pieton else (0.5 if p.v < 0.8 or p.s.airborne else 0.0)
-		b = _repere(p.s.normal.slerp(Vector3.UP, droit), p.s.view_yaw, p.taille)
+		b = _repere(p.s.normal.lerp(Vector3.UP, droit).normalized(), p.s.view_yaw, p.taille)
 	montrer(int(a.x), b, ici, p.teintes, a.y)
-	if not p.assis:
-		corps(ici, 0.45, 1.75 * p.taille)
+	if not p.assis or p.tire:
+		corps(ici, 0.45, 1.75 * p.taille, p)
 
 
 static func _repere(up: Vector3, yaw: float, taille := 1.0) -> Basis:
@@ -495,9 +534,21 @@ static func _repere(up: Vector3, yaw: float, taille := 1.0) -> Basis:
 
 
 ## Inscrit une personne parmi les volumes durs, si le joueur peut la toucher.
-func corps(p: Vector3, rayon: float, haut: float) -> void:
-	if solids and p.distance_squared_to(_joueur) < 200.0:
+func corps(p: Vector3, rayon: float, haut: float, qui: Pnj) -> void:
+	if solids and qui.s.fall_timer <= 0.0 and p.distance_squared_to(_joueur) < 200.0:
 		_corps.append(solids.add_round(p.x, p.z, rayon, p.y, p.y + haut, "Quelqu'un"))
+		_corps[-1].qui = qui
+
+
+## Quelqu'un va tomber : il quitte sa file ou sa perche, ne barre plus la route, et il lui faut un vrai corps.
+func tombe(p: Pnj) -> void:
+	for s in _corps:
+		if s.qui == p:
+			s.top = -INF
+	files.perdre(p)
+	if p.model == null:
+		_prendre_modele(p)
+	_elus[p] = true
 
 
 func _prendre_modele(p: Pnj) -> void:
@@ -509,6 +560,7 @@ func _prendre_modele(p: Pnj) -> void:
 	else:
 		m = reserve.pop_back()
 	p.vetir(m)
+	m.sol = sol
 	m.visible = true
 	p.model = m
 	p._poses.clear()
@@ -566,6 +618,7 @@ func invite(id: String, fiche: Dictionary, at: Vector3, heading: Vector3) -> Nod
 	p.regler(float(fiche.get("niveau", 0.9)), str(fiche.get("style", "")))
 	p.model = SkierModel.new()
 	p.model.board = p.s.board
+	p.model.sol = sol
 	p.model.wear(fiche.get("tenue", {}))
 	add_child(p.model)
 	var ici := Vector2(at.x, at.z)
@@ -582,6 +635,7 @@ func invite(id: String, fiche: Dictionary, at: Vector3, heading: Vector3) -> Nod
 	p.placer(at, Vector3(cap.x, 0.0, cap.y))
 	p.v = 2.0
 	p.montrer(1.0)
+	p.vu = p.s.pos
 	_invites[id] = p
 	return p.model
 

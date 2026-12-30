@@ -99,7 +99,8 @@ func peupler(delta: float, saut: bool, place: int) -> void:
 		var o := _f.station.ground(q.x, q.y)
 		var d := o.distance_to(ici)
 		if (d < 12.0) or (not saut and (d < 25.0 or (_f._visible(o) and not _f._masque(o)))) or _f.obstacle(o, 0.5) != Vector3.ZERO \
-				or gens.any(func(g: Pieton) -> bool: return g.s.pos.distance_squared_to(o) < 25.0):
+				or gens.any(func(g: Pieton) -> bool: return g.s.pos.distance_squared_to(o) < 25.0) \
+				or _f.monde.trafic.voitures.any(func(a: Trafic.Voiture) -> bool: return a.xf.origin.distance_squared_to(o) < 225.0):
 			continue
 		var p := Pieton.new()
 		p.foule = _f

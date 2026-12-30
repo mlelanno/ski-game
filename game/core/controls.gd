@@ -8,8 +8,8 @@ extends RefCounted
 const ACTIONS := {
 	"tuck": "Prendre de la vitesse", "brake": "Freiner", "steer_left": "Tourner à gauche", "steer_right": "Tourner à droite",
 	"jump": "Sauter", "interact": "Remontée, action", "skins": "Peaux de phoque",
-	"walk": "Enlever ou remettre les skis", "machine": "Motoneige, parapente", "lamp": "Lampe frontale", "respawn": "Revenir sur la piste",
-	"camera": "Changer de vue", "map": "Plan des pistes", "journal": "Carnet", "photo": "Photo",
+	"walk": "Enlever ou remettre les skis", "machine": "Motoneige, parapente", "lamp": "Lampe frontale", "airbag": "Déclencher le sac airbag", "respawn": "Revenir sur la piste",
+	"camera": "Changer de vue", "map": "Plan des pistes", "journal": "Carnet", "photo": "Photo", "replay": "Revoir et filmer",
 	"help": "Revoir les conseils", "pause": "Pause",
 }
 const MOVES := {"steer_left": KEY_A, "steer_right": KEY_D, "tuck": KEY_W, "brake": KEY_S}
@@ -17,7 +17,7 @@ const ARROWS := {"steer_left": KEY_LEFT, "steer_right": KEY_RIGHT, "tuck": KEY_U
 const LETTERS := {
 	"jump": KEY_SPACE, "interact": KEY_E, "skins": KEY_F, "map": KEY_M, "journal": KEY_J, "photo": KEY_P,
 	"camera": KEY_C, "respawn": KEY_R, "pause": KEY_ESCAPE, "help": KEY_H,
-	"walk": KEY_T, "machine": KEY_G, "lamp": KEY_L,
+	"walk": KEY_T, "machine": KEY_G, "lamp": KEY_L, "airbag": KEY_B, "replay": KEY_V,
 }
 ## Manette : un bouton garde son numéro, un axe vaut AXIS + 2 × axe, + 1 du côté positif.
 const AXIS := 1000
@@ -28,6 +28,7 @@ const PAD := {
 	"journal": JOY_BUTTON_DPAD_UP, "photo": JOY_BUTTON_DPAD_RIGHT, "camera": JOY_BUTTON_RIGHT_STICK,
 	"respawn": JOY_BUTTON_DPAD_DOWN, "pause": JOY_BUTTON_START, "help": JOY_BUTTON_DPAD_LEFT,
 	"walk": JOY_BUTTON_LEFT_SHOULDER, "machine": JOY_BUTTON_RIGHT_SHOULDER, "lamp": JOY_BUTTON_LEFT_STICK,
+	"airbag": JOY_BUTTON_B, "replay": JOY_BUTTON_MISC1,
 }
 ## La caméra garde la souris et le stick droit.
 const LOOK := {
@@ -47,12 +48,12 @@ const PAD_NAMES := {
 	JOY_BUTTON_A: "A", JOY_BUTTON_B: "B", JOY_BUTTON_X: "X", JOY_BUTTON_Y: "Y", JOY_BUTTON_BACK: "Vue", JOY_BUTTON_GUIDE: "Guide",
 	JOY_BUTTON_START: "Menu", JOY_BUTTON_LEFT_STICK: "L3", JOY_BUTTON_RIGHT_STICK: "R3", JOY_BUTTON_LEFT_SHOULDER: "LB",
 	JOY_BUTTON_RIGHT_SHOULDER: "RB", JOY_BUTTON_DPAD_UP: "Croix haut", JOY_BUTTON_DPAD_DOWN: "Croix bas",
-	JOY_BUTTON_DPAD_LEFT: "Croix gauche", JOY_BUTTON_DPAD_RIGHT: "Croix droite",
+	JOY_BUTTON_DPAD_LEFT: "Croix gauche", JOY_BUTTON_DPAD_RIGHT: "Croix droite", JOY_BUTTON_MISC1: "Partage",
 }
 const SONY_NAMES := {
 	JOY_BUTTON_A: "Croix", JOY_BUTTON_B: "Rond", JOY_BUTTON_X: "Carré", JOY_BUTTON_Y: "Triangle", JOY_BUTTON_BACK: "Create",
 	JOY_BUTTON_START: "Options", JOY_BUTTON_LEFT_SHOULDER: "L1", JOY_BUTTON_RIGHT_SHOULDER: "R1", JOY_BUTTON_DPAD_UP: "Flèche haut",
-	JOY_BUTTON_DPAD_DOWN: "Flèche bas", JOY_BUTTON_DPAD_LEFT: "Flèche gauche", JOY_BUTTON_DPAD_RIGHT: "Flèche droite",
+	JOY_BUTTON_DPAD_DOWN: "Flèche bas", JOY_BUTTON_DPAD_LEFT: "Flèche gauche", JOY_BUTTON_DPAD_RIGHT: "Flèche droite", JOY_BUTTON_MISC1: "Micro",
 }
 
 static var _shock := 0.0

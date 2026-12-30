@@ -29,6 +29,16 @@ var _mats: Array[ShaderMaterial] = []
 var _murs: Array
 var _livrees: Array
 var _pris: Lift
+var perche: Array[Vector3] = []          ## téléski du joueur : bas et haut de la tige (monde), à tenir ; vide ailleurs
+var _tires := {}                         ## Lift -> {véhicule: [appui, haut, image, appui sous le câble, retour]} : perches tenues, ou qu'on vient de lâcher
+var _a_envoyer := {}
+## Archet, puis rondelle : appui et bas de tige dans le modèle, coupe et longueurs raides (vehicules.gdshader),
+## et place de l'appui sur le corps du skieur.
+const PERCHES := {
+	"perche_t": [Vector3(0, -3.44, 0), Vector3(0, -3.44, 0), Vector3(-3.36, 0.6, 2.6), Vector3(0.26, 0.76, 0.17)],
+	"perche_ronde": [Vector3(0, -3.34, 0.14), Vector3(0, -3.30, -0.22), Vector3(-3.20, 1.4, 3.05), Vector3(0, 0.74, 0.23)],
+}
+const TRAINE := 0.47                     ## le skieur suit le câble : recul par mètre de hauteur de câble
 var _mobiles: Array[Solids.Solid] = []   ## véhicules à portée du skieur, reposés à chaque pas
 var _ici := Vector3.INF   ## caméra à l'image précédente
 var _profils := {}    ## Lift -> [hauteurs du rail, passages en tunnel], un point tous les 2,5 m
@@ -50,7 +60,7 @@ func setup(data: StationData) -> void:
 		"poiana_brasov": [Palette.YELLOW, Palette.VERMILION, Palette.SPRUCE_LIT, Palette.SNOW_DEEP],
 		"niseko": [Palette.SNOW_DEEP, Palette.STEEL, Palette.VERMILION, Palette.SPRUCE_LIT],
 		"markstein": [Palette.SPRUCE_LIT, Palette.YELLOW, Palette.VERMILION, Palette.SNOW_DEEP],
-	}.get(data.id, PAINTS)
+	}.get(Palette.modele(data.id), PAINTS)
 	for i in (data.doc.lifts as Array).size():
 		lifts.append(Lift.create(data.doc.lifts[i], i, data, _batis))
 	var pres := {}   # case de 160 m -> Lot détaillé
@@ -192,6 +202,14 @@ func _dur(xf: Transform3D, c: Vector3, taille: Vector2, bas: float, haut: float,
 	solids.add_box(o.x, o.z, taille.x * e.x, taille.y * e.y, atan2(xf.basis.x.z, xf.basis.x.x), bas, haut, label)
 
 
+## Massif qui suit la pente d'un tronçon (xf : z = sa longueur) : des marches de 25 cm au plus.
+func _dur_long(xf: Transform3D, large: float, bas: float, haut: float, label: String) -> void:
+	var n := clampi(ceili(absf(xf.basis.z.y) / 0.25), 1, 12)
+	for i in n:
+		var o := xf * Vector3(0, 0, (i + 0.5) / n - 0.5)
+		_dur(xf, Vector3(0, 0, (i + 0.5) / n - 0.5), Vector2(large, 1.0 / n), o.y - bas, o.y - haut, label)
+
+
 ## Brins d'une ligne. Le câble tracteur fait le tour des poulies ; les porteurs entrent dans le mur du fond.
 func _cable(l: Lift) -> void:
 	var st := SurfaceTool.new()
@@ -286,8 +304,8 @@ func _remblai(l: Lift, cases: Dictionary, xf: Transform3D, large: float, dessous
 		return
 	var h := vide + 0.4
 	_poser(cases, "soubassement", Transform3D(xf.basis.scaled_local(Vector3(large, h, 1.0)), xf * Vector3(0, -dessous + 0.03 - h, 0)), g, _teinte(l))
-	if vide > 0.6:
-		_dur(xf, Vector3.ZERO, Vector2(large, 1.0), xf.origin.y - h, xf.origin.y - dessous, "Un remblai")
+	if vide > 0.12:
+		_dur_long(xf, large, h, dessous, "Un remblai")
 
 
 ## Fil neige : corde sans fin entre deux poulies debout ; le brin bas porte les poignées, le brin haut revient.
@@ -453,6 +471,7 @@ func _voie(l: Lift, pres: Dictionary, loin: Dictionary) -> void:
 			_pose(_case(pres, m, 160.0), _case(loin, m, 640.0), "voie", xf, g, _teinte(l))
 			if m.y > sol + 1.3:
 				_poser(pres, "viaduc", xf, g, _teinte(l))
+				_dur_long(xf, 2.4, 0.57, 0.05, "Un viaduc")
 				_case(loin, m, 640.0).pose("viaduc", xf, Vector2(m.x, m.z), g, _teinte(l))
 				if k % 3 == 0:
 					var pied := station.footprint(m.x, m.z, 3.0, 3.0).x - 0.4
@@ -906,16 +925,14 @@ func push_out(p: Vector3, radius := 0.6) -> Vector3:
 ## Nom peint, lisible depuis -z ; la taille s'adapte à la largeur de la plaque.
 func _nom(l: Lift, xf: Transform3D, large: float, haut: float) -> void:
 	var t := Label3D.new()
-	t.text = l.title()
-	t.font = UiKit.font(900)
-	t.font_size = 72
-	t.outline_size = 0
-	t.modulate = Palette.PAPER if (_livrees[l.index % 4] as Color).get_luminance() < 0.55 else Palette.INK
-	var place := t.font.get_string_size(t.text, HORIZONTAL_ALIGNMENT_CENTER, -1, 72)
-	t.pixel_size = minf(haut / place.y, large / place.x)
-	t.double_sided = false
-	t.shaded = true
-	t.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
+	var police := UiKit.font(900)
+	var place := police.get_string_size(l.title(), HORIZONTAL_ALIGNMENT_CENTER, -1, 72)
+	Texte3D.regler(t, {
+		text = l.title(), font = police, font_size = 72, outline_size = 0,
+		modulate = Palette.PAPER if (_livrees[l.index % 4] as Color).get_luminance() < 0.55 else Palette.INK,
+		pixel_size = minf(haut / place.y, large / place.x), double_sided = false, shaded = true,
+		texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC,
+	})
 	t.transform = xf.rotated_local(Vector3.UP, PI)
 	t.visibility_range_end = 60.0 + haut * 130.0
 	add_child(t)
@@ -955,7 +972,7 @@ func _vehicules(l: Lift) -> void:
 	var boite := AABB(l.pts[0], Vector3.ZERO)
 	for p in l.pts:
 		boite = boite.expand(p)
-	var suivi := {"nombre": nombre, "boite": boite, "e": Vector2(0.0, 1e9)}
+	var suivi := {"nom": nom, "nombre": nombre, "boite": boite, "e": Vector2(0.0, 1e9)}
 	for proche: bool in [true, false]:
 		var leger := Modeles.mesh(nom + "_m")
 		var mm := MultiMesh.new()
@@ -969,6 +986,10 @@ func _vehicules(l: Lift) -> void:
 		m.set_shader_parameter("nombre", nombre)
 		m.set_shader_parameter("teintes", Vector2(0, l.index % 4))
 		m.set_shader_parameter("vent", 0.35 if nom == "cabine_28" else 1.0)
+		if PERCHES.has(nom):
+			m.set_shader_parameter("appui", PERCHES[nom][0])
+			m.set_shader_parameter("coude", PERCHES[nom][1])
+			m.set_shader_parameter("raide", PERCHES[nom][2])
 		var node := MultiMeshInstance3D.new()
 		node.multimesh = mm
 		node.material_override = m
@@ -1062,8 +1083,9 @@ func advance(delta: float, cam: Vector3, ridden: Lift = null) -> void:
 				for n: GeometryInstance3D in [_loops[l].pres, _loops[l].loin]:
 					var m: ShaderMaterial = n.material_override
 					m.set_shader_parameter("pris", l == ridden)
-					m.set_shader_parameter("etire", 1.0)
 		_pris = ridden
+	if ridden == null:
+		perche.clear()
 	for l in lifts:
 		if l == ridden:
 			continue
@@ -1072,6 +1094,7 @@ func advance(delta: float, cam: Vector3, ridden: Lift = null) -> void:
 			var m := l.pts[l.pts.size() / 2]
 			if Vector2(cam.x - m.x, cam.z - m.z).length() < 4000.0 + l.length * 0.5:
 				_placer(l)
+	_lacher(delta)
 	_durcir(cam if ridden == null else Vector3.INF)
 
 
@@ -1108,15 +1131,82 @@ func _mobile(p: Vector3, xf: Transform3D, demi: Vector2, bas: float, haut: float
 		_mobiles.append(solids.add_box(o.x, o.z, demi.x * 2.0, demi.y * 2.0, atan2(xf.basis.x.z, xf.basis.x.x), o.y + bas, o.y + haut, label))
 
 
+## Une perche que plus personne ne tient revient pendre sous son câble, sans saut.
+func _lacher(delta: float) -> void:
+	for l: Lift in _tires:
+		var vus: Dictionary = _tires[l]
+		for v: int in vus.keys():
+			var t: Array = vus[v]
+			if t[2] >= Engine.get_process_frames() - 2:
+				continue
+			t[4] += delta / 0.9
+			var k := smoothstep(0.0, 1.0, t[4])
+			var cable := l.boucle(l.phase + float(v) / int(_loops[l].nombre))
+			t[0] = cable.origin + (t[3] as Vector3).lerp(cable.basis.orthonormalized() * (PERCHES[_loops[l].nom][0] as Vector3), k)
+			t[1] = (t[1] as Vector3).lerp(Vector3.UP, k).normalized()
+			if t[4] >= 1.0:
+				vus.erase(v)
+			_prevenir(l)
+
+
+## Où glisse le skieur tiré par la perche accrochée en `cable` : derrière elle, sur la neige, face à la ligne.
+func tracte(cable: Transform3D) -> Transform3D:
+	var f := Vector3(-cable.basis.z.x, 0, -cable.basis.z.z).normalized()
+	var o := cable.origin
+	var p := station.ground(o.x, o.z)
+	for i in 3:
+		var recul := clampf((o.y - p.y - 0.8) * TRAINE, 0.3, 5.0)
+		p = station.ground(o.x - f.x * recul, o.z - f.z * recul)
+	var up := station.normal_at(p.x, p.z)
+	f = (f - up * f.dot(up)).normalized()
+	return Transform3D(Basis(f.cross(up), up, -f), p)
+
+
+## Tend la perche du véhicule `v` vers le skieur `qui` ; `prise` : 0 = pendue au câble, 1 = calée contre lui.
+## Rend le bas et le haut de la tige.
+func tirer(l: Lift, v: int, cable: Transform3D, qui: Transform3D, prise := 1.0) -> Array:
+	var c: Array = PERCHES[_loops[l].nom]
+	var but := cable.basis.orthonormalized()
+	var appui := (cable.origin + but * (c[0] as Vector3)).lerp(qui * (c[3] as Vector3), prise)
+	var haut := Vector3.UP.lerp(qui.basis.y.normalized(), prise).normalized()
+	_tires.get_or_add(l, {})[v] = [appui, haut, Engine.get_process_frames(), appui - cable.origin, 0.0]
+	_prevenir(l)
+	return [appui + qui.basis.orthonormalized() * ((c[1] as Vector3) - (c[0] as Vector3)), cable.origin + Vector3(0, -0.1, 0)]
+
+
+func _envoyer() -> void:
+	for l: Lift in _a_envoyer:
+		var a := PackedVector4Array()
+		var b := PackedVector4Array()
+		a.resize(512)
+		b.resize(512)
+		for v: int in _tires[l]:
+			var t: Array = _tires[l][v]
+			if v < 512:
+				a[v] = Vector4(t[0].x, t[0].y, t[0].z, 0.0)
+				b[v] = Vector4(t[1].x, t[1].y, t[1].z, 1.0)
+		for n: GeometryInstance3D in [_loops[l].pres, _loops[l].loin]:
+			(n.material_override as ShaderMaterial).set_shader_parameter("tires", a)
+			(n.material_override as ShaderMaterial).set_shader_parameter("hauts", b)
+	_a_envoyer.clear()
+
+
+## Une seule fois par image et par ligne, quand tous les skieurs sont placés.
+func _prevenir(l: Lift) -> void:
+	if _a_envoyer.is_empty():
+		_envoyer.call_deferred()
+	_a_envoyer[l] = true
+
+
 ## Cale un siège ou une cabine sur le joueur et renvoie sa position.
 func ride(l: Lift, d: float, side: float) -> Transform3D:
 	if _loops.has(l):
 		l.phase = l.phase_of(d, side)  # véhicule 0 = joueur
 		if l.kind == "teleski":
-			var p := l.at(d, side).origin
-			var long := (p.y - station.height_at(p.x, p.z) - 0.8) / 3.45
-			for n: GeometryInstance3D in [_loops[l].pres, _loops[l].loin]:
-				(n.material_override as ShaderMaterial).set_shader_parameter("etire", maxf(long, 0.6))
+			var cable := l.at(d, side)
+			var qui := tracte(cable)
+			perche.assign(tirer(l, 0, cable, qui))
+			return qui
 	elif _shuttles.has(l):
 		l.phase = l.phase_of(d if side > 0.0 else l.length - d, 1.0)
 		_placer(l)

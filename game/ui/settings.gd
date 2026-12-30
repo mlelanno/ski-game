@@ -3,7 +3,7 @@ extends RefCounted
 ## Réglages : image, son, commandes, confort. Chaque ligne dit ce qu'elle change et ce qu'elle coûte,
 ## et agit tout de suite sur la montagne visible à droite du volet.
 
-const TABS := ["Image", "Son", "Commandes", "Confort"]
+const TABS := ["Image", "Son", "Commandes", "Confort", "Jeu"]
 const WIDTH := 920.0
 
 ## Lignes de la page Image : clé, nom, choix ou plage, valeurs, explication.
@@ -20,7 +20,7 @@ const IMAGE := [
 	["Netteté", [
 		["render_scale", "Finesse de l'image", Vector3(0.5, 1.5, 0.05), [],
 			"Taille à laquelle la montagne est calculée. Sous 100\u00a0%, elle est plus floue mais bien plus fluide ; les textes restent nets. C'est le réglage le plus efficace si le jeu rame."],
-		["antialiasing", "Lissage des bords", ["Aucun", "Léger", "Moyen", "Fort", "Très doux"], [0, 1, 2, 3, 4],
+		["antialiasing", "Lissage des bords", ["Aucun", "Léger", "Fort", "Très doux"], [0, 1, 3, 4],
 			"Efface les marches d'escalier sur les câbles, les toits et les arbres. « Très doux » lisse tout, avec un léger flou en mouvement. Fluidité : effet moyen."],
 		["brightness", "Luminosité", Vector3(0.7, 1.3, 0.05), [], "Éclaircit ou assombrit la montagne. Aucun effet sur la fluidité."],
 	]],
@@ -77,7 +77,7 @@ static func build(main: Main) -> Control:
 			c.queue_free()
 		note.text = ""
 		(all.get_child(2) as ScrollContainer).scroll_vertical = 0
-		v.add_child([ImagePage, SoundPage, KeysPage, ComfortPage][i].new(main, note))
+		v.add_child([ImagePage, SoundPage, KeysPage, ComfortPage, GamePage][i].new(main, note))
 	tabs.picked.connect(show_page)
 	show_page.call(0)
 	return m[0]
@@ -458,8 +458,33 @@ class ComfortPage extends Page:
 		add_child(sample)
 		yes_no("Couper les animations des menus", "Les menus et le plan apparaissent d'un coup, sans glisser ni zoomer. À essayer si ces mouvements te donnent mal au cœur. La glisse ne change pas.", "reduce_motion")
 		yes_no("Secousses de la caméra", "L'image tremble aux réceptions de saut et aux chutes.", "camera_shake")
+
+
+# ---------------------------------------------------------------- jeu
+
+class GamePage extends Page:
+	func fill() -> void:
+		Screens._group(self, "Montagne")
 		dial("Vitesse de la journée", "À quel rythme le soleil avance. À × 1, une journée entière passe en un quart d'heure environ. À zéro, l'heure reste celle que tu as choisie.",
 			"day_speed", Vector3(0, 4, 0.5), func(x: float) -> String: return "Arrêtée" if x <= 0.0 else SettingsScreen._times(x))
+		yes_no("Avalanches", "Hors des pistes, une plaque peut partir selon la pente et la neige. Les pistes restent sûres.", "avalanches")
+		var offline := yes_no("Hors connexion", "Tout le jeu marche sans Internet. « Oui » : aucune demande n'est envoyée, ni pour la météo réelle ni pour les mises à jour.", "hors_connexion")
+		var real := choice("Météo", "« Réelle » suit le temps qu'il fait en ce moment dans la vraie station. Il faut une connexion à Internet.", "meteo_reelle", ["Du jeu", "Réelle"])
+		var clock := choice("Heure de la station", "« Réelle » suit l'heure locale de la vraie station. Agit seulement avec la météo réelle.", "heure_reelle", ["Du jeu", "Réelle"])
+		Screens._group(self, "Épreuves")
+		yes_no("Présentation télé", "Concurrents présentés avant le départ, bandeau de course et ralenti à l'arrivée. « Non » : seulement le chrono.", "presentation_tele")
+		Screens._group(self, "Mises à jour")
+		var auto := yes_no("Chercher au lancement", "Le jeu regarde au démarrage si une version plus récente existe. Rien n'est installé sans ton accord.", "updates")
+		var box := UpdateBox.new(main, true)
+		add_child(box)
+		var why := UiKit.wrapped("Le jeu est hors connexion : météo réelle et mises à jour attendent.")
+		add_child(why)
+		var sort := func(_x: float) -> void:
+			for c: Control in [real, clock, auto, box]:
+				c.visible = not bool(Save.settings.hors_connexion)
+			why.visible = bool(Save.settings.hors_connexion)
+		offline.changed.connect(sort)
+		sort.call(0.0)
 
 
 ## Aperçu du plan : quatre pistes, avec ou sans leur symbole.

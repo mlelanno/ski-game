@@ -12,8 +12,44 @@ instance uniform vec3 cam_pos = vec3(0.0);
 uniform vec2 portee = vec2(-1.0, 1e9);
 uniform vec2 teintes = vec2(0.0);
 uniform float vent = 1.0;
-uniform float etire = 1.0;               // perche tirée par le joueur
 uniform bool pris = false;               // le véhicule 0 porte le joueur : il ne balance pas
+// Perches tirées, par numéro de véhicule : point d'appui dans le monde, puis « haut » du skieur (w = 0 : libre).
+uniform vec4 tires[512];
+uniform vec4 hauts[512];
+uniform vec3 appui = vec3(0.0);          // dans le modèle : ce qui touche le skieur, bas de la tige
+uniform vec3 coude = vec3(0.0);
+uniform vec3 raide = vec3(0.0);          // sous x, le bas est d'un bloc ; y et z : ce qui ne s'allonge pas
+
+// La tige va du câble au skieur : elle s'incline et s'allonge ; l'archet ou la rondelle reste contre lui.
+vec3 tirer(int t, vec3 o, mat3 cap, vec3 p, inout vec3 q) {
+	vec3 up = normalize(hauts[t].xyz);
+	vec3 av = -cap[2];
+	av = normalize(av - up * dot(av, up));
+	mat3 corps = mat3(cross(av, up), up, -av);
+	if (p.y < raide.x) {
+		q = corps * q;
+		return tires[t].xyz + corps * (p - appui);
+	}
+	vec3 haut = vec3(0.0, -0.1, 0.0);
+	vec3 repos = coude - haut;
+	float l0 = length(repos);
+	vec3 vers = tires[t].xyz + corps * (coude - appui) - o - haut;
+	float l1 = length(vers);
+	float d = (haut.y - p.y) / (haut.y - coude.y) * l0;
+	if (d <= 0.0) {
+		q = cap * q;
+		return o + cap * p;
+	}
+	vec3 ecart = cap * (p - haut - repos * d / l0);
+	float e = d < raide.y ? d : (d > raide.z ? l1 - (l0 - d) : mix(raide.y, l1 - (l0 - raide.z), (d - raide.y) / (raide.z - raide.y)));
+	vec3 a = cap * repos / l0;
+	vec3 b = vers / l1;
+	vec3 x = cross(a, b);
+	mat3 r = mat3(vec3(0.0, x.z, -x.y), vec3(-x.z, 0.0, x.x), vec3(x.y, -x.x, 0.0));
+	r = mat3(1.0) + r + r * r / (1.0 + max(dot(a, b), -0.9));
+	q = r * (cap * q);
+	return o + haut + b * e + r * ecart;
+}
 
 void vertex() {
 	int i = INSTANCE_ID;
@@ -26,9 +62,8 @@ void vertex() {
 	vec3 q = NORMAL;
 	v_local = p;
 	float g = float(i);
-	if (pris && i == 0) {
-		p.y *= etire;
-	} else {
+	int tire = i < 512 && hauts[i].w > 0.5 ? i : -1;
+	if (tire < 0 && !(pris && i == 0)) {
 		float a = vent * (0.030 * sin(TIME * 1.13 + g * 2.4) + 0.016 * sin(TIME * 1.9 + g * 5.1));
 		float b = vent * 0.022 * sin(TIME * 0.87 + g * 3.7);
 		p.xy = mat2(vec2(cos(a), sin(a)), vec2(-sin(a), cos(a))) * p.xy;
@@ -39,8 +74,12 @@ void vertex() {
 	float c = cos(s.w);
 	float n = sin(s.w);
 	vec3 w = s.xyz + vec3(c * p.x + n * p.z, p.y, -n * p.x + c * p.z);
-	v_world = w;
 	v_normale = vec3(c * q.x + n * q.z, q.y, -n * q.x + c * q.z);
+	if (tire >= 0) {
+		w = tirer(tire, s.xyz, mat3(vec3(c, 0.0, -n), vec3(0.0, 1.0, 0.0), vec3(n, 0.0, c)), p, q);
+		v_normale = q;
+	}
+	v_world = w;
 	v_seed = g * 1.7 + 3.0;
 	v_kind = ivec4(int(UV2.y + 0.5) & 15, int(teintes.x), int(teintes.y), 0);
 	v_classe = lire_classe(UV2.y);

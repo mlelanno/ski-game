@@ -24,6 +24,7 @@ const VOIE := 0.43
 const DETENTE := 0.12            ## débattement avant que la chenille quitte la neige
 const COUCHE := 0.75             ## gîte (rad) d'où elle ne revient pas
 const CHOC := Vector2(13.0, 22.0) ## réception qui jette le pilote, puis qui tue (m/s)
+const CHOC_MUR := Vector2(9.0, 20.0) ## obstacle qui éjecte le pilote, puis qui tue (m/s)
 const COINCEE := 0.34            ## profondeur du trou où la chenille ne mord plus
 const CRAMPONS := 47             ## 165 pouces au pas de 3,5
 
@@ -197,13 +198,13 @@ func _rouler(s: Skier, dt: float, c: Skier.Controls) -> void:
 	# --- enfoncement : la vitesse la porte, la chenille qui tourne sans avancer creuse
 	var patine := bande - vf
 	if meuble > 0.15 and absf(patine) > 2.5 and vite < 2.2:
-		trou = minf(trou + 0.24 * meuble * dt, 0.5)
+		trou = minf(trou + 0.12 * meuble * dt, 0.32)
 	else:
 		trou = maxf(trou - dt * vite * 0.12, 0.0)
 	if c.jump_held and not _saut_avant and vite < 2.0:   # on secoue la machine pour la sortir
 		trou = maxf(trou - 0.10, 0.0)
 		_amorti_v += 1.2
-	var portee := s.depth * meuble * (0.55 - 0.42 * smoothstep(2.0, 13.0, vite))
+	var portee := s.depth * meuble * (0.30 - 0.20 * smoothstep(2.0, 13.0, vite))
 	s.sink = portee + trou
 
 	# --- moteur, chenille, prise
@@ -339,14 +340,50 @@ func _voler(s: Skier, dt: float) -> void:
 		s._crash("Réception sur le nez" if assiette < _pente else "Partie en arrière")
 
 
+## Contre un obstacle, le châssis encaisse : la machine s'arrête net, sans rebondir, et la courroie patine.
+## Le pilote ne passe par-dessus le guidon qu'à une vraie vitesse.
+func choc(s: Skier, n: Vector3, much: float, reason: String) -> void:
+	s.pos += n * (much + 0.02)
+	s.pos.y = s.ground(s.pos.x, s.pos.z) if not s.airborne and s._deck == -INF else maxf(s.pos.y, s.ground(s.pos.x, s.pos.z))
+	var into := -s.vel.dot(n)
+	if into <= 0.0:
+		return
+	var avant := s.vel
+	s.vel += n * into * 1.02
+	s.vel *= 1.0 - minf(into * 0.03, 0.25)
+	bande = minf(bande, s.vel.dot(s.forward()) + 1.0) if into > 1.5 else bande
+	_amorti_v -= minf(into * 0.12, 1.0)
+	if into > CHOC_MUR.y and reason != Skier.NET:
+		s._die(reason)
+	elif into > CHOC_MUR.x and s.fall_timer <= 0.0:
+		s._crash(reason, avant)
+		if s.engin != self:
+			s.vel = s.vel * 0.7 + Vector3(avant.x, 0, avant.z) * 0.25
+
+
+## Quelqu'un devant : projeté, et la machine continue avec un peu moins d'élan.
+func renverser(s: Skier, hit: Solids.Hit) -> bool:
+	# Le capot l'écarte du côté où il se tient : il ne retombe pas sous la machine.
+	var droite := s.forward().cross(Vector3.UP)
+	var cote := 1.0 if (hit.solid.qui.s.pos - s.pos).dot(droite) >= 0.0 else -1.0
+	if -s.vel.dot(hit.normal) < 1.5 or not hit.solid.qui.renverser(s.vel * 0.94 + droite * cote * s.speed() * 0.36, 0.8, 0.16):
+		return false
+	s.vel *= 0.84
+	bande *= 0.9
+	_amorti_v += 0.5
+	return true
+
+
 ## Nez et arrière : la machine est plus longue que le skieur, que Skier surveille déjà.
 func _heurts(s: Skier) -> void:
 	var f := s.forward()
 	for d: float in [1.05, -1.35]:
 		var p := s.pos + f * d + Vector3.UP * (d * sin(assiette) + 0.05)
 		var hit := s.solids.touch(p, 0.40, 1.1) if s.solids else null
-		if hit:
+		if hit and not (hit.solid.qui and renverser(s, hit)):
 			s._bump(hit.normal, hit.push.length(), hit.solid.label)
+			if s.engin != self:
+				return
 		if s.pos.y - _sol > 7.0:
 			continue
 		for t: Vector3 in s._trees:
@@ -355,6 +392,8 @@ func _heurts(s: Skier) -> void:
 			if ecart.length_squared() < libre * libre:
 				var n := ecart.normalized()
 				s._bump(Vector3(n.x, 0, n.y), libre - ecart.length(), "Un arbre")
+				if s.engin != self:
+					return
 				break
 
 
@@ -393,13 +432,23 @@ func pose(s: Skier, model: SkierModel, _c: Skier.Controls, delta: float) -> void
 	_amorti = clampf(_amorti + _amorti_v * delta, -0.16, 0.10)
 	basis = Basis(Vector3.UP, s.view_yaw) * Basis(Vector3.RIGHT, assiette) * Basis(Vector3.BACK, -roulis)
 	var tremble := sin(Time.get_ticks_msec() * 0.09) * 0.0025 * (1.0 - smoothstep(0.0, 6.0, absf(bande)))
-	position = s.view_pos - s.normal * (minf(s.sink, 0.32) if not s.airborne else 0.0)
+	position = s.view_pos - s.normal * (minf(s.sink, 0.20) if not s.airborne else 0.0)
 	_corps.position.y = _amorti * 0.5 + tremble
 	var tourne := barre * lerpf(0.42, 0.20, smoothstep(5.0, 25.0, absf(bande)))
 	_guidon.rotation.y = lerpf(_guidon.rotation.y, -tourne, minf(delta * 12.0, 1.0))
 	for k in _skis:
 		k.rotation.y = _guidon.rotation.y
-		k.position.y = -_amorti * 0.5
+		var haut := -_amorti * 0.5
+		var pique := 0.0
+		if not s.airborne and s._deck == -INF:      # la suspension : chaque ski suit la neige devant lui, à peine enfoncé
+			var o := transform * _corps.transform * Vector3(k.position.x, 0, k.position.z)
+			var f := s.forward()
+			var a := s.ground(o.x + f.x * 0.4, o.z + f.z * 0.4)
+			var b := s.ground(o.x - f.x * 0.4, o.z - f.z * 0.4)
+			haut = maxf(haut, minf(maxf((a + b) * 0.5, minf(a, b) + 0.05) - 0.05 - o.y, 0.20))
+			pique = clampf(assiette - atan2(a - b, 0.8), -0.3, 0.3)
+		k.position.y = lerpf(k.position.y, haut, minf(delta * 20.0, 1.0))
+		k.rotation.x = lerpf(k.rotation.x, pique, minf(delta * 12.0, 1.0))
 	_enrouler()
 	_phare.visible = s.sky != null and s.sky.is_night()
 

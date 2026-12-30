@@ -53,7 +53,15 @@ static func build(id: String) -> World:
 		w.add_child(n)
 	w.set_quality(Save.settings.quality)
 	w.activities.objets.setup(data)          # en dernier : les rochers viennent d'être inscrits
+	w.trafic.preparer(w.spawn())             # tous les murs sont posés
 	return w
+
+
+## La station et son sous-bois se tiennent l'un l'autre : sans cette coupure, chaque station quittée
+## resterait en mémoire jusqu'à la fermeture du jeu.
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_PREDELETE and station:
+		station.undergrowth = null
 
 
 func set_quality(q: int) -> void:

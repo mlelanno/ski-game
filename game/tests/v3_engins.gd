@@ -175,7 +175,7 @@ func _polaire() -> void:
 		tour += absf(wrapf(s.yaw - cap, -PI, PI))
 		cap = s.yaw
 	print("  virage tenu 4 s : %.0f°, gîte %.0f°, -%.1f m/s ; gîte %.0f° après 0,25 s" % [rad_to_deg(tour), rad_to_deg(s.engin.gite), -s.vel.y, rad_to_deg(tot)])
-	check(tour > 1.0 and absf(tot) < 0.12 and -s.vel.y > 1.3, "virage pendulaire : retardé, puis plus de chute")
+	check(tour > 1.0 and absf(tot) > 0.15 and -s.vel.y > 1.3, "virage : la gîte vient tout de suite, puis plus de chute")
 
 
 ## Arrondi : les deux freins d'un coup à hauteur de taille, contre une arrivée bras hauts.
@@ -254,7 +254,8 @@ func _jeu(id: String) -> void:
 			main._read_controls()
 			main._glide_step(1.0 / 60.0)
 			fine[0] = fine[0] and s.pos.is_finite() and s.vel.is_finite() and is_finite(s.yaw)
-			dessous[0] = maxf(dessous[0], s.ground(s.pos.x, s.pos.z) - s.pos.y)
+			if s.ground(s.pos.x, s.pos.z) - s.pos.y > dessous[0]:
+				dessous.assign([s.ground(s.pos.x, s.pos.z) - s.pos.y, s.engin, s.airborne, s.fall_timer])
 	s.vel = Vector3.ZERO
 	pas.call(0.2, _touche(false, true))
 	# Appeler, monter, descendre
@@ -362,7 +363,7 @@ func _jeu(id: String) -> void:
 			pas.call(0.75, _touche(rng.randf() < 0.6, rng.randf() < 0.15, [0.0, 0.0, 1.0, -1.0][rng.randi() % 4]))
 		main.engins.quitter()
 	check(fine[0], "%s : aucune valeur non finie" % id)
-	check(dessous[0] < 0.05, "%s : jamais sous le sol (%.3f m)" % [id, dessous[0]])
+	check(dessous[0] < 0.05, "%s : jamais sous le sol (%.3f m, %s)" % [id, dessous[0], str(dessous)])
 	# Reprise d'une partie quittée en vol : debout, au sol
 	main.engins._deployer()
 	s.pos.y += 60.0

@@ -26,6 +26,7 @@ var repere := Repere.new()
 var objectifs := Objectifs.new()
 var objets := Objets.new()
 var legendes := Legendes.new()
+var secours := Secours.new()
 var solids: Solids                       ## registre des murs, donné par World
 var sky: SkyCycle
 var _pas := 0.0
@@ -45,6 +46,13 @@ func setup(data: StationData, p: Props) -> void:
 	legendes.croisee.connect(func(f: Dictionary) -> void:
 		toast.emit("Dans la collection", f.nom, UiKit.TEAL)
 		Sfx.play("chime")
+		progressed.emit())
+	add_child(secours)
+	secours.setup(data, sky, solids)
+	secours.annonce.connect(func(t: String, d: String, c: Color) -> void: toast.emit(t, d, c))
+	secours.sauve.connect(func(_exercice: bool, minutes: float) -> void:
+		if minutes <= Secours.BUT:
+			objectifs.ajoute("dva", 1.0)
 		progressed.emit())
 	var used := {}
 	for r: Dictionary in data.doc.pistes:
@@ -106,6 +114,7 @@ func percent() -> float:
 func update(delta: float, s: Skier, riding: bool) -> void:
 	_tick -= delta
 	_pas += delta
+	secours.update(delta, s, riding)
 	if repere.follow(station, s.pos):
 		toast.emit("Repère atteint", "Pose le suivant sur le plan.", UiKit.ACCENT)
 		Sfx.play("chime")

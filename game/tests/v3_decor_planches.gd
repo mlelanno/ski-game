@@ -63,7 +63,7 @@ func _planche(nom: StringName, mat: ShaderMaterial, dossier: String, i: int) -> 
 	lot.pose(nom, Transform3D(Basis.from_scale(t), Vector3.ZERO), Vector2.ZERO, 7.3, Modeles.teintes(0, [5, 6, 1, 2][i % 4]))
 	lot.noeuds(n, mat, 60.0)
 	if nom.begins_with("ani_"):
-		(n.get_child(0) as GeometryInstance3D).set_instance_shader_parameter("taille", Props.GARROT[String(nom).trim_prefix("ani_")])
+		(n.get_child(0) as GeometryInstance3D).set_instance_shader_parameter("taille", Faune.GARROT.get(String(nom).trim_prefix("ani_"), 0.0))
 	var b := _boite(Modeles.mesh(nom), t)
 	b = b.intersection(AABB(Vector3(-50, 0, -50), Vector3(100, 100, 100))) if b.position.y < 0.0 and b.end.y > 0.3 else b
 	var image := Image.create(1920, 1080, false, Image.FORMAT_RGB8)

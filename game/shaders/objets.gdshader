@@ -12,18 +12,29 @@ const int ACIER = 19;
 
 uniform vec3 cam_pos;
 uniform vec2 portee = vec2(-1.0, 1e9);
+uniform bool roule = false;    // voitures en marche : INSTANCE_CUSTOM.x tourne les roues, .y braque celles de l'avant
 
 void vertex() {
 	vec4 c = INSTANCE_CUSTOM;
 	vec3 local;
 	// les pièces étirées gardent leurs détails : la normale ne suit que la rotation
 	vec3 n = transpose(mat3(MODEL_MATRIX)) * NORMAL;
+	vec3 ecart = vec3(UV, UV2.x);
+	int code = int(UV2.y + 0.5);
+	if (code >= 64 && roule) {    // roue : son écart part du centre de l'essieu (outils/blender/vehicules.py)
+		float t = c.x;
+		float d = code >= 128 ? c.y : 0.0;
+		mat3 r = mat3(vec3(cos(d), 0.0, -sin(d)), vec3(0.0, 1.0, 0.0), vec3(sin(d), 0.0, cos(d)))
+				* mat3(vec3(1.0, 0.0, 0.0), vec3(0.0, cos(t), sin(t)), vec3(0.0, -sin(t), cos(t)));
+		ecart = r * ecart;
+		n = r * n;
+	}
 	NORMAL = normalize(normalize(MODEL_MATRIX[0].xyz) * n.x + normalize(MODEL_MATRIX[1].xyz) * n.y + normalize(MODEL_MATRIX[2].xyz) * n.z);
-	VERTEX = place_piece(MODEL_MATRIX, VERTEX, UV, UV2, c, local);
+	VERTEX = place_piece(MODEL_MATRIX, VERTEX, ecart.xy, vec2(ecart.z, UV2.y), c, local);
 	v_world = VERTEX;
 	v_local = local;
 	v_seed = c.z;
-	v_kind = lire_teintes(UV2.y, c.w);
+	v_kind = lire_teintes(float(code & 63), c.w);
 }
 
 // Incline la normale selon un relief en mètres.

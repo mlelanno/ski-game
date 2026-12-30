@@ -384,7 +384,7 @@ def corps() -> None:
         (a, b), (c, d) = A[i], A[(i + 1) % 4]
         f.quad((a, 0, b), (c, 0, d), (c, 1, d), (a, 1, b), (0.9, 0, 0), FACADE, 0)
     f.quad(*[(a, 1, b) for a, b in A], NEIGE_COL, NEIGE)
-    for nom, mat, col in (("socle", PIERRE_M, PIERRE), ("socle_beton", FIXE, BETON)):
+    for nom, mat, col in (("socle_mur", PIERRE_M, PIERRE), ("socle_beton", FIXE, BETON)):
         f = forme(nom, (12, 1.5, 10), True)
         e = 0.12
         bas = [(a, 0, b, math.copysign(e * 1.6, a), 0, math.copysign(e * 1.6, b)) for a, b in A]

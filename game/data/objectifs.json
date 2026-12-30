@@ -43,6 +43,7 @@
 		{"id": "g_saut", "titre": "Rester 2 secondes en l'air", "mesure": "saut", "but": 2, "unite": "s", "icone": "vent"},
 		{"id": "g_nuit", "titre": "Descendre 500 m de dénivelé la nuit", "mesure": "nuit", "but": 500, "unite": "m", "icone": "lune"},
 		{"id": "g_poudre", "titre": "Descendre 1 500 m hors des pistes", "mesure": "poudre", "but": 1500, "unite": "m", "icone": "neige"},
+		{"id": "g_dva", "titre": "Réussir une recherche au DVA en moins de 10 minutes", "mesure": "dva", "but": 1, "icone": "neige"},
 		{"id": "g_pied", "titre": "Marcher 500 m", "mesure": "pied", "but": 500, "unite": "m", "icone": "refuge"},
 		{"id": "g_peaux", "titre": "Monter 300 m de dénivelé à peaux", "mesure": "peaux", "but": 300, "unite": "m", "icone": "sommet"},
 		{"id": "g_vol", "titre": "Voler 2 km en parapente", "mesure": "vol", "but": 2000, "unite": "m", "icone": "vent"},

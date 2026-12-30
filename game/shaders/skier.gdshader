@@ -35,7 +35,8 @@ void vertex() {
 	rest_pos = vec3(UV2, CUSTOM0.x);
 	VERTEX.y += flex * VERTEX.z * VERTEX.z * 1.3;
 	float cloth = MATTER[slot].w > 0.9 ? 1.0 : 0.0;
-	VERTEX += NORMAL * cloth * flutter * 0.0035 * sin(dot(rest_pos, vec3(31.0, 47.0, 23.0)) - TIME * 41.0) * (0.6 + 0.4 * sin(TIME * 17.0 + rest_pos.y * 9.0));
+	// Une direction tirée du seul point au repos : les facettes voisines bougent ensemble, sans jour entre elles.
+	VERTEX += sin(rest_pos.yzx * 11.0 + 1.0) * cloth * flutter * 0.0035 * sin(dot(rest_pos, vec3(31.0, 47.0, 23.0)) - TIME * 41.0) * (0.6 + 0.4 * sin(TIME * 17.0 + rest_pos.y * 9.0));
 	world_n = (MODEL_MATRIX * vec4(NORMAL, 0.0)).xyz;
 }
 

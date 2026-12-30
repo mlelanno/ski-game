@@ -23,6 +23,10 @@ var _levels := 0
 var _bounds: Array[PackedVector2Array] = []   ## min/max par niveau de blocs
 var _bound_cols: Array[int] = []
 var _planes: Array[Plane] = []
+var _absolus: Array[Vector3] = []         ## normales des plans de vue, en valeur absolue
+var _portees: Array[float] = []           ## par niveau : carré de la distance où l'on affine
+var _bord := Vector2.ZERO
+var _etat := []                           ## ce dont dépendait la dernière sélection
 var _cam := Vector3.ZERO
 var _agl := 0.0
 var _block := 0.0
@@ -162,12 +166,24 @@ func _min_max(x: float, z: float, size: float) -> Vector2:
 func update_view(cam: Camera3D) -> void:
 	_cam = cam.global_position
 	_agl = maxf(_cam.y - station.height_at(_cam.x, _cam.z), 0.0)
-	_planes = cam.get_frustum()
-	patches = 0
-	var root := base_patch * pow(2, _levels)
-	_select(-root * 0.5, -root * 0.5, root, _levels, Vector2.ZERO, _planes.size())
-	_mm.buffer = _buffer
-	_mm.visible_instance_count = patches
+	var plans := cam.get_frustum()
+	var etat := [station, _cam, _agl, base_range, base_patch, _levels, _heights_of.size()]
+	if plans != _planes or etat != _etat:           # caméra immobile : les mêmes carrés
+		_planes = plans
+		_absolus.clear()
+		for p in _planes:
+			_absolus.append(p.normal.abs())
+		_portees.clear()
+		for i in _levels + 1:
+			_portees.append(pow(base_range * pow(2, i - 1), 2.0) - _agl * _agl)
+		_bord = station.half
+		patches = 0
+		var root := base_patch * pow(2, _levels)
+		_select(-root * 0.5, -root * 0.5, root, _levels, Vector2.ZERO, _planes.size())
+		_mm.buffer = _buffer
+		_mm.visible_instance_count = patches
+		etat[6] = _heights_of.size()
+		_etat = etat
 	material.set_shader_parameter("cam_pos", _cam)
 	material.set_shader_parameter("cam_agl", _agl)
 	_horizon_mat.set_shader_parameter("cam_pos", _cam)
@@ -236,8 +252,8 @@ func _stamp(data: StationData, a: Vector2, b: Vector2, erase: bool) -> void:
 
 ## `cuts` : nombre de plans de vue, en tête de `_planes`, que le carré peut encore traverser.
 func _select(x: float, z: float, size: float, level: int, mm: Vector2, cuts: int) -> void:
-	var hx := station.half.x
-	var hz := station.half.y
+	var hx := _bord.x
+	var hz := _bord.y
 	if x > hx or z > hz or x + size < -hx or z + size < -hz or patches >= MAX_PATCHES:
 		return
 	# Sous la taille d'un bloc de bornes, l'intervalle d'altitude du parent suffit.
@@ -248,23 +264,22 @@ func _select(x: float, z: float, size: float, level: int, mm: Vector2, cuts: int
 			known = _min_max(x, z, size)
 			_heights_of[key] = known
 		mm = known
-	var center := Vector3(x + size * 0.5, (mm.x + mm.y) * 0.5, z + size * 0.5)
-	var ext := Vector3(size * 0.5, (mm.y - mm.x) * 0.5 + 2.0, size * 0.5)
+	var half := size * 0.5
 	var left := 0
-	for i in cuts:
-		var p := _planes[i]
-		var d := p.distance_to(center)
-		var r := p.normal.abs().dot(ext)
-		if d > r:
-			return
-		if d >= -r:
-			left = i + 1
+	if cuts > 0:
+		var center := Vector3(x + half, (mm.x + mm.y) * 0.5, z + half)
+		var ext := Vector3(half, (mm.y - mm.x) * 0.5 + 2.0, half)
+		for i in cuts:
+			var d := _planes[i].distance_to(center)
+			var r := _absolus[i].dot(ext)
+			if d > r:
+				return
+			if d >= -r:
+				left = i + 1
 	if level > 0:
-		var dx := maxf(absf(_cam.x - center.x) - ext.x, 0.0)
-		var dz := maxf(absf(_cam.z - center.z) - ext.z, 0.0)
-		var reach := base_range * pow(2, level - 1)
-		if dx * dx + dz * dz + _agl * _agl < reach * reach:
-			var half := size * 0.5
+		var dx := maxf(absf(_cam.x - x - half) - half, 0.0)
+		var dz := maxf(absf(_cam.z - z - half) - half, 0.0)
+		if dx * dx + dz * dz < _portees[level]:
 			_select(x, z, half, level - 1, mm, left)
 			_select(x + half, z, half, level - 1, mm, left)
 			_select(x, z + half, half, level - 1, mm, left)

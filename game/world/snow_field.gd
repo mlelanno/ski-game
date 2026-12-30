@@ -49,6 +49,8 @@ var _material: ShaderMaterial
 var _axis := Vector2.RIGHT
 var _detail := PackedByteArray()   ## copie de detail.bin, avec les pistes non damées en alpha
 var _groomed_today := true
+var route := Callable()            ## surface d'une route en (x, z), -1 ailleurs, posée par Trafic
+var depot := Callable()            ## épaisseur d'un dépôt d'avalanche en (x, z), posée par Avalanche
 
 
 func setup(data: StationData, cycle: SkyCycle) -> void:
@@ -214,6 +216,10 @@ func sample(x: float, z: float) -> Sample:
 	s.hardness = clampf(s.hardness * (1.0 - s.wet * 0.45), 0.0, 1.0)
 	s.support = clampf(s.hardness * 1.5 + s.packed * 0.4 + s.wet * 0.1, 0.0, 1.0)
 	s.piste = m.sdf > 0.0
+	if route.is_valid() and float(route.call(x, z)) > 0.09:     # chaussée : tassée par les roues, on n'y enfonce pas
+		s.depth = minf(s.depth, 0.03)
+		s.hardness = maxf(s.hardness, 0.6)
+		s.support = 1.0
 	if s.hardness > 0.82:
 		s.type = Type.GLACE
 	elif s.wet > 0.35:
@@ -263,7 +269,9 @@ func relief_at(x: float, z: float) -> float:
 		ridge *= (1.0 - smoothstep(0.02, 0.2, m.mogul)) * (1.0 - smoothstep(0.02, 0.2, m.built)) * (1.0 - smoothstep(0.05, 0.3, m.water))
 		if ridge > 0.001:
 			h += ridge * _shape(x / ROCK_TILE, z / ROCK_TILE, 0, _ridges)
-	return h
+	if route.is_valid():
+		h = maxf(h, route.call(x, z))
+	return h + (float(depot.call(x, z)) if depot.is_valid() else 0.0)
 
 
 ## Roche nue sous les skis : 0 = neige, 1 = rocher. Même calcul que rock_need() dans snow_relief.gdshaderinc.

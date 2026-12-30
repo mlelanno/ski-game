@@ -50,6 +50,8 @@ var rang := 0.0                ## élève : distance derrière lui, le long de s
 var sillage := PackedVector2Array()   ## moniteur : derniers points, un par mètre
 var voie := 0.0                ## décalage voulu en travers de la piste, > 0 à droite
 var graine := 0
+var ecart := Vector3.ZERO      ## où il était en prenant la perche, par rapport à sa place
+var _qui := {}                 ## nom, pays, âge : demandés une fois, gardés
 var taille := 1.0              ## enfants plus petits
 var teintes := Vector3.ZERO    ## couleurs codées pour les silhouettes
 var dette := 0.0               ## temps écoulé depuis la dernière pose, et place à ce moment
@@ -65,6 +67,9 @@ var _couleurs: Array[Color] = []
 var _tient := 0.0              ## temps de traversée entre deux virages
 var _souffle := 60.0           ## temps avant la prochaine pause
 var _ordre := NAN              ## courbure imposée pour éviter quelqu'un
+var en_course := false         ## engagé dans une épreuve : ligne directe, frottements et poussée du joueur
+var air := AIR
+var glisse := GLISSE
 var _prudence := 0.0           ## 0 à 1 : freiner, la voie est prise
 var _pense := 0.0
 var _bord := 1.0
@@ -81,6 +86,8 @@ var siege := Transform3D.IDENTITY
 var fondu := 1.0               ## passage d'une pose à l'autre : s'asseoir, se lever
 var _poses: Array[Transform3D] = []
 var _saut := 0.0               ## hauteur quittée au début du passage
+var perche: Array[Vector3] = []  ## tiré : bas et haut de la tige de son téléski
+var _elan := Vector3.ZERO      ## vitesse d'un corps renversé
 
 
 func regler(n: float, genre := "") -> void:
@@ -139,6 +146,8 @@ func placer(p: Vector3, cap: Vector3) -> void:
 
 ## Avance de `dt` secondes. `joueur` : ce qu'il faut laisser passer.
 func avancer(dt: float, joueur: Vector3) -> void:
+	if _a_terre(dt):
+		return
 	_temps += dt
 	var ici := Vector2(s.pos.x, s.pos.z)
 	while k < trace.pts.size() - 2 and (ici - trace.pts[k + 1]).dot(trace.sens(k)) > 0.0:
@@ -149,7 +158,7 @@ func avancer(dt: float, joueur: Vector3) -> void:
 	var axe := trace.sens(mini(k + 1 + int(v * 0.6 / PAS), trace.pts.size() - 2))
 	var lat := -(ici - trace.pts[k]).dot(trace.sens(k).orthogonal())
 	var large := minf(absf(voie), trace.demi * 0.85) * signf(voie)
-	var visee := clampf((large - lat) / (rayon * 1.6 + 5.0), -0.6, 0.6)
+	var visee := clampf((large - lat) / (rayon * 1.6 + 5.0 + v * float(en_course)), -0.6, 0.6)
 	var cap_axe := atan2(-axe.x, -axe.y)
 	var ecart := wrapf(cap_axe - s.yaw, -PI, PI) - visee      # > 0 : tourné à droite de la direction voulue
 	var f := Vector2(-sin(s.yaw), -cos(s.yaw))
@@ -182,16 +191,17 @@ func avancer(dt: float, joueur: Vector3) -> void:
 		voulue = clampf(fin, -1.0, 1.0) * courbe_max * 0.8
 		poids = 0.0
 	else:
-		if trace.chemin or plat > 0.99:
+		if trace.chemin or plat > 0.99 or en_course:
 			voulue = clampf(-2.0 * sin(clampf(ecart, -1.5, 1.5)) / (3.5 + v * 0.8), -courbe_max, courbe_max)
 		else:
 			voulue = lerpf(_virage(dt, ecart, lat, courbe_max), -2.0 * sin(clampf(ecart, -1.5, 1.5)) / (4.0 + v), plat)
-		cible = lerpf(cible, minf(cible, lerpf(2.0, 4.6, niveau)), plat)
+		if not en_course:
+			cible = lerpf(cible, minf(cible, lerpf(2.0, 4.6, niveau)), plat)
 		if trace.chemin:
 			cible = minf(cible, 4.2)
 	if not is_nan(_ordre):
 		voulue = _ordre
-	cible *= 1.0 - 0.85 * _prudence
+	cible *= 1.0 - (0.1 if en_course else 0.85) * _prudence
 	_pauses(dt, lat, ecart + visee)
 	# --- la carre bascule sans à-coup : ressort amorti sur la courbure
 	var w := lerpf(3.0, 6.2, niveau) * (1.25 if rayon < 10.0 else 1.0)
@@ -203,7 +213,7 @@ func avancer(dt: float, joueur: Vector3) -> void:
 		s.turn += clampf(-ecart, -0.8, 0.8) * (1.0 - v / 1.6) * poids
 	s.yaw = wrapf(s.yaw - s.turn * dt, -PI, PI)
 	# --- gravité, frottements, freinage
-	var acc := G * (pente - GLISSE) / sqrt(1.0 + pente * pente) - AIR * v * v
+	var acc := G * (pente - glisse) / sqrt(1.0 + pente * pente) - air * v * v
 	var frein := 0.0
 	if not s.airborne:
 		var fort := lerpf(2.8, 5.0, niveau)
@@ -214,8 +224,10 @@ func avancer(dt: float, joueur: Vector3) -> void:
 		if cible < 0.1 and v < 0.6:
 			frein = maxf(frein, acc + 1.5)
 		acc -= frein
-		s.pushing = float(cible > 0.5 and pente < 0.10 and v < minf(cible, 4.5) - 0.2)
-		if s.pushing > 0.0:
+		s.pushing = float(cible > 0.5 and pente < 0.10 and v < minf(cible, 9.5 if en_course else 4.5) - 0.2)
+		if s.pushing > 0.0 and en_course:
+			acc += minf(Tuning.PUSH_FORCE, Tuning.PUSH_POWER / maxf(v, 1.0)) * Gait.skate_beat(s.push_phase)
+		elif s.pushing > 0.0:
 			acc += 2.0 * Gait.skate_beat(s.push_phase) * clampf(cible - v, 0.0, 1.0) + maxf(-acc, 0.0)
 	v = maxf(v + acc * dt, 0.0)
 	# --- déplacement
@@ -245,6 +257,69 @@ func _patiner(dt: float) -> void:
 		s.gait.marks.clear()
 	if patine:
 		s.push_phase = s.gait.phase
+
+
+## Percuté à la vitesse `choc`, dont il prend la part `part` ; `haut` : ce qui le soulève. Faux s'il est déjà à terre
+## ou sur un siège.
+func renverser(choc: Vector3, part: float, haut: float) -> bool:
+	if s.fall_timer > 0.0 or (assis and not tire):
+		return false
+	foule.tombe(self)
+	var plat := Vector3(choc.x, 0, choc.z)
+	_elan = Vector3(s.vel.x, 0, s.vel.z) * (1.0 - part) + plat * part
+	_vy = clampf(plat.length() * haut, 0.0, 3.2)
+	s.airborne = _vy > 0.6
+	s.air_time = 0.0
+	s.fall_impact = plat
+	s.fall_timer = 2.6 + Tuning.RISE_TIME
+	s.fall_age = 0.0
+	var droite := Vector3(cos(s.view_yaw), 0, -sin(s.view_yaw))
+	s.fall_side = signf(plat.dot(droite) + 0.001)
+	s.vel = _elan + Vector3.UP * _vy
+	s.solids = foule.solids
+	fondu = 1.0
+	v = 0.0
+	courbe = 0.0
+	_dcourbe = 0.0
+	_tour = 0.0
+	releve = 0.0
+	return true
+
+
+## À terre : il glisse, s'arrête, puis se relève et reprend sa route où il est. Vrai tant que cela dure.
+func _a_terre(dt: float) -> bool:
+	if s.fall_timer <= 0.0:
+		return false
+	s.fall_age += dt
+	if s.fall_timer > Tuning.RISE_TIME or _elan.length() < 1.0:
+		s.fall_timer = maxf(s.fall_timer - dt, 0.0)
+	var p := s.pos + _elan * dt
+	var bute := foule.obstacle(p, 0.35)
+	if bute != Vector3.ZERO:
+		p += bute
+		var n := bute.normalized()
+		_elan -= n * minf(_elan.dot(n), 0.0) * 1.1
+	var y := foule.sol(p.x, p.z)
+	if s.airborne:
+		_vy -= G * dt
+		p.y = maxf(s.pos.y + _vy * dt, y)
+		s.airborne = p.y > y
+	else:
+		_vy = 0.0
+		p.y = y
+		_elan = _elan.move_toward(Vector3.ZERO, 6.0 * dt)
+	s.vel = _elan + Vector3.UP * _vy
+	s.normal = s.normal.lerp(foule.station.normal_at(p.x, p.z), 1.0 - exp(-8.0 * dt)).normalized()
+	s.pos = p
+	s.view_pos = p
+	s.lean = 0.0
+	s.edge = 0.0
+	s.pushing = 0.0
+	s.plow = 0.0
+	s.leg = 0.0
+	s.gait.advance(dt, p, s.yaw, 0.0, s.normal, Gait.Kind.WALK if s.mode == Skier.Mode.MARCHE else Gait.Kind.STAND)
+	s.gait.marks.clear()
+	return true
 
 
 ## Fin de trace : la suite de la piste, la file d'une remontée, ou l'arrêt.
@@ -494,6 +569,7 @@ func montrer(dt: float) -> void:
 	if model == null:
 		return
 	if assis:
+		model.perche.assign(perche if tire else [])
 		model.pose_seated(siege, tire)
 	else:
 		model.pose_from(s, c, dt)
@@ -524,3 +600,12 @@ func allure(temps: float) -> Vector2:
 	if s.plow > 0.35:
 		return Vector2(Silhouettes.CHASSE, clampf(s.lean * 4.0, -1.0, 1.0))
 	return Vector2(Silhouettes.SURF if s.board else Silhouettes.SKI, clampf(s.lean / 0.72, -1.0, 1.0))
+
+
+## Qui c'est : toujours la même personne pour une même graine.
+func identite() -> Dictionary:
+	if _qui.is_empty():
+		_qui = Identites.pnj(graine, str(foule.station.id), str(foule.station.doc.get("country", "")))
+		if taille < 0.95:
+			_qui.age = 6 + graine % 6
+	return _qui

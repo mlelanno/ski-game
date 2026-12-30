@@ -21,6 +21,7 @@ const EMPRISE := {"telesiege": Vector3(4.6, 10.4, 6.8), "telecabine": Vector3(8.
 const SORTIE := 27      ## longueur de ligne dégagée de tout bâtiment devant une gare
 const JUMELLES := 34.0  ## deux gares de télécabine plus proches que cela n'en font qu'une
 const QUAI := 11.0      ## longueur de câble horizontal sous une gare
+const AXE := 8.0         ## un pylône dont la place est calculée se tient à cette distance de l'axe des pistes
 const ATTENTE := 0.07   ## part du va-et-vient passée à quai
 
 var index := 0
@@ -42,6 +43,7 @@ var top := Vector3.ZERO
 var period := 1.0                  ## durée d'un tour complet, en secondes
 var _batis := Callable()           ## bâtiments dessinés près d'un point
 var _voisines: Array[Array] = []   ## autres lignes du ciel : [demi-largeur interdite, points du plan]
+var _axes: Array[PackedVector2Array] = []   ## pistes que la ligne survole
 var _loop_d := PackedFloat32Array()  ## montée 0..length, puis descente jusqu'à 2 * length
 var _loop_t := PackedFloat32Array()
 var _loop_p := PackedVector3Array()
@@ -227,13 +229,25 @@ func _croiser(station: StationData) -> void:
 			boite = boite.expand(plan[-1])
 		if boite.grow(20.0).intersects(moi):
 			_voisines.append([(float(SIDE[d.kind]) + float(DEMI[d.kind])) * ampleur(d) + 1.1, plan])
+	for d: Dictionary in station.doc.get("pistes", []):
+		for ligne: Array in d.lines:
+			var axe := PackedVector2Array()
+			var boite := Rect2(ligne[0][0], ligne[0][1], 0, 0)
+			for p: Array in ligne:
+				axe.append(Vector2(p[0], p[1]))
+				boite = boite.expand(axe[-1])
+			if axe.size() > 1 and boite.grow(AXE).intersects(moi.grow(1.0)):
+				_axes.append(axe)
 	var fixes := 2 if aerial() else 1
+	var calcule: bool = info.get("pylons", "") == "estimes"
 	for k in range(fixes, supports.size() - fixes):
-		supports[k] = _hors_passage(station, supports[k], supports[k - 1], supports[k + 1])
+		supports[k] = _hors_passage(station, supports[k], supports[k - 1], supports[k + 1], calcule)
 
 
-func _hors_passage(station: StationData, p: Vector3, avant: Vector3, apres: Vector3) -> Vector3:
-	if _voisines.is_empty():
+## `calcule` : sa place ne vient pas d'un relevé ; il évite aussi l'axe des pistes, sauf là où la ligne tourne.
+func _hors_passage(station: StationData, p: Vector3, avant: Vector3, apres: Vector3, calcule: bool) -> Vector3:
+	var pistes := calcule and not _axes.is_empty() and Vector2(p.x - avant.x, p.z - avant.z).normalized().dot(Vector2(apres.x - p.x, apres.z - p.z).normalized()) > 0.9995
+	if _voisines.is_empty() and not pistes:
 		return p
 	var choix := p
 	var mieux := -INF
@@ -245,6 +259,16 @@ func _hors_passage(station: StationData, p: Vector3, avant: Vector3, apres: Vect
 		var marge := INF
 		for v: Array in _voisines:
 			marge = minf(marge, _ecart_ligne(v[1], Vector2(q.x, q.z)) - float(v[0]))
+		if pistes:                # les autres lignes passent d'abord
+			marge = minf(marge, 0.0) * 10.0
+			var loin := AXE
+			for a in _axes:
+				loin = minf(loin, _ecart_ligne(a, Vector2(q.x, q.z)))
+			marge += loin - AXE
+			for v: Array in _batis.call(q) if _batis.is_valid() else []:
+				var e := (Vector2(q.x, q.z) - Vector2(v[0], v[1])).rotated(-float(v[4]))
+				if absf(e.x) < float(v[2]) * 0.5 + 2.0 and absf(e.y) < float(v[3]) * 0.5 + 2.0:
+					marge -= 100.0
 		if marge > mieux + 0.05:
 			mieux = marge
 			choix = q
@@ -315,7 +339,7 @@ func _degager(station: StationData) -> void:
 		if trop and place > 9.0:
 			var p := a.lerp(b, part)
 			var travers := Vector3(b.x - a.x, 0, b.z - a.z).normalized().cross(Vector3.UP)
-			p = _hors_passage(station, p, a, b)
+			p = _hors_passage(station, p, a, b, true)
 			p.y = _besoin(station, p, travers, INF) + 0.5
 			supports.insert(ou + 1, p)
 			besoins[ou] = PackedFloat32Array()

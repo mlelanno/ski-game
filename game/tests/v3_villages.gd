@@ -6,7 +6,7 @@ extends Node
 const STATIONS := ["tignes_val_disere", "zermatt", "jackson_hole", "poiana_brasov", "niseko", "markstein"]
 const MURALES := ["_fen_", "_baie", "_loggia", "_couronne", "vitrine", "_porte", "hall", "mar_grange", "_balcon"]
 const AU_SOL := ["clocher", "nis_escalier", "bois_", "ratelier", "_porte", "hall", "mar_grange", "echelle"]
-const APPUIS := ["socle", "dalle"]
+const APPUIS := ["socle_mur", "dalle"]
 const SAILLIES := ["_balcon", "nis_escalier", "bois_", "ratelier", "_porte", "hall"]
 const JEU := 0.12           ## tolérance de pose (m)
 

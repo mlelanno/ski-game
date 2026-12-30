@@ -82,8 +82,10 @@ const HIT_DEATH := 16.0          ## choc mortel (m/s, 58 km/h de face)
 const DEATH_LANDING := 21.0      ## réception mortelle : une vingtaine de mètres de vide à plat
 const DEATH_TIME := 2.5          ## secondes avant le retour au dernier endroit sûr
 const SAFE_BACK := 3.0           ## on revient à un endroit quitté au moins ce temps avant l'accident (s)
-const FALL_TIME := 1.7           ## chute et relevé
-const RISE_TIME := 0.75          ## dont le relevé
+const FALL_TIME := 2.2           ## chute et relevé
+const RISE_TIME := 0.95          ## dont le relevé
+const FALL_LOSE := 10.0          ## choc (m/s) au-delà duquel les fixations s'ouvrent
+const HIT_PERSON := 3.0          ## vitesse (m/s) à partir de laquelle on renverse quelqu'un
 const FALL_SLIDE := 0.80         ## frottement du corps dans la neige (g)
 
 # ------------------------------------------------------------ poussée, peaux

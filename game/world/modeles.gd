@@ -19,6 +19,8 @@ static func mesh(nom: StringName) -> Mesh:
 				continue
 			var racine: Node = (load(chemin) as PackedScene).instantiate()
 			for n: Node in racine.find_children("*", "MeshInstance3D", true, false):
+				if _meshes.has(StringName(n.name)):
+					push_warning("Deux modèles du même nom : %s (%s)" % [n.name, famille])
 				_meshes[StringName(n.name)] = (n as MeshInstance3D).mesh
 			racine.free()
 	_lock.unlock()

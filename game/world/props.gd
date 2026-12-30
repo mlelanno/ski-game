@@ -5,9 +5,7 @@ extends Node3D
 
 const POI_ICON := {"sommet": "Sommet", "refuge": "Refuge", "restaurant": "Restaurant", "panorama": "Panorama",
 	"cascade": "Cascade", "glacier": "Glacier", "chapelle": "Chapelle"}
-const FAUNA_LABELS := {"bouquetin": "un bouquetin", "chamois": "un chamois", "wapiti": "un wapiti", "cerf": "un cerf sika",
-	"chevreuil": "un chevreuil", "renard": "un renard", "lievre": "un lièvre", "lagopede": "un lagopède"}
-const GARROT := {"bouquetin": 0.88, "chamois": 0.78, "wapiti": 1.45, "cerf": 1.0, "chevreuil": 0.7, "renard": 0.38, "lievre": 0.3, "lagopede": 0.2}
+const FAUNA_LABELS := Faune.NOMS
 
 ## Teintes B des objets : les couleurs de piste d'abord.
 const VERTE := 0
@@ -37,7 +35,8 @@ const TAS := {"panneau_a": [[0.1, 3.3, 1.1, 0.26]], "panneau_b": [[0.0, 2.1, 1.0
 var station: StationData
 var font: Font = UiKit.font(900)
 var snowmen: Array[Node3D] = []
-var animals: Array[Dictionary] = []      ## {node, kind, home, target, wait, herd, vue}
+var faune := Faune.new()
+var animals: Array[Dictionary] = faune.betes
 var gates: Array = []                     ## par slalom : Array[Node3D]
 var solids: Solids                        ## registre commun : tout ce que le mobilier a de dur s'y inscrit
 var engins: Array = []                    ## ancien registre des engins et abris, au format des bâtiments
@@ -94,8 +93,8 @@ func setup(data: StationData) -> void:
 		_slalom(s)
 	for i in (data.doc.secrets as Array).size():
 		snowmen.append(_bonhomme(data.doc.secrets[i], i))
-	for i in (data.doc.fauna as Array).size():
-		_harde(data.doc.fauna[i], i)
+	add_child(faune)
+	faune.setup(self)
 	for cle: Array in _lots:
 		var n := Node3D.new()
 		add_child(n)
@@ -288,16 +287,12 @@ func _entre(a: Vector2, b: Vector2) -> Transform3D:
 
 func _texte(contenu: String, xf: Transform3D, large: float, haut: float, encre := Palette.PAPER, portee := 95.0) -> void:
 	var t := Label3D.new()
-	t.text = contenu
-	t.font = font
-	t.font_size = 64
-	t.outline_size = 0
-	t.modulate = encre
 	var place := font.get_string_size(contenu, HORIZONTAL_ALIGNMENT_CENTER, -1, 64)
-	t.pixel_size = minf(haut / place.y, large / place.x)
-	t.double_sided = false
-	t.shaded = true
-	t.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
+	Texte3D.regler(t, {
+		text = contenu, font = font, font_size = 64, outline_size = 0, modulate = encre,
+		pixel_size = minf(haut / place.y, large / place.x), double_sided = false, shaded = true,
+		texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC,
+	})
 	t.transform = xf
 	t.visibility_range_end = portee
 	add_child(t)
@@ -413,9 +408,9 @@ func _piste(p: Dictionary) -> void:
 		return
 	var teinte: int = RANG[p.difficulty]
 	var demi := float(p.get("width_m", 24.0)) * 0.5
-	var ouest := station.id in ["jackson_hole", "niseko"]
+	var ouest := Palette.modele(station.id) in ["jackson_hole", "niseko"]
 	var sure: bool = p.get("width_source", "") != "estimee"
-	var equipee: bool = teinte != NOIRE and demi > 10.0 and p.get("groomed") != false and station.id != "niseko"
+	var equipee: bool = teinte != NOIRE and demi > 10.0 and p.get("groomed") != false and Palette.modele(station.id) != "niseko"
 	var compte := 0
 	for ligne: Array in p.lines:
 		if (ligne.size() > 1 and station.height_at(ligne[0][0], ligne[0][1]) < station.height_at(ligne[-1][0], ligne[-1][1])):
@@ -487,7 +482,7 @@ func _filets(q: Vector2, d: Vector2, n: Vector2) -> void:
 func _enneigeur(q: Vector2, vers: Vector2) -> void:
 	if not _libre(q.x, q.y, 1.0) or not _degage(q.x, q.y, 1.1):
 		return
-	var canon: bool = _r.randf() < {"zermatt": 0.2, "jackson_hole": 0.7, "markstein": 0.8}.get(station.id, 0.45)
+	var canon: bool = _r.randf() < {"zermatt": 0.2, "jackson_hole": 0.7, "markstein": 0.8}.get(Palette.modele(station.id), 0.45)
 	if _objet("enneigeur_canon" if canon else "enneigeur_perche", _droit(q.x, q.y, vers), [JAUNE, VERMILLON, VERTE, BLEUE][hash(station.id) % 4], "moyen"):
 		_prendre(q.x, q.y, 2.0)
 		engins.append([q.x, q.y, 1.0, 1.0, 0.0, 3.5])
@@ -522,7 +517,7 @@ func _panneau(p: Dictionary, teinte: int, demi: float, ouest: bool) -> void:
 		if not _libre(q.x, q.y, 1.0) or not _seul(q.x, q.y, 1.6) or not _degage(q.x, q.y, 1.2):
 			continue
 		var xf := _droit(q.x, q.y, -d - n * 0.35)
-		if not _objet("panneau_b" if ouest else "panneau_c" if station.id in ["poiana_brasov", "markstein"] else "panneau_a", xf, 0 if ouest else teinte, "moyen"):
+		if not _objet("panneau_b" if ouest else "panneau_c" if Palette.modele(station.id) in ["poiana_brasov", "markstein"] else "panneau_a", xf, 0 if ouest else teinte, "moyen"):
 			continue
 		_prendre(q.x, q.y, 1.6)
 		xf = _fin
@@ -530,10 +525,10 @@ func _panneau(p: Dictionary, teinte: int, demi: float, ouest: bool) -> void:
 		panneaux.append({"nom": nom, "p": q})
 		var detail := "%s, %s" % [StationData.DIFF_LABELS.get(p.difficulty, "Piste"), UiKit.length_text(p.length_m)]
 		if ouest:
-			_pose({"noire": "signe_losange", "bleue": "signe_carre"}.get(p.difficulty, "signe_rond") if station.id == "jackson_hole" else "signe_rond", xf.translated_local(Vector3(-1.02, 2.2, 0.06)), teinte)
+			_pose({"noire": "signe_losange", "bleue": "signe_carre"}.get(p.difficulty, "signe_rond") if Palette.modele(station.id) == "jackson_hole" else "signe_rond", xf.translated_local(Vector3(-1.02, 2.2, 0.06)), teinte)
 			_texte(nom, xf.translated_local(Vector3(0.18, 2.2, 0.056)), 1.95, 0.40)
 			_texte(detail, xf.translated_local(Vector3(0.45, 1.66, 0.042)), 1.3, 0.24)
-		elif station.id in ["poiana_brasov", "markstein"]:
+		elif Palette.modele(station.id) in ["poiana_brasov", "markstein"]:
 			_texte(nom, xf.translated_local(Vector3(-0.05, 2.2, 0.195)), 1.9, 0.38)
 		else:
 			_texte(nom, xf.translated_local(Vector3(0, 2.24, 0.112)), 2.4, 0.46)
@@ -665,7 +660,7 @@ func _lieu(p: Dictionary) -> void:
 ## Croix dans les massifs où c'est l'usage, cairn ailleurs et sur les sommets secondaires.
 ## Le point d'OSM tombe parfois sur une paroi : on prend l'épaulement praticable le plus haut autour de lui.
 func _sommet(ou: Vector2, alt: float) -> void:
-	var croix := station.id not in ["jackson_hole", "niseko"] and hash(roundi(alt)) % 5 < 2
+	var croix := Palette.modele(station.id) not in ["jackson_hole", "niseko"] and hash(roundi(alt)) % 5 < 2
 	var nom := "cairn_a"
 	if croix:
 		nom = "croix_sommet" if alt > 2200.0 else "croix_bois"
@@ -939,23 +934,6 @@ func _bonhomme(s: Array, i: int) -> Node3D:
 	return n
 
 
-func _harde(lieu: Array, i: int) -> void:
-	var especes: Array = station.doc.fauna_kinds
-	var kind: String = especes[i % especes.size()]
-	for j in (2 if kind == "renard" or kind == "lievre" else 4):
-		var a := float(i * 7 + j * 5)
-		var p := _ecart_libre(Vector2(lieu[0], lieu[1]), Vector2(cos(a), sin(a)) * (2.0 + j * 2.2))
-		if not p.is_finite():
-			continue
-		var n := _seul_noeud("ani_" + kind, 0, 450.0, _poil)
-		n.scale = Vector3.ONE * _r.randf_range(0.86, 1.06)
-		n.position = station.ground(p.x, p.y)
-		n.rotation.y = a
-		var vue: GeometryInstance3D = n.get_child(0)
-		vue.set_instance_shader_parameter("taille", GARROT[kind])
-		animals.append({"node": n, "vue": vue, "kind": kind, "home": p, "target": p, "wait": _r.randf_range(1.0, 6.0), "herd": i, "pas": 0.0, "allure": 0.0, "broute": 0.0})
-
-
 ## Vrai si une bête peut se tenir là : ni mur, ni eau, ni objet dur.
 func _praticable(p: Vector2) -> bool:
 	return station.inside(p.x, p.y, 20.0) and not station.is_water(p.x, p.y) and _batiment(p.x, p.y, 1.6).is_empty() and solids.near(p.x, p.y, 0.7).is_empty()
@@ -998,45 +976,7 @@ func _plier(delta: float, player: Vector3) -> void:
 
 func animate(delta: float, player: Vector3, t: float) -> void:
 	_plier(delta, player)
-	for a in animals:
-		var n: Node3D = a.node
-		if n.position.distance_squared_to(player) > 400.0 * 400.0:
-			continue
-		var garrot: float = GARROT[a.kind]
-		var here := Vector2(n.position.x, n.position.z)
-		var away := here - Vector2(player.x, player.z)
-		if away.length() < 16.0:  # s'écarte tranquillement
-			a.target = here + away.normalized() * 14.0
-			a.wait = 5.0
-		var to: Vector2 = a.target - here
-		var marche := 0.0
-		var saut := 0.0
-		if to.length() > 0.4:
-			var fuit := away.length() < 22.0
-			var pace := 9.0 if fuit else 0.9
-			marche = 1.0 if fuit else 0.55
-			var suite := here + to.normalized() * minf(pace * delta, to.length())
-			if _praticable(suite) or not _praticable(here):
-				here = suite
-			else:  # un mur devant : la bête le contourne
-				var cote := here + to.normalized().rotated(1.5 if a.herd % 2 == 0 else -1.5) * 6.0
-				a.target = cote if _praticable(cote) else here
-			a.pas += pace * delta * 3.4 / sqrt(garrot)
-			saut = absf(sin(a.pas)) * garrot * (0.16 if fuit else 0.02)
-			n.rotation.y = lerp_angle(n.rotation.y, atan2(-to.x, -to.y), minf(delta * 5.0, 1.0))
-		else:
-			a.wait -= delta
-			if a.wait < 0.0:
-				a.wait = randf_range(3.0, 9.0)
-				a.target = (a.home as Vector2) + Vector2.from_angle(randf() * TAU) * randf_range(1.0, 8.0)
-		n.position = station.ground(here.x, here.y) + Vector3(0, saut, 0)
-		a.allure = move_toward(a.allure, marche, delta * 3.0)
-		var tete := smoothstep(0.1, 0.6, sin(t * 0.35 + a.herd * 2.0 + n.position.x)) if marche == 0.0 and away.length() > 24.0 else 0.0
-		a.broute = move_toward(a.broute, tete, delta * 1.2)
-		var vue: GeometryInstance3D = a.vue
-		vue.set_instance_shader_parameter("pas", fposmod(a.pas, TAU))
-		vue.set_instance_shader_parameter("allure", a.allure)
-		vue.set_instance_shader_parameter("broute", a.broute)
+	faune.advance(delta, player, t)
 
 
 # ----------------------------------------------------------------- slaloms

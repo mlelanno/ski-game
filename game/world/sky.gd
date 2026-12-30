@@ -31,6 +31,31 @@ const CLIMATES := {
 	"niseko": {"temp": -9.0, "loose": 0.72, "drift": 0.08, "crust": 0.0, "glaze": 0.0, "wind": 60.0, "odds": [2, 6, 1, 2, 2, 0, 1]},
 	"poiana_brasov": {"temp": -5.0, "loose": 0.24, "drift": 0.05, "crust": 0.35, "glaze": 0.35, "wind": 45.0, "odds": [4, 2, 2, 2, 1, 1, 1]},
 	"markstein": {"temp": -4.0, "loose": 0.26, "drift": 0.14, "crust": 0.25, "glaze": 0.20, "wind": 15.0, "odds": [3, 2, 2, 2, 1, 2, 2]},
+	"chamonix": {"temp": -7.0, "loose": 0.34, "drift": 0.10, "crust": 0.22, "glaze": 0.18, "wind": 35.0, "odds": [4, 3, 1, 2, 1, 1, 1]},
+	"val_thorens": {"temp": -10.0, "loose": 0.34, "drift": 0.16, "crust": 0.28, "glaze": 0.22, "wind": 40.0, "odds": [4, 3, 1, 2, 1, 2, 2]},
+	"alpe_dhuez": {"temp": -7.0, "loose": 0.30, "drift": 0.11, "crust": 0.30, "glaze": 0.24, "wind": 35.0, "odds": [5, 3, 1, 2, 1, 1, 1]},
+	"la_bresse": {"temp": -3.0, "loose": 0.27, "drift": 0.13, "crust": 0.26, "glaze": 0.24, "wind": 15.0, "odds": [3, 3, 2, 2, 1, 2, 2]},
+	"kitzbuehel": {"temp": -4.0, "loose": 0.28, "drift": 0.06, "crust": 0.28, "glaze": 0.26, "wind": 20.0, "odds": [4, 3, 2, 2, 1, 1, 1]},
+	"val_gardena": {"temp": -7.0, "loose": 0.24, "drift": 0.08, "crust": 0.34, "glaze": 0.32, "wind": 30.0, "odds": [6, 2, 1, 2, 1, 1, 1]},
+	"wengen": {"temp": -6.0, "loose": 0.32, "drift": 0.09, "crust": 0.26, "glaze": 0.20, "wind": 35.0, "odds": [4, 3, 2, 2, 1, 1, 1]},
+	"grand_tourmalet": {"temp": -4.0, "loose": 0.28, "drift": 0.12, "crust": 0.32, "glaze": 0.26, "wind": 35.0, "odds": [4, 3, 2, 2, 1, 2, 1]},
+	"are": {"temp": -9.0, "loose": 0.32, "drift": 0.20, "crust": 0.24, "glaze": 0.28, "wind": 20.0, "odds": [3, 3, 2, 3, 1, 3, 2]},
+	"hemsedal": {"temp": -9.0, "loose": 0.34, "drift": 0.16, "crust": 0.22, "glaze": 0.22, "wind": 20.0, "odds": [4, 3, 1, 3, 1, 2, 1]},
+	"glencoe": {"temp": -1.0, "loose": 0.18, "drift": 0.24, "crust": 0.40, "glaze": 0.40, "wind": 45.0, "odds": [2, 2, 3, 3, 1, 3, 2]},
+	"sierra_nevada": {"temp": -3.0, "loose": 0.22, "drift": 0.14, "crust": 0.40, "glaze": 0.32, "wind": 50.0, "odds": [7, 1, 1, 2, 1, 2, 1]},
+	"gudauri": {"temp": -6.0, "loose": 0.40, "drift": 0.13, "crust": 0.20, "glaze": 0.16, "wind": 35.0, "odds": [4, 4, 1, 2, 1, 2, 1]},
+	"afriski": {"temp": -2.0, "loose": 0.14, "drift": 0.14, "crust": 0.36, "glaze": 0.36, "wind": 40.0, "odds": [7, 1, 1, 2, 1, 2, 1]},
+	"jasna": {"temp": -6.0, "loose": 0.26, "drift": 0.16, "crust": 0.30, "glaze": 0.28, "wind": 25.0, "odds": [3, 3, 2, 2, 1, 2, 2]},
+	"whistler": {"temp": -4.0, "loose": 0.46, "drift": 0.09, "crust": 0.14, "glaze": 0.14, "wind": 40.0, "odds": [2, 5, 2, 3, 2, 1, 1]},
+	"tremblant": {"temp": -11.0, "loose": 0.24, "drift": 0.09, "crust": 0.32, "glaze": 0.42, "wind": 20.0, "odds": [4, 3, 1, 3, 1, 1, 1]},
+	"aspen": {"temp": -7.0, "loose": 0.44, "drift": 0.06, "crust": 0.10, "glaze": 0.08, "wind": 20.0, "odds": [6, 3, 1, 2, 1, 1, 1]},
+	"valle_nevado": {"temp": -4.0, "loose": 0.28, "drift": 0.12, "crust": 0.30, "glaze": 0.18, "wind": 50.0, "odds": [7, 2, 1, 1, 1, 1, 1]},
+	"cerro_catedral": {"temp": -2.0, "loose": 0.30, "drift": 0.16, "crust": 0.28, "glaze": 0.26, "wind": 40.0, "odds": [3, 3, 2, 3, 1, 2, 1]},
+	"hakuba": {"temp": -5.0, "loose": 0.54, "drift": 0.08, "crust": 0.10, "glaze": 0.08, "wind": 50.0, "odds": [3, 5, 1, 2, 2, 0, 1]},
+	"yongpyong": {"temp": -8.0, "loose": 0.16, "drift": 0.08, "crust": 0.30, "glaze": 0.40, "wind": 20.0, "odds": [6, 1, 1, 2, 1, 1, 1]},
+	"shymbulak": {"temp": -7.0, "loose": 0.34, "drift": 0.05, "crust": 0.18, "glaze": 0.16, "wind": 20.0, "odds": [5, 3, 1, 2, 1, 1, 1]},
+	"cardrona": {"temp": -3.0, "loose": 0.26, "drift": 0.17, "crust": 0.30, "glaze": 0.26, "wind": 30.0, "odds": [5, 2, 1, 2, 1, 2, 1]},
+	"thredbo": {"temp": -1.0, "loose": 0.20, "drift": 0.14, "crust": 0.36, "glaze": 0.38, "wind": 40.0, "odds": [4, 2, 2, 3, 1, 2, 1]},
 }
 const DEFAULT_CLIMATE := {"temp": -8.0, "loose": 0.3, "drift": 0.1, "crust": 0.2, "glaze": 0.2, "wind": 30.0, "odds": [4, 2, 1, 2, 1, 1, 1]}
 
@@ -51,7 +76,9 @@ var hour := 10.0
 var speed := 1.0            ## 0 = heure figée
 var weather := Weather.CLAIR
 var auto_weather := true
+var reel: Array = []       ## temps réel (core/meteo_reelle.gd), au format de WEATHER ; vide = temps du jeu
 var max_elevation := 32.0
+var _cote := 1.0                 ## 1 : soleil de midi au sud ; -1 dans l'hémisphère sud, où il passe au nord
 var climate: Dictionary = DEFAULT_CLIMATE
 var wind_axis := Vector2.RIGHT   ## cap du vent dominant de la station
 var fresh_cm := 0.0              ## neige tombée depuis le début de la partie (cm)
@@ -69,6 +96,7 @@ var exposure := 0.95
 var shadow_softness := 1.3       ## flou du bord d'ombre, en points de la carte d'ombre
 var _volumetric := 0
 var _blur := preload("res://world/motion_blur.gd").new()
+var _sain := preload("res://world/pixels_sains.gd").new()
 var _lens := Compositor.new()    ## posé sur la caméra du joueur seulement, pas sur un miroir d'eau
 var _fade_left := 0.0            ## fondu demandé par un menu : secondes restantes
 var _fade_time := 1.0
@@ -90,6 +118,7 @@ var _dof := CameraAttributesPractical.new()
 func setup(data: StationData) -> void:
 	station = data
 	max_elevation = data.doc.season_sun_deg
+	_cote = -1.0 if float(data.doc.get("lat", 45.0)) < 0.0 else 1.0
 	climate = CLIMATES.get(data.id, DEFAULT_CLIMATE)
 	_station_colors = Palette.station(data.id)
 	wind_axis = Vector2.from_angle(deg_to_rad(float(climate.wind)))
@@ -144,7 +173,7 @@ func setup(data: StationData) -> void:
 	_flakes = SnowAir.new()
 	_flakes.setup(data, wind_axis)
 	add_child(_flakes)
-	var effects: Array[CompositorEffect] = [_blur]
+	var effects: Array[CompositorEffect] = [_sain, _blur]
 	_lens.compositor_effects = effects
 	set_quality(Save.settings.quality)
 	apply()
@@ -230,7 +259,7 @@ func sun_direction() -> Vector3:
 	var el := deg_to_rad(max_elevation) * sun_height()
 	# Est -> sud -> ouest le jour, puis retour par le nord : la lune, à l'opposé, ne saute pas à minuit.
 	var az := PI * (hour - 7.3) / 10.4 if hour > 7.3 and hour < 17.7 else PI + PI * fposmod(hour - 17.7, 24.0) / 13.6
-	return Vector3(cos(az) * cos(el), sin(el), sin(az) * cos(el) * 0.9 + 0.05).normalized()
+	return Vector3(cos(az) * cos(el), sin(el), (sin(az) * cos(el) * 0.9 + 0.05) * _cote).normalized()
 
 
 func is_night() -> bool:
@@ -278,8 +307,9 @@ func _fade_step(delta: float) -> void:
 	_fade_left = maxf(_fade_left - delta, 0.0)
 	var k := smoothstep(0.0, 1.0, 1.0 - _fade_left / _fade_time)
 	hour = fposmod(_fade_hour + _fade_span * k, 24.0)
+	var goal: Array = reel if reel else WEATHER[weather]
 	for i in _now.size():
-		_now[i] = _blend(i, _fade_from[i], WEATHER[weather][i], k)
+		_now[i] = _blend(i, _fade_from[i], goal[i], k)
 	apply()
 	var world := get_parent() as World
 	if world:
@@ -364,7 +394,7 @@ func advance(delta: float, focus: Vector3) -> void:
 			_timer = randf_range(170.0, 330.0)
 			weather = _pick()
 	# Une perturbation met une demi-minute à s'installer ; le vent la précède.
-	var goal: Array = WEATHER[weather]
+	var goal: Array = reel if reel else WEATHER[weather]
 	if _fade_left <= 0.0:
 		for i in _now.size():
 			_now[i] = _blend(i, _now[i], goal[i], 1.0 - exp(-delta / (7.0 if i in [WIND, GUST] else 13.0)))

@@ -36,6 +36,8 @@ peut afficher un avertissement au premier lancement.
 | M | Select | carte et téléportation |
 | J, P, C | croix, stick droit | journal, photo, caméra |
 | R | croix bas | revenir sur la piste |
+| G | | motoneige ou parapente |
+| T | | enlever les skis, marcher |
 | Échap | Start | pause, heure, météo, tenue, réglages |
 
 ## Stations
@@ -45,9 +47,37 @@ peut afficher un avertissement au premier lancement.
 | Tignes – Val d'Isère | France | IGN LiDAR HD, Mapterhorn côté italien |
 | Zermatt – Cervinia | Suisse, Italie | swissALTI3D, Mapterhorn côté italien |
 | Jackson Hole | États-Unis | USGS 3DEP |
-| Poiana Brașov | Roumanie | FABDEM V1-2 |
+| Poiana Brașov | Roumanie | FABDEM V1-2 (30 m) |
 | Niseko United | Japon | tuiles d'altitude GSI |
 | Le Markstein | France | IGN LiDAR HD |
+| Chamonix – Brévent et Flégère | France | IGN LiDAR HD |
+| Val Thorens | France | IGN LiDAR HD |
+| Alpe d'Huez | France | IGN LiDAR HD |
+| La Bresse – Hohneck | France | IGN LiDAR HD |
+| Kitzbühel – Hahnenkamm | Autriche | laser 1 m, BEV |
+| Val Gardena | Italie | laser 2,5 m, Bolzano |
+| Wengen – Kleine Scheidegg | Suisse | swissALTI3D |
+| Grand Tourmalet | France | IGN LiDAR HD |
+| Åre | Suède | laser 1 m, Lantmäteriet |
+| Hemsedal | Norvège | laser 1 m, Kartverket |
+| Glencoe Mountain | Royaume-Uni | LiDAR for Scotland |
+| Sierra Nevada | Espagne | laser, IGN-CNIG |
+| Gudauri | Géorgie | FABDEM V1-2 (30 m) |
+| Afriski Mountain Resort | Lesotho | FABDEM V1-2 (30 m) |
+| Whistler Blackcomb | Canada | laser 2 m, HRDEM |
+| Mont-Tremblant | Canada | laser 2 m, HRDEM |
+| Aspen Mountain et Highlands | États-Unis | USGS 3DEP |
+| Valle Nevado – La Parva – El Colorado | Chili | FABDEM V1-2 (30 m) |
+| Cerro Catedral | Argentine | FABDEM V1-2 (30 m) |
+| Hakuba – Happo, 47 et Goryu | Japon | tuiles d'altitude GSI |
+| Yongpyong | Corée du Sud | FABDEM V1-2 (30 m) |
+| Shymbulak | Kazakhstan | FABDEM V1-2 (30 m) |
+| Cardrona | Nouvelle-Zélande | laser 1 m, LINZ |
+| Thredbo | Australie | NSW 5 m |
+
+Domaines représentés en partie seulement : Val Thorens, Alpe d'Huez, Kitzbühel,
+Val Gardena, Wengen, Åre et Hakuba. Là où aucun relevé laser libre n'existe, le
+relief vient d'une grille de 30 m, moins précise.
 
 Les écarts avec les chiffres officiels sont dans
 [docs/VALIDATION.md](docs/VALIDATION.md).
@@ -90,14 +120,21 @@ Le projet, l'environnement Python et le cache de données restent dans
 | Source | Stations | Licence | Mention |
 |---|---|---|---|
 | [OpenStreetMap](https://www.openstreetmap.org/copyright) | toutes | ODbL 1.0 | © les contributeurs d'OpenStreetMap |
-| [IGN LiDAR HD](https://www.data.gouv.fr/datasets/mnt-lidar-hd) | Tignes – Val d'Isère, Le Markstein | Licence Ouverte 2.0 | IGN, MNT LiDAR HD |
-| [swissALTI3D](https://www.swisstopo.admin.ch/fr/conditions-utilisation-geodonnees-et-geoservices-gratuit) | Zermatt | usage libre, source obligatoire | © swisstopo |
-| [Mapterhorn](https://download.mapterhorn.com/attribution.json), relief de la Vallée d'Aoste | Tignes et Zermatt, côté italien | CC BY 4.0 | Regione Autonoma Valle d'Aosta, via Mapterhorn |
-| [USGS 3DEP](https://www.usgs.gov/3d-elevation-program/about-3dep-products-services) | Jackson Hole | domaine public | U.S. Geological Survey, 3DEP |
-| [Tuiles d'altitude GSI](https://maps.gsi.go.jp/development/ichiran.html) | Niseko | [conditions GSI, PDL 1.0](https://www.gsi.go.jp/ENGLISH/page_e30286.html) | 地理院タイル（標高タイル）を加工して作成 / Created by editing GSI Tiles (elevation tiles) |
-| [FABDEM V1-2](https://doi.org/10.5523/bris.s5hqmjcdj8yo2ibzi9b4ew3sn) | Poiana Brașov | **CC BY-NC-SA 4.0, non commercial** | Neal et Hawker (2023), FABDEM V1-2 |
+| [IGN LiDAR HD](https://geoservices.ign.fr/lidarhd) et [RGE ALTI](https://geoservices.ign.fr/rgealti) | stations françaises | Licence Ouverte 2.0 | IGN, MNT LiDAR HD et RGE ALTI |
+| [swissALTI3D](https://www.swisstopo.admin.ch/fr/modele-altimetrique-swissalti3d) | Zermatt, Wengen | usage libre, source obligatoire | © swisstopo |
+| [Mapterhorn](https://mapterhorn.com/attribution) | côté italien de Tignes et Zermatt | CC BY 4.0 | Regione Autonoma Valle d'Aosta, via Mapterhorn |
+| [Mapterhorn](https://mapterhorn.com/attribution) | Kitzbühel, Sierra Nevada, Hemsedal, Cardrona | CC BY 4.0 | BEV ; IGN-CNIG ; © Kartverket ; Toitū Te Whenua LINZ ; via Mapterhorn |
+| [Mapterhorn](https://mapterhorn.com/attribution) | Val Gardena, Åre | CC0 | Provincia autonoma di Bolzano ; Lantmäteriet |
+| [Mapterhorn](https://mapterhorn.com/attribution) | Glencoe | Open Government Licence | Scottish Government, LiDAR for Scotland |
+| [Mapterhorn](https://mapterhorn.com/attribution) | Whistler, Mont-Tremblant | Licence du gouvernement ouvert, Canada | Ressources naturelles Canada, HRDEM |
+| [NSW 5 m Elevation](https://maps.six.nsw.gov.au/arcgis/rest/services/public/NSW_5M_Elevation/ImageServer) | Thredbo | CC BY 4.0 | © State of New South Wales (Spatial Services) |
+| [USGS 3DEP](https://www.usgs.gov/3d-elevation-program) | Jackson Hole, Aspen | domaine public | U.S. Geological Survey, 3DEP |
+| [Tuiles d'altitude GSI](https://maps.gsi.go.jp/development/ichiran.html) | Niseko, Hakuba | [conditions GSI, PDL 1.0](https://www.gsi.go.jp/ENGLISH/page_e30286.html) | 地理院タイル（標高タイル）を加工して作成 / Created by editing GSI Tiles (elevation tiles) |
+| [FABDEM V1-2](https://doi.org/10.5523/bris.s5hqmjcdj8yo2ibzi9b4ew3sn) | Poiana Brașov, Gudauri, Afriski, Valle Nevado, Catedral, Yongpyong, Shymbulak | **CC BY-NC-SA 4.0, non commercial** | Neal et Hawker (2023), FABDEM V1-2 |
 | [Copernicus DEM GLO-30](https://dataspace.copernicus.eu/explore-data/data-collections/copernicus-contributing-missions/collections-description/COP-DEM) | horizon de toutes | licence Copernicus WorldDEM-30 | produced using Copernicus WorldDEM-30 © DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018 provided under COPERNICUS by the European Union and ESA; all rights reserved |
 | [ESA WorldCover 2021](https://esa-worldcover.org/en/data-access) | toutes | CC BY 4.0 | © ESA WorldCover project 2021 / Contains modified Copernicus Sentinel data (2021) processed by ESA WorldCover consortium |
+| [Open-Meteo](https://open-meteo.com/) | météo réelle, en option | CC BY 4.0, usage non commercial | Données météo : Open-Meteo.com |
+| [flag-icons](https://github.com/lipis/flag-icons) | drapeaux | MIT | © 2013 Panayiotis Lipiridis |
 | [Sofia Sans](https://github.com/lettersoup/Sofia-Sans) | police du jeu | SIL OFL 1.1 | licence jointe dans `game/fonts/OFL-SofiaSans.txt` |
 | [Godot](https://godotengine.org/license/) | moteur | MIT | licence MIT |
 
@@ -106,6 +143,7 @@ FABDEM interdit tout usage commercial.
 
 Ces mentions sont affichées dans l'écran « Crédits » du jeu.
 
-Tant que le jeu reste privé, rien n'est distribué. S'il est un jour partagé,
-il faudra afficher ces mentions et fournir sur demande les données dérivées
-d'OSM sous ODbL ([FAQ de la fondation OSM](https://osmfoundation.org/wiki/Licence/Licence_and_Legal_FAQ)).
+Le code reste dans ce dépôt privé. Le jeu prêt à installer est publié dans
+[grand-domaine](https://github.com/mlelanno/grand-domaine) : les données dérivées
+d'OpenStreetMap qu'il contient sont fournies sur demande sous ODbL
+([FAQ de la fondation OSM](https://osmfoundation.org/wiki/Licence/Licence_and_Legal_FAQ)).

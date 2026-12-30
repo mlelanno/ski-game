@@ -48,6 +48,7 @@ const D_PLAN := 1.5
 
 static var _theme: Theme
 static var _fonts := {}
+static var _verrou := Mutex.new()
 
 
 static func calm() -> bool:
@@ -70,7 +71,9 @@ static func run_label(difficulty: String) -> String:
 # ---------------------------------------------------------------- polices
 
 static func _face(file: String, weight: int) -> Font:
-	var key := file + str(weight)
+	# Une police garde ses mesures en mémoire : le fil de chargement a la sienne, jamais celle du menu.
+	var key := file + str(weight) + ("" if OS.get_thread_caller_id() == OS.get_main_thread_id() else " fil")
+	_verrou.lock()
 	if not _fonts.has(key):
 		var f := FontVariation.new()
 		f.base_font = load("res://fonts/%s.ttf" % file)
@@ -78,7 +81,9 @@ static func _face(file: String, weight: int) -> Font:
 		f.variation_opentype = {ts.name_to_tag("wght"): weight}
 		f.opentype_features = {ts.name_to_tag("tnum"): 1}
 		_fonts[key] = f
-	return _fonts[key]
+	var police: Font = _fonts[key]
+	_verrou.unlock()
+	return police
 
 
 ## Texte courant ; à partir de 800, la version étroite des panneaux.

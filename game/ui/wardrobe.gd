@@ -32,6 +32,7 @@ var _brand := UiKit.soft("", UiKit.T_BODY)
 var _name := UiKit.title("", UiKit.T_TITLE)
 var _detail := UiKit.wrapped("", UiKit.T_BODY)
 var _facts := HFlowContainer.new()
+var _effects := Effects.new()
 var _keys := HFlowContainer.new()
 var _shown := {}                  ## article décrit par la fiche
 var _alone := false
@@ -180,6 +181,7 @@ func _make_sheet() -> void:
 	v.add_child(_detail)
 	_facts.add_theme_constant_override("h_separation", UiKit.S5)
 	v.add_child(_facts)
+	v.add_child(_effects)
 	v.add_child(UiKit.rule())
 	_keys.add_theme_constant_override("h_separation", UiKit.S4)
 	v.add_child(_keys)
@@ -289,6 +291,49 @@ func _put_on(card: Card) -> void:
 	_write_tints()
 
 
+## Barres des effets sur la glisse : la pièce regardée, un trait pour celle qu'on porte, et le vrai chiffre.
+class Effects extends Control:
+	const ROW := 34.0
+	var _new := {}
+	var _old := {}
+	var _same := true
+
+	func _init() -> void:
+		mouse_filter = Control.MOUSE_FILTER_IGNORE
+
+	func show_piece(family: String, a: Dictionary, worn: Dictionary) -> void:
+		_new = GearStats.effets(family, a)
+		_old = GearStats.effets(family, worn)
+		_same = a.get("id", "") == worn.get("id", "")
+		visible = not _new.is_empty()
+		custom_minimum_size.y = ROW * _new.size() + (0.0 if _same else 26.0)
+		queue_redraw()
+
+	func _draw() -> void:
+		var f := UiKit.font(600)
+		var a := size.x * 0.30
+		var b := size.x * 0.64
+		var y := 0.0
+		for k: String in _new:
+			var mid := y + ROW * 0.5
+			draw_string(f, Vector2(0, mid + 7), GearStats.NOMS[k], HORIZONTAL_ALIGNMENT_LEFT, a - 8.0, UiKit.T_SMALL, UiKit.SNOW)
+			var now := _at(_new[k][0])
+			draw_line(Vector2(a, mid), Vector2(b, mid), UiKit.WELL, 10.0)
+			draw_line(Vector2(a, mid), Vector2(lerpf(a, b, now), mid), UiKit.SNOW, 10.0)
+			if not _same and _old.has(k):
+				var was := _at(_old[k][0])
+				if absf(was - now) > 0.01:         # ce qu'on gagne en jaune, ce qu'on perd en creux
+					draw_line(Vector2(lerpf(a, b, was), mid), Vector2(lerpf(a, b, now), mid), UiKit.HERE if now > was else Color(UiKit.SNOW, 0.35), 10.0)
+				draw_line(Vector2(lerpf(a, b, was), mid - 11), Vector2(lerpf(a, b, was), mid + 11), UiKit.HERE, 3.0)
+			draw_string(f, Vector2(b + 14, mid + 7), _new[k][1], HORIZONTAL_ALIGNMENT_LEFT, size.x - b - 14.0, UiKit.T_SMALL, UiKit.SNOW_SOFT)
+			y += ROW
+		if not _same:
+			draw_string(UiKit.font(500), Vector2(0, y + 20), "Trait jaune : ce que tu portes.", HORIZONTAL_ALIGNMENT_LEFT, size.x, UiKit.T_SMALL, UiKit.SNOW_SOFT)
+
+	static func _at(x: float) -> float:
+		return clampf((x - 0.8) / 0.4, 0.04, 1.0)
+
+
 func _store(choice: String) -> void:
 	# Prendre des skis ou un snowboard, c'est aussi les chausser.
 	if _family in ["ski", "snowboard"] and Save.settings.gear != _family:
@@ -346,7 +391,9 @@ func _describe(a: Dictionary) -> void:
 	for k: String in d:
 		var s: Array = SIZES.get(k, [k, ""])
 		_facts.add_child(UiKit.figure(("%s\u00a0%s" % [String.num(float(d[k]), 1).trim_suffix(".0").replace(".", ","), s[1]]).strip_edges(), s[0], 34))
-	_facts.visible = not d.is_empty() and size.y > 700.0
+	var tuned := _family in ["ski", "snowboard", "fixation", "baton"]
+	_facts.visible = not d.is_empty() and not tuned and size.y > 700.0
+	_effects.show_piece(_family if tuned else "", a, _worn())
 	_write_keys()
 
 

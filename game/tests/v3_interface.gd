@@ -5,7 +5,7 @@ extends "res://tests/ui_check.gd"
 ## leur effet. Avec un dossier : captures de chaque page, trois tailles d'écran, deux tailles de texte.
 
 const SIZES := [Vector2i(1280, 720), Vector2i(1920, 1080), Vector2i(2560, 1440)]
-const SPARE := [KEY_F1, KEY_F2, KEY_F3, KEY_F4, KEY_F5, KEY_F6, KEY_F7, KEY_F8, KEY_F9, KEY_F10, KEY_F12, KEY_INSERT, KEY_HOME, KEY_PAGEDOWN, KEY_PAGEUP, KEY_END]
+const SPARE := [KEY_F1, KEY_F2, KEY_F3, KEY_F4, KEY_F5, KEY_F6, KEY_F7, KEY_F8, KEY_F9, KEY_F10, KEY_F12, KEY_INSERT, KEY_HOME, KEY_PAGEDOWN, KEY_PAGEUP, KEY_END, KEY_DELETE, KEY_KP_MULTIPLY]
 
 
 ## Écoute ce que le monde transmet à ses systèmes.
@@ -309,7 +309,7 @@ func _image() -> void:
 					"fps_limit": ok = Engine.max_fps == want
 					"vsync": ok = DisplayServer.window_get_vsync_mode() == (DisplayServer.VSYNC_ENABLED if x > 0.5 else DisplayServer.VSYNC_DISABLED)
 					"render_scale": ok = is_equal_approx(view.scaling_3d_scale, x)
-					"antialiasing": ok = [view.screen_space_aa, view.msaa_3d, view.use_taa] == [[0, 0, false], [Viewport.SCREEN_SPACE_AA_SMAA, 0, false], [0, Viewport.MSAA_2X, false], [0, Viewport.MSAA_4X, false], [0, 0, true]][int(x)]
+					"antialiasing": ok = [view.screen_space_aa, view.msaa_3d, view.use_taa] == [[0, 0, false], [Viewport.SCREEN_SPACE_AA_SMAA, 0, false], [0, Viewport.MSAA_4X, false], [0, Viewport.MSAA_4X, false], [0, 0, true]][int(want)]
 					_: ok = is_equal_approx(float(probe.got.get(k, -1)), float(want))
 				wrong += int(not ok)
 			check(wrong == 0, "%s : %d valeurs essayées, toutes transmises" % [row[1], steps.size()])

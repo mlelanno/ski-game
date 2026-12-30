@@ -33,6 +33,8 @@ func partir(l: PackedVector2Array, n: int, dir: int) -> void:
 
 
 func avancer(dt: float, joueur: Vector3) -> void:
+	if _a_terre(dt):
+		return
 	_temps += dt
 	var ici := Vector2(s.pos.x, s.pos.z)
 	if ici.distance_to(ligne[i]) < 1.1:

@@ -100,6 +100,8 @@ func follow(target: Vector3, yaw: float, speed: float, delta: float) -> void:
 	var riding := skier == null or speed <= 0.0
 	var vel := skier.vel if not riding else Vector3.ZERO
 	var air := not riding and skier.airborne
+	var aile := skier.engin as Parapente if air else null      # sous la voile : elle et l'horizon dans l'image
+	var libre := smoothstep(4.0, 25.0, skier.pos.y - station.height_at(skier.pos.x, skier.pos.z)) if aile else 0.0
 	if _focus.distance_to(target) > 40.0:
 		_cut = true
 	var view: Array = PRESETS[preset]
@@ -123,6 +125,8 @@ func follow(target: Vector3, yaw: float, speed: float, delta: float) -> void:
 		_rear = false
 	if not riding and skier.fall_timer > 0.0:
 		course = _yaw.x     # pendant une chute, on ne tourne pas
+	elif aile:
+		course -= skier.turn * 0.22
 	elif not riding and not air:
 		course -= skier.turn * Tuning.CAM_LEAD * smoothstep(2.0, 8.0, speed)
 	var late := wrapf(_yaw.x - course, -PI, PI)
@@ -147,7 +151,7 @@ func follow(target: Vector3, yaw: float, speed: float, delta: float) -> void:
 	var a := _yaw.x + orbit.x
 	var behind := Vector3(sin(a), 0, cos(a))
 	var hill := station.height_at(_focus.x + behind.x * _back.x, _focus.z + behind.z * _back.x) - station.height_at(_focus.x, _focus.z)
-	_rise = _spring(_rise, clampf(hill, -0.45 * _back.x, 0.9 * _back.x) * (0.85 if hill > 0.0 else 0.5), 4.0, delta)
+	_rise = _spring(_rise, clampf(hill, -0.45 * _back.x, 0.9 * _back.x) * (0.85 if hill > 0.0 else 0.5) * (1.0 - libre), 4.0, delta)
 
 	# Un obstacle : la caméra passe au-dessus, sinon tourne autour du skieur, sinon se rapproche.
 	_look_around()
@@ -208,7 +212,10 @@ func follow(target: Vector3, yaw: float, speed: float, delta: float) -> void:
 		ahead = bend * 0.30
 		var there := station.height_at(_focus.x + ahead.x * 1.6, _focus.z + ahead.z * 1.6) - station.height_at(_focus.x, _focus.z)
 		ahead.y = clampf(there * Tuning.CAM_SLOPE, -6.0, 4.0)
+	ahead.y = lerpf(ahead.y, 0.0, libre)
 	ahead -= behind * 1.6
+	if aile:
+		ahead.y += 1.5 + 1.0 * libre
 	if _cut:
 		_lead = ahead
 		_lead_v = Vector3.ZERO
@@ -226,12 +233,12 @@ func follow(target: Vector3, yaw: float, speed: float, delta: float) -> void:
 	var to_him := (_focus + Vector3(0, 0.9, 0) - at).normalized()
 	var to_aim := (aim - at).normalized()
 	var gap := to_him.angle_to(to_aim)
-	var keep := CAM_KEEP * (0.45 if skier.engin and not riding else 1.0)      # un engin est plus grand que le skieur
+	var keep := CAM_KEEP * (0.75 if aile else 0.45 if skier.engin and not riding else 1.0)      # un engin est plus grand que le skieur
 	if gap > keep and gap < 3.0:
 		aim = at + to_him.slerp(to_aim, keep / gap) * at.distance_to(aim)
 	if at.distance_to(aim) > 0.2:
 		look_at(aim, Vector3.UP)
-	_roll = _spring(_roll, -skier.lean * Tuning.CAM_ROLL if not riding else 0.0, 4.0, delta)
+	_roll = _spring(_roll, -aile.gite * 0.28 if aile else -skier.lean * Tuning.CAM_ROLL if not riding else 0.0, 4.0, delta)
 	_tremble(speed, riding, air, delta)
 	fov_goal = lerpf(Tuning.CAM_FOV, Tuning.CAM_FOV_FAST, smoothstep(Tuning.CAM_FAST.x, Tuning.CAM_FAST.y, speed)) if not riding else Tuning.CAM_FOV
 	_open = _spring(_open, fov_goal, 2.4, delta)

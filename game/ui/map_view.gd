@@ -45,6 +45,9 @@ var _legend := UiKit.hbox(UiKit.S4)
 var _compass := Control.new()
 var _reticle := Control.new()
 var _go: Button
+var courses: Courses               ## donné par Main
+var _events := Control.new()
+var _spots: Array[Dictionary] = []    ## {i, at, foot}
 
 
 func setup(source: StationData) -> void:
@@ -57,6 +60,9 @@ func _ready() -> void:
 	visible = false
 	mouse_filter = Control.MOUSE_FILTER_STOP
 	_frame.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_events.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_events.draw.connect(_draw_events)
+	add_child(UiKit.full(_events))
 	add_child(UiKit.full(_frame))
 
 	var head := PanelContainer.new()
@@ -284,9 +290,11 @@ func _process(delta: float) -> void:
 		return
 	if _card.size.y > _card.get_combined_minimum_size().y + 1.0:
 		_card.reset_size()       # les textes à la ligne se mesurent en deux temps
+	_events.visible = _step == Step.OPEN
 	if _step != Step.OPEN:
 		_advance(minf(delta, 0.05))
 		return
+	_place_events()
 	_block_names()
 	if not _fly.is_empty():
 		_fly.t = minf(1.0, _fly.t + delta / UiKit.time(_fly.time))
@@ -469,7 +477,9 @@ func _repick() -> void:
 
 
 func _pick_at(at: Vector2, reach := 16.0) -> void:
-	var got: Dictionary = {"kind": "pin"} if _on_pin(at, reach) else _plan.pick(at, reach)
+	var got: Dictionary = {"kind": "pin"} if _on_pin(at, reach) else _event_at(at, reach)
+	if got.is_empty():
+		got = _plan.pick(at, reach)
 	if got.hash() != _picked.hash():
 		_picked = got
 		_show_card()
@@ -491,10 +501,11 @@ func _show_card() -> void:
 			"lift": _lift_card(data.lifts[_picked.index], _picked.end)
 			"place": _place_card(_picked.place)
 			"pin": _pin_card()
+			"event": _event_card(courses.liste()[_picked.index])
 		_go = UiKit.button(_go_text(), _travel, true)
 		_go.focus_mode = Control.FOCUS_NONE
 		_card_box.add_child(_go)
-		var mark := UiKit.button("Enlever le repère" if _picked.kind == "pin" else "Poser le repère", _toggle_pin, false, "repere")
+		var mark := UiKit.button({"pin": "Enlever le repère", "event": "Y aller à skis"}.get(_picked.kind, "Poser le repère"), _toggle_pin, false, "repere")
 		mark.focus_mode = Control.FOCUS_NONE
 		_card_box.add_child(mark)
 		_card.reset_size()
@@ -502,7 +513,7 @@ func _show_card() -> void:
 
 
 func _go_text() -> String:
-	return "Partir du haut" if _picked.kind == "run" else "Y aller"
+	return {"run": "Partir du haut", "event": "Partir tout de suite"}.get(_picked.kind, "Y aller")
 
 
 func _card_head(icon: Control, name_: String, sub: String) -> void:
@@ -551,6 +562,88 @@ func _place_card(p: Dictionary) -> void:
 	_card_head(UiKit.Icon.new(p.kind, 40), p.name, "%s, %s d'altitude" % [kind, UiKit.metres(p.alt)])
 
 
+# ---------------------------------------------------------------- épreuves
+
+func _event_card(e: Dictionary) -> void:
+	_card_head(UiKit.DiffIcon.new(e.niveau, 40), e.titre, "%s, %s, %s" % [e.lieu, Courses.heure_texte(e.heure), str(Courses.NIVEAUX.get(e.niveau, "Moyen")).to_lower()])
+	_card_box.add_child(UiKit.wrapped(Courses.GENRES[e.genre][1]))
+	var non := courses.annulee(e)
+	if non != "":
+		_card_box.add_child(UiKit.wrapped(non, UiKit.T_BODY, UiKit.HERE))
+	_card_box.add_child(UiKit.soft("%s, %d m de dénivelé" % [UiKit.length_text(e.long), int(e.chute)]))
+	CoursesUi._medals(_card_box, e)
+	var best := courses.meilleur(e)
+	_card_box.add_child(UiKit.soft("Pas encore courue." if best.is_empty() else "Ton meilleur : " + Courses.valeur_texte(e.genre, best.valeur)))
+
+
+## Un rond par départ. Ceux qui se touchent s'écartent, reliés à leur vrai point par un trait.
+func _place_events() -> void:
+	_spots.clear()
+	if courses == null:
+		return
+	var zone := Rect2(Vector2.ZERO, size).grow(20.0)
+	var used: Array[Vector2] = []
+	var list := courses.liste()
+	for i in list.size():
+		var e := list[i]
+		var foot := _plan.to_screen(Vector3(e.depart.x, data.height(e.depart.x, e.depart.y), e.depart.y))
+		if not zone.has_point(foot):
+			continue
+		var at := foot + Vector2(0, -34)
+		for k in 40:
+			var ring := (k + 7) / 8
+			at = foot + Vector2(0, -34) + (Vector2.ZERO if k == 0 else Vector2.from_angle(-PI * 0.5 + (k % 8) * TAU / 8.0) * 42.0 * ring)
+			if used.all(func(u: Vector2) -> bool: return u.distance_to(at) > 40.0):
+				break
+		used.append(at)
+		_spots.append({"i": i, "at": at, "foot": foot})
+	_events.queue_redraw()
+
+
+func _event_at(at: Vector2, reach: float) -> Dictionary:
+	var out := {}
+	var low := 18.0 + reach * 0.25
+	for s in _spots:
+		var d := (s.at as Vector2).distance_to(at)
+		if d < low:
+			low = d
+			out = {"kind": "event", "index": s.i}
+	return out
+
+
+func _draw_events() -> void:
+	if courses == null:
+		return
+	var c := _events
+	var next: String = courses.prochaine().get("id", "")
+	var f := UiKit.font(700)
+	for s in _spots:
+		c.draw_line(s.foot, s.at, UiKit.INK, 2.5, true)
+		c.draw_circle(s.foot, 4.0, UiKit.INK, true, -1.0, true)
+	var devant := func(s) -> bool:      # l'étiquette passe devant les marqueurs voisins
+		return courses.liste()[s.i].id == next or (_picked.get("kind", "") == "event" and _picked.index == s.i)
+	var ordre: Array = _spots.filter(func(s) -> bool: return not devant.call(s)) + _spots.filter(devant)
+	for s in ordre:
+		var e: Dictionary = courses.liste()[s.i]
+		var hot: bool = e.id == next
+		var on: bool = _picked.get("kind", "") == "event" and _picked.index == s.i
+		var m := int(courses.meilleur(e).get("medaille", 0))
+		var p: Vector2 = s.at
+		c.draw_circle(p, 20.0, Courses.COULEURS[m] if m > 0 else UiKit.INK, true, -1.0, true)
+		c.draw_circle(p, 16.0, UiKit.HERE if hot else (UiKit.SNOW if on else UiKit.INK), true, -1.0, true)
+		CoursesUi.draw_kind(c, e.genre, p, 21.0, UiKit.INK if hot or on else UiKit.SNOW)
+		if hot or on:
+			var t: String = Courses.heure_texte(e.heure) + (", à suivre" if hot else "")
+			var w := f.get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, UiKit.T_SMALL).x
+			var x := p.x + 24.0 if p.x + w + 40.0 < size.x else p.x - 36.0 - w
+			c.draw_rect(Rect2(x, p.y - 15, w + 12, 30), UiKit.INK_DEEP)
+			c.draw_string(f, Vector2(x + 6, p.y + 7), t, HORIZONTAL_ALIGNMENT_LEFT, -1, UiKit.T_SMALL, UiKit.SNOW)
+		elif _plan.pose().span < 2600.0:
+			var t := Courses.heure_texte(e.heure)
+			c.draw_string_outline(f, p + Vector2(-40, 35), t, HORIZONTAL_ALIGNMENT_CENTER, 80, 17, 7, UiKit.SNOW)
+			c.draw_string(f, p + Vector2(-40, 35), t, HORIZONTAL_ALIGNMENT_CENTER, 80, 17, UiKit.INK)
+
+
 # ---------------------------------------------------------------- repère
 
 func _show_pin() -> void:
@@ -592,6 +685,9 @@ func _toggle_pin() -> void:
 		_picked = {}
 		_pinned = false
 		_show_card()
+	elif _picked.get("kind", "") == "event":      # le repère guide jusqu'au départ
+		_drop_pin(_goal().mark)
+		closed.emit()
 	elif not _picked.is_empty():
 		_drop_pin(_goal().mark)
 	else:
@@ -621,6 +717,10 @@ func _goal() -> Dictionary:
 			var q := p[1 if start else -2]
 			var out := Vector3(a.x - q.x, 0, a.z - q.z).normalized()
 			return {"mark": a, "pos": a + out * (7.0 if start else 12.0), "heading": -out if start else out}
+	if _picked.kind == "event":
+		var e := courses.liste()[_picked.index]
+		var o := _on_map(Vector3(e.depart.x, 0, e.depart.y))
+		return {"mark": o, "pos": o, "heading": Vector3(e.cap.x, 0, e.cap.y)}
 	if _picked.kind == "pin":
 		return {"mark": _plan.pin, "pos": _plan.pin, "heading": Vector3.ZERO}
 	var at: Vector3 = _picked.place.pos
@@ -642,6 +742,9 @@ func _shore(at: Vector3) -> Vector3:
 
 func _travel() -> void:
 	if _picked.is_empty() or not _fly.is_empty():
+		return
+	if _picked.kind == "event":
+		courses.lancer(courses.liste()[_picked.index])
 		return
 	var g := _goal()
 	Sfx.play("click")

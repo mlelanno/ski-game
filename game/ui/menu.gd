@@ -1,7 +1,7 @@
 class_name Menu
 extends Control
 ## Menu principal : un volet d'encre à trois pages (accueil, départ, stations), le plan peint de la
-## station choisie pour rêver.
+## station choisie pour rêver, ou la carte du monde sur la page des stations.
 ## Pendant le chargement, les pistes se tracent sur le plan ; « Chausser les skis » plonge dedans.
 
 signal chosen(id: String)
@@ -30,18 +30,28 @@ var _gear: UiKit.Dial
 var _strip := PanelContainer.new()
 var _name := UiKit.title("", UiKit.T_SCREEN)
 var _place := UiKit.soft("", UiKit.T_BODY)
+var _flags := UiKit.hbox(UiKit.S1)
 var _tag := UiKit.wrapped("", UiKit.T_BODY, UiKit.SNOW)
 var _facts := HFlowContainer.new()
 var _state := UiKit.soft("")
 var _bar := Control.new()
 var _go: Button
 var _plan: PlanScene
+var _map: WorldMap
+var _top := PanelContainer.new()  ## boutons des régions, sur la carte
+var _search := LineEdit.new()
+var _none := UiKit.wrapped("Aucune station de ce nom.")
+var _back: Button                ## « Retour » de la page des stations
+var _shown := ""                 ## station décrite dans le bandeau
+var _aim := ""                   ## station de la liste vers laquelle la carte va partir
+var _aim_wait := 0.0
 var _reader: Thread              ## lit le plan de la station
 var _reading := ""
 var _outlines: Thread            ## silhouettes des six montagnes
 var _wish := ""                  ## station visée au clavier, pas encore chargée
 var _wish_wait := 0.0
 var _loading := false
+var _percent := 0.0
 var _part := 0.0
 var _began := 0
 var _journal_later := false
@@ -71,9 +81,15 @@ func _ready() -> void:
 	var v := UiKit.vbox(UiKit.S2)
 	_side.add_child(v)
 	v.add_child(UiKit.title("Grand Domaine", UiKit.T_SCREEN))
+	_map = WorldMap.new()
+	_map.visible = false
+	add_child(UiKit.full(_map))
+	move_child(_map, 1)
+	_map.looked.connect(_describe)
+	_map.picked.connect(_choose)
 	_make_home(_new_page(v, "accueil"))
 	_make_start(_new_page(v, "depart"))
-	_make_stations(_new_page(v, "stations"))
+	_make_stations(v)
 	show_page("accueil")
 
 	_strip.add_theme_stylebox_override("panel", UiKit.flat(UiKit.INK, 0, Vector2(UiKit.S6, UiKit.S4)))
@@ -89,7 +105,10 @@ func _ready() -> void:
 	row.add_child(words)
 	_name.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	words.add_child(_name)
-	words.add_child(_place)
+	var where := UiKit.hbox(UiKit.S2)
+	where.add_child(_flags)
+	where.add_child(_place)
+	words.add_child(where)
 	words.add_child(_tag)
 	var right := UiKit.vbox(UiKit.S3)
 	right.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -123,9 +142,22 @@ func show_page(name_: String) -> void:
 	_page = name_
 	for k: String in _pages:
 		(_pages[k] as Control).visible = k == name_
+	var world_ := name_ == "stations"
+	_map.visible = world_
+	_top.visible = world_
+	if world_:
+		_search.text = ""
+		_filter("")
+		_map.current = current
+		_map.refresh()
+	else:
+		_map.look("")
+		_aim = ""
+	_describe(current)
 	if name_ == "accueil":
 		_write_resume()
 	_focus_page()
+	_fit.call_deferred()
 
 
 func _focus_page() -> void:
@@ -138,6 +170,14 @@ func _focus_page() -> void:
 		c = _signs[current]
 	if c:
 		c.grab_focus()
+	if _page == "stations" and c:         # la liste vient d'apparaître : elle défile une fois mise en page
+		await get_tree().process_frame
+		await get_tree().process_frame
+		var s := c.get_parent()
+		while s and not s is ScrollContainer:
+			s = s.get_parent()
+		if s and _page == "stations":
+			(s as ScrollContainer).ensure_control_visible(c)
 
 
 func _make_home(v: VBoxContainer) -> void:
@@ -150,10 +190,11 @@ func _make_home(v: VBoxContainer) -> void:
 	var go := UiKit.button("Jouer", show_page.bind("depart"), false, "reprendre")
 	_first["accueil"] = go
 	v.add_child(go)
-	for a: Array in [["Stations", show_page.bind("stations"), "stations"], ["Carnet", _open_journal, "carnet"],
+	for a: Array in [["Carte du monde", show_page.bind("stations"), "stations"], ["Carnet", _open_journal, "carnet"],
 			["Vestiaire", _main.open_gear, "materiel"], ["Réglages", _main.open_settings, "reglages"],
 			["Crédits", _main.open_credits, "credits"], ["Quitter", _main.quit_game, "quitter"]]:
 		v.add_child(UiKit.button(a[0], a[1], false, a[2]))
+	v.add_child(UpdateBox.new(_main, false))
 
 
 func _make_start(v: VBoxContainer) -> void:
@@ -161,12 +202,13 @@ func _make_start(v: VBoxContainer) -> void:
 	_first["depart"] = _go
 	v.add_child(_go)
 	v.add_child(UiKit.rule())
-	var ids := StationData.list_ids()
-	_stations = UiKit.Dial.new("Station", 0, Array(ids).map(func(id: String) -> String: return PlanData.header(id).short_name))
+	var ids := _sorted()
+	_stations = UiKit.Dial.new("Station", 0, Array(ids).map(func(id: String) -> String: return PlanData.brief(id).short_name))
 	_stations.changed.connect(func(x: float) -> void:
 		_wish = ids[int(x)]
 		_wish_wait = PAUSE)
 	v.add_child(_stations)
+	v.add_child(UiKit.button("Choisir sur la carte", show_page.bind("stations"), false, "stations"))
 	var hours := UiKit.Dial.new("Heure", hour, HOURS.map(func(h: Array) -> String: return h[0]))
 	hours.changed.connect(func(x: float) -> void: hour = int(x))
 	v.add_child(hours)
@@ -190,28 +232,143 @@ func _name_go() -> void:
 	_go.text = "Chausser le snowboard" if board else "Chausser les skis"
 
 
-func _make_stations(v: VBoxContainer) -> void:
-	v.add_theme_constant_override("separation", UiKit.S1)
-	for id in StationData.list_ids():
-		var s := StationSign.new(PlanData.header(id))
-		s.pressed.connect(func() -> void:
-			select(id)
-			show_page("depart"))
-		s.focus_entered.connect(func() -> void:
-			if id != current:
-				_wish = id
-				_wish_wait = PAUSE)
+## Stations par ordre alphabétique.
+static func _sorted() -> Array[String]:
+	var ids := PlanData.ids()
+	ids.sort_custom(func(a: String, b: String) -> bool:
+		return _plain(PlanData.brief(a).short_name) < _plain(PlanData.brief(b).short_name))
+	return ids
+
+
+## Minuscules sans accents, pour chercher et trier.
+static func _plain(s: String) -> String:
+	s = s.to_lower()
+	for pair: Array in [["àâäáãåă", "a"], ["éèêëě", "e"], ["îïíì", "i"], ["ôöóòõø", "o"], ["ùûüúů", "u"], ["çčć", "c"], ["ñń", "n"], ["šșş", "s"], ["žż", "z"], ["țť", "t"], ["řŕ", "r"], ["ýÿ", "y"], ["-–'’", " "]]:
+		for c: String in pair[0]:
+			s = s.replace(c, pair[1])
+	return s
+
+
+## Recherche, liste alphabétique et boutons des régions ; la carte du monde occupe le reste.
+func _make_stations(side: VBoxContainer) -> void:
+	var all := UiKit.vbox(UiKit.S2)
+	all.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	side.add_child(all)
+	_pages["stations"] = all
+	_search.placeholder_text = "Chercher une station, un pays"
+	_search.custom_minimum_size.y = UiKit.TARGET
+	_search.clear_button_enabled = true
+	for s: String in ["normal", "focus"]:
+		var box := UiKit.flat(UiKit.WELL, UiKit.RADIUS, Vector2(18, 8))
+		if s == "focus":
+			box.bg_color = Color.TRANSPARENT
+			box.border_color = UiKit.HERE
+			box.set_border_width_all(3)
+		_search.add_theme_stylebox_override(s, box)
+	_search.add_theme_color_override("font_color", UiKit.SNOW)
+	_search.add_theme_color_override("font_placeholder_color", UiKit.SNOW_SOFT)
+	_search.add_theme_color_override("caret_color", UiKit.HERE)
+	_search.text_changed.connect(_filter)
+	_search.text_submitted.connect(func(_t: String) -> void:
+		for s: StationSign in _signs.values():
+			if s.visible:
+				s.grab_focus()
+				return)
+	all.add_child(_search)
+	var v := UiKit.vbox(UiKit.S1)
+	v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	all.add_child(Screens._scroller(v))
+	for id in _sorted():
+		var s := StationSign.new(PlanData.brief(id))
+		s.pressed.connect(_choose.bind(id))
+		s.focus_entered.connect(_aim_at.bind(id))
+		s.mouse_entered.connect(_aim_at.bind(id))
 		_signs[id] = s
 		v.add_child(s)
-	v.add_child(UiKit.button("Retour", show_page.bind("accueil")))
+	_none.visible = false
+	v.add_child(_none)
+	_back = UiKit.button("Retour", show_page.bind("accueil"))
+	all.add_child(_back)
+
+	_top.add_theme_stylebox_override("panel", UiKit.flat(UiKit.INK, 0, Vector2(UiKit.S3, UiKit.S1)))
+	_top.set_anchors_and_offsets_preset(Control.PRESET_TOP_WIDE)
+	_top.offset_left = WIDE + 2.0
+	add_child(_top)
+	var row := HFlowContainer.new()
+	row.add_theme_constant_override("h_separation", 0)
+	row.add_theme_constant_override("v_separation", 0)
+	_top.add_child(row)
+	for r in _map.regions():
+		var b := UiKit.button(r, _map.show_region.bind(r))
+		b.add_theme_font_size_override("font_size", UiKit.T_SMALL)
+		for st: String in ["normal", "hover", "pressed"]:
+			b.add_theme_stylebox_override(st, UiKit.flat(Color.TRANSPARENT, 0, Vector2(14, 6)))
+		b.add_theme_stylebox_override("focus", UiKit.Sign.new(UiKit.HERE, Vector2(14, 6), 0.0))
+		b.custom_minimum_size.y = 42
+		row.add_child(b)
+
+
+func _filter(what: String) -> void:
+	var w := _plain(what.strip_edges())
+	var any := false
+	for id: String in _signs:
+		var b := PlanData.brief(id)
+		var on := w == "" or w in _plain(" ".join([b.name, b.short_name, b.get("country", ""), b.get("region", ""), WorldMap.continent(b)]))
+		(_signs[id] as StationSign).visible = on
+		any = any or on
+	_none.visible = not any
+
+
+## La carte part vers la station quand on s'arrête sur son nom.
+func _aim_at(id: String) -> void:
+	_describe(id)
+	_aim = id
+	_aim_wait = 0.16
+
+
+func _choose(id: String) -> void:
+	select(id)
+	show_page("depart")
+
+
+## Carte au clavier (touches de déplacement, page haut et bas) et à la manette (stick droit, gâchettes).
+func _drive_map(delta: float) -> void:
+	if _aim != "":
+		_aim_wait -= delta
+		if _aim_wait <= 0.0:
+			_map.aim(_aim)
+			_aim = ""
+	var move := Vector2.ZERO
+	var zoom := 0.0
+	if not _search.has_focus():
+		move = Vector2(GameInput.held("steer_right") - GameInput.held("steer_left"), GameInput.held("brake") - GameInput.held("tuck"))
+		zoom = float(Input.is_physical_key_pressed(KEY_PAGEUP) or Input.is_physical_key_pressed(KEY_KP_ADD)) - float(Input.is_physical_key_pressed(KEY_PAGEDOWN) or Input.is_physical_key_pressed(KEY_KP_SUBTRACT))
+	var stick := false
+	for pad in Input.get_connected_joypads():
+		var s := Vector2(Input.get_joy_axis(pad, JOY_AXIS_RIGHT_X), Input.get_joy_axis(pad, JOY_AXIS_RIGHT_Y))
+		if s.length() > 0.2:
+			move += s
+			stick = true
+		zoom += Input.get_joy_axis(pad, JOY_AXIS_TRIGGER_RIGHT) - Input.get_joy_axis(pad, JOY_AXIS_TRIGGER_LEFT)
+	if move.length() > 0.1:
+		_map.pan(-move.limit_length(1.0) * delta * size.y * 0.8)
+	if absf(zoom) > 0.1:
+		_map.zoom_by(_map.free.get_center(), exp(zoom * delta * 1.7))
+	if stick:                              # la station du milieu devient celle de la liste
+		var id := _map.central()
+		if id != "" and id != _shown:
+			_map.look(id)
+			if (_signs[id] as Control).visible:
+				(_signs[id] as Control).grab_focus()
+				_aim = ""
 
 
 func _write_resume() -> void:
 	var d := Main.saved_place()
-	_resume_box.visible = not d.is_empty() and d.station in StationData.list_ids()
+	_resume_box.visible = not d.is_empty() and d.station in PlanData.ids()
 	if _resume_box.visible:
 		var h := float(d.hour)
-		_resume_text.text = "%s, %d h %02d" % [PlanData.header(d.station).short_name, int(h), int(fposmod(h, 1.0) * 60.0)]
+		_resume_text.text = "%s, %d h %02d" % [PlanData.brief(d.station).short_name, int(h), int(fposmod(h, 1.0) * 60.0)]
 
 
 func _continue() -> void:
@@ -233,7 +390,7 @@ func _exit_tree() -> void:
 
 
 func _read_outlines() -> void:
-	for id: String in _signs:
+	for id: String in PlanData.ids():
 		var line := PlanData.skyline(id)
 		(_signs[id] as StationSign).put_line.call_deferred(line)
 
@@ -262,20 +419,36 @@ func select(id: String) -> void:
 		return
 	current = id
 	_go_later = false
-	_stations.value = float(StationData.list_ids().find(id))
+	_stations.value = float(_sorted().find(id))
 	_stations.queue_redraw()
-	var h := PlanData.header(id)
+	_describe(id)
+	_read_plan()
+	chosen.emit(id)
+
+
+## Le bandeau du bas : la station chargée, ou celle qu'on regarde sur la carte.
+func _describe(id: String) -> void:
+	if id == "":
+		id = current
+	if id == _shown or id == "":
+		return
+	_shown = id
+	var h := PlanData.brief(id)
 	_name.text = h.name
 	_place.text = "%s, %s" % [h.region, h.country]
 	_tag.text = h.tagline
+	for c in _flags.get_children():
+		_flags.remove_child(c)
+		c.queue_free()
+	for c in Drapeaux.station(id, h.country):
+		_flags.add_child(Drapeaux.image(c, 22))
 	for c in _facts.get_children():
 		_facts.remove_child(c)
 		c.queue_free()
 	var f := PlanData.facts(id)
-	for x: Array in [[UiKit.number(f.named), "pistes nommées"], [UiKit.number(f.lifts), "remontées"], [UiKit.metres(f.low), "au plus bas"], [UiKit.metres(f.top), "au plus haut"]]:
+	for x: Array in [[UiKit.number(f.named), "pistes nommées"], [UiKit.number(f.km), "km de pistes"], [UiKit.number(f.lifts), "remontées"], [UiKit.metres(f.low), "au plus bas"], [UiKit.metres(f.top), "au plus haut"]]:
 		_facts.add_child(UiKit.figure(x[0], x[1], 40))
-	_read_plan()
-	chosen.emit(id)
+	_write_state()
 
 
 func _read_plan() -> void:
@@ -338,7 +511,8 @@ func set_state(loading: bool, percent: float) -> void:
 	if _loading and not loading:
 		Save.progress["chargement"] = Time.get_ticks_msec() - _began
 	_loading = loading
-	_state.text = "" if loading else ("Pas encore explorée" if percent < 0.5 else "Explorée à %d\u00a0%%" % roundi(percent))
+	_percent = percent
+	_write_state()
 	_go.disabled = false
 	if not loading:
 		if _go_later:
@@ -347,6 +521,14 @@ func set_state(loading: bool, percent: float) -> void:
 			play.emit(_go_resume)
 		elif visible and get_viewport().gui_get_focus_owner() == null:
 			_focus_page()
+
+
+func _write_state() -> void:
+	if _shown == current:
+		_state.text = "" if _loading else ("Pas encore explorée" if _percent < 0.5 else "Explorée à %d\u00a0%%" % roundi(_percent))
+	else:
+		var n: int = Save.progress.get(_shown, {}).get("pistes", {}).size()
+		_state.text = "Pas encore explorée" if n == 0 else "%d sur %d pistes descendues" % [n, PlanData.facts(_shown).named]
 
 
 func _want_play(resume := false) -> void:
@@ -378,6 +560,8 @@ func rest(on: bool) -> void:
 		_last = get_viewport().gui_get_focus_owner()
 	_side.visible = not on
 	_strip.visible = not on
+	_map.visible = not on and _page == "stations"
+	_top.visible = _map.visible
 	if not on:
 		_name_go()             # le matériel a pu changer
 		if is_instance_valid(_last) and _last.is_visible_in_tree():
@@ -388,7 +572,9 @@ func rest(on: bool) -> void:
 
 func _on_shown() -> void:
 	get_viewport().disable_3d = visible
-	if visible:
+	if not visible:
+		_map.rest()
+	else:
 		_go_later = false
 		_panels(true)
 		_name_go()
@@ -406,10 +592,10 @@ func _notification(what: int) -> void:
 
 
 func _fit() -> void:
-	var tall := clampf((size.y - 260.0) / maxf(_signs.size(), 1.0), 50.0, 92.0)
+	var tall := clampf((size.y - 330.0) / maxf(_signs.size(), 1.0), 62.0, 92.0)
 	for s: StationSign in _signs.values():
 		s.custom_minimum_size.y = tall
-	_tag.visible = size.y > 800.0 and not _go_later
+	_tag.visible = size.y > 800.0 and not _go_later and _page != "stations"
 	_frame_plan.call_deferred()
 
 
@@ -426,6 +612,9 @@ func _process(delta: float) -> void:
 		_outlines = null
 	if not visible:
 		return
+	if _map.visible:
+		_map.put_free(Rect2(WIDE, _top.size.y, size.x - WIDE, size.y - _strip.size.y - _top.size.y))
+		_drive_map(delta)
 	if _wish != "":
 		_wish_wait -= delta
 		if _wish_wait <= 0.0:
@@ -449,7 +638,7 @@ var _seen := Vector2.ZERO
 
 
 func _draw_bar() -> void:
-	if _loading:
+	if _loading and _shown == current:
 		_bar.draw_rect(Rect2(0, 0, _bar.size.x, 6), UiKit.WELL)
 		_bar.draw_rect(Rect2(0, 0, _bar.size.x * _part, 6), UiKit.SNOW)
 
@@ -511,4 +700,7 @@ class StationSign extends Button:
 			draw_polyline(p.slice(0, _line.size()), Color(ink, 0.8), 2.0, true)
 		draw_string(UiKit.display(), Vector2(UiKit.S4, base), head.short_name, HORIZONTAL_ALIGNMENT_LEFT, size.x - 200.0, 34, ink)
 		if two:
-			draw_string(UiKit.font(500), Vector2(UiKit.S4, base + 23.0), _done, HORIZONTAL_ALIGNMENT_LEFT, size.x - 200.0, UiKit.T_SMALL, Color(ink, 0.85))
+			var x := float(UiKit.S4)
+			for c in Drapeaux.station(head.id, head.country):
+				x += Drapeaux.peindre(self, c, Vector2(x, base + 7.0), 18.0) + 6.0
+			draw_string(UiKit.font(500), Vector2(x, base + 23.0), _done, HORIZONTAL_ALIGNMENT_LEFT, size.x - 184.0 - x, UiKit.T_SMALL, Color(ink, 0.85))

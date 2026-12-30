@@ -7,7 +7,10 @@ const DEFAULTS := {
 	"invert_y": false, "sensitivity": 1.0, "outfit": 0, "gear": "ski", "day_speed": 1.0,
 	"ui_scale": 1.0, "reduce_motion": false, "color_shapes": false, "hud_mode": 0, "hints": {},
 	"depth_of_field": false, "graphics": {}, "keys": {}, "pad": {}, "wear": {},
-	"show_fps": false, "rumble": true,
+	"show_fps": false, "rumble": true, "avalanches": true,
+	"meteo_reelle": false, "heure_reelle": false, "updates": true,
+	"presentation_tele": true, "joueur": {"nom": "Toi", "pays": "fr", "dossard": 7},   ## courses façon télé
+	"hors_connexion": false,   ## vrai : le jeu n'envoie aucune demande sur Internet
 }
 
 var settings: Dictionary = DEFAULTS.duplicate(true)

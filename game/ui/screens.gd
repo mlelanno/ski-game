@@ -6,6 +6,8 @@ extends RefCounted
 const DISCLAIMER := "Relief, pistes et remontées viennent de données réelles, à l'échelle 1. Ce jeu n'est ni un plan officiel, ni un guide de montagne ou de hors-piste."
 
 const DATA_CREDITS := [
+	["Météo réelle", "Données météo : Open-Meteo.com (https://open-meteo.com/), CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/), converties pour le jeu."],
+	["Carte du monde", "Côtes, lacs, fleuves, glaciers et frontières : Natural Earth, domaine public. Relief et fonds marins : NOAA, ETOPO 2022, domaine public. naturalearthdata.com, doi.org/10.25921/fd45-gt74"],
 	["Pistes, remontées, bâtiments, lieux et eaux", "© les contributeurs d'OpenStreetMap, ODbL 1.0. openstreetmap.org/copyright"],
 	["Forêts, lacs et glaciers vus du ciel", "© ESA WorldCover project 2021 / Contains modified Copernicus Sentinel data (2021) processed by ESA WorldCover consortium, CC BY 4.0. esa-worldcover.org"],
 ]
@@ -15,10 +17,22 @@ const RELIEF := {
 	"swissalti3d": "© swisstopo, swissALTI3D",
 	"mapterhorn": "Regione Autonoma Valle d'Aosta, via Mapterhorn, CC BY 4.0",
 	"usgs_3dep": "U.S. Geological Survey, 3DEP, domaine public",
+	"rge_alti": "IGN, RGE ALTI, Licence Ouverte 2.0",
+	"copernicus": COPERNICUS,
+	"nsw_5m": "© State of New South Wales (Spatial Services), NSW 5 m Elevation, CC BY 4.0",
+	"mapterhorn_autriche": "BEV, MNT laser 1 m, via Mapterhorn, CC BY 4.0",
+	"mapterhorn_bozen": "Provincia autonoma di Bolzano, MNT laser 2,5 m, via Mapterhorn, CC0",
+	"mapterhorn_espagne": "IGN-CNIG, MNT laser, via Mapterhorn, CC BY 4.0",
+	"mapterhorn_suede": "Lantmäteriet, Markhöjdmodell, via Mapterhorn, CC0",
+	"mapterhorn_norvege": "© Kartverket, MNT laser 1 m, via Mapterhorn, CC BY 4.0",
+	"mapterhorn_ecosse": "Scottish Government, LiDAR for Scotland, via Mapterhorn, Open Government Licence",
+	"mapterhorn_canada": "Ressources naturelles Canada, HRDEM, via Mapterhorn, Licence du gouvernement ouvert – Canada",
+	"mapterhorn_nz": "Toitū Te Whenua LINZ, New Zealand LiDAR 1m DEM, via Mapterhorn, CC BY 4.0",
 	"gsi": "地理院タイル（標高タイル）を加工して作成 / Created by editing GSI Tiles (elevation tiles), PDL 1.0. maps.gsi.go.jp",
 	"fabdem": "Neal et Hawker (2023), FABDEM V1-2, CC BY-NC-SA 4.0, usage non commercial. doi.org/10.5523/bris.s5hqmjcdj8yo2ibzi9b4ew3sn",
 }
 const GAME_CREDITS := [
+	["Drapeaux", "flag-icons, © 2013 Panayiotis Lipiridis, licence MIT."],
 	["Moteur", "Godot Engine, licence MIT. godotengine.org"],
 	["Polices", "Sofia Sans, © The Sofia Sans Project Authors, SIL Open Font License 1.1"],
 	["Dessins, icônes et modèles 3D", "Créés pour ce jeu"],
@@ -103,6 +117,7 @@ static func pause(main: Node) -> Control:
 	v.add_child(UiKit.button("Reprendre", main.close_screen, true))
 	v.add_child(UiKit.button("Plan des pistes", main.open_map, false, "plan"))
 	v.add_child(UiKit.button("Carnet", main.open_journal, false, "carnet"))
+	v.add_child(UiKit.button("Revoir et filmer", main.open_replay, false, "reprendre"))
 	v.add_child(UiKit.button("Vestiaire", main.open_gear, false, "materiel"))
 	v.add_child(UiKit.button("Réglages", main.open_settings, false, "reglages"))
 	v.add_child(UiKit.button("Menu principal", main.to_menu, false, "stations"))
@@ -120,7 +135,11 @@ static func pause(main: Node) -> Control:
 	var w := UiKit.Dial.new("Météo", 0 if sky.auto_weather else int(sky.weather) + 1, ["Changeante"] + SkyCycle.WEATHER_NAMES)
 	w.changed.connect(func(x: float) -> void:
 		main.change_sky(-1.0, int(x) - 1))
-	v.add_child(w)
+	if bool(Save.settings.meteo_reelle) and not bool(Save.settings.hors_connexion):   # le vrai temps commande
+		v.add_child(UiKit.wrapped("Météo réelle : elle suit le temps de la vraie station. À changer dans Réglages, Jeu."))
+		w.free()
+	else:
+		v.add_child(w)
 	return m[0]
 
 
@@ -211,6 +230,7 @@ static func journal(main: Node, act: Activities) -> Control:
 	_day_summary(right, act, done)
 	var foot: HBoxContainer = m[2]
 	foot.add_child(UiKit.button("Fermer", main.back, true))
+	foot.add_child(UiKit.button("Épreuves", main.open_courses, false, "horloge"))
 	foot.add_child(UiKit.button("Objectifs", main.open_objectifs, false, "repere"))
 	foot.add_child(UiKit.button("Collection", main.open_collection, false, "carnet"))
 	return m[0]
@@ -318,7 +338,7 @@ static func credits(main: Node) -> Control:
 	_group(v, "Relief")
 	var extra := {}
 	for id in PlanData.ids():
-		var d := PlanData.header(id)
+		var d := PlanData.brief(id)
 		var sources := PackedStringArray()
 		for source: String in d.get("relief_sources", {d.get("relief_source", ""): 1.0}):
 			var key := "gsi" if source.begins_with("gsi_") else source
