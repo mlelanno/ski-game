@@ -21,6 +21,7 @@ func _ready() -> void:
 	_death()
 	_reverse()
 	_camera()
+	_passing()
 	var a := OS.get_cmdline_user_args()
 	var ids := StationData.list_ids()
 	if not a.is_empty():
@@ -367,6 +368,44 @@ func _camera() -> void:
 		check(far < 20.0, "en paroi à %.0f°, la caméra reste près du skieur (%.0f m)" % [deg, far])
 		check(rad_to_deg(off) < 32.0, "en paroi à %.0f°, le skieur reste dans le cadre (%.0f°)" % [deg, rad_to_deg(off)])
 		cam.free()
+
+
+## Volumes mobiles des remontées : la caméra n'y entre pas, n'en garde aucun mur fantôme, et le
+## skieur arrêté est poussé sans se retrouver dedans.
+func _passing() -> void:
+	for label: String in ["Un siège", "Une cabine", "Un train"]:
+		for v: float in [2.5, 6.0, 11.0]:
+			for z: float in [-3.5, 0.0]:      # derrière lui, puis sur lui
+				var half := {"Un siège": 0.5, "Une cabine": 1.2, "Un train": 6.2}[label] as float
+				var s := _on(0.0, "damée", 0.0)
+				var cam := ChaseCamera.new()
+				add_child(cam)
+				cam.setup(s.station)
+				cam.skier = s
+				cam.snap(s.pos, s.yaw)
+				var before := Vector3.ZERO
+				var inside := [0, 0]
+				for i in 900:
+					var x := -12.0 - half + v * (i / 60.0 - 1.0)
+					s.solids = Solids.new()
+					cam.solids = s.solids
+					var b: Solids.Solid = null
+					if i > 60 and x < 25.0 + half:
+						b = s.solids.add_box(x, z, half * 2.0, 1.4, 0.0, 0.2, 3.4, label)
+					s.step(1.0 / 60.0, Skier.Controls.new())
+					cam.follow(s.view_pos, s.view_yaw, s.speed(), 1.0 / 60.0)
+					if i == 60:
+						before = cam.global_position - s.view_pos
+					if b != null:
+						inside[0] += int(label != ChaseCamera.SEAT and _holds(b, cam.global_position, 0.05))
+						inside[1] += int(_holds(b, s.pos + Vector3.UP, -0.3))
+				var drift := before.distance_to(cam.global_position - s.view_pos)
+				print("%s à %.1f m/s, %s : caméra dedans %d, skieur dedans %d, vue revenue à %.2f m, skieur poussé de %.1f m" % [label, v, "sur lui" if z == 0.0 else "derrière",
+						inside[0], inside[1], drift, Vector2(s.pos.x, s.pos.z).length()])
+				check(inside[0] == 0, "%s : caméra dehors" % label)
+				check(inside[1] == 0 and s.death_time < 0.0, "%s : skieur poussé, pas avalé" % label)
+				check(z == 0.0 or drift < 0.5, "%s : aucun mur fantôme derrière lui (%.2f m)" % [label, drift])
+				cam.free()
 
 
 func _holds(s: Solids.Solid, p: Vector3, margin: float) -> bool:

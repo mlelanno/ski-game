@@ -10,6 +10,8 @@ const WAYS: Array[Vector2] = [Vector2(0, 0), Vector2(0, 0.24), Vector2(0, 0.48),
 		Vector2(1.2, 0.15), Vector2(-1.2, 0.15), Vector2(1.9, 0.15), Vector2(-1.9, 0.15), Vector2(0, 0.8)]
 const EAVES := 0.9      ## débord des toits au-delà des murs
 const CAM_KEEP := deg_to_rad(Tuning.CAM_KEEP)
+const MOVING := ["Une cabine", "Un train"]   ## volumes mobiles : jamais retenus dans _clear
+const SEAT := "Un siège"                     ## passe trop vite pour que la vue s'en écarte
 const THIN := 0.45      ## demi-côté (m) sous lequel un poteau ne bouche pas la vue : on s'en écarte seulement
 
 var station: StationData
@@ -29,6 +31,7 @@ var _clock := 0.0
 var _near_walls := false
 var _trees: Array[Vector3] = []   ## troncs proches : x, z, rayon
 var _trees_at := Vector2i(1 << 30, 0)
+var _moving: Array[Solids.Solid] = []     ## cabines et trains proches, relus à chaque image
 var _clear := {}               ## case de 50 cm -> libre ; les murs ne bougent pas
 var _broad := {}               ## case de 4 m -> murs à moins de 24 m
 var _rear := false             ## le skieur recule : on regarde où il va, pas où pointent les skis
@@ -290,9 +293,13 @@ func _look_around() -> void:
 		_broad[cell] = _hits(_focus, 28.0)
 	_near_walls = _broad[cell]
 	_poles.clear()
+	_moving.clear()
 	if solids:
 		for s in solids.near(_focus.x, _focus.z, 12.0):
-			if maxf(s.half.x, s.half.y) < THIN:
+			if s.label in MOVING:
+				_moving.append(s)
+				_near_walls = true
+			elif s.label != SEAT and maxf(s.half.x, s.half.y) < THIN:
 				_poles.append(s)
 
 
@@ -341,6 +348,8 @@ func _free(from: Vector3, to: Vector3, crown: float, rough: bool) -> float:
 
 
 func _walled(p: Vector3, rough: bool) -> bool:
+	if _moving.any(func(s: Solids.Solid) -> bool: return s.top > p.y - 0.4 and s.bottom < p.y + 0.4 and Solids._overlap(s, Vector2(p.x, p.z), 0.4) != null):
+		return true
 	var cell := Vector3i((p * 2.0).floor())
 	if not _clear.has(cell):
 		if _clear.size() > 20000:
@@ -355,7 +364,7 @@ func _hits(p: Vector3, radius: float) -> bool:
 		return true
 	if solids:
 		for s in solids.near(p.x, p.z, radius):
-			if maxf(s.half.x, s.half.y) >= THIN and s.top > p.y - radius and s.bottom < p.y + radius and Solids._overlap(s, Vector2(p.x, p.z), radius) != null:
+			if maxf(s.half.x, s.half.y) >= THIN and s.label != SEAT and s.label not in MOVING and s.top > p.y - radius and s.bottom < p.y + radius and Solids._overlap(s, Vector2(p.x, p.z), radius) != null:
 				return true
 	return false
 
