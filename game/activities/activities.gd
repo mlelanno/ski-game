@@ -38,7 +38,7 @@ func setup(data: StationData, p: Props) -> void:
 	add_child(objets)
 	objets.solids = solids
 	add_child(legendes)
-	legendes.setup(data)
+	legendes.setup(data, sky)
 	legendes.vue.connect(func(f: Dictionary) -> void:
 		toast.emit(f.nom, "En souvenir. Suis sa trace." if f.get("memoire", false) else "Suis sa trace ou prends une photo.", UiKit.ACCENT)
 		Sfx.play("secret"))

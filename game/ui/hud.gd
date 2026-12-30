@@ -241,9 +241,8 @@ func refresh(s: Skier, act: Activities, sky: SkyCycle, station: StationData, rid
 	var rate := delta / UiKit.time(UiKit.D_LONG)
 	_run.modulate.a = move_toward(_run.modulate.a, full if _shown != "" else 0.0, rate)
 	_sky.modulate.a = move_toward(_sky.modulate.a, full, rate)
-	_but.modulate.a = move_toward(_but.modulate.a, full, rate)
-	if _but.modulate.a > 0.0:
-		_but.suivre(act.objectifs)
+	_but.suivre(act.objectifs, delta, pace)
+	_but.modulate.a = move_toward(_but.modulate.a, full if _but.reste > 0.0 else 0.0, rate)
 	var some := 0.0 if mode == Mode.RIEN else 1.0
 	_speed.get_parent().modulate.a = some
 	_map.visible = some > 0.0
@@ -311,15 +310,26 @@ func _draw_cap() -> void:
 ## Les trois objectifs suivis, en petit sous la plaque de piste ; ils s'effacent avec elle.
 class Buts extends Control:
 	const LIGNE := 32.0
+	const RESTE := 7.0           ## secondes à l'écran après un changement
 	var _lignes: Array = []
+	var reste := RESTE
+	var _etape := ""
 
 	func _init() -> void:
 		mouse_filter = Control.MOUSE_FILTER_IGNORE
 
-	func suivre(obj: Objectifs) -> void:
+	## En glisse, la plaque s'efface ; elle revient à l'arrêt ou quand un objectif avance.
+	func suivre(obj: Objectifs, delta: float, allure: float) -> void:
+		reste = RESTE if allure < 1.0 else reste - delta
 		var neuves := obj.suivis().map(func(o: Dictionary) -> Array:
 			return [o.icone, o.titre, obj.avancee(o), clampf(obj.valeur(o) / float(o.but), 0.0, 1.0)])
 		if neuves != _lignes:
+			var etape := ""                 # par dixième : le dénivelé avance sans arrêt
+			for l: Array in neuves:
+				etape += "%s %d " % [l[1], int(l[3] * 10.0)]
+			if etape != _etape:
+				_etape = etape
+				reste = RESTE
 			_lignes = neuves
 			queue_redraw()
 

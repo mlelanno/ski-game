@@ -121,7 +121,7 @@ static func modele(nom: String) -> Node3D:
 			m.at(Vector3(0, 1.35, -0.07), Vector3(1.5, 0.46, 0.05), BOIS)
 			for y: float in [1.2, 1.35, 1.5]:
 				m.at(Vector3(0, y, -0.1), Vector3(1.5, 0.012, 0.01), VIEUX)
-			_texte(n, "CORBET'S\nCOULOIR", Vector3(0, 1.35, -0.108), 0.17, Palette.PAPER)
+			_texte(n, "CORBET'S\nCOULOIR", Vector3(0, 1.35, -0.108), 0.17, Palette.INK)
 		"banjo": _banjo(m)
 		"cabine_rouge": _cabine(m, Palette.VERMILION)
 		"cabine_bleue": _cabine(m, Color("2f6fa8"))

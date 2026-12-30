@@ -147,6 +147,8 @@ static func _fiche(v: VBoxContainer, f: Dictionary, lot: String, main: Node) -> 
 	v.add_child(t)
 	if not trouve:
 		v.add_child(UiKit.wrapped(f.indice, UiKit.T_BODY))
+		if lot == "legendes":
+			v.add_child(UiKit.wrapped(Legendes.quand(f)))
 		return
 	if lot == "objets":
 		v.add_child(UiKit.soft("%s, %s" % [f.annee, f.lieu]))

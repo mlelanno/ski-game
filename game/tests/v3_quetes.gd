@@ -65,7 +65,7 @@ func _repere(act: Activities) -> void:
 	await _photo("repere_plan")
 	main.map._drop_pin(Vector3(p.x + 60, 0, p.y))
 	check(Repere.at(id).distance_to(p + Vector2(60, 0)) < 2.0, "repère déplacé")
-	main.back()
+	key(KEY_M)
 	await wait(0.6)
 	var but := main.world.station.ground(p.x + 60, p.y) as Vector3
 	main.place(main.skier.pos, (but - main.skier.pos).normalized())
@@ -104,7 +104,11 @@ func _objets(act: Activities) -> void:
 
 func _legende(act: Activities) -> void:
 	var l: Legendes = act.legendes
-	var f := l.fiche
+	l._partir()                   # une autre a pu se montrer pendant la visite des objets
+	l._repos = 0.0
+	var f: Dictionary = Legendes.de(act.station.id)[0]
+	act.sky.weather = int(f.meteo[0])
+	act.sky.hour = (f.heures[0] + f.heures[1]) / 2.0
 	var ici := Vector2(f.x, f.z)
 	var r := act.nearest_run_point(act.station.ground(ici.x, ici.y))
 	var g: Vector3 = act.station.ground(ici.x, ici.y)
@@ -124,6 +128,7 @@ func _legende(act: Activities) -> void:
 		main.skier.vel = (l.noeud.position - d0).normalized() * 8.0
 		await wait(0.2)
 	check(Legendes.connue(f.id), "la suivre l'ajoute à la collection")
+	await wait(3.0)
 	check(l.noeud == null or l.noeud.position.distance_to(d0) > 5.0, "elle descend vraiment")
 	await wait(0.5)
 	await _photo("legende_suivie")

@@ -1,6 +1,6 @@
 [
 	{
-		"id": "thovex", "nom": "Candide Thovex", "station": "tignes_val_disere", "vie": "Né en 1982", "specialite": "Freestyle et freeride",
+		"id": "thovex", "heures": [9, 16], "meteo": [0, 3], "nom": "Candide Thovex", "station": "tignes_val_disere", "vie": "Né en 1982", "specialite": "Freestyle et freeride",
 		"lieu": "Aiguille Percée", "x": -5845, "z": -4390, "indice": "Il a traversé d'un saut un rocher troué, au-dessus de Tignes.",
 		"niveau": 0.97, "style": "freestyle", "board": false,
 		"tenue": {"ski": "faction_studio_1", "veste": "picture_object_gris", "pantalon": "picture_object_pant_tabac", "casque": "giro_grid/noir"},
@@ -11,7 +11,7 @@
 		]
 	},
 	{
-		"id": "killy", "nom": "Jean-Claude Killy", "station": "tignes_val_disere", "vie": "Né en 1943", "specialite": "Descente, géant, slalom",
+		"id": "killy", "heures": [9, 13], "meteo": [0, 3, 6], "nom": "Jean-Claude Killy", "station": "tignes_val_disere", "vie": "Né en 1943", "specialite": "Descente, géant, slalom",
 		"lieu": "Face de Bellevarde", "x": -1009, "z": 297, "indice": "Trois titres olympiques en 1968. Il a grandi au pied de Bellevarde.",
 		"niveau": 0.95, "style": "course", "board": false,
 		"tenue": {"ski": "rossignol_hero_st", "veste": "norrona_lofoten/bleu", "pantalon": "norrona_lofoten_pant/noir", "casque": "atomic_redster/blanc"},
@@ -22,7 +22,7 @@
 		]
 	},
 	{
-		"id": "oreiller", "nom": "Henri Oreiller", "station": "tignes_val_disere", "vie": "1925 – 1962", "memoire": true, "specialite": "Descente et combiné",
+		"id": "oreiller", "heures": [10, 15], "meteo": [0, 3], "nom": "Henri Oreiller", "station": "tignes_val_disere", "vie": "1925 – 1962", "memoire": true, "specialite": "Descente et combiné",
 		"lieu": "Départ de Germain Mattis", "x": 2923, "z": 1488, "indice": "Premier champion olympique français de descente, en 1948. Cherche du côté de Germain Mattis.",
 		"niveau": 0.9, "style": "course", "board": false,
 		"tenue": {"ski": "salomon_qst_100", "veste": "arcteryx_sabre/noir", "pantalon": "arcteryx_sabre_pant_noir", "casque": "giro_grid/grenat"},
@@ -32,7 +32,7 @@
 		]
 	},
 	{
-		"id": "goitschel", "nom": "Marielle Goitschel", "station": "tignes_val_disere", "vie": "Née en 1945", "specialite": "Slalom et géant",
+		"id": "goitschel", "heures": [9, 13], "meteo": [0, 3], "nom": "Marielle Goitschel", "station": "tignes_val_disere", "vie": "Née en 1945", "specialite": "Slalom et géant",
 		"lieu": "Départ de Diebold", "x": -1431, "z": 98, "indice": "Avec sa sœur Christine, elle a pris l'or et l'argent deux fois aux mêmes Jeux. Regarde vers Diebold.",
 		"niveau": 0.93, "style": "slalom", "board": false,
 		"tenue": {"ski": "atomic_redster_g9", "veste": "rossignol_hero_4ws", "pantalon": "norrona_lofoten_pant/bleu", "casque": "smith_vantage/blanc"},
@@ -42,7 +42,7 @@
 		]
 	},
 	{
-		"id": "clarey", "nom": "Johan Clarey", "station": "tignes_val_disere", "vie": "Né en 1981", "specialite": "Descente",
+		"id": "clarey", "heures": [9, 13], "meteo": [0, 3], "nom": "Johan Clarey", "station": "tignes_val_disere", "vie": "Né en 1981", "specialite": "Descente",
 		"lieu": "Piste Johan Clarey", "x": -3594, "z": -1411, "indice": "Une piste noire de Tignes porte son nom.",
 		"niveau": 0.97, "style": "course", "board": false,
 		"tenue": {"ski": "rossignol_hero_st", "veste": "rossignol_hero_4ws", "pantalon": "rossignol_hero_course_pant", "casque": "atomic_redster/noir"},
@@ -53,7 +53,7 @@
 		]
 	},
 	{
-		"id": "valeruz", "nom": "Toni Valeruz", "station": "zermatt", "vie": "Guide et skieur italien", "specialite": "Pente raide",
+		"id": "valeruz", "heures": [7, 12], "meteo": [0, 5], "nom": "Toni Valeruz", "station": "zermatt", "vie": "Guide et skieur italien", "specialite": "Pente raide",
 		"lieu": "Stafelalp, face au Cervin", "x": -736, "z": -1949, "indice": "En 1975, il a skié la face est du Cervin. Attends-le au pied de la montagne, vers Stafelalp.",
 		"niveau": 0.88, "style": "", "board": false,
 		"tenue": {"ski": "dynafit_blacklight_88", "veste": "norrona_lofoten/or", "pantalon": "arcteryx_sabre_pant_noir", "casque": "giro_grid/gris", "sac": "deuter_freerider"},
@@ -62,7 +62,7 @@
 		]
 	},
 	{
-		"id": "coombs", "nom": "Doug Coombs", "station": "jackson_hole", "vie": "1957 – 2006", "memoire": true, "specialite": "Pente raide",
+		"id": "coombs", "heures": [9, 16], "meteo": [0, 1, 3], "nom": "Doug Coombs", "station": "jackson_hole", "vie": "1957 – 2006", "memoire": true, "specialite": "Pente raide",
 		"lieu": "Piste Coombs", "x": 1350, "z": -285, "indice": "Double champion du monde de ski extrême. Une piste noire porte son nom.",
 		"niveau": 0.96, "style": "", "board": false,
 		"tenue": {"ski": "k2_reckoner_102", "veste": "norrona_lofoten/bleu", "pantalon": "arcteryx_sabre_pant_noir", "casque": "smith_vantage/marine", "sac": "deuter_freerider"},
@@ -72,7 +72,7 @@
 		]
 	},
 	{
-		"id": "briggs", "nom": "Bill Briggs", "station": "jackson_hole", "vie": "Né en 1931", "specialite": "Ski de montagne",
+		"id": "briggs", "heures": [8, 14], "meteo": [0, 3, 5], "nom": "Bill Briggs", "station": "jackson_hole", "vie": "Né en 1931", "specialite": "Ski de montagne",
 		"lieu": "Rendezvous Bowl", "x": -22, "z": 599, "indice": "Premier à skier le Grand Teton. Il joue aussi du banjo. Cherche-le en haut du Rendezvous Bowl.",
 		"niveau": 0.75, "style": "", "board": false,
 		"tenue": {"ski": "blackcrows_camox_freebird", "veste": "arcteryx_sabre/jade", "pantalon": "picture_object_pant_tabac", "casque": "giro_grid/grenat", "sac": "deuter_freerider"},
@@ -82,7 +82,7 @@
 		]
 	},
 	{
-		"id": "stiegler", "nom": "Pepi Stiegler", "station": "jackson_hole", "vie": "Skieur autrichien", "specialite": "Slalom",
+		"id": "stiegler", "heures": [9, 14], "meteo": [0, 3], "nom": "Pepi Stiegler", "station": "jackson_hole", "vie": "Skieur autrichien", "specialite": "Slalom",
 		"lieu": "Pepi's Run", "x": 937, "z": 788, "indice": "Champion olympique de slalom en 1964. Pepi's Run lui doit son nom.",
 		"niveau": 0.9, "style": "slalom", "board": false,
 		"tenue": {"ski": "head_supershape_e_rally", "veste": "rossignol_hero_4ws", "pantalon": "norrona_lofoten_pant/noir", "casque": "atomic_redster/rouge"},
@@ -92,7 +92,7 @@
 		]
 	},
 	{
-		"id": "ball", "nom": "Lonnie Ball", "station": "jackson_hole", "vie": "Pisteur à Jackson Hole", "specialite": "Hors-piste",
+		"id": "ball", "heures": [9, 15], "meteo": [0, 1, 3], "nom": "Lonnie Ball", "station": "jackson_hole", "vie": "Pisteur à Jackson Hole", "specialite": "Hors-piste",
 		"lieu": "Corbet's Couloir", "x": 517, "z": 453, "indice": "Le premier à être entré dans le Corbet's, en 1967.",
 		"niveau": 0.92, "style": "", "board": false,
 		"tenue": {"ski": "nordica_enforcer_94", "veste": "norrona_lofoten/or", "pantalon": "norrona_lofoten_pant/noir", "casque": "smith_vantage/noir"},
@@ -101,7 +101,7 @@
 		]
 	},
 	{
-		"id": "cristea", "nom": "Dan Cristea", "station": "poiana_brasov", "vie": "Né en 1949", "specialite": "Slalom et combiné",
+		"id": "cristea", "heures": [9, 14], "meteo": [0, 3], "nom": "Dan Cristea", "station": "poiana_brasov", "vie": "Né en 1949", "specialite": "Slalom et combiné",
 		"lieu": "Départ de Lupului", "x": 550, "z": 1153, "indice": "Trois fois aux Jeux olympiques pour la Roumanie. Attends-le en haut de Lupului.",
 		"niveau": 0.93, "style": "slalom", "board": false,
 		"tenue": {"ski": "atomic_redster_g9", "veste": "norrona_lofoten/bleu", "pantalon": "norrona_lofoten_pant/bleu", "casque": "atomic_redster/rouge"},
@@ -112,7 +112,7 @@
 		]
 	},
 	{
-		"id": "tamai", "nom": "Taro Tamai", "station": "niseko", "vie": "Né en 1962", "specialite": "Snowboard",
+		"id": "tamai", "heures": [8, 16], "meteo": [1, 3], "nom": "Taro Tamai", "station": "niseko", "vie": "Né en 1962", "specialite": "Snowboard",
 		"lieu": "Sous le sommet d'Annupuri", "x": -1842, "z": -1019, "indice": "Il glisse sur la neige comme sur une vague. Cherche-le près du sommet, les jours de poudreuse.",
 		"niveau": 0.92, "style": "", "board": true,
 		"tenue": {"snowboard": "jones_mountain_twin", "veste": "arcteryx_sabre/jade", "pantalon": "picture_object_pant_tabac", "casque": "giro_grid/noir"},
@@ -122,7 +122,7 @@
 		]
 	},
 	{
-		"id": "lerch", "nom": "Theodor von Lerch", "station": "niseko", "vie": "1869 – 1945", "memoire": true, "specialite": "Ski à un seul bâton",
+		"id": "lerch", "heures": [10, 16], "meteo": [0, 1, 3], "nom": "Theodor von Lerch", "station": "niseko", "vie": "1869 – 1945", "memoire": true, "specialite": "Ski à un seul bâton",
 		"lieu": "Pistes de Hirafu", "x": 690, "z": -3, "indice": "Cet officier autrichien a montré le ski aux habitants de Kutchan en 1912. Regarde en bas des pistes de Hirafu.",
 		"niveau": 0.45, "style": "", "board": false,
 		"tenue": {"ski": "salomon_qst_100", "veste": "arcteryx_sabre/noir", "pantalon": "norrona_lofoten_pant/noir", "casque": "giro_grid/gris"},
@@ -132,7 +132,7 @@
 		]
 	},
 	{
-		"id": "stenmark", "nom": "Ingemar Stenmark", "station": "markstein", "vie": "Skieur suédois", "specialite": "Slalom et géant",
+		"id": "stenmark", "heures": [9, 14], "meteo": [0, 3], "nom": "Ingemar Stenmark", "station": "markstein", "vie": "Skieur suédois", "specialite": "Slalom et géant",
 		"lieu": "Stade de slalom", "x": -52, "z": 78, "indice": "Il a gagné ici deux slaloms de Coupe du monde. Où, sinon au stade ?",
 		"niveau": 0.97, "style": "slalom", "board": false,
 		"tenue": {"ski": "rossignol_hero_st", "veste": "norrona_lofoten/bleu", "pantalon": "norrona_lofoten_pant/bleu", "casque": "smith_vantage/marine"},
