@@ -78,16 +78,7 @@ vec3 snow_gain(float sun_y) {
 	return mix(vec3(0.84, 1.0, 1.0), vec3(0.71, 0.785, 0.82), smoothstep(0.10, 0.38, sun_y));
 }
 
-// Trois valeurs franches pour les versants : la référence est la clarté d'un sol plat à la même heure,
-// pour que la neige plate soit « au soleil » du matin au soir.
-// `broad` : même calcul sur le relief seul. Il choisit la valeur ; le micro-relief la module en douceur
-// (neige épaisse et modelée) et ne la fait basculer que s'il est franc : bord de sillon, flanc de bosse.
+// Lumière directe sur les versants, continue. `broad`, `flat_`, `brush` et `dry` ne servent plus : signature gardée.
 vec3 massif_light(float ndl, float broad, float flat_, float att, vec3 light_col, float brush, float dry) {
-	float ref = max(flat_, 0.13);
-	float micro = (ndl - broad) / max(flat_, 0.30);
-	float k = (broad / ref + micro * smoothstep(0.22, 0.55, abs(micro))) * att + (brush - 0.5) * dry;
-	float half_tone = smoothstep(0.20, 0.30, k);
-	float full = smoothstep(0.50, 0.60, k);
-	float touch = smoothstep(1.45, 1.60, k);
-	return light_col * (half_tone * 0.58 + full * 0.42 + touch * 0.10) * (1.0 + clamp(micro * 0.45, -0.30, 0.10)) / PI;
+	return light_col * max(ndl, 0.0) * shadow_edge(att) / PI;
 }
