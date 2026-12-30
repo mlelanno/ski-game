@@ -256,6 +256,8 @@ func _tick(dt: float, c: Controls) -> void:
 	if _ticks % 3 == 0:
 		_read_snow(0.3)
 		_read_water(dt * 3.0)
+		if from.distance_squared_to(pos) > 0.0:     # remis au sec : le trajet depuis l'eau n'est pas une glissade
+			from = pos
 	if airborne:
 		_air(dt, c)
 	else:

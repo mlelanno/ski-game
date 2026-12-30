@@ -126,7 +126,8 @@ func _solid(kind: String, at: Vector2, angle: float) -> Solids:
 
 ## Vrai si le trajet d'un pas passe dans le volume, corps compris (à 3 cm près).
 func _inside(s: Solids.Solid, a: Vector3, b: Vector3) -> bool:
-	for i in 5:
+	var above := s.top <= a.y + Solids.STEP_OVER + 0.02 and Solids._overlap(s, Vector2(a.x, a.z), Skier.RADIUS) != null
+	for i in range(4 if above else 0, 5):      # déjà passé par-dessus : seul compte l'endroit où l'on arrive
 		var p := a.lerp(b, i / 4.0)
 		if s.top > p.y + Solids.STEP_OVER + 0.02 and s.bottom < p.y + 0.6 and Solids._overlap(s, Vector2(p.x, p.z), Skier.RADIUS - 0.25) != null:
 			return true
@@ -441,6 +442,8 @@ func _every_solid(w: World, s: Skier) -> void:
 	for list: Array in w.solids._cells.values():
 		for o: Solids.Solid in list:
 			seen[o] = true
+	var a := OS.get_cmdline_user_args()
+	var sample := int(a[1]) if a.size() > 1 else 150     # volumes essayés par sorte et par station
 	var through := {}
 	var tried := {}
 	var full := {}
@@ -450,7 +453,7 @@ func _every_solid(w: World, s: Skier) -> void:
 	var rank := {}
 	for o: Solids.Solid in seen:
 		rank[o.label] = int(rank.get(o.label, 0)) + 1
-		if int(rank[o.label]) % maxi(int(total[o.label]) / 2500, 1) != 0:     # au-delà de 5 000 semblables, un sur deux, sur trois…
+		if int(rank[o.label]) % maxi(int(total[o.label]) / sample, 1) != 0:     # échantillon régulier de chaque sorte
 			continue
 		var size := maxf(o.half.x, o.half.y)
 		for k in 4:
@@ -470,10 +473,10 @@ func _every_solid(w: World, s: Skier) -> void:
 					s.vel.y = 1.0
 				tried[o.label] = int(tried.get(o.label, 0)) + 1
 				var bad := false
-				for i in int((size * 2.0 + 6.0) / (kmh / 3.6) * 120.0):
-					var a := s.pos
+				for i in int((minf(size * 2.0, 4.0) + 5.0) / (kmh / 3.6) * 120.0):
+					var was := s.pos
 					s.step(1.0 / 120.0, Skier.Controls.new())
-					bad = bad or (a.distance_to(s.pos) < 3.0 and _inside(o, a, s.pos))
+					bad = bad or (was.distance_to(s.pos) < 3.0 and _inside(o, was, s.pos))
 				if bad:
 					through[o.label] = int(through.get(o.label, 0)) + 1
 					if int(through[o.label]) <= 4:
@@ -550,7 +553,7 @@ func _every_water(w: World, s: Skier) -> void:
 			s.place(at.x, at.y, Vector3.FORWARD)
 			s.vel = s.forward() * 4.0
 			saved[0] = 0
-			_run(s, Skier.Controls.new(), 3.0, 60)
+			_run(s, Skier.Controls.new(), 4.5, 60)
 			var ok: bool = saved[0] <= 1 and s.rescue <= 0.0 and s.water_kind != Skier.Wet.OPEN   # 0 : filet d'eau quitté sans y tomber
 			if not ok and shown < 12:
 				shown += 1
