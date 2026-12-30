@@ -23,6 +23,7 @@ import json
 import sys
 import time
 from collections import Counter, defaultdict
+from multiprocessing import Pool
 from pathlib import Path
 
 import numpy as np
@@ -31,6 +32,7 @@ from scipy.spatial import cKDTree
 
 import audit_geo as geo
 
+COEURS = 3                  # processus ; environ 1,5 Go chacun dans la plus grande station
 GRAIN = 0.06, 0.10          # maille (m) ; la seconde pour les stations de plus de 1,5 km² de surfaces
 AIRE_MAX = 8000.0           # m² de surface traités d'un coup
 BAS, HAUT = 0.35, 1.6      # hauteur de skieur au-dessus du sol
@@ -91,14 +93,24 @@ class Volumes:
         return _dans(p, self.v, self.cases, self.debut, marge, self.TAILLE, self.o[0], self.o[1], self.nx, self.nz)
 
 
+def _ouvre(dossier: Path) -> None:
+    global _station
+    _station = Station(dossier)
+    _station.prepare()
+
+
+def _travaille(k: int) -> tuple:
+    return _station.travaille(k)
+
+
 class Station:
     def __init__(self, dossier: Path) -> None:
         self.dossier = dossier
         self.doc = json.loads((dossier / "monde.json").read_text(encoding="utf-8"))
         self.nom = self.doc["station"]
         self.t = geo.Terrain(self.nom)
-        self.poses = np.fromfile(dossier / "exemplaires.bin", np.float32).reshape(-1, 16).astype(float)
-        self.brut = (dossier / "maillages.bin").read_bytes()
+        self.poses = np.memmap(dossier / "exemplaires.bin", np.float32, "r").reshape(-1, 16)   # lu à la demande
+        self.brut = np.memmap(dossier / "maillages.bin", np.uint8, "r")
         self.formes: dict[int, tuple] = {}
         self.defauts: dict[str, list] = defaultdict(list)
         self.compte = Counter()
@@ -143,7 +155,7 @@ class Station:
             if len(self.forme(m)[3]) == 0 or self.nom_de(m).startswith("QuadMesh"):   # fumées
                 continue
             for k in range(lot["debut"], lot["debut"] + lot["nombre"]):
-                p = self.poses[k]
+                p = self.poses[k].astype(float)
                 w = self.monde(m, p, lot["shader"]).astype(np.float32)
                 if np.ptp(w, axis=0).max() < 1e-3 or np.ptp(w, axis=0).max() > 3000:
                     continue
@@ -152,7 +164,8 @@ class Station:
                           "systeme": lot["systeme"], "pose": p})
         return r
 
-    def objets(self) -> None:
+    def prepare(self) -> None:
+        """Pièces posées et tuiles à contrôler, dans un ordre identique d'un processus à l'autre."""
         pcs = self.pieces()
         self.pcs = pcs
         self.compte["pièces posées"] = len(pcs)
@@ -181,41 +194,60 @@ class Station:
                             if x != y:
                                 p[x] = y
                     grille[a, b].append(i)
-        self.murs, gros = [], []
+        # Cases de 8 m à moins de 16 m d'un câble ou d'une inscription : seules utiles à lignes() et textes().
+        self.utile = np.zeros((2 * self.t.demi // 8 + 1).astype(int), bool)
+        for x in [np.array(l["cable"], float)[:, [0, 2]] for l in self.doc["lignes"]] + [np.array([[t["pose"][3], t["pose"][11]]]) for t in self.doc["textes"]]:
+            n = max(1, int(np.hypot(*np.diff(x, axis=0).T).max() // 4)) if len(x) > 1 else 1
+            u = np.linspace(0, len(x) - 1, (len(x) - 1) * n + 1)
+            c = ((np.stack([np.interp(u, range(len(x)), x[:, k]) for k in (0, 1)], 1) + self.t.demi) // 8).astype(int)
+            for i in range(-2, 3):
+                for j in range(-2, 3):
+                    self.utile[tuple((c + (i, j)).clip(0, np.array(self.utile.shape) - 1).T)] = True
         aire = np.array([self.aire(p) for p in pcs])
         self.grain = GRAIN[int(aire.sum() > 1.5e6)]
-        faits, vu = 0, time.time()
         lots = defaultdict(list)
         for i in range(len(liste)):
             lots[racine(i)].append(i)
+        self.tuile = []
+        centre, aires = (bas + haut) / 2, np.array([aire[q].sum() for q in liste])
         for l in lots.values():
-            for coeur in self.tuiles(l, (bas + haut) / 2, np.array([aire[q].sum() for q in liste])):
-                q = [i for o in coeur for i in liste[o]]
+            for coeur in self.tuiles(l, centre, aires):
                 autour = []
                 if len(coeur) < len(l):
                     b, h, dedans = bas[coeur].min(0), haut[coeur].max(0), set(coeur)
                     for o in l:
                         if o not in dedans and (bas[o] < h).all() and (haut[o] > b).all() and ((bas[o] < haut[coeur]).all(1) & (haut[o] > bas[coeur]).all(1)).any():
                             autour += liste[o]
-                for essai in range(20):   # la mémoire est partagée avec les autres : on attend qu'elle se libère
-                    avant = {f: len(x) for f, x in self.defauts.items()}
-                    try:
-                        self.groupe(q + autour, set(q))
-                        break
-                    except MemoryError:
-                        for f, x in self.defauts.items():
-                            del x[avant.get(f, 0):]
-                        gc.collect()
-                        time.sleep(15)
-                else:
-                    raise MemoryError
-                faits += len(coeur)
+                self.tuile.append(([i for o in coeur for i in liste[o]], autour, len(coeur)))
+
+    def travaille(self, k: int) -> tuple:
+        """Contrôle une tuile ; rend ses défauts et ses points à hauteur de skieur."""
+        q, autour, n = self.tuile[k]
+        for essai in range(20):   # la mémoire est partagée avec les autres : on attend qu'elle se libère
+            self.defauts = defaultdict(list)
+            try:
+                self.groupe(q + autour, set(q))
+                return n, dict(self.defauts), self.reste
+            except MemoryError:
+                gc.collect()
+                time.sleep(15)
+        raise MemoryError
+
+    def objets(self) -> None:
+        self.prepare()
+        murs, gros, faits, vu, defauts = [], [], 0, time.time(), defaultdict(list)
+        with Pool(min(COEURS, 1 + len(self.pcs) // 20000), _ouvre, (self.dossier,)) as pool:
+            for n, d, reste in pool.imap_unordered(_travaille, range(len(self.tuile))):
+                for f, l in d.items():
+                    defauts[f] += l
+                for k, x in reste:
+                    (murs if k == "m" else gros).append(x)
+                faits += n
                 if time.time() - vu > 60:
                     vu = time.time()
-                    print(f"  {faits} objets sur {len(liste)}", flush=True)
-                for k, r in self.reste:
-                    (self.murs if k == "m" else gros).append(r)
-        self.murs = np.concatenate(self.murs) if self.murs else np.zeros((0, 4))
+                    print(f"  {faits} objets sur {self.compte['objets posés']}", flush=True)
+        self.defauts = defauts
+        self.murs = np.concatenate(murs) if murs else np.zeros((0, 4))
         self.solide = np.concatenate(gros) if gros else np.zeros((0, 4))
 
     def aire(self, p: dict) -> float:
@@ -294,7 +326,8 @@ class Station:
                 ens = " ".join(noms)
                 oa, ob = pcs[rep[inverse[a]]]["o"], pcs[rep[inverse[b]]]["o"]
                 assemble = inverse[a][0] == inverse[b][0] == "o" and np.hypot(oa[0] - ob[0], oa[2] - ob[2]) < 0.15
-                pose = any(k in ens for k in SUPPORTS) and "bâtiment" not in ens or ens.count("tapis") == 2 or ens.count("voie") == 2
+                pareils = noms[0] == noms[1] and noms[0] in ("filet", "barriere") or noms[0].startswith("panneau_") and noms[1].startswith("signe_")
+                pose = pareils or any(k in ens for k in SUPPORTS) and "bâtiment" not in ens or ens.count("tapis") == 2 or ens.count("voie") == 2
                 if len(l) >= 6 and not assemble and not pose:
                     self.signale("croise", " + ".join(noms), l.mean(0), len(l) * 0.08)
 
@@ -347,10 +380,11 @@ class Station:
             m = (y > BAS) & (y < HAUT)
             if m.sum() > 8:
                 c = np.unique(np.floor(xyz[m][:, [0, 2]] / 0.2).astype(int), axis=0) * 0.2 + 0.1
-                self.reste.append(("m", np.c_[c[:, 0], self.t.sol(c[:, 0], c[:, 1]) + 0.9, c[:, 1], np.full(len(c), i)]))
+                self.reste.append(("m", np.c_[c[:, 0], self.t.sol(c[:, 0], c[:, 1]) + 0.9, c[:, 1], np.full(len(c), i)].astype(np.float32)))
             if p["systeme"] != "village" or y.min() < 6:
                 c = xyz[:: 4]
-                self.reste.append(("s", np.c_[c, np.full(len(c), i)]))
+                c = c[self.utile[tuple(((c[:, [0, 2]] + self.t.demi) // 8).astype(int).clip(0, np.array(self.utile.shape) - 1).T)]]
+                self.reste.append(("s", np.c_[c, np.full(len(c), i)].astype(np.float32)))
 
     # -------------------------------------------------------------- collisions
 
@@ -362,20 +396,23 @@ class Station:
         self.rond = cKDTree(np.array(self.doc["ronds"])[:, :2]) if ronds else None
         libre = ~boites.dans(self.murs[:, :3], 0.2)
         par, tot = Counter(), Counter()
+        ordre = np.argsort(self.murs[:, 3], kind="stable")
+        self.murs, libre = self.murs[ordre], libre[ordre]
         i = self.murs[:, 3].astype(int)
         nb = np.bincount(i, minlength=len(self.pcs))
+        fin = np.cumsum(nb)
         ouv = np.bincount(i[libre], minlength=len(self.pcs))
         for k in np.flatnonzero(nb >= 2):
             nom = self.pcs[k]["nom"]
             tot[nom] += 1
             if ouv[k] > 0.35 * nb[k]:
                 par[nom] += 1
-                c = self.murs[(i == k) & libre][0]
+                c = self.murs[fin[k] - nb[k] + np.argmax(libre[fin[k] - nb[k]:fin[k]])]
                 self.signale("traverse", nom, c[:3], ouv[k] / nb[k])
         self.traverse = {n: [par[n], tot[n]] for n in tot}
         for k in np.flatnonzero(nb >= 2):
-            c = self.murs[i == k]
-            self.cibles[self.pcs[k]["nom"]].append(np.round(c[:: max(1, len(c) // 80), :3], 2).tolist())
+            c = self.murs[fin[k] - nb[k]:fin[k]]
+            self.cibles[self.pcs[k]["nom"]].append(np.round(c[:: max(1, len(c) // 80), :3].astype(float), 2).tolist())
         # Murs invisibles : bord du volume loin de toute surface visible.
         vus = cKDTree(self.murs[:, [0, 2]]) if len(self.murs) else None
         for s in self.doc["volumes"]:
@@ -412,7 +449,7 @@ class Station:
             gare = np.array([l["bas"], l["haut"]])
             if l["type"] not in ("tapis", "funiculaire"):
                 for b, nom in ((cab[0], "départ"), (cab[-1], "arrivée")):
-                    d = arbre.query(b)[0]
+                    d = min(arbre.query(b)[0], 99.0)
                     if d > l["cote"] + 1.5:
                         self.signale("cable", f"{l['type']} {nom}", b, d, l["nom"])
                 pas = np.linspace(0, len(cab) - 1, len(cab) * 4)
@@ -427,7 +464,7 @@ class Station:
             v = f[0] + f[1]
             pts, _ = geo.semer(v[f[3]], 0.35)
             pts = pts[pts[:, 1] < pts[:, 1].max() - (1.2 if l["type"] != "funiculaire" else 0)]
-            P = self.poses[l["debut"]:l["debut"] + l["nombre"]]
+            P = self.poses[l["debut"]:l["debut"] + l["nombre"]].astype(float)
             bas, choc = [], Counter()
             ou = {}
             for p in P:
@@ -479,18 +516,11 @@ class Station:
                 continue
             genre = lot["systeme"][6:]
             nom = self.nom_de(lot["maillage"])
-            P = self.poses[lot["debut"]:lot["debut"] + lot["nombre"]]
+            P = self.poses[lot["debut"]:lot["debut"] + lot["nombre"]].astype(float)
             self.compte["végétaux et rochers"] += len(P)
             x, y, z = P[:, 3], P[:, 7], P[:, 11]
             e = np.linalg.norm(P[:, [1, 5, 9]], axis=1)
-            v, ec, _, f, _ = self.forme(lot["maillage"])
-            dur = ec[:, 0 + 1] > 1.5   # uv.y : 2 = roche
-            dur |= (ec[:, 1] < 0.03) & (ec[:, 0] < 0.01)
-            r = np.zeros(len(x))           # rayon visible et dur à hauteur de skieur, à la taille de l'exemplaire
-            for pas in np.unique(np.round(e, 1)):
-                q = (v[:, 1] * pas > BAS + 0.15) & (v[:, 1] * pas < HAUT) & dur
-                if q.sum() > 6:
-                    r[np.round(e, 1) == pas] = np.percentile(np.hypot(v[q, 0], v[q, 2]), 80) * pas
+            r = self.rayons(lot["maillage"], e)
             p3 = np.c_[x, y + 0.9, z]
             for k in np.flatnonzero(bat.dans(p3, -0.1))[:4000]:
                 self.signale("foret", f"{genre} dans un bâtiment", (x[k], y[k], z[k]), 0, nom)
@@ -504,9 +534,6 @@ class Station:
                         self.signale("foret", f"{genre} dans un objet", (x[k], y[k], z[k]), d[k], nom)
             if genre != "arbre":
                 gros.append(np.c_[x, y, z, r, np.full(len(x), lot["maillage"]), np.full(len(x), genre == "gros")])
-            for k in np.flatnonzero(r > 0.2)[:40] if genre != "petit" else []:
-                a = np.linspace(0, 2 * np.pi, 13)[:-1]
-                self.cibles[f"foret_{genre}:{nom}"].append(np.round(np.c_[x[k] + 0.8 * r[k] * np.cos(a), np.full(12, y[k] + 0.9), z[k] + 0.8 * r[k] * np.sin(a)], 2).tolist())
             if self.rond is not None and r.max() > 0:
                 d, j = self.rond.query(np.c_[x, z])
                 reg = np.where(d < 0.35, np.array(self.doc["ronds"])[np.minimum(j, len(self.doc["ronds"]) - 1), 2], 0)
@@ -522,6 +549,31 @@ class Station:
                 d = np.hypot(g[i, 0] - g[j, 0], g[i, 2] - g[j, 2])
                 if d < 0.6 * (g[i, 3] + g[j, 3]):
                     self.signale("foret", "rochers ou souches imbriqués", g[i, :3], d, f"{self.nom_de(int(g[i, 4]))} + {self.nom_de(int(g[j, 4]))}")
+
+    def rayons(self, maillage: int, e: np.ndarray) -> np.ndarray:
+        """Rayon visible et dur à hauteur de skieur, à la taille de chaque exemplaire."""
+        v, ec = self.forme(maillage)[:2]
+        dur = (ec[:, 1] > 1.5) | (ec[:, 1] < 0.03) & (ec[:, 0] < 0.01)   # uv.y : 2 = roche
+        r = np.zeros(len(e))
+        for pas in np.unique(np.round(e, 1)):
+            q = (v[:, 1] * pas > BAS + 0.15) & (v[:, 1] * pas < HAUT) & dur
+            if q.sum() > 6:
+                r[np.round(e, 1) == pas] = np.percentile(np.hypot(v[q, 0], v[q, 2]), 80) * pas
+        return r
+
+    def cibles_foret(self, rng: np.random.Generator) -> None:
+        """Échantillon tiré dans toute la station, hors de la bordure où le skieur ne va pas."""
+        a = np.linspace(0, 2 * np.pi, 13)[:-1]
+        for lot in self.doc["lots"]:
+            if lot["systeme"] not in ("foret_arbre", "foret_gros"):
+                continue
+            P = self.poses[lot["debut"]:lot["debut"] + lot["nombre"]].astype(float)
+            r = self.rayons(lot["maillage"], np.linalg.norm(P[:, [1, 5, 9]], axis=1))
+            bon = np.flatnonzero((r > 0.2) & (np.abs(P[:, [3, 11]]) < self.t.demi - 120).all(1))
+            for k in rng.permutation(bon)[:40]:
+                x, y, z = P[k, [3, 7, 11]]
+                self.cibles[f"{lot['systeme']}:{self.nom_de(lot['maillage'])}"].append(np.round(np.c_[
+                    x + 0.8 * r[k] * np.cos(a), np.full(12, y + 0.9), z + 0.8 * r[k] * np.sin(a)], 2).tolist())
 
     # -------------------------------------------------------------- eau
 
@@ -564,6 +616,7 @@ class Station:
         for l in self.defauts.values():
             l.sort(key=lambda d: -abs(d["mesure"]))
         rng = np.random.default_rng(3)
+        self.cibles_foret(rng)
         (self.dossier / "cibles.json").write_text(json.dumps(
             {n: [l[k] for k in rng.permutation(len(l))[:40]] for n, l in self.cibles.items()}), encoding="utf-8")
         (self.dossier / "defauts.json").write_text(json.dumps(

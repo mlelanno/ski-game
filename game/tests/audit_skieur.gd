@@ -15,7 +15,12 @@ var chute := ""
 func _ready() -> void:
 	var a := OS.get_cmdline_user_args()
 	Save.persistent = false
-	var cibles: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(a[1]))
+	var lu: Variant = JSON.parse_string(FileAccess.get_file_as_string(a[1])) if FileAccess.get_file_as_string(a[1]) else null
+	if not lu is Dictionary:
+		print("cibles illisibles : lancer d'abord l'étape monde (%s)" % a[1])
+		get_tree().quit(1)
+		return
+	var cibles: Dictionary = lu
 	w = World.build(a[0])
 	add_child(w)
 	while not w.is_node_ready():

@@ -55,8 +55,8 @@ def assemblages(dossier: Path) -> list[dict]:
     cles = np.array(list(sol) or [(0, 0)], float)
     for usage, l in sorted(usages.items()):
         l.sort(key=lambda b: b[2] * b[3])
-        for q in (0.02, 0.3, 0.6, 0.85, 0.99):
-            b = l[int(q * (len(l) - 1))]
+        for j in sorted({int(q * (len(l) - 1)) for q in (0.02, 0.3, 0.6, 0.85, 0.99)}):
+            b = l[j]
             i = int(np.hypot(*(cles - b[:2]).T).argmin())
             r.append({"nom": f"bâtiment {usage}, {b[2]:.0f} x {b[3]:.0f} x {b[5]:.0f} m", "x": b[0], "y": sol.get(tuple(map(round, cles[i])), 0) + b[5] * 0.4, "z": b[1], "r": max(b[2], b[3]) * 0.9 + b[5] + 5})
     for nom, l in sorted(par.items()):
