@@ -137,6 +137,8 @@ func wear(choix: Dictionary) -> void:
 				(_parts[n] as MeshInstance3D).visible = n == forme
 		if forme:
 			SkierGear.peindre(_mat(forme), f, _worn[f])
+	_mat(_worn.pantalon.forme).set_shader_parameter("cache_haut", _ourlet(_worn.veste.forme))
+	_mat(_worn.veste.forme).set_shader_parameter("cache_bras", _poignet(_worn.gant.forme))
 	for n in _poles:
 		n.mesh = _meshes[_worn.baton.forme]
 		SkierGear.peindre(n.material_override, "baton", _worn.baton)
@@ -148,6 +150,20 @@ func wear(choix: Dictionary) -> void:
 	for n in _skis + _poles:
 		n.visible = not board
 	_plank.visible = board
+
+
+## Le tissu caché n'est pas dessiné, pour ne jamais percer la pièce qui le couvre.
+## Hauteur au repos au-dessus de laquelle la veste cache le pantalon.
+func _ourlet(veste: String) -> float:
+	return (_parts[veste] as MeshInstance3D).mesh.get_aabb().position.y + 0.022
+
+
+## Plan au repos au-delà duquel un gant à manchette cache la manche ; les gants courts ne cachent rien.
+func _poignet(gant: String) -> Vector4:
+	if gant in ["GantsCourse", "GantsFin"]:
+		return Vector4(0, 0, 0, 1)
+	var n := ((_j.main_d as Vector3) - (_j.coude_d as Vector3)).normalized()
+	return Vector4(n.x, n.y, n.z, n.dot(_j.main_d) - 0.095)
 
 
 ## Une pièce seule, à l'échelle, posée comme portée (skis à plat, spatule vers -z). À libérer par l'appelant.
@@ -162,11 +178,29 @@ static func piece(family: String, choice: String) -> Node3D:
 	var mesh: Mesh = _shelf.get(a.get("forme", a.get("id", "")))
 	if mesh == null:
 		return out
+	if family == "gant":
+		mesh = _paire(mesh)
 	var at: Array = {"ski": [Vector3(-0.10, 0, 0), Vector3(0.10, 0, 0)], "fixation": [Vector3(-0.10, 0, 0), Vector3(0.10, 0, 0)], "baton": [Vector3(-0.14, 1.042, 0), Vector3(0.14, 1.042, 0)]}.get(family, [Vector3.ZERO])
 	for p: Vector3 in at:
 		out.add_child(_single(mesh, family, a, p))
 	if family == "snowboard":
 		out.add_child(_single(_shelf.FixPlanche, "", {}, Vector3.ZERO))
+	return out
+
+
+## Gants seuls : on les rapproche, car au repos les bras écartés les tiennent à un mètre l'un de l'autre.
+static func _paire(mesh: Mesh) -> Mesh:
+	if mesh.has_meta("paire"):
+		return mesh.get_meta("paire")
+	var a := mesh.surface_get_arrays(0)
+	var v: PackedVector3Array = a[Mesh.ARRAY_VERTEX]
+	var c := mesh.get_aabb().size.x * 0.5 - 0.09
+	for i in v.size():
+		v[i].x -= signf(v[i].x) * (c - 0.10)
+	a[Mesh.ARRAY_VERTEX] = v
+	var out := ArrayMesh.new()
+	out.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a, [], {}, mesh.surface_get_format(0) & ~Mesh.ARRAY_FLAG_COMPRESS_ATTRIBUTES)
+	mesh.set_meta("paire", out)
 	return out
 
 
@@ -318,7 +352,7 @@ func pose_from(s: Skier, c: Skier.Controls, delta: float) -> void:
 	for n in _skis:
 		(n.material_override as ShaderMaterial).set_shader_parameter("flex", bend)
 	(_plank.material_override as ShaderMaterial).set_shader_parameter("flex", bend * 0.7)
-	for piece: String in ["Veste", "Pantalon"]:
+	for piece: String in [_worn.veste.forme, _worn.pantalon.forme]:
 		_mat(piece).set_shader_parameter("flutter", clampf(_fast * 1.1 - 0.2, 0.0, 1.0))
 	for m in _mats:
 		m.set_shader_parameter("powder", _powder)
@@ -418,7 +452,6 @@ func pose_seated(xf: Transform3D, standing := false) -> void:
 func pose_idle(delta: float) -> void:
 	var dt := delta if _time > 0.0 else 1.0
 	_time += delta
-	position = Vector3.ZERO
 	_root.basis = Basis.IDENTITY
 	_seat = 0.0
 	_tow = 0.0
@@ -712,6 +745,8 @@ func _grip(i: int, hand: Vector3, fore: Vector3, k: float, phase: float, climbin
 	var slant := fore.dot(dir)
 	if absf(slant) > 0.86:
 		dir = (dir - fore * (slant - signf(slant) * 0.86)).normalized()
+		if not board and _seat == 0.0 and _lie < 0.5:   # la neige passe avant le poignet, qui déplace un peu la poignée
+			dir = _above(grip, dir, 0.04)
 		slant = fore.dot(dir)
 	var s := "_g" if i == 0 else "_d"
 	var y := (fore - dir * slant).normalized()
@@ -724,14 +759,18 @@ func _grip(i: int, hand: Vector3, fore: Vector3, k: float, phase: float, climbin
 
 
 ## Relève la pointe d'un bâton qui traverserait la neige, vraie surface comprise.
-func _above(grip: Vector3, dir: Vector3) -> Vector3:
-	for n in 2:
+func _above(grip: Vector3, dir: Vector3, marge := 0.01) -> Vector3:
+	for n in 4:
 		var tip := grip + dir * POLE
 		var low := -tip.y
 		if _ground.is_valid():
 			var w := position + _root.basis * tip
 			low = (float(_ground.call(w.x, w.z)) - w.y) * _plumb.y
-		if low <= 0.0:
+		if low + marge <= 0.01:
 			break
-		dir = (dir * POLE + _plumb * (low + 0.01)).normalized()
+		# On couche la tige juste assez : la relever tout droit la raccourcirait.
+		var plomb := clampf(-dir.dot(_plumb) - (low + marge) / POLE, -0.9, 1.0)
+		var plat := dir + _plumb * -dir.dot(_plumb)
+		plat = plat.normalized() if plat.length() > 0.02 else Vector3.BACK
+		dir = plat * sqrt(1.0 - plomb * plomb) - _plumb * plomb
 	return dir

@@ -13,7 +13,8 @@ from PIL import Image, ImageDraw, ImageFont
 JEU = Path(__file__).resolve().parents[1] / "game"
 OUT = JEU / "assets" / "models" / "skieur" / "decors"
 L, H = 2048, 160                       # H couvre 150 mm sur un ski, 320 mm sur une planche
-NOMS = ["ROSSIGNOL", "NORRØNA", "ARC'TERYX", "PICTURE", "DYNAFIT", "SMITH", "ATOMIC", "OAKLEY", "SALOMON", "TECNICA", "deuter", "LEKI", "LOOK", "BLACK DIAMOND", "BURTON", "JONES"]
+NOMS = ["ROSSIGNOL", "NORRØNA", "ARC'TERYX", "PICTURE", "DYNAFIT", "SMITH", "ATOMIC", "OAKLEY", "SALOMON", "TECNICA", "deuter", "LEKI", "LOOK", "BLACK DIAMOND", "BURTON", "JONES",
+        "HEAD", "NORDICA", "K2", "MARKER", "SCOTT", "LIB TECH", "CAPITA", "NITRO", "POC", "GIRO", "anon.", "JULBO", "LANGE", "DALBELLO", "HESTRA", "reusch", "ORTOVOX", "evoc", "MAMMUT"]
 
 
 def police(taille, graisse="Black", nom="SofiaSans"):
@@ -224,6 +225,104 @@ def jones():
     d.sort("jones_mountain_twin")
 
 
+def supershape():
+    d = Dessus("#1f2023", longueur=1.70)
+    d.teinte((np.abs(((d.z * 70) % 1) - .5) + np.abs(((d.y * 70) % 1) - .5) < .40) * .45, "#3a3c40")              # trame en losanges
+    d.teinte((np.sin((d.z + np.abs(d.y) * .8) * 520) > .2) * d.bande(.33, .80), "#0f1012")
+    for y in (-1, 1):
+        d.teinte(lisse(.0012, .0004, np.abs(d.y - y * (.030 + .012 * lisse(.45, .15, d.x) + .008 * lisse(.6, .95, d.x)))) * d.bande(.36, .80), "#d2232a")
+    d.texte("HEAD", .10, .27, "#f0f0ed", haut=.044)
+    d.texte("e-RALLY", .295, .335, "#d2232a", haut=.009, graisse="Bold")
+    for x in (.348, .800):
+        d.teinte(lisse(.0125, .0115, np.hypot((d.z - x * 1.7) * .62, d.y)), "#e6e6e3")
+    d.texte("SUPERSHAPE", .832, .955, "#d2232a", haut=.016, graisse="Medium")
+    d.sort("head_supershape_e_rally")
+
+
+def enforcer():
+    d = Dessus("#2c3f45", longueur=1.73)
+    d.teinte(lisse(.12, .02, d.x), "#3d6a70")
+    grain = lisse(.45, .8, bruit(d.z * 8, d.y * 220, 71, 3))
+    d.teinte(grain * .28, "#121b1f")
+    n = bruit(d.z * 5, d.y * 12, 72, 3) * 9 + d.y * 60                                                         # courbes de niveau
+    d.teinte(lisse(.09, .03, np.abs((n % 1) - .5)) * d.bande(.22, .37, flou=.01) * .7, "#b98a5e")
+    cadre = d.bande(.082, .235, -.043, .043)
+    d.teinte(cadre, "#c9ced4")
+    roche = lisse(.35, .75, bruit(d.z * 40, d.y * 60, 73, 4))[..., None]
+    d.teinte(cadre * (np.abs(d.y) * 1.1 + (bruit(d.y * 90, d.z * 40, 74, 3) - .5) * .02 > (d.x - .10) * .42), rgb("#101214") * (1 - roche) + rgb("#5b6268") * roche)
+    neige = lisse(-.004, .004, d.x - .66 + d.y * .9 + (bruit(d.y * 60, d.z * 30, 75, 4) - .5) * .05)
+    d.teinte(neige, rgb("#b9bfc6") * (.8 + .4 * bruit(d.z * 30, d.y * 50, 76, 4))[..., None])
+    d.teinte(lisse(.60, .70, bruit(d.z * 26, d.y * 40, 77, 4)) * neige * .8, "#3a4147")
+    d.teinte(d.bande(.755, .925, -.036, .036), "#2f5057")
+    d.texte("NORDICA", .77, .912, "#e2a05c", y=-.012, haut=.024, nom="SofiaSans-Italic")
+    d.texte("ENFORCER 94", .775, .905, "#e2a05c", y=.019, haut=.013, graisse="Bold")
+    d.sort("nordica_enforcer_94")
+
+
+def reckoner():
+    d = Dessus("#142a18", longueur=1.77)
+    n, m = bruit(d.z * 5, d.y * 26, 81, 5), bruit(d.z * 22, d.y * 14 + 4, 82, 4)
+    for a, b, c in ((.44, .52, "#1f5a2c"), (.53, .60, "#3c9a3f"), (.62, .69, "#8fd06a")):
+        d.teinte(lisse(a, b, n), c)
+    d.teinte(lisse(.52, .62, m) * .75, "#0c1610")
+    d.teinte(lisse(.55, .62, bruit(d.z * 3, d.y * 180, 83, 3)) * d.bande(.40, .66, flou=.02) * .8, "#4c4a1c")      # lignes brouillées
+    d.teinte(d.bande(.545, .585, -.05, .05), "#111512")
+    d.texte("RECKONER 102", .55, .58, "#d8c22c", haut=.022, graisse="Bold", nom="SofiaSansExtraCondensed")
+    d.teinte(d.bande(.845, .895, -.026, .026), "#d8c22c")
+    d.texte("K2", .852, .888, "#111512", haut=.036)
+    d.texte("K2", .12, .17, "#e9ece4", haut=.036)
+    d.sort("k2_reckoner_102")
+
+
+def banana():
+    d = Dessus("#0a9ce0", 320, .16, 1.56)
+    d.teinte(np.exp(-((d.y + .02) / .05) ** 2) * .22, "#0673b4")
+    x, y = d.z - .78, d.y                                          # la banane : un arc épais, pointu aux bouts
+    r, a = np.hypot(x, y - .075), np.arctan2(x, .075 - y)
+    ep = .019 * np.sqrt(np.clip(1 - (a / .98) ** 2, 0, 1))
+    fruit = lisse(.0008, -.0008, np.abs(r - .085) - ep) * (np.abs(a) < .97)
+    d.teinte(fruit, "#f3d21c")
+    d.teinte(fruit * lisse(.082, .100, r), "#c99a14")
+    d.teinte(fruit * lisse(.86, .92, np.abs(a)), "#4a3512")
+    d.texte("LIB TECH", .15, .235, "#121316", y=.095, haut=.020)
+    d.texte("SKATE BANANA", .775, .845, "#121316", haut=.013, graisse="Bold")
+    d.sort("libtech_skate_banana")
+
+
+def doa():
+    d = Dessus("#15161a", 320, .16, 1.56)
+    n = bruit(d.z * 5, d.y * 8, 91, 3) * 8
+    d.teinte(lisse(.20, .10, np.abs((n % 1) - .5)) * d.bande(.02, .30, flou=.08) * .6, "#34363d")
+    crete = .53 + .9 * np.abs(d.y + .02) + (bruit(d.y * 40, d.z * 4, 92, 5) - .5) * .20
+    m = lisse(-.002, .002, d.x - crete)
+    roc = bruit(d.z * 26, d.y * 26, 93, 5)[..., None]
+    d.teinte(m, rgb("#3a3644") * (1 - roc) + rgb("#cfcddb") * roc)
+    d.teinte(m * lisse(.70, .98, d.x) * .6, "#7a5f8d")
+    d.teinte(d.bande(.435, .535, -.072, .072), "#e6e8ea")
+    img = rgb("#8fb4c8") * (1 - lisse(.45, .53, d.x))[..., None] + rgb("#dfe6ea") * lisse(.45, .53, d.x)[..., None]
+    d.teinte(d.bande(.440, .530, -.064, .064), img)
+    d.teinte(d.bande(.440, .530, -.064, .064) * (d.x > .49 + .5 * np.abs(d.y - .01) + (bruit(d.y * 90, d.z, 94, 3) - .5) * .03), "#3d4a57")
+    d.texte("CAPITA", .80, .93, "#f0f0ee", y=.075, haut=.045)
+    d.texte("D.O.A.", .385, .415, "#d9d9d6", y=.05, haut=.012, graisse="Bold")
+    d.sort("capita_doa")
+
+
+def team():
+    d = Dessus("#121317", 320, .16, 1.57)
+    n = bruit(d.z * 3.2, d.y * 7, 97, 5)
+    dans = d.bande(.20, .80, flou=.10) * lisse(.36, .60, n)
+    t = d.x + (n - .5) * .5
+    img = np.ones_like(d.a) * rgb("#1f8f8d")
+    for a, b, c in ((.36, .46, "#38c0a6"), (.48, .54, "#2c5fb0"), (.56, .62, "#c8357a"), (.66, .72, "#e8742c"), (.74, .80, "#5b2a7c")):
+        k = lisse(a, b, t)[..., None]
+        img = img * (1 - k) + rgb(c) * k
+    d.teinte(dans, img)
+    d.teinte(lisse(.72, .80, bruit(d.z * 150, d.y * 150, 98, 2)) * dans * .5, "#ffffff")
+    d.texte("NITRO", .455, .545, "#f0f0ee", haut=.026)
+    d.texte("TEAM", .835, .875, "#9a9da2", haut=.014, graisse="Bold")
+    d.sort("nitro_team")
+
+
 def marques():
     im = Image.new("L", (1024, 64 * len(NOMS)))
     for i, mot in enumerate(NOMS):
@@ -237,5 +336,5 @@ def marques():
 
 if __name__ == "__main__":
     OUT.mkdir(parents=True, exist_ok=True)
-    for f in (rossignol, redster, qst, studio, arv, blacklight, camox, custom, jones, marques):
+    for f in (rossignol, redster, qst, studio, arv, blacklight, camox, custom, jones, supershape, enforcer, reckoner, banana, doa, team, marques):
         f()

@@ -11,10 +11,11 @@ const SLOTS := ["veste", "empiecement", "pantalon", "genou", "casque", "monture"
 const COMMUN := {"empiecement": "26282c", "monture": "17181a", "peau": "d9a283", "gant": "1d1e21", "metal": "a9adb2", "foulard": "2c3036", "encre": "16171a",
 	"levres": "b06a5e", "cheveux": "3b2a20", "mousse": "3a3d41", "boucle": "75797e", "semelle": "191a1c", "decor": "33363b"}
 ## Lignes de decors/marques.png, dans l'ordre de NOMS (outils/decors_materiel.py).
-const MARQUES := ["Rossignol", "Norrøna", "Arc'teryx", "Picture", "Dynafit", "Smith", "Atomic", "Oakley", "Salomon", "Tecnica", "Deuter", "Leki", "Look", "Black Diamond", "Burton", "Jones"]
+const MARQUES := ["Rossignol", "Norrøna", "Arc'teryx", "Picture", "Dynafit", "Smith", "Atomic", "Oakley", "Salomon", "Tecnica", "Deuter", "Leki", "Look", "Black Diamond", "Burton", "Jones",
+	"Head", "Nordica", "K2", "Marker", "Scott", "Lib Tech", "Capita", "Nitro", "POC", "Giro", "Anon", "Julbo", "Lange", "Dalbello", "Hestra", "Reusch", "Ortovox", "Evoc", "Mammut"]
 ## Où chaque pièce porte son nom, au repos : centre, hauteur de ligne, sens de lecture, haut des lettres.
 const PLACES := {
-	"Veste": [[Vector3(-0.072, 1.287, -0.13), 0.018, Vector3.LEFT, Vector3.UP], [Vector3(0, 1.262, 0.14), 0.024, Vector3.RIGHT, Vector3.UP]],
+	"Veste": [[Vector3(-0.066, 1.296, -0.13), 0.014, Vector3.LEFT, Vector3.UP], [Vector3(0, 1.262, 0.14), 0.024, Vector3.RIGHT, Vector3.UP]],
 	"Pantalon": [[Vector3(-0.105, 0.745, -0.11), 0.015, Vector3.LEFT, Vector3.UP]],
 	"Casque": [[Vector3(0.120, 1.700, -0.005), 0.022, Vector3.FORWARD, Vector3.UP], [Vector3(-0.120, 1.700, -0.005), 0.022, Vector3.BACK, Vector3.UP]],
 	"Masque": [[Vector3(0.130, 1.647, 0.045), 0.029, Vector3.FORWARD, Vector3.UP], [Vector3(-0.130, 1.647, 0.045), 0.029, Vector3.BACK, Vector3.UP]],
@@ -31,6 +32,13 @@ static func donnees() -> Dictionary:
 	if _donnees.is_empty():
 		_donnees = JSON.parse_string(FileAccess.get_file_as_string(CATALOGUE))
 	return _donnees
+
+
+static func articles(famille: String) -> Array:
+	for f: Dictionary in donnees().familles:
+		if f.id == famille:
+			return f.articles
+	return []
 
 
 ## `choix` : « article » ou « article/coloris ». Rend une fiche vide si l'article n'existe pas.

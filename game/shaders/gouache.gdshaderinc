@@ -1,4 +1,4 @@
-// Matière commune « plan peint » : tout objet du monde passe par ces fonctions.
+// Lumière et matière communes : tout objet du monde passe par ces fonctions (les noms datent de la V2).
 // Usage : dans fragment(), poser g_brush = brush_at(...).r, puis dans light() :
 //   DIFFUSE_LIGHT += gouache_light(dot(NORMAL, LIGHT), ATTENUATION, LIGHT_COLOR, g_brush);
 // (déclarer `varying float g_brush;` dans le shader).
@@ -18,19 +18,48 @@ vec4 brush_at(vec3 p, vec3 n, float scale) {
 	return mix(texture(brush_tex, uv * scale), texture(brush_tex, uv.yx * scale * 0.37 + 0.31), 0.35);
 }
 
-// Trois valeurs franches (ombre, demi-teinte, lumière) au bord irrégulier, comme posées au pinceau.
-// La teinte de l'ombre vient de la lumière ambiante, réglée par le ciel.
+// Bord d'une ombre portée. Le filtre de Godot tire ses points au hasard : passer son résultat dans un
+// seuil étroit fait ressortir la trame et l'escalier. On le resserre donc à peine, sans pinceau.
+float shadow_edge(float att) {
+	return smoothstep(0.08, 0.92, att);
+}
+
+// Lumière directe du soleil, continue (Lambert). L'ombre reçoit l'ambiance du ciel, ajoutée par Godot.
+// `brush` ne sert plus : gardé pour les shaders qui le passent.
 vec3 gouache_light(float ndl, float att, vec3 light_col, float brush) {
-	float k = ndl * att + (brush - 0.5) * 0.24;
-	float half_tone = smoothstep(0.03, 0.10, k);
-	float full = smoothstep(0.40, 0.50, k);
-	return light_col * (half_tone * 0.58 + full * 0.42) / PI;
+	return light_col * max(ndl, 0.0) * shadow_edge(att) / PI;
+}
+
+// Reflet du soleil (GGX), à ajouter à SPECULAR_LIGHT dans light(). f0 : 0.04 = bois, pierre, verre, plastique ;
+// 0.5 et plus = métal nu. Tout en repère caméra, comme NORMAL, LIGHT et VIEW.
+vec3 gouache_specular(vec3 n, vec3 l, vec3 v, float rough, float f0, float att, vec3 light_col) {
+	float nl = max(dot(n, l), 0.0);
+	vec3 h = normalize(l + v);
+	float nh = max(dot(n, h), 0.0);
+	float a = max(rough * rough, 0.002);
+	float d = nh * nh * (a * a - 1.0) + 1.0;
+	float k = a * 0.5;
+	float vis = 0.25 / ((nl * (1.0 - k) + k) * (max(dot(n, v), 0.001) * (1.0 - k) + k));
+	float f = f0 + (1.0 - f0) * pow(1.0 - max(dot(l, h), 0.0), 5.0);
+	return light_col * min(a * a / (d * d) * vis * f, 24.0) * nl * shadow_edge(att) / PI;
+}
+
+// Normale perturbée par une hauteur procédurale `h` en mètres. `n` et `pos` en repère caméra (NORMAL, VERTEX) ;
+// à appeler hors de toute branche, dans fragment().
+vec3 bump_from_height(vec3 n, vec3 pos, float h) {
+	vec3 px = dFdx(pos);
+	vec3 py = dFdy(pos);
+	vec3 r1 = cross(py, n);
+	vec3 r2 = cross(n, px);
+	float det = dot(px, r1);
+	vec3 g = (dFdx(h) * r1 + dFdy(h) * r2) * sign(det);
+	return normalize(abs(det) * n - g + n * 1e-9);
 }
 
 // Neige posée sur une face : `catch_` 0..1 dit si la pièce peut en porter.
 float snow_on(vec3 world_n, float catch_, float brush) {
 	float need = mix(0.80, 0.18, snow_cover);
-	return smoothstep(need - 0.05, need + 0.07, world_n.y + (brush - 0.5) * 0.35) * catch_;
+	return smoothstep(need - 0.10, need + 0.14, world_n.y + (brush - 0.5) * 0.35) * catch_;
 }
 
 // Pigment inégal : la couleur n'est jamais un aplat numérique parfait.

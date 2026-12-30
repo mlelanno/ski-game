@@ -1,7 +1,7 @@
 extends Node3D
 ## Planches du skieur, sans charger de station : godot res://tests/pose_sheet.tscn -- <préfixe> <planches, séparées par des virgules> [tenue] [snowboard]
 ## poses : chaque situation de glisse, par trois. tour : chaque tenue vue de dos, de trois quarts, de face, de côté.
-## repos : pose du vestiaire et pièces seules. pres : tête, buste, mains, chaussures de près. materiel : skis, planches, bâtons, fixations. mort : la chute mortelle dans le temps.
+## repos : pose du vestiaire et pièces seules. pres : tête, buste, mains, chaussures de près. materiel : skis, planches, bâtons, fixations. serie : tout le catalogue porté. mort : la chute mortelle dans le temps.
 
 const CASES := [
 	["Glisse", {}], ["Virage droite", {"edge": 0.9, "lean": 0.68, "v": 15.0, "turn": 0.6}], ["Virage gauche", {"edge": -0.9, "lean": -0.68, "v": 15.0, "turn": -0.6}],
@@ -45,6 +45,7 @@ func _ready() -> void:
 			"tour": await _turns(a.size() > 3)
 			"pres": await _close(maxi(outfit, 0))
 			"materiel": await _objects()
+			"serie": await _serie()
 			"repos": await _idle()
 			"mort": await _death(maxi(outfit, 0), a.size() > 3)
 		_stage.free()
@@ -227,28 +228,51 @@ func _idle() -> void:
 
 func _objects() -> void:
 	_floor(Vector3.ZERO, 0.0)
-	var ref := SkierModel.new()
-	for board: bool in [false, true]:
-		var ids: Array = SkierGear.donnees().familles[3 if board else 0].articles
-		for i in ids.size():
-			ref.wear({"snowboard" if board else "ski": ids[i].id, "fixation": ["look_spx_14", "look_spx_14", "look_pivot_15_orange", "look_pivot_15_orange", "look_pivot_15_orange", "dynafit_radical", "dynafit_radical"][i]})
-			var n: Node3D = (ref._plank if board else ref._skis[0]).duplicate()
-			n.visible = true
-			n.transform = Transform3D(Basis(Vector3.RIGHT, 1.25), Vector3((i - 3) * 0.34 if not board else 1.7 + i * 0.5, 0.97, 0))
-			for k: Node3D in [n] + n.get_children():   # `duplicate` partage la matière, que `wear` va repeindre
-				(k as MeshInstance3D).material_override = (k as MeshInstance3D).material_override.duplicate()
+	var poses := {"ski": Vector3(-2.2, 0, 0), "snowboard": Vector3(1.7, 0, 0), "baton": Vector3(-3.0, 0, 0)}
+	for f: String in poses:
+		var liste := SkierGear.articles(f)
+		var fixations := SkierGear.articles("fixation")
+		for i in liste.size():
+			var n := SkierModel.piece(f, liste[i].id)
+			var pas := 0.52 if f == "snowboard" else (0.38 if f == "ski" else 0.16)
+			var ou: Vector3 = poses[f] + Vector3(i * pas, 1.06, 0)
+			if f == "ski":
+				var fix := SkierModel.piece("fixation", fixations[i % fixations.size()].id)
+				n.add_child(fix)
+			if f == "baton":
+				ou.y = 0.02
+			n.transform = Transform3D(Basis(Vector3.RIGHT, 1.25 if f != "baton" else 0.0) * (0.95 if f != "baton" else 1.0), ou)
 			_stage.add_child(n)
-	for i in 3:
-		ref.wear({"baton": SkierGear.donnees().familles[2].articles[i].id})
-		var n := ref._poles[0].duplicate() as MeshInstance3D
-		n.visible = true
-		n.material_override = n.material_override.duplicate()
-		n.position = Vector3(-1.75 - i * 0.2, 1.15, 0)
-		_stage.add_child(n)
-	ref.free()
-	await _shot("face", Vector3(0.1, 1.2, 6.4), Vector3(0.1, 0.95, 0))
-	await _shot("fixations", Vector3(-0.5, 1.5, 2.2), Vector3(-0.35, 0.95, 0))
-	await _shot("profil", Vector3(4.6, 1.6, 2.8), Vector3(0.3, 0.9, 0))
+	await _shot("face", Vector3(0.4, 1.3, 11.2), Vector3(0.4, 0.95, 0))
+	await _shot("skis", Vector3(-1.2, 1.3, 6.0), Vector3(-0.5, 0.98, 0))
+	await _shot("fixations", Vector3(-1.9, 1.6, 2.6), Vector3(-1.4, 1.0, 0))
+	await _shot("batons", Vector3(-2.7, 1.3, 2.5), Vector3(-2.7, 1.0, 0))
+
+
+## Cinq skieurs portent à eux cinq tout le catalogue.
+func _serie() -> void:
+	_floor(Vector3.ZERO, 0.0)
+	for i in 5:
+		var m := SkierModel.new()
+		_stage.add_child(m)
+		m.dress(i, false)
+		var choix := {}
+		for f: Dictionary in SkierGear.donnees().familles:
+			if f.get("portable", false):
+				choix[f.id] = f.articles[i + (1 if f.id == "sac" else 0)].id
+		m.wear(choix)
+		m.position.x = i * 1.15 - 2.3
+		m.rotation.y = PI
+		for n in 40:
+			m.pose_idle(1.0 / 60.0)
+	await _shot("face", Vector3(0, 1.2, 9.5), Vector3(0, 0.9, 0))
+	await _shot("dos", Vector3(0, 1.4, -9.5), Vector3(0, 0.9, 0))
+	for i in 5:
+		var x := i * 1.15 - 2.3
+		await _shot("tete%d" % i, Vector3(x + 0.9, 1.75, 1.35), Vector3(x, 1.60, 0))
+		await _shot("profil%d" % i, Vector3(x + 0.55, 1.75, -2.2), Vector3(x, 1.30, 0))
+		await _shot("mains%d" % i, Vector3(x + 0.6, 1.3, 2.0), Vector3(x, 1.0, 0.1))
+		await _shot("pieds%d" % i, Vector3(x + 1.0, 0.8, 2.0), Vector3(x, 0.42, 0))
 
 
 func _death(outfit: int, board: bool) -> void:
