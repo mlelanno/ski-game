@@ -22,11 +22,13 @@ var slalom_ok := 0
 var _grid := {}                          ## Vector2i(64 m) -> Array[[run, index]]
 var _tick := 0.0
 var _last_slalom_exit := 0.0
+var repere := Repere.new()
 
 
 func setup(data: StationData, p: Props) -> void:
 	station = data
 	props = p
+	add_child(repere)
 	var used := {}
 	for r: Dictionary in data.doc.pistes:
 		if not r.tracked:
@@ -80,6 +82,9 @@ func percent() -> float:
 
 func update(delta: float, s: Skier, riding: bool) -> void:
 	_tick -= delta
+	if repere.follow(station, s.pos):
+		toast.emit("Repère atteint", "Pose le suivant sur le plan.", UiKit.ACCENT)
+		Sfx.play("chime")
 	if slalom >= 0:
 		_slalom_step(s)
 	if _tick > 0.0:

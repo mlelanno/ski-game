@@ -318,10 +318,11 @@ func _process(delta: float) -> void:
 ## Des morceaux entiers, séparés par un vrai silence.
 func _play_music(delta: float) -> void:
 	var wanted := float(Save.settings.music) * 0.9
-	_music.volume_linear = move_toward(_music.volume_linear, wanted, delta * 0.15)
+	_music.volume_linear = move_toward(_music.volume_linear, wanted, delta * (0.15 if wanted > 0.0 else 0.4))
 	if _music.playing:
 		if _music.volume_linear <= 0.0:
 			_music.stop()
+			_rest = 0.0          # coupée par le réglage : elle revient dès qu'on la remet
 		return
 	if wanted <= 0.0:
 		return

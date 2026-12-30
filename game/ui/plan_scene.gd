@@ -29,6 +29,7 @@ var keep_out: Array[Rect2] = []   ## zones prises par l'interface : aucun nom de
 var hover := -1                   ## piste survolée
 var hover_lift := -1
 var marker := Vector3.INF         ## destination choisie
+var pin := Vector3.INF            ## repère posé par le joueur
 var player := Vector3.INF
 var player_yaw := 0.0
 var trail: Array[PackedVector3Array] = []
@@ -97,6 +98,7 @@ static func take(owner_: Control) -> PlanScene:
 	shared.hover = -1
 	shared.hover_lift = -1
 	shared.marker = Vector3.INF
+	shared.pin = Vector3.INF
 	shared.player = Vector3.INF
 	shared.trail = []
 	shared.show_names = true
@@ -494,6 +496,8 @@ func _paint_ink() -> void:
 		c.draw_circle(m, 13.0, UiKit.HERE, false, 3.0, true)
 	if show_names:
 		_paint_labels(c)
+	if pin != Vector3.INF:
+		UiKit.draw_pin(c, to_screen(pin), 38.0)
 	if player != Vector3.INF:
 		_paint_player(c)
 
@@ -692,6 +696,8 @@ func _place_labels() -> void:
 		used.append(k.grow(8.0))
 	if player != Vector3.INF:
 		used.append(Rect2(to_screen(player), Vector2.ZERO).grow(22.0))
+	if pin != Vector3.INF:
+		used.append(Rect2(to_screen(pin) - Vector2(6, 40), Vector2(34, 46)))
 	if _badges():
 		for l in data.lifts:
 			used.append(Rect2(to_screen((l.points[0] as Vector3).lerp(l.points[-1], 0.5)), Vector2.ZERO).grow(15.0))

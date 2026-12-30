@@ -41,6 +41,9 @@ var _slalom := PanelContainer.new()
 var _slalom_text := UiKit.title("", 40)
 var _toasts := UiKit.vbox(UiKit.S2)
 var _map := MiniMap.new()
+var _cap := Control.new()       ## fanion et distance du repère, posés sur la vue
+var _cap_at := Vector3.INF
+var _cap_m := 0.0
 
 var _pad := false
 var _shown := "?"
@@ -69,6 +72,11 @@ func _ready() -> void:
 	var layer := Control.new()
 	layer.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_area.add_child(layer)
+
+	_cap.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_cap.draw.connect(_draw_cap)
+	add_child(UiKit.full(_cap))
+	move_child(_cap, 0)
 
 	_run.add_theme_stylebox_override("panel", UiKit.Sign.new(UiKit.PLATE, Vector2(UiKit.S4, UiKit.S2), 20.0))
 	_run.modulate.a = 0.0
@@ -205,6 +213,12 @@ func refresh(s: Skier, act: Activities, sky: SkyCycle, station: StationData, rid
 		Trail.add(station.id, s.pos)
 	_map.show_station(station)
 	_map.follow(s.pos, s.yaw)
+	var pin := Repere.at(station.id)
+	_cap.visible = pin != Vector2.INF and int(Save.settings.hud_mode) != Mode.RIEN
+	if _cap.visible:
+		_cap_at = station.ground(pin.x, pin.y)
+		_cap_m = pin.distance_to(Vector2(s.pos.x, s.pos.z))
+		_cap.queue_redraw()
 	_trace_wait -= delta
 	if _trace_wait <= 0.0:
 		_trace_wait = 0.25
@@ -252,6 +266,24 @@ func _show_run(s: Skier, run: Dictionary, riding: Lift) -> void:
 		_run_icon.set_difficulty(run.difficulty)
 		_run_sub.text = "%s, %s" % [UiKit.run_label(run.difficulty), UiKit.length_text(run.info.length_m)]
 	_run.reset_size()
+
+
+## Le repère dans la vue ; hors du champ, il attend au bord, du bon côté.
+func _draw_cap() -> void:
+	var cam := get_viewport().get_camera_3d()
+	if cam == null:
+		return
+	var local := cam.global_transform.affine_inverse() * _cap_at
+	var zone := Rect2(Vector2(90, 150), _cap.size - Vector2(230, 440))
+	var at := Vector2(zone.end.x if local.x > 0.0 else zone.position.x, zone.get_center().y)
+	if local.z < -1.0:
+		at = cam.unproject_position(_cap_at).clamp(zone.position, zone.end)
+	UiKit.draw_pin(_cap, at, 28.0)
+	var f := UiKit.font(700)
+	var where := at + Vector2(24, -8)
+	var t := UiKit.length_text(_cap_m)
+	_cap.draw_string_outline(f, where, t, HORIZONTAL_ALIGNMENT_LEFT, -1, UiKit.T_BODY, 9, UiKit.INK)
+	_cap.draw_string(f, where, t, HORIZONTAL_ALIGNMENT_LEFT, -1, UiKit.T_BODY, UiKit.SNOW)
 
 
 # ---------------------------------------------------------------- indices et actions
