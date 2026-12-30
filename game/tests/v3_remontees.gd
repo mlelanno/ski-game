@@ -16,6 +16,7 @@ var _grille := {}       ## bâtiments par case de 64 m
 var _massifs := {}      ## socles et soubassements par case de 64 m
 var comptes := {}       ## ce qui a été contrôlé
 var _demi := {}         ## modèle -> demi-largeur et demi-longueur
+var _tour := {}         ## modèle -> emprise exacte en plan
 
 
 func _ready() -> void:
@@ -87,8 +88,10 @@ func _mesurer(nom: StringName) -> void:
 	var w: PackedVector2Array = a[Mesh.ARRAY_TEX_UV2]
 	var bas := INF
 	var demi := Vector2.ZERO
+	var tour := Rect2(v[0].x + u[0].x, v[0].z + w[0].x, 0, 0)
 	for i in v.size():
 		var y := v[i].y + u[i].y
+		tour = tour.expand(Vector2(v[i].x + u[i].x, v[i].z + w[i].x))
 		bas = minf(bas, y)
 		demi = demi.max(Vector2(absf(v[i].x + u[i].x), absf(v[i].z + w[i].x)))
 	# Pièce étirable : seule l'ancre du bas touche le sol, les autres montent avec la hauteur.
@@ -105,6 +108,7 @@ func _mesurer(nom: StringName) -> void:
 	_bas[nom] = bas
 	_pieds[nom] = semelle.keys()
 	_demi[nom] = demi
+	_tour[nom] = tour
 
 
 ## Tout ce qui repose au sol y descend, sur toute son emprise.
@@ -202,9 +206,10 @@ func _ligne(w: World, l: Lift) -> void:
 				continue
 			comptes["pylônes"] = int(comptes.get("pylônes", 0)) + 1
 			var fut: float = {&"fut_tube": 0.42, &"fut_gros": 0.72, &"fut_teleski": 0.19}.get(p[0], 0.0)
+			fut *= 1.0 - 0.3 * clampf((s.y + _bas[nom] * 0.5 - xf.origin.y) / xf.basis.y.length(), 0.0, 1.0)   # il s'affine vers le haut
 			if p[0] == &"fut_treillis":
-				fut = 3.6 - 2.3 * clampf((s.y + _bas[nom] - xf.origin.y) / xf.basis.y.length(), 0.0, 1.0)
-			var cote := absf((xf.affine_inverse() * l.at(l.nearest(s).x, 1.0).origin).x)
+				fut = xf.basis.x.length() * (3.6 - 2.3 * clampf((s.y + _bas[nom] - xf.origin.y) / xf.basis.y.length(), 0.0, 1.0))
+			var cote := absf((xf.orthonormalized().affine_inverse() * l.at(l.nearest(s).x, 1.0).origin).x)
 			if cote - fut - _demi[nom].x < 0.12:
 				_faute("pylône", "%s : pylône %d à %.2f m du véhicule" % [l.title(), k, cote - fut - _demi[nom].x])
 			break
@@ -270,7 +275,7 @@ func _gabarit(w: World, l: Lift) -> void:
 				var q := xf * Vector3(x * d.x, 0, z * d.y)
 				for s in w.solids.near(q.x, q.z, 0.1):
 					if s.top > q.y + _bas[nom] + 0.05 and s.bottom < q.y - 0.5 and Solids._overlap(s, Vector2(q.x, q.z), 0.05) != null:
-						touches[s.label] = q
+						touches["%s (%.0f, %.0f, haut de %.1f m, long de %.1f m)" % [s.label, s.center.x, s.center.y, s.top - q.y - _bas[nom], s.half.length() * 2.0]] = q
 				var b := _batiment(w, q, 0.0)
 				if not b.is_empty() and w.station.height_at(q.x, q.z) + float(b[5]) > q.y + _bas[nom]:
 					touches["un bâtiment"] = q
@@ -293,9 +298,9 @@ func _bati(w: World) -> void:
 		if not (nom.begins_with("fut_") or nom.begins_with("gare_") or nom.begins_with("retour_") or nom in ["cabane", "panneau_gare", "portillons"]):
 			continue
 		var xf: Transform3D = p[1]
-		var d: Vector2 = Vector2.ZERO if nom.begins_with("fut_") else _demi[p[0]] * 0.95
+		var t: Rect2 = Rect2() if nom.begins_with("fut_") else (_tour[p[0]] as Rect2).grow(-0.3)
 		for c: Vector2 in [Vector2.ZERO, Vector2(1, 1), Vector2(1, -1), Vector2(-1, 1), Vector2(-1, -1), Vector2(1, 0), Vector2(-1, 0), Vector2(0, 1), Vector2(0, -1)]:
-			var q := xf * Vector3(c.x * d.x, 0, c.y * d.y)
+			var q := xf * Vector3(t.get_center().x + c.x * t.size.x * 0.5, 0, t.get_center().y + c.y * t.size.y * 0.5)
 			if not _batiment(w, q, 0.6).is_empty():
 				_faute("bâti", "%s en (%.0f, %.0f) dans un bâtiment" % [nom, xf.origin.x, xf.origin.z])
 				break

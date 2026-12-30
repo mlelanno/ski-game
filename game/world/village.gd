@@ -136,6 +136,7 @@ func _tailler(b: Array, axes: Dictionary, reste: int) -> Array:
 func _quais(data: StationData) -> Array[Vector2]:
 	var r: Array[Vector2] = []
 	for l: Dictionary in data.doc.lifts:
+		r.append_array(Lift.emprise(l, 0) + Lift.emprise(l, 1))
 		if l.kind in ["tapis", "teleski"]:
 			continue
 		var pts: Array = l.points

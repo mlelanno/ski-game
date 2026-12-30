@@ -14,6 +14,10 @@ const DESSOUS := {"telesiege": 3.15, "telecabine": 4.05, "telepherique": 6.65, "
 const DEMI := {"telesiege": 1.2, "telecabine": 1.2, "telepherique": 2.0, "teleski": 0.6}          ## demi-largeur du véhicule
 const MARGE := {"telesiege": 2.4, "telecabine": 2.4, "telepherique": 3.0, "teleski": 0.75}        ## vide sous le véhicule, neige comprise
 const HAUT_MAX := {"telesiege": 20.0, "telecabine": 26.0, "telepherique": 55.0, "teleski": 9.0}   ## au-delà, un pylône de plus
+const LONG := {"telesiege": 0.9, "telecabine": 1.3, "telepherique": 3.6, "teleski": 0.5}           ## demi-longueur
+## Emprise au sol d'une gare : demi-largeur, longueur vers la ligne, longueur derrière.
+const EMPRISE := {"telesiege": Vector3(4.6, 10.4, 6.8), "telecabine": Vector3(8.2, 11.6, 10.4), "telepherique": Vector3(10.9, 8.4, 14.4),
+	"teleski": Vector3(1.6, 3.3, 1.6), "funiculaire": Vector3(5.2, 4.4, 10.4)}
 const QUAI := 11.0      ## longueur de câble horizontal sous une gare
 const ATTENTE := 0.07   ## part du va-et-vient passée à quai
 
@@ -92,6 +96,24 @@ static func ampleur(d: Dictionary) -> float:
 	return 1.5 if d.kind == "telecabine" and places >= 16 else 1.0
 
 
+## Points du plan couverts par une gare, tous les 3 m au plus : aucun bâtiment ne doit s'y trouver.
+static func emprise(d: Dictionary, bout: int) -> Array[Vector2]:
+	var r: Array[Vector2] = []
+	if not EMPRISE.has(d.kind):
+		return r
+	var a: Array = d.points[0] if bout == 0 else d.points[-1]
+	var b: Array = d.points[1] if bout == 0 else d.points[-2]
+	var e: Vector3 = EMPRISE[d.kind] * ampleur(d)
+	var p := Vector2(a[0], a[2])
+	var f := (Vector2(b[0], b[2]) - p).normalized()
+	var nx := ceili(e.x * 2.0 / 3.0)
+	var nz := ceili((e.y + e.z) / 3.0)
+	for i in nx + 1:
+		for j in nz + 1:
+			r.append(p + f.orthogonal() * lerpf(-e.x, e.x, float(i) / nx) + f * lerpf(-e.z, e.y, float(j) / nz))
+	return r
+
+
 ## Creux du câble au milieu d'une portée ; tendu à plat sous les gares.
 func _fleche(span: float) -> float:
 	if not DESSOUS.has(kind) or (aerial() and span < QUAI + 0.5):
@@ -103,11 +125,13 @@ func _fleche(span: float) -> float:
 func _besoin(station: StationData, p: Vector3, travers: Vector3, bord: float) -> float:
 	var sol := -INF
 	var large := side + float(DEMI[kind]) * ampleur(info)
+	var long := travers.cross(Vector3.UP) * float(LONG[kind]) * ampleur(info)
 	for t: float in [-1.0, -0.5, 0.0, 0.5, 1.0]:
-		var q := p + travers * large * t
-		sol = maxf(sol, station.height_at(q.x, q.z))
+		for u: float in [-1.0, 0.0, 1.0]:
+			var q := p + travers * large * t + long * u
+			sol = maxf(sol, station.height_at(q.x, q.z))
 	var ligne := float(DESSOUS[kind]) + float(MARGE[kind])
-	return sol + lerpf(minf(float(EN_GARE[kind]) - 0.05, ligne), ligne, smoothstep(12.0, 34.0, bord))
+	return sol + lerpf(minf(float(EN_GARE[kind]) - 0.05, ligne), ligne, smoothstep(11.0, 26.0, bord))
 
 
 ## Relève les pylônes, ou en ajoute un, jusqu'à ce qu'aucun véhicule ne touche la neige.
