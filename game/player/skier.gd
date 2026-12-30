@@ -18,7 +18,7 @@ const EDGE_FADE := Vector2(320.0, 60.0)   ## distance au bord : début puis plei
 const EDGE_STOP := 25.0
 const NET := "Un filet"      ## il arrête, mais amortit
 
-enum Mode { GLISSE, PEAUX }
+enum Mode { GLISSE, PEAUX, MARCHE }   ## MARCHE : skis sur l'épaule ou au dos
 enum Wet { NONE, ICE, THIN, OPEN }   ## même ordre que Water.Surface.kind
 
 class Controls:
@@ -46,6 +46,7 @@ var yaw := 0.0           ## cap ; avant = (-sin, 0, -cos)
 var normal := Vector3.UP
 var board := false
 var mode := Mode.GLISSE
+var engin: Engin         ## motoneige ou parapente : il déplace le skieur à la place de la glisse
 
 # État lisible par l'animation, la caméra, la neige projetée et le son
 var airborne := false
@@ -258,7 +259,9 @@ func _tick(dt: float, c: Controls) -> void:
 		_read_water(dt * 3.0)
 		if from.distance_squared_to(pos) > 0.0:     # remis au sec : le trajet depuis l'eau n'est pas une glissade
 			from = pos
-	if airborne:
+	if engin and fall_timer <= 0.0:
+		engin.tick(self, dt, c)
+	elif airborne:
 		_air(dt, c)
 	else:
 		_glide(dt, c)

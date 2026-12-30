@@ -7,7 +7,8 @@ extends RefCounted
 ## Dans l'ordre de la page des touches.
 const ACTIONS := {
 	"tuck": "Prendre de la vitesse", "brake": "Freiner", "steer_left": "Tourner à gauche", "steer_right": "Tourner à droite",
-	"jump": "Sauter", "interact": "Remontée, action", "skins": "Peaux de phoque", "respawn": "Revenir sur la piste",
+	"jump": "Sauter", "interact": "Remontée, action", "skins": "Peaux de phoque",
+	"walk": "Enlever ou remettre les skis", "machine": "Motoneige, parapente", "lamp": "Lampe frontale", "respawn": "Revenir sur la piste",
 	"camera": "Changer de vue", "map": "Plan des pistes", "journal": "Carnet", "photo": "Photo",
 	"help": "Revoir les conseils", "pause": "Pause",
 }
@@ -16,6 +17,7 @@ const ARROWS := {"steer_left": KEY_LEFT, "steer_right": KEY_RIGHT, "tuck": KEY_U
 const LETTERS := {
 	"jump": KEY_SPACE, "interact": KEY_E, "skins": KEY_F, "map": KEY_M, "journal": KEY_J, "photo": KEY_P,
 	"camera": KEY_C, "respawn": KEY_R, "pause": KEY_ESCAPE, "help": KEY_H,
+	"walk": KEY_T, "machine": KEY_G, "lamp": KEY_L,
 }
 ## Manette : un bouton garde son numéro, un axe vaut AXIS + 2 × axe, + 1 du côté positif.
 const AXIS := 1000
@@ -25,6 +27,7 @@ const PAD := {
 	"jump": JOY_BUTTON_A, "interact": JOY_BUTTON_X, "skins": JOY_BUTTON_Y, "map": JOY_BUTTON_BACK,
 	"journal": JOY_BUTTON_DPAD_UP, "photo": JOY_BUTTON_DPAD_RIGHT, "camera": JOY_BUTTON_RIGHT_STICK,
 	"respawn": JOY_BUTTON_DPAD_DOWN, "pause": JOY_BUTTON_START, "help": JOY_BUTTON_DPAD_LEFT,
+	"walk": JOY_BUTTON_LEFT_SHOULDER, "machine": JOY_BUTTON_RIGHT_SHOULDER, "lamp": JOY_BUTTON_LEFT_STICK,
 }
 ## La caméra garde la souris et le stick droit.
 const LOOK := {

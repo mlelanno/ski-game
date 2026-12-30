@@ -13,6 +13,9 @@ var snow := SnowField.new()
 var sky := SkyCycle.new()
 var activities := Activities.new()
 var water := Water.new()
+var foule := Foule.new()
+var trafic := Trafic.new()
+var eclairage := Eclairage.new()
 var solids := Solids.new()     ## tout ce qui est dur ; chaque système y inscrit ses objets
 var _time := 0.0
 
@@ -23,7 +26,7 @@ static func build(id: String) -> World:
 		return null
 	var w := World.new()
 	w.station = data
-	for n: Object in [w.terrain, w.forest, w.lifts, w.village, w.props, w.activities, w.water]:
+	for n: Object in [w.terrain, w.forest, w.lifts, w.village, w.props, w.activities, w.water, w.foule, w.trafic, w.eclairage]:
 		if "solids" in n:         # à déclarer dans la classe : var solids: Solids
 			n.set("solids", w.solids)
 	w.terrain.setup(data)
@@ -38,7 +41,10 @@ static func build(id: String) -> World:
 	w.snow.attach(w.terrain, w.tracks)
 	w.activities.setup(data, w.props)
 	w.water.setup(data, w.sky, w.snow, w.terrain)
-	for n: Node in [w.terrain, w.forest, w.lifts, w.village, w.props, w.tracks, w.sky, w.snow, w.activities, w.water]:
+	w.trafic.setup(data)
+	w.foule.setup(data)
+	w.eclairage.setup(data)
+	for n: Node in [w.terrain, w.forest, w.lifts, w.village, w.props, w.tracks, w.sky, w.snow, w.activities, w.water, w.trafic, w.foule, w.eclairage]:
 		w.add_child(n)
 	w.set_quality(Save.settings.quality)
 	return w
@@ -77,6 +83,9 @@ func advance(delta: float, focus: Vector3, ridden: Lift = null) -> void:
 	sky.advance(delta, focus)
 	snow.advance(delta, focus)
 	water.advance(delta, focus)
+	trafic.advance(delta, focus)
+	foule.advance(delta, focus)
+	eclairage.advance(delta, focus, sky)
 	terrain.set_light(sky.light_dir)
 
 

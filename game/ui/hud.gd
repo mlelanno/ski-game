@@ -192,7 +192,7 @@ func refresh(s: Skier, act: Activities, sky: SkyCycle, station: StationData, rid
 	_alt.text = UiKit.metres(station.real_altitude(s.pos.y))
 	_clock.text = sky.clock()
 	_sky_icon.put("lune" if sky.is_night() and sky.weather == 0 else WEATHER_ICONS[sky.weather])
-	_mode.text = "Peaux de phoque" if s.mode == Skier.Mode.PEAUX and riding == null else ""
+	_mode.text = "" if riding else (s.engin.nom if s.engin else ["", "Peaux de phoque", "À pied"][s.mode])
 	_mode.visible = _mode.text != ""
 	_show_run(s, act.current_run, riding)
 	_slalom.visible = act.slalom >= 0

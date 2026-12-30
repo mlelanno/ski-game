@@ -298,7 +298,10 @@ func _read_controls() -> void:
 
 func _glide_step(delta: float) -> void:
 	skier.step(delta, controls)
-	model.pose_from(skier, controls, delta)
+	if skier.engin:
+		skier.engin.pose(skier, model, controls, delta)
+	else:
+		model.pose_from(skier, controls, delta)
 	spray.drive(skier, true)
 	if skier.airborne or skier.water_kind != Skier.Wet.NONE:   # la trace elle-même est creusée par skier.gd
 		world.tracks.cut()
@@ -494,6 +497,12 @@ func _unhandled_input(e: InputEvent) -> void:
 		cam.preset = (cam.preset + 1) % ChaseCamera.PRESETS.size()
 	elif e.is_action_pressed("skins"):
 		toggle_skins()
+	elif e.is_action_pressed("walk"):
+		toggle_walk()
+	elif e.is_action_pressed("machine"):
+		toggle_machine()
+	elif e.is_action_pressed("lamp"):
+		toggle_lamp()
 	elif e.is_action_pressed("respawn"):
 		respawn()
 	elif e.is_action_pressed("help"):
@@ -507,6 +516,22 @@ func toggle_skins() -> void:
 		hud.toast("Un peu vite", "Ralentis avant de mettre les peaux.", UiKit.TEAL)
 		return
 	skier.mode = Skier.Mode.PEAUX if skier.mode == Skier.Mode.GLISSE else Skier.Mode.GLISSE
+	Sfx.play("click")
+
+
+## Enlever ou remettre les skis.
+func toggle_walk() -> void:
+	pass
+
+
+## Prendre ou quitter la motoneige, déployer ou replier le parapente.
+func toggle_machine() -> void:
+	pass
+
+
+## Lampe frontale.
+func toggle_lamp() -> void:
+	world.eclairage.frontale = not world.eclairage.frontale
 	Sfx.play("click")
 
 
