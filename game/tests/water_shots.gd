@@ -1,7 +1,8 @@
 extends "res://tests/shots.gd"
 ## Captures de l'eau : godot res://tests/water_shots.tscn -- <station> <dossier> vue,vue
 ## Vues : lac_pres, lac_rive, lac_loin, lac_soir, lac_nuit, lac_tempete, lac_bouche, trou,
-## torrent, torrent_pres, torrent_loin, torrent_soir, ruisseau, cascade, cascade_loin.
+## torrent, torrent_pres, torrent_loin, torrent_soir, torrent_haut, pont, ruisseau, cascade, cascade_loin,
+## modeles, modeles_dos (tous les objets de l'eau), cout (images/s sur un lac selon les reflets).
 
 var _water: Water
 
@@ -224,3 +225,62 @@ func _v_cascade() -> void:
 func _v_cascade_loin() -> void:
 	await _start(12.0)
 	await _fall_view(90.0, 25.0)
+
+
+## Toute une rivière vue de haut : on y lit la continuité du ruban.
+func _v_torrent_haut() -> void:
+	await _start(12.0)
+	var r := _reach(true)
+	if r:
+		await _aim(Vector3(r.axis[-1].x, r.y[-1] + 45.0, r.axis[-1].y), Vector3(r.axis[0].x, r.y[0], r.axis[0].y), 65.0)
+
+
+func _v_pont() -> void:
+	await _start(12.0)
+	var best: WaterReach
+	for r in _water.reaches:
+		if r.river and r.up == WaterReach.End.BRIDGE and r.axis.size() > 30 and (best == null or r.center.length() < best.center.length()):
+			best = r
+	if best:
+		var a := best.axis[14]
+		await _aim(Vector3(a.x, best.y[14] + 2.2, a.y), Vector3(best.axis[0].x, best.y[0] + 0.6, best.axis[0].y))
+
+
+func _models(turn: float) -> void:
+	await _start(12.0)
+	var at := _spot(_lake(), 40.0)
+	var x := -9.0
+	for n: String in ["rocher_1", "rocher_2", "rocher_3", "rocher_4", "rocher_5", "bloc_1", "bloc_2", "plaque_1", "plaque_2", "plaque_3", "stalactites_1", "stalactites_2", "stalactites_3"]:
+		var m := MeshInstance3D.new()
+		m.mesh = WaterMesh.model(n)
+		m.material_override = _water.mat_rock if n.begins_with("rocher") else (_water.mat_floe if n.begins_with("plaque") else _water.mat_ice)
+		main.world.add_child(m)
+		var row := 0.0 if x < 4.0 else 3.5
+		var high := 0.45 if n.begins_with("rocher") or n.begins_with("bloc") else (0.2 if n.begins_with("plaque") else 1.4)
+		m.global_position = at + Vector3(fposmod(x + 9.0, 13.0) - 6.0, high, -row)
+		m.rotation.y = turn
+		x += 2.2
+	await _aim(at + Vector3(0, 2.6, 7.0), at + Vector3(0, 0.4, -1.0), 62.0)
+
+
+func _v_modeles() -> void:
+	await _models(0.0)
+
+
+func _v_modeles_dos() -> void:
+	await _models(2.4)
+
+
+func _v_cout() -> void:
+	await _start(12.0)
+	await _lake_view(30.0, 4.0, 30.0)
+	DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_DISABLED)
+	Engine.max_fps = 0
+	for mode: int in [0, 2, 0, 2]:
+		_water.plane.enabled = mode == 2
+		for i in 30:
+			await get_tree().process_frame
+		var t0 := Time.get_ticks_usec()
+		for i in 240:
+			await get_tree().process_frame
+		print("COUT reflets %d : %.2f ms par image, plan %s" % [mode, (Time.get_ticks_usec() - t0) / 240000.0, "actif" if _water.plane.lake else "éteint"])

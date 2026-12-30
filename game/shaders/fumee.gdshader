@@ -1,6 +1,6 @@
 shader_type spatial;
-render_mode unshaded, depth_draw_never, cull_disabled, skip_vertex_transform;
-// Fumée de cheminée : quelques bouffées peintes qui montent et dérivent au vent.
+render_mode depth_draw_never, cull_disabled, skip_vertex_transform;
+// Fumée de cheminée : quelques bouffées qui montent et dérivent au vent, éclairées par le jour.
 #include "res://shaders/gouache.gdshaderinc"
 #include "res://shaders/voile_brume.gdshaderinc"
 uniform vec3 col : source_color;
@@ -25,6 +25,11 @@ void vertex() {
 void fragment() {
 	float b = texture(brush_tex, UV * 0.22 + graine + age * 0.1).b;
 	float d = length(UV - 0.5) * 2.0 + (b - 0.5) * 0.9;
-	ALBEDO = col * mix(1.0, 0.25, night_glow);
+	ALBEDO = col;
+	ROUGHNESS = 1.0;
 	ALPHA = (1.0 - smoothstep(0.5, 0.9, d)) * smoothstep(0.0, 0.1, age) * (1.0 - age) * 0.42 * (1.0 - smoothstep(500.0, 900.0, loin)) * air;
+}
+
+void light() {
+	DIFFUSE_LIGHT += LIGHT_COLOR * ATTENUATION * 0.6 / PI;   // la bouffée laisse passer la lumière : pas de face sombre
 }

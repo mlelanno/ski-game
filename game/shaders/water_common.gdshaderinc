@@ -93,6 +93,17 @@ vec3 sun_glint(vec3 n, vec3 l, vec3 v, float att, vec3 light_col, float brush, f
 	return light_col * att * (smoothstep(0.30, 0.55, s + (brush - 0.5) * 0.25) * 1.5 + s * 0.35);
 }
 
+// Reflet du soleil sur l'eau et la glace (GGX, indice 1,33), borné pour ne pas scintiller.
+float water_specular(vec3 n, vec3 l, vec3 v, float rough) {
+	float nl = max(dot(n, l), 0.0);
+	vec3 h = normalize(l + v);
+	float a2 = pow(max(rough, 0.05), 4.0);
+	float nh = max(dot(n, h), 0.0);
+	float d = a2 / max(PI * pow(nh * nh * (a2 - 1.0) + 1.0, 2.0), 1e-5);
+	float k = 0.5 / (nl + max(dot(n, v), 0.05) + 0.05);
+	return min(d * k * (0.02 + 0.98 * pow(1.0 - max(dot(v, h), 0.0), 5.0)) * nl, 12.0);
+}
+
 // Neige au bord de l'eau : exactement la lumière du terrain. `up` : verticale vue de la caméra.
 vec3 snow_light(float ndl, vec3 light, vec3 up, float att, vec3 light_col, float brush) {
 	float flat_ = dot(up, light);

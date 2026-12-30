@@ -3,6 +3,9 @@ extends RefCounted
 ## Tableaux de maillages de l'eau. Sans état : appelable depuis un fil de travail.
 
 const BANK_ROWS := 10
+const BANK_OUT := 1.45                ## la berge passe sous la neige à cette distance de l'eau (m)
+const BANK_MID := 0.80
+const NO_BANK := 0.5                 ## l'autre bras est plus près : les deux eaux se mêlent, sans berge entre elles
 
 
 ## Bruit lissé à une dimension, 0..1, stable pour une même graine.
@@ -58,7 +61,9 @@ static func resample(line: PackedVector2Array, step: float) -> PackedVector2Arra
 
 ## Berge de neige : bourrelet, corniche en surplomb, creux à l'ombre, puis pied de glace dans l'eau.
 ## `out_dir` : normale vers la terre. `top` : hauteur de la neige au bord, à 1,9 m et à 1,05 m (x, y, z). `foot` : niveau de l'eau.
-static func bank(edge: PackedVector2Array, out_dir: PackedVector2Array, top: PackedVector3Array, foot: PackedFloat32Array, closed: bool, puff: float, seed_: int, talus := false) -> Array:
+## `rooms` : place avant l'eau d'un autre bras ; deux berges proches se rejoignent à mi-chemin, sous 0,5 m il n'y en a plus.
+## `marks` : rang de chaque point dans le cours d'eau, pour que deux tronçons voisins aient la même corniche.
+static func bank(edge: PackedVector2Array, out_dir: PackedVector2Array, top: PackedVector3Array, foot: PackedFloat32Array, closed: bool, puff: float, seed_: int, talus := false, marks := PackedFloat32Array(), rooms := PackedFloat32Array()) -> Array:
 	var n := edge.size()
 	var verts := PackedVector3Array()
 	var cols := PackedColorArray()
@@ -70,6 +75,8 @@ static func bank(edge: PackedVector2Array, out_dir: PackedVector2Array, top: Pac
 	for i in n:
 		if i > 0:
 			along += edge[i].distance_to(edge[i - 1])
+		if not marks.is_empty():
+			along = marks[i]
 		var a := noise(along / 1.7, seed_)
 		var b := noise(along / 4.3, seed_ + 7)
 		var w := foot[i]
@@ -78,9 +85,10 @@ static func bank(edge: PackedVector2Array, out_dir: PackedVector2Array, top: Pac
 		var p := puff * (0.45 + b * 0.9)
 		var lip := minf((0.10 + 0.42 * a * b) * puff, tall * 0.7)
 		var mid := maxf(top[i].z, w + 0.18)
+		var span := share(rooms[i]) if not rooms.is_empty() else 1.0
 		var rows := [
-			[1.9, maxf(top[i].y, w - 4.0) - 0.12, Color(0, 0, 0)],
-			[1.05, mid + 0.05 * p, Color(0, 0, 0)],
+			[BANK_OUT, maxf(top[i].y, w - 4.0) - 0.12, Color(0, 0, 0)],
+			[BANK_MID, mid + 0.02 * p, Color(0, 0, 0)],
 			[0.42, lerpf(mid, t, 0.6) + 0.17 * p, Color(0, 0, 0)],
 			[-lip * 0.55, t + 0.22 * p, Color(0.05, 0, 0)],
 			[-lip, t + 0.05 * p, Color(0.45, 0, 0)],
@@ -96,13 +104,46 @@ static func bank(edge: PackedVector2Array, out_dir: PackedVector2Array, top: Pac
 			rows[7] = [-0.12 - 0.1 * b, t - 0.50 - more * 0.08, Color(0.15, 0, 0.1)]
 			rows[8] = [-0.25 - more * (1.0 + 0.7 * b), w + 0.10, Color(0, 0, 0)]
 			rows[9] = [-0.45 - more * (1.35 + 0.9 * a), w - 0.12, Color(0, 0.35, 0)]
+		elif talus:   # rive basse : la neige soufflée coule en pente douce sur la glace, la tranche n'apparaît que par endroits
+			var soft := smoothstep(0.25, 0.60, noise(along / 9.0, seed_ + 3))
+			var reach := 0.7 + 1.9 * b
+			for r in range(3, BANK_ROWS):
+				var u := (r - 3) / 6.0
+				var h := lerpf(t + 0.03, w - 0.05, u * u * (3.0 - 2.0 * u))
+				rows[r] = [lerpf(rows[r][0], -reach * u, soft), lerpf(rows[r][1], h, soft), (rows[r][2] as Color).lerp(Color(0, 0, 0), soft)]
+			rows[2][1] = lerpf(rows[2][1], lerpf(mid, t, 0.6) + 0.03, soft)
 		for r in BANK_ROWS:
-			var q := edge[i] + out_dir[i] * float(rows[r][0])
+			var q := edge[i] + out_dir[i] * float(rows[r][0]) * (span if r < 3 else 1.0)
 			var k := i * BANK_ROWS + r
 			verts[k] = Vector3(q.x, rows[r][1], q.y)
 			cols[k] = rows[r][2]
-			uvs[k] = Vector2(r / float(BANK_ROWS - 1), along)
-	return grid(verts, cols, uvs, n, BANK_ROWS, closed)
+			uvs[k] = Vector2(tall, along)
+	var out := grid(verts, cols, uvs, n, BANK_ROWS, closed)
+	# Le dessus prend la pente du terrain : même lumière que la neige voisine, la berge ne se détache plus.
+	var norms: PackedVector3Array = out[Mesh.ARRAY_NORMAL]
+	for i in n:
+		var a := (i - 1 + n) % n if closed else maxi(i - 1, 0)
+		var b := (i + 1) % n if closed else mini(i + 1, n - 1)
+		var run := edge[b] - edge[a]
+		var rise := clampf((top[b].y - top[a].y) / maxf(run.length(), 0.2), -1.5, 1.5)
+		var away := out_dir[i] * clampf((top[i].y - top[i].x) / (BANK_OUT * (maxf(share(rooms[i]), 0.1) if not rooms.is_empty() else 1.0)), -1.5, 1.5) + run.normalized() * rise
+		var ground := Vector3(-away.x, 1.0, -away.y).normalized()
+		for r in 3:
+			var k := i * BANK_ROWS + r
+			norms[k] = norms[k].lerp(ground, [1.0, 0.9, 0.55][r]).normalized()
+	out[Mesh.ARRAY_NORMAL] = norms
+	if not rooms.is_empty():
+		var idx: PackedInt32Array = out[Mesh.ARRAY_INDEX]
+		var kept := PackedInt32Array()
+		for k in range(0, idx.size(), 3):
+			if minf(minf(rooms[idx[k] / BANK_ROWS], rooms[idx[k + 1] / BANK_ROWS]), rooms[idx[k + 2] / BANK_ROWS]) >= NO_BANK:
+				kept.append_array(idx.slice(k, k + 3))
+		out[Mesh.ARRAY_INDEX] = kept
+	return out
+
+
+static func share(room: float) -> float:
+	return clampf(room * 0.5 / BANK_OUT, 0.0, 1.0)
 
 
 ## Assemble une grille n x m en tableaux de surface, normales lissées comprises.
