@@ -227,7 +227,7 @@ void fragment() {
 	col = mix(col, groomed_col * 0.83, on * 0.7 * (1.0 - smoothstep(0.03, 0.12, piste_loose)));
 	if (on > 0.0) {
 		// Le cap est arrondi : deux passages de cap différent se recouvrent par une couture, comme en vrai.
-		float ang = atan(det.g * 2.0 - 1.0, det.r * 2.0 - 1.0) * 0.5 + (wide.g - 0.5) * 0.02;
+		float ang = atan(det.g * 2.0 - 1.0, det.r * 2.0 - 1.0 + 1e-5) * 0.5 + (wide.g - 0.5) * 0.02;
 		ang = round(ang / 0.13090) * 0.13090;
 		float across = dot(p, vec2(-sin(ang), cos(ang)));
 		float lane = across / 5.2 + hash21(vec2(ang, 3.0)) * 7.0;
@@ -245,7 +245,8 @@ void fragment() {
 		ice = max(ice, patch_ * 0.6 * on);
 	}
 	ice *= 1.0 - stir * 0.7;
-	col = mix(col, ice_col * 0.88, ice);
+	// Glace vive bleutée au glacier ; plaque de piste grise, à peine teintée.
+	col = mix(col, mix(ice_col * 0.88, vec3(0.70, 0.745, 0.775), on), ice);
 	float rough = mix(0.80, 0.30, ice);
 	float gloss = mix(0.02, 0.05, ice);
 
@@ -271,7 +272,7 @@ void fragment() {
 	if (steep > 0.12) {
 		float need = rock_need(base_n, hollow, crest, wide);
 		float blur = clamp(cam_dist / 9000.0, 0.0, 0.05);
-		float bare = (1.0 - max(smoothstep(-5.0, -1.0, sdf), smoothstep(0.35, 0.6, det.a))) * (1.0 - lake);
+		float bare = (1.0 - max(smoothstep(-5.0, -1.0, sdf), smoothstep(0.35, 0.6, det.a))) * (1.0 - lake) * (1.0 - smoothstep(0.02, 0.2, det.b));
 		if (bare > 0.0 && steep > need - 0.10) {
 			Rock r = rock_at(wpos, fx, fz, normalize(mix(base_n, n, min(sn.ridge, 1.0))), cam_dist, wide.g * 0.6 + crest.g * 0.4, 134.0);
 			rock = smoothstep(need - 0.035 - blur, need + 0.035 + blur, steep + (r.tall - 0.5) * 0.10) * bare;

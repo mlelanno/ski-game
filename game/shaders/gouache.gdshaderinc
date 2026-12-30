@@ -40,7 +40,7 @@ vec3 gouache_specular(vec3 n, vec3 l, vec3 v, float rough, float f0, float att, 
 	float d = nh * nh * (a * a - 1.0) + 1.0;
 	float k = a * 0.5;
 	float vis = 0.25 / ((nl * (1.0 - k) + k) * (max(dot(n, v), 0.001) * (1.0 - k) + k));
-	float f = f0 + (1.0 - f0) * pow(1.0 - max(dot(l, h), 0.0), 5.0);
+	float f = f0 + (1.0 - f0) * pow(1.0 - clamp(dot(l, h), 0.0, 1.0), 5.0);
 	return light_col * min(a * a / (d * d) * vis * f, 24.0) * nl * shadow_edge(att) / PI;
 }
 

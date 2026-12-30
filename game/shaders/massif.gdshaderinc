@@ -125,6 +125,6 @@ float sheen(vec3 n, vec3 l, vec3 v, float rough, float f0) {
 	float a = rough * rough;
 	float nh = max(dot(n, h), 0.0);
 	float d = a / (PI * pow(nh * nh * (a * a - 1.0) + 1.0, 2.0)) * a;
-	float f = f0 + (1.0 - f0) * pow(1.0 - max(dot(l, h), 0.0), 5.0);
+	float f = f0 + (1.0 - f0) * pow(1.0 - clamp(dot(l, h), 0.0, 1.0), 5.0);
 	return d * f * 0.25 * max(dot(n, l), 0.0) / max(mix(max(dot(n, l), 0.0) * max(dot(n, v), 0.0), 1.0, a * 0.5), 0.05);
 }

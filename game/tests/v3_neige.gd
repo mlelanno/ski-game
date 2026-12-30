@@ -23,6 +23,8 @@ func _ready() -> void:
 		print("== ", id)
 		await _surface(w)
 		await _border(w)
+		if id == STATIONS[0]:
+			await _shine(w)
 		_rock(w)
 		_ride(w)
 		if id == STATIONS[0]:
@@ -135,6 +137,23 @@ func _border(w: World) -> void:
 	check(worst < 0.1, "bord de carte raccordé : %d points sur 4 côtés, écart maximal %.1f cm" % [pts.size(), worst * 100.0])
 
 
+## Reflets : aucune valeur invalide, même à l'opposé exact du soleil. Une seule fait un halo blanc à l'écran.
+func _shine(w: World) -> void:
+	var pts := PackedVector3Array()
+	for i in SIDE * SIDE:
+		pts.append(Vector3(randf_range(-40.0, 40.0), randf_range(1.0, 40.0), randf_range(-40.0, 40.0)))
+	for f: String in ["1.0 - dot(l, normalize(l + v)) < 0.0 ? -1.0 : 0.0", "sheen(n, l, v, 0.8, 0.02)", "gouache_specular(n, l, v, 0.8, 0.04, 1.0, vec3(1.0)).r"]:
+		var img := await _on_gpu(_head("res://shaders/terrain.gdshader"), w.terrain.material, pts,
+			"vec3 l = normalize(q); vec3 v = normalize(q * 3.7); vec3 n = vec3(0.0, 1.0, 0.0); float a = %s; COLOR = vec4(a >= 0.0 && a < 1000.0 ? 0.0 : 1.0, 0.0, 0.0, 1.0);" % f)
+		var wrong := 0
+		for i in pts.size():
+			wrong += int(img.get_pixel(i % SIDE, i / SIDE).r != 0.0)
+		if f[0] == "1":
+			print("  mesure : %d directions sur %d où l'arrondi dépasse 1" % [wrong, pts.size()])
+			continue
+		check(wrong == 0, "reflet %s : %d directions, %d valeurs invalides" % [f.get_slice("(", 0), pts.size(), wrong])
+
+
 # ---------------------------------------------------------------- roche et pistes
 
 func _rock(w: World) -> void:
@@ -142,6 +161,7 @@ func _rock(w: World) -> void:
 	var out := 0
 	var stony := 0
 	var bumpy := 0
+	var stony_out := 0
 	for p: Dictionary in w.station.doc.pistes:
 		for l: Array in p.lines:
 			for i in l.size() - 1:
@@ -152,10 +172,20 @@ func _rock(w: World) -> void:
 					points += 1
 					if w.station.piste_distance(q.x, q.y) < 1.0:
 						out += 1
+						stony_out += int(w.snow.rock_at(q.x, q.y) > 0.5)
 						continue
 					stony += int(w.snow.rock_at(q.x, q.y) > 0.01)
 					bumpy += int(w.snow.relief_at(q.x, q.y) > 0.45)
 	check(stony == 0 and bumpy == 0, "pistes réelles intactes : %d points dont %d hors du masque, %d sur la roche, %d bosselés à plus de 45 cm" % [points, out, stony, bumpy])
+	print("  mesure : %d points hors du masque sur la roche" % stony_out)
+	var site := 0
+	var dirty := 0
+	var raw := w.station.detail_image.get_data()
+	for i in w.station.cols * w.station.rows:
+		if raw[i * 4 + 2] > 51:
+			site += 1
+			dirty += int(w.snow.rock_at((i % w.station.cols) * w.station.cell - w.station.half.x, (i / w.station.cols) * w.station.cell - w.station.half.y) > 0.01)
+	check(dirty == 0, "sol bâti : %d points de grille, %d en roche nue" % [site, dirty])
 	var steep := 0
 	var bare := 0
 	var top := 0.0

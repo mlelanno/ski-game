@@ -276,7 +276,7 @@ func rock_at(x: float, z: float) -> float:
 	var need := 0.275 + hollow_at(x, z) * 0.075 - (_shape(x / ROCK_TILE, z / ROCK_TILE, 0, _ridges) - 0.42) * 0.16
 	need -= (_shape(z / 1270.0, x / 1270.0, 0, _ridges) - 0.42) * 0.18 + (_shape(z / 1270.0, x / 1270.0, 1, _ridges) - 0.5) * 0.14
 	need += clampf(loose - 0.25, -0.2, 0.6) * 0.10 - n.z * 0.03
-	var bare: float = (1.0 - maxf(smoothstep(-5.0, -1.0, m.sdf), smoothstep(0.35, 0.6, m.mogul))) * (1.0 - smoothstep(0.42, 0.55, m.water))
+	var bare: float = (1.0 - maxf(smoothstep(-5.0, -1.0, m.sdf), smoothstep(0.35, 0.6, m.mogul))) * (1.0 - smoothstep(0.42, 0.55, m.water)) * (1.0 - smoothstep(0.02, 0.2, m.built))
 	return smoothstep(need - 0.03, need + 0.03, steep) * bare
 
 

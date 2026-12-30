@@ -210,3 +210,34 @@ func _v_ombres() -> void:
 	main.world.sky.hour = 15.8
 	main.world.sky.set_weather(0, true)
 	await frames(8)
+
+
+## Tirets blancs de 230800 et 230805 : crête la plus proche du départ, vue en travers du vent.
+## `slide` : vitesse latérale de la caméra (m/s), qui étire les flocons.
+func _tirets(w: int, slide: float) -> void:
+	_play()
+	main._fade.visible = false
+	var sky := main.world.sky
+	var best := main.skier.pos
+	var gap := INF
+	for r in sky._flakes._ridges:
+		if r.distance_to(main.skier.pos) < gap:
+			gap = r.distance_to(main.skier.pos)
+			best = r
+	var side := Vector3(-sky.wind_axis.y, 0.0, sky.wind_axis.x)
+	var along := Vector3(sky.wind_axis.x, 0.0, sky.wind_axis.y)
+	var from := best + side * 90.0 + along * 25.0
+	from.y = maxf(best.y + 6.0, main.world.station.height_at(from.x, from.z) + 4.0)
+	await _free(from, best + along * 25.0, 10.5)
+	sky.set_weather(w, true)
+	var cam := get_viewport().get_camera_3d()
+	for i in 60:
+		cam.position += along * slide / 60.0
+		main.world.advance(1.0 / 60.0, cam.position)
+		main.world.update_view(cam)
+		await get_tree().process_frame
+
+func _v_tirets_vent() -> void:
+	await _tirets(SkyCycle.Weather.VENT, 0.0)
+func _v_tirets_neige() -> void:
+	await _tirets(SkyCycle.Weather.NEIGE, 15.0)
