@@ -688,6 +688,23 @@ def gares() -> None:
         for z in (-4.95, 6.9):
             f.tri((0, 7.8, z), (s * 3.6, 5.9, z), (0, 5.9, z), UNI, TEINTE_A)
     f.boite((2.2, -0.2, 1.0), (1.8, 1.4, 11.5), BETON)
+    for x in (-1.0, 1.0):  # façade arrière : entrée des voyageurs, marquise et vitrage
+        f.boite((x, 1.2, 7.32), (1.7, 2.5, 0.12), VERRE, VITRE)
+        f.boite((x, 1.2, 7.4), (0.1, 2.5, 0.08), UNI, TEINTE_B)
+        for y in (0.0, 2.45):
+            f.boite((x, y, 7.4), (1.9, 0.14, 0.12), UNI, TEINTE_B)
+    for x in (-1.98, 0.0, 1.98):
+        f.boite((x, 1.2, 7.4), (0.16, 2.6, 0.16), UNI, TEINTE_B)
+    f.boite((0, -1.2, 8.0), (4.8, 2.3, 1.6), PIERRE, PIERRE_M)
+    f.boite((0, 2.95, 8.1), (5.2, 0.2, 1.7), BOIS_NOIR)
+    f.coussin((0, 3.04, 8.1), 5.2, 1.7, 0.3, 5, 2)
+    for x in (-2.4, 2.4):
+        f.poutre((x, 1.9, 7.3), (x, 2.9, 8.7), 0.14, 0.14, BOIS_NOIR)
+    f.boite((0, 4.4, 7.32), (3.4, 1.3, 0.12), VERRE, VITRE)
+    for x in (-1.7, -0.57, 0.57, 1.7):
+        f.boite((x, 4.4, 7.4), (0.14, 1.5, 0.14), BOIS_NOIR)
+    for y in (3.7, 5.1):
+        f.boite((0, y, 7.4), (3.7, 0.16, 0.2), BOIS_NOIR)
     f = forme("wagon")
     coque(f, [(0.55, 1.1, 5.6), (0.8, 1.3, 6.0), (1.75, 1.36, 6.15), (2.9, 1.3, 6.0), (3.3, 1.1, 5.7), (3.4, 0.8, 5.2)], 0.3, 2, (9, 2))
     f.coussin((0, 3.35, 0), 1.9, 10.8, 0.24, 2, 6)
@@ -709,7 +726,7 @@ def gares() -> None:
         f.quad((x0, y0, 0), (x1, y1, 0), (x1, y1, -3), (x0, y0, -3), fonce(PIERRE, 0.5), PIERRE_M, 0)
         for m, (a, b) in enumerate(zip(coupe, coupe[1:])):
             f.quad(a[i], a[i + 1], b[i + 1], b[i], PIERRE if m == 0 else NEIGE_COL, PIERRE_M if m == 0 else NEIGE)
-    f.boite((0, 1.6, -2.95), (4.7, 5.4, 0.1), (0.02, 0.02, 0.02), neige=0)
+    f.boite((0, 1.6, -0.6), (4.7, 5.4, 0.1), (0.02, 0.02, 0.02), neige=0)  # près du seuil : la pente ne remplit pas la bouche
     f.boite((0, 5.95, -0.3), (7.0, 0.35, 0.9), PIERRE)
     f.coussin((0, 6.1, -0.35), 7.0, 1.1, 0.4, 6, 2)
     f = forme("panneau_gare")  # panneau de départ : le nom est écrit par le jeu

@@ -60,6 +60,8 @@ static func create(d: Dictionary, i: int, station: StationData, batis := Callabl
 	l.side = float(SIDE[l.kind]) * ampleur(d)
 	for p: Array in d.points:
 		l.supports.append(Vector3(p[0], p[1], p[2]))
+	if l.kind in ["telecabine", "telesiege"]:
+		l._ecarter_poulies(station)
 	if l.aerial():
 		l._mettre_a_quai(station)
 	elif l.kind == "teleski":
@@ -92,6 +94,32 @@ static func create(d: Dictionary, i: int, station: StationData, batis := Callabl
 	l.top = station.ground(l.pts[-1].x, l.pts[-1].z)
 	l._boucler()
 	return l
+
+
+## Deux lignes qui se rejoignent bout à bout : chacune tourne avant l'autre, sur sa propre ligne, au plus 8 m plus tôt.
+func _ecarter_poulies(station: StationData) -> void:
+	for bout in 2:
+		var p := supports[0] if bout == 0 else supports[-1]
+		var q := supports[1] if bout == 0 else supports[-2]
+		var f := Vector2(q.x - p.x, q.z - p.z)
+		var place := minf(8.0, f.length() - QUAI - 6.0)
+		f = f.normalized()
+		var recul := 0.0
+		for i in (station.doc.lifts as Array).size():
+			var d: Dictionary = station.doc.lifts[i]
+			if i == index or d.kind not in ["telecabine", "telesiege"]:
+				continue
+			var libre := side + (float(SIDE[d.kind]) + float(DEMI[d.kind])) * ampleur(d) + float(DEMI[kind]) * ampleur(info) + 0.5
+			for fin: Array in [[d.points[0], d.points[1]], [d.points[-1], d.points[-2]]]:
+				var a := Vector2(fin[0][0], fin[0][2])
+				var g := (Vector2(fin[1][0], fin[1][2]) - a).normalized()
+				var e := a - Vector2(p.x, p.z)
+				if e.length() > libre or f.dot(g) > 0.5:
+					continue
+				while recul < place and (e + (g - f) * recul).length() < libre:
+					recul += 0.5
+		p += Vector3(f.x, 0, f.y) * maxf(minf(recul, place), 0.0)
+		supports[0 if bout == 0 else supports.size() - 1] = p
 
 
 ## Les sièges à huit places et les cabines à trois câbles demandent une voie plus large.
@@ -207,17 +235,24 @@ func _croiser(station: StationData) -> void:
 func _hors_passage(station: StationData, p: Vector3, avant: Vector3, apres: Vector3) -> Vector3:
 	if _voisines.is_empty():
 		return p
+	var choix := p
+	var mieux := -INF
 	for pas: float in [0.0, 2.0, -2.0, 4.0, -4.0, 6.0, -6.0, 9.0, -9.0, 12.0, -12.0, 16.0, -16.0, 22.0, -22.0, 28.0, -28.0]:
 		var vers := apres if pas > 0.0 else avant
 		if _plan(p, vers) < absf(pas) + 6.0:
 			continue
 		var q := p.move_toward(Vector3(vers.x, p.y, vers.z), absf(pas))
-		if _voisines.any(func(v: Array) -> bool: return _ecart_ligne(v[1], Vector2(q.x, q.z)) < v[0]):
-			continue
-		if pas != 0.0:
-			q.y += station.height_at(q.x, q.z) - station.height_at(p.x, p.z)
-		return q
-	return p    # deux lignes côte à côte : rien à gagner
+		var marge := INF
+		for v: Array in _voisines:
+			marge = minf(marge, _ecart_ligne(v[1], Vector2(q.x, q.z)) - float(v[0]))
+		if marge > mieux + 0.05:
+			mieux = marge
+			choix = q
+			if pas != 0.0:
+				choix.y += station.height_at(q.x, q.z) - station.height_at(p.x, p.z)
+		if marge >= 0.0:
+			break
+	return choix    # entre deux lignes côte à côte : au plus loin des deux
 
 
 static func _ecart_ligne(plan: PackedVector2Array, q: Vector2) -> float:
@@ -340,6 +375,14 @@ func _quai(station: StationData, p: Vector3, vers: Vector3) -> Array[Vector3]:
 				var a: Array = d.points[0] if bout == 0 else d.points[-1]
 				if d.kind == kind and Vector2(p.x - a[0], p.z - a[2]).length() < JUMELLES:
 					sol = maxf(sol, _sol_quai(station, d, bout))
+	for d: Dictionary in station.doc.lifts:    # une voie ou un tapis au pied du quai : les véhicules passent au-dessus
+		if d.kind in ["funiculaire", "tapis"]:
+			var plan := PackedVector2Array()
+			for a: Array in d.points:
+				plan.append(Vector2(a[0], a[2]))
+			if _ecart_ligne(plan, Vector2(p.x, p.z)) < 14.0:
+				sol += 1.5 if d.kind == "funiculaire" else 0.9
+				break
 	p.y = sol + float(EN_GARE[kind])
 	q.y = p.y
 	return [p, q]
@@ -481,6 +524,14 @@ func phase_of(d: float, sens: float) -> float:
 	var i := clampi(_loop_d.bsearch(s) - 1, 0, _loop_d.size() - 2)
 	var f := clampf((s - _loop_d[i]) / maxf(_loop_d[i + 1] - _loop_d[i], 0.001), 0.0, 1.0)
 	return lerpf(_loop_t[i], _loop_t[i + 1], f) / period
+
+
+## Place d'un véhicule sur la boucle, demi-tours compris, pour un avancement de 0 à 1.
+func boucle(avance: float) -> Transform3D:
+	var t := fposmod(avance, 1.0) * period
+	var i := clampi(_loop_t.bsearch(t) - 1, 0, _loop_t.size() - 2)
+	var f := clampf((t - _loop_t[i]) / maxf(_loop_t[i + 1] - _loop_t[i], 0.001), 0.0, 1.0)
+	return Transform3D(Basis(Vector3.UP, lerpf(_loop_yaw[i], _loop_yaw[i + 1], f)), _loop_p[i].lerp(_loop_p[i + 1], f))
 
 
 ## Va-et-vient : distance du premier véhicule, arrêts à quai compris.

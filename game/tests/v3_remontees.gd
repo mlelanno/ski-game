@@ -29,7 +29,7 @@ func _ready() -> void:
 		ids.assign(Array(a[0].split(",")))
 	var total := {}
 	for id in ids:
-		fautes = {"sol": [], "câble": [], "pied": [], "solide": [], "quai": [], "pylône": [], "choc": [], "bâti": [], "voie": [], "tête": [], "abords": []}
+		fautes = {"sol": [], "câble": [], "pied": [], "solide": [], "quai": [], "pylône": [], "choc": [], "bâti": [], "voie": [], "tête": [], "abords": [], "halles": [], "lignes": [], "mobile": []}
 		LiftSystem.releve = []
 		var debut := Time.get_ticks_msec()
 		var w := World.build(id)
@@ -47,7 +47,9 @@ func _ready() -> void:
 					_grille.get_or_add(Vector2i(i, j), []).append(v)
 		_poses(w)
 		_bati(w)
+		_lignes(w)
 		_abords(w)
+		_mobiles(w)
 		for l in w.lifts.lifts:
 			_ligne(w, l)
 			_gabarit(w, l)
@@ -126,7 +128,7 @@ func _poses(w: World) -> void:
 			var b: PackedFloat32Array = lot.pieces[nom]
 			for i in range(0, b.size(), 16):
 				var xf := Transform3D(Basis(Vector3(b[i], b[i + 4], b[i + 8]), Vector3(b[i + 1], b[i + 5], b[i + 9]), Vector3(b[i + 2], b[i + 6], b[i + 10])), Vector3(b[i + 3], b[i + 7], b[i + 11]))
-				if not nom.begins_with("viaduc"):
+				if not nom.begins_with("viaduc") and not (nom == &"gare_funi" and pieces.has([nom, xf])):    # posée de près et de loin
 					pieces.append([nom, xf])
 				if nom in [&"socle", &"soubassement"] or nom.begins_with("viaduc"):
 					if nom.begins_with("viaduc"):    # le tablier porte la voie, ses piles sont contrôlées à part
@@ -334,7 +336,7 @@ func _abords(w: World) -> void:
 		var petit: bool = plans[i][0] in ["cabane", "panneau_gare", "portillons"]
 		if petit:
 			comptes["abords"] = int(comptes.get("abords", 0)) + 1
-			if w.station.piste_distance(plans[i][2].x, plans[i][2].y) > 0.0:
+			if plans[i][0] != "portillons" and w.station.piste_distance(plans[i][2].x, plans[i][2].y) > 0.0:
 				comptes["abords sur une piste"] = int(comptes.get("abords sur une piste", 0)) + 1
 			var xf: Transform3D = plans[i][3]
 			var t: Rect2 = (_tour[plans[i][0]] as Rect2).grow(-0.15)
@@ -347,12 +349,16 @@ func _abords(w: World) -> void:
 								and not (plans[i][0] == "cabane" and s.label == "Une gare" and s.center.distance_to(plans[i][2]) < 0.6) \
 								and Solids._overlap(s, Vector2(q.x, q.z), 0.05) != null:
 							contre = s.label
+					if plans[i][0] != "portillons" and not _batiment(w, q, 0.9).is_empty():
+						contre = "un toit"
 			if contre != "":
 				_faute("abords", "%s dans %s en (%.0f, %.0f)" % [plans[i][0], contre, plans[i][2].x, plans[i][2].y])
 		for j in i:
 			if plans[j][0] in ["gare_siege", "gare_fixe", "gare_ouverte"] or plans[i][0] in ["gare_siege", "gare_fixe", "gare_ouverte"]:
 				continue    # leur toit passe au-dessus : les volumes suffisent
 			if not petit and plans[j][0] not in ["cabane", "panneau_gare", "portillons"]:
+				if (plans[i][2] as Vector2).distance_to(plans[j][2]) < 40.0 and not Geometry2D.intersect_polygons(plans[i][1], plans[j][1]).is_empty():
+					_faute("halles", "%s et %s se mêlent en (%.0f, %.0f)" % [plans[i][0], plans[j][0], plans[i][2].x, plans[i][2].y])
 				continue
 			if (plans[i][2] as Vector2).distance_to(plans[j][2]) < 40.0 and not Geometry2D.intersect_polygons(plans[i][1], plans[j][1]).is_empty():
 				_faute("abords", "%s et %s se mêlent en (%.0f, %.0f)" % [plans[i][0], plans[j][0], plans[i][2].x, plans[i][2].y])
@@ -393,17 +399,59 @@ func _tetes(w: World, l: Lift) -> void:
 		var b := _silhouette(nom, 1.0)
 		var pire := Vector2.ZERO
 		var n := 0
+		var temoin := 0    # le même, 1,2 m trop haut : le contrôle doit le voir
 		for c: Vector2i in a:
 			for cote: float in [-1.0, 1.0]:
 				var q := Vector2i(roundi((c.x * 0.1 * cote - l.side) * 10.0), c.y)
+				temoin += int(b.has(q - Vector2i(0, 12)))
 				if b.has(q) and (absi(q.x) > 4 or absi(q.y) > 4):
 					n += 1
 					if Vector2(q).length() * 0.1 > pire.length():
 						pire = Vector2(q) * 0.1
 		_croises[cle] = [n, pire]
+		if temoin == 0:
+			_faute("tête", cle + " : contrôle aveugle")
 	comptes["têtes"] = int(comptes.get("têtes", 0)) + l.pylons.size()
 	if _croises[cle][0] > 0:
 		_faute("tête", "%s : %s dans %s, %d cases, jusqu'à %s de la pince" % [l.title(), nom, tete, _croises[cle][0], _croises[cle][1]])
+
+
+## Les véhicules d'une ligne ne traversent ni ceux ni le câble d'une autre.
+func _lignes(w: World) -> void:
+	var cases := {}
+	var vues := {}
+	for l in w.lifts.lifts:
+		if not l.aerial():
+			continue
+		var demi := float(Lift.DEMI[l.kind]) * Lift.ampleur(l.info)
+		var haut := float(Lift.DESSOUS[l.kind])
+		var points := PackedVector3Array()
+		if l.shuttle():
+			var d := 0.0
+			while d < l.length:
+				for sens: float in [1.0, -1.0]:
+					points.append(l.at(d, sens).origin)
+				d += 2.0
+		else:
+			for k in l._loop_p.size() - 1:
+				var n := maxi(1, ceili(l._loop_p[k].distance_to(l._loop_p[k + 1]) / 2.0))
+				for j in n:
+					points.append(l._loop_p[k].lerp(l._loop_p[k + 1], float(j) / n))
+		for p in points:
+			var c := Vector2i(floori(p.x / 6.0), floori(p.z / 6.0))
+			for i in [-1, 0, 1]:
+				for j in [-1, 0, 1]:
+					for v: Array in cases.get(c + Vector2i(i, j), []):
+						if v[0] == l:
+							continue
+						comptes["croisements de lignes"] = int(comptes.get("croisements de lignes", 0)) + 1
+						var o: Vector3 = v[1]
+						if Vector2(o.x - p.x, o.z - p.z).length() < demi + float(v[2]) - 0.15 and p.y - haut < o.y and o.y - float(v[3]) < p.y:
+							var cle := "%d %d" % [mini(l.index, v[0].index), maxi(l.index, v[0].index)]
+							if not vues.has(cle):
+								vues[cle] = true
+								_faute("lignes", "%s et %s se traversent en (%.0f, %.0f), à %.1f m d'écart de câble" % [l.title(), (v[0] as Lift).title(), p.x, p.z, p.y - o.y])
+			cases.get_or_add(c, []).append([l, p, demi, haut])
 
 
 ## Voie et tapis : posés sur la neige ou sur un viaduc, sans ressaut, et jamais enfouis hors tunnel.
@@ -445,6 +493,40 @@ func _quais(w: World, l: Lift) -> void:
 				libre = libre or (not choix.is_empty() and choix.lift == l and w.solids.touch(m) == null)
 		if not libre:
 			_faute("quai", "%s, gare %d : aucune place libre pour embarquer" % [l.title(), bout])
+
+
+## Un véhicule à quai arrête le skieur, et ne laisse rien derrière lui quand on s'éloigne.
+func _mobiles(w: World) -> void:
+	var s := w.lifts
+	var avant := s.solids.count
+	for l: Lift in s.lifts:
+		if l.kind in ["teleski", "tapis"]:
+			continue
+		var o: Vector3
+		if s._loops.has(l):
+			var phase := l.phase
+			l.phase = l.phase_of(2.0, 1.0)
+			o = l.boucle(l.phase).origin
+			s._loops[l].e = l.nearest(o)
+			if o.distance_to(l.at(2.0).origin) > 0.3:
+				_faute("mobile", "%s : place calculée à %.1f m de la vraie" % [l.title(), o.distance_to(l.at(2.0).origin)])
+			o.y -= Lift.DESSOUS[l.kind] + 0.4
+			s._durcir(o)
+			l.phase = phase
+			s._loops[l].e = Vector2(0.0, 1e9)
+		else:
+			var n: Node3D = s._shuttles[l][0]
+			if not n.visible:
+				continue
+			o = n.position - Vector3(0, Lift.DESSOUS.telepherique + 0.4 if l.kind == "telepherique" else 0.0, 0)
+			s._durcir(o)
+		comptes["véhicules durs"] = int(comptes.get("véhicules durs", 0)) + 1
+		if not s._mobiles.any(func(v: Solids.Solid) -> bool: return Vector2(o.x, o.z).distance_to(v.center) < 0.5) or s.solids.touch(o) == null:
+			_faute("mobile", l.title() + " : on traverse le véhicule")
+		s._durcir(Vector3.INF)
+		if s.solids.count != avant:
+			_faute("mobile", l.title() + " : volume oublié")
+			avant = s.solids.count
 
 
 ## Chaque remontée, dans les deux sens permis : on embarque, une touche, on est arrivé.

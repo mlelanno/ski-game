@@ -63,6 +63,17 @@ func _store(s: Solid, reach: float) -> Solid:
 	return s
 
 
+## Enlève un volume mobile (siège, cabine, wagon) avant de le reposer ailleurs.
+func retire(s: Solid) -> void:
+	count -= 1
+	var r := Vector2.ONE * (s.half.x if s.kind == Kind.ROUND else s.half.length())
+	var a := Vector2i(((s.center - r) / CELL).floor())
+	var b := Vector2i(((s.center + r) / CELL).floor())
+	for i in range(a.x, b.x + 1):
+		for j in range(a.y, b.y + 1):
+			(_cells[Vector2i(i, j)] as Array).erase(s)
+
+
 ## Volumes dont la case touche le disque donné, sans doublon.
 func near(x: float, z: float, radius: float) -> Array[Solid]:
 	var out: Array[Solid] = []
