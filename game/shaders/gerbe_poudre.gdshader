@@ -1,5 +1,5 @@
 shader_type spatial;
-render_mode specular_disabled, cull_disabled, shadows_disabled, depth_draw_never;
+render_mode specular_disabled, cull_disabled, depth_draw_never;
 // Poudreuse en l'air : voiles très transparents qui s'ajoutent, s'effilochent et se fondent dans le sol.
 uniform sampler2D nuage : filter_linear_mipmap, repeat_enable;   // outils/neige.py
 uniform sampler2D depth_tex : hint_depth_texture, filter_nearest, repeat_disable;
@@ -29,7 +29,7 @@ void fragment() {
 	vec4 back = INV_PROJECTION_MATRIX * vec4(SCREEN_UV * 2.0 - 1.0, z, 1.0);
 	a *= smoothstep(0.0, 0.25, VERTEX.z - back.z / back.w);   // fond doux au contact du sol et du skieur
 	a *= smoothstep(0.4, 2.2, -VERTEX.z);                     // jamais un mur blanc devant l'objectif
-	ALPHA = a * density * 2.0 * (1.0 - age) * (1.0 - age * 0.5);
+	ALPHA = a * density * 1.3 * (1.0 - age) * (1.0 - age * 0.5);
 	ALBEDO = tint;
 	ROUGHNESS = 1.0;
 }
@@ -37,5 +37,5 @@ void fragment() {
 void light() {
 	// Grains en suspension : ils renvoient la lumière partout, et surtout vers l'avant à contre-jour.
 	float against = max(-dot(VIEW, LIGHT), 0.0);
-	DIFFUSE_LIGHT += LIGHT_COLOR * smoothstep(0.08, 0.92, ATTENUATION) * (0.72 + 0.18 * dot(NORMAL, LIGHT) + 0.5 * against * against) / PI;
+	DIFFUSE_LIGHT += LIGHT_COLOR * smoothstep(0.08, 0.92, ATTENUATION) * (0.62 + 0.18 * dot(NORMAL, LIGHT) + 0.5 * against * against) / PI;
 }

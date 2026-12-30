@@ -206,7 +206,7 @@ void fragment() {
 	}
 
 	// ---- Couleurs de la neige
-	vec3 col = mix(snow_col, vec3(0.90, 0.94, 0.98), 0.55) * (0.91 + (roll - 0.5) * 0.05 + (wide.g - 0.5) * 0.04);
+	vec3 col = mix(snow_col, vec3(0.90, 0.94, 0.98), 0.75) * (0.84 + (roll - 0.5) * 0.05 + (wide.g - 0.5) * 0.04);
 	float wet = clamp(dot(base_n, melt), 0.0, 1.0) * (1.0 - sn.piste * 0.5);
 	float shell = clamp(dot(base_n, crust), 0.0, 1.0) * (1.0 - smoothstep(0.05, 0.25, sn.depth));
 	float ice = smoothstep(0.52, 0.72, spot * 0.35 + texture(relief_tex, w / 47.0).g * 0.5 + max(shell, sn.scour) * 0.35) * (0.15 + 0.45 * shell);
@@ -224,7 +224,7 @@ void fragment() {
 	float groomed = sn.piste * (1.0 - smoothstep(0.01, 0.07, piste_loose));
 	float edge_px = clamp(fwidth(sdf), 0.05, 5.0);
 	float on = smoothstep(-0.5 - edge_px, 0.3 + edge_px, sdf + (spot - 0.5) * 1.3) * (1.0 - det.a);
-	col = mix(col, groomed_col * 0.90, on * 0.7 * (1.0 - smoothstep(0.03, 0.12, piste_loose)));
+	col = mix(col, groomed_col * 0.83, on * 0.7 * (1.0 - smoothstep(0.03, 0.12, piste_loose)));
 	if (on > 0.0) {
 		// Le cap est arrondi : deux passages de cap différent se recouvrent par une couture, comme en vrai.
 		float ang = atan(det.g * 2.0 - 1.0, det.r * 2.0 - 1.0) * 0.5 + (wide.g - 0.5) * 0.02;
@@ -238,7 +238,7 @@ void fragment() {
 		col *= 1.0 - seam * 0.05 * groomed * (1.0 - stir);
 		float cord = across * 6.28318 / 0.12;
 		float ribs = groomed * (1.0 - stir) * (1.0 - smoothstep(0.012, 0.04, seen)) * (0.65 + 0.35 * side);
-		grad += vec2(-sin(ang), cos(ang)) * cos(cord) * 0.16 * ribs;
+		grad += vec2(-sin(ang), cos(ang)) * cos(cord) * 0.24 * ribs;
 		col *= 1.0 - ribs * 0.07 * (0.5 - 0.5 * sin(cord));
 		// Plaques gelées, étirées par le vent. Même calcul que SnowField._ice_patch() : ce qui brille glisse.
 		float patch_ = smoothstep(0.78, 1.02, texture(relief_tex, w / vec2(230.0, 170.0)).g + glaze * 0.32) * smoothstep(0.05, 0.4, glaze);

@@ -178,6 +178,30 @@ func _v_gerbe_soir() -> void:
 	await _spray(true, 0.0, 5.0, 2.0, 16.2)
 
 
+## Endroits signalés par l'inspecteur, de près sous deux angles puis de loin.
+const SEEN := {"zermatt": [Vector2(2313, -2985), Vector2(1272, 4238)], "jackson_hole": [Vector2(2204, -878)],
+	"poiana_brasov": [Vector2(317, 1101)], "markstein": [Vector2(242, -28)]}
+
+func _at(i: int, away: float, up: float, turn: float) -> void:
+	_play()
+	var d := main.world.station
+	var all: Array = SEEN.get(d.id, [])
+	if i >= all.size():
+		return
+	var p := d.ground(all[i].x, all[i].y)
+	var n := d.normal_at(p.x, p.z, 20.0)
+	await _free(p + Vector3(n.x, 0, n.z).normalized().rotated(Vector3.UP, turn) * away + Vector3(0, up, 0), p, 10.5)
+
+func _v_vu_a() -> void:
+	await _at(0, 14.0, 6.0, 0.6)
+func _v_vu_b() -> void:
+	await _at(0, 16.0, 7.0, 2.6)
+func _v_vu_loin() -> void:
+	await _at(0, 220.0, 70.0, -0.3)
+func _v_vu_c() -> void:
+	await _at(1, 45.0, 12.0, 0.3)
+
+
 ## Départ, soleil bas : ombres longues au sol.
 func _v_ombres() -> void:
 	_play()

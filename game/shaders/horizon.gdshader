@@ -50,7 +50,7 @@ void fragment() {
 	vec3 n = normalize(vec3(base_n.x - grad.x, base_n.y, base_n.z - grad.y));
 	float steep = 1.0 - base_n.y;
 
-	vec3 col = mix(snow_col, vec3(0.90, 0.94, 0.98), 0.55) * (0.90 + (wide.g - 0.5) * 0.07 + (small.g - 0.5) * 0.03);
+	vec3 col = mix(snow_col, vec3(0.90, 0.94, 0.98), 0.75) * (0.83 + (wide.g - 0.5) * 0.07 + (small.g - 0.5) * 0.03);
 	// Plaines et fonds de vallée : prés, chemins et labours sous une neige inégale.
 	float plain = (1.0 - smoothstep(0.004, 0.03, steep)) * smoothstep(treeline, treeline - 300.0, wpos.y);
 	col *= mix(1.0, mix(0.74, 1.0, smoothstep(0.30, 0.62, crest.g * 0.6 + small.g * 0.4)), plain);
