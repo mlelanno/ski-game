@@ -368,7 +368,23 @@ func _water() -> void:
 	check(stay[2][0] == 1, "glace mince : elle cède si l'on s'arrête")
 
 
-## Trois minutes de descente libre et brouillonne : rien ne casse, jamais sous la neige.
+## Pur glissement géométrique, sans le skieur : 15° vers le mur sur 8 m, repoussé par les volumes durs.
+## Vrai si un volume se présente de face (perron, tas de bois, aile, voisin) : le choc n'est plus rasant.
+func _barre(s: Skier, start: Vector3, dir: Vector3, along: Vector3, reste: float) -> bool:
+	var q := start
+	while (q - start).dot(along) < minf(reste, 8.0):
+		q += dir * 0.1
+		for again in 3:
+			q.y = s.ground(q.x, q.z)
+			var h := s.solids.touch(q, Skier.RADIUS, Skier.HEIGHT)
+			if h == null:
+				break
+			if h.normal.dot(along) < -0.5:
+				return true
+			q += h.push + h.normal * 0.02
+	return false
+
+
 ## Face à de vrais bâtiments proches des pistes : on repart toujours, un choc rasant glisse, un choc
 ## frontal rapide fait tomber.
 func _walls(w: World, s: Skier) -> void:
@@ -377,6 +393,7 @@ func _walls(w: World, s: Skier) -> void:
 	var tried := 0
 	var pushed := 0
 	var steered := 0
+	var libres := 0            # façades sans rien en travers : les seules où le choc reste rasant
 	var graze := 0
 	var kept := 0
 	var front := 0
@@ -443,6 +460,10 @@ func _walls(w: World, s: Skier) -> void:
 			s.place(start.x, start.z, dir)
 			s.vel = dir * 12.0
 			fell[0] = 0
+			if angle < 20.0:
+				if _barre(s, s.pos, dir, along, float(b[2]) * 0.5 - (start - wall).dot(along)):
+					continue
+				libres += 1
 			for f in 40:
 				if angle < 20.0 and (s.pos - wall).dot(along) > float(b[2]) * 0.5:
 					break                  # bout de la façade : la maison d'après serait un autre choc
@@ -455,10 +476,10 @@ func _walls(w: World, s: Skier) -> void:
 			else:
 				front += int(fell[0] > 0)
 	s.crashed.disconnect(count)
-	print("%s : %d murs (%d façades de gare écartées), repart en poussant %d, en tournant %d ; rasant sans chute %d, vitesse gardée %d ; frontal avec chute %d" % [w.station.id, tried, stops, pushed, steered, graze, kept, front])
+	print("%s : %d murs (%d façades de gare écartées), repart en poussant %d, en tournant %d ; rasant sur %d façades dégagées : sans chute %d, vitesse gardée %d ; frontal avec chute %d" % [w.station.id, tried, stops, pushed, steered, libres, graze, kept, front])
 	check(tried >= 5, "%s : assez de murs essayés (%d)" % [w.station.id, tried])
 	check(pushed == tried and steered == tried, w.station.id + " : on repart toujours d'un mur")
-	check(graze == tried and kept >= tried * 0.9, w.station.id + " : un choc rasant glisse le long du mur")
+	check(libres >= 5 and graze == libres and kept >= libres * 0.9, w.station.id + " : un choc rasant glisse le long du mur")
 	check(front == tried, w.station.id + " : un choc frontal rapide fait tomber")
 
 
@@ -480,9 +501,13 @@ func _gares(w: World, s: Skier) -> void:
 			s.place(p.x, p.z, -d)
 			s.vel = -d * 8.0
 			c.tuck = 1.0
+			var pose := s.solids.touch(s.pos, 0.0, Skier.HEIGHT) != null      # départ déjà pris dans une dalle : rien à prouver
 			for f in 60:
 				s.step(1.0 / 60.0, c)
-			entres += int(w.lifts.push_out(s.pos, 0.0) != Vector3.ZERO)
+			# les volumes durs ont un bas et un haut : debout sur un seuil ou sur la neige qui l'enterre, on n'est pas dedans
+			if not pose and s.solids.touch(s.pos, 0.0, Skier.HEIGHT) != null:
+				entres += 1
+				print("  entré dans la gare (%.0f, %.0f), côté %d : %.1v" % [p.x, p.z, k, s.pos])
 			s.place(p.x - d.x * 2.3, p.z - d.z * 2.3, -d)
 			var de := s.pos
 			var loin := 0.0
@@ -530,6 +555,7 @@ func _gares(w: World, s: Skier) -> void:
 	check(fermees.is_empty(), "%s : embarquement possible partout : %s" % [w.station.id, ", ".join(fermees)])
 
 
+## Trois minutes de descente libre et brouillonne : rien ne casse, jamais sous la neige.
 func _station(id: String) -> void:
 	var w := World.build(id)
 	add_child(w)
