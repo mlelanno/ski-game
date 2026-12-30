@@ -90,7 +90,7 @@ void fragment() {
 }
 
 void light() {
-	DIFFUSE_LIGHT += gouache_light(dot(NORMAL, LIGHT), ATTENUATION, LIGHT_COLOR, g_brush);
+	DIFFUSE_LIGHT += gouache_light(dot(NORMAL, LIGHT), OMBRE_NETTE, LUM_RECUE, g_brush);
 	float through = 0.25 * max(-dot(NORMAL, LIGHT), 0.0) + 0.3 * pow(clamp(dot(-VIEW, LIGHT), 0.0, 1.0), 4.0);
 	DIFFUSE_LIGHT += LIGHT_COLOR * ATTENUATION * through / PI;
 }

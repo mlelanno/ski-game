@@ -75,9 +75,9 @@ void fragment() {
 
 void light() {
 	float ndl = dot(NORMAL, LIGHT);
-	float att = ATTENUATION * g_sun;
+	float att = OMBRE_NETTE * (LIGHT_IS_DIRECTIONAL ? g_sun : 1.0);
 	float back = pow(clamp(dot(VIEW, -LIGHT), 0.0, 1.0), 4.0) * g_thin;
 	float body = mix(clamp(ndl, 0.0, 1.0), clamp((ndl + 0.4) / 1.4, 0.0, 1.0) + back * 0.6, glassy);
-	DIFFUSE_LIGHT += mix(LIGHT_COLOR * att * body / PI, snow_light(ndl, LIGHT, g_up, att, LIGHT_COLOR, g_brush), g_snow);
-	SPECULAR_LIGHT += water_specular(NORMAL, LIGHT, VIEW, mix(0.38, 0.16, glassy)) * LIGHT_COLOR * att * g_wet;
+	DIFFUSE_LIGHT += mix(LUM_RECUE * att * body / PI, snow_light(ndl, LIGHT, g_up, att, LUM_RECUE, g_brush), g_snow);
+	SPECULAR_LIGHT += water_specular(NORMAL, LIGHT, VIEW, mix(0.38, 0.16, glassy)) * LUM_RECUE * att * g_wet;
 }

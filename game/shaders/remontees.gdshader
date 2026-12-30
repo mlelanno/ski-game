@@ -36,7 +36,7 @@ void fragment() {
 }
 
 void light() {
-	DIFFUSE_LIGHT += gouache_light(dot(NORMAL, LIGHT), ATTENUATION, LIGHT_COLOR, 0.5);
+	DIFFUSE_LIGHT += gouache_light(dot(NORMAL, LIGHT), OMBRE_NETTE, LUM_RECUE, 0.5);
 	vec3 teinte = mix(vec3(1.0), ALBEDO, METALLIC);
-	SPECULAR_LIGHT += teinte * gouache_specular(NORMAL, LIGHT, VIEW, ROUGHNESS, mix(0.04, 1.0, METALLIC), ATTENUATION, LIGHT_COLOR);
+	SPECULAR_LIGHT += teinte * gouache_specular(NORMAL, LIGHT, VIEW, ROUGHNESS, mix(0.04, 1.0, METALLIC), OMBRE_NETTE, LUM_RECUE);
 }

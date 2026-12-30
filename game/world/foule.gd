@@ -273,7 +273,7 @@ func _voulus(soir: bool) -> int:
 	var ici := autour(Vector2(_joueur.x, _joueur.z), 120.0)
 	var lieu := 0.4 if ici.is_empty() else 0.0
 	for e: Array in ici:
-		lieu = maxf(lieu, 0.45 if (e[0] as Pnj.Trace).niveau in ["noire", "itineraire", "hors"] else 1.0)
+		lieu = maxf(lieu, 0.45 if (e[0] as Pnj.Trace).niveau in ["noire", "itineraire", "hors"] else 1.5)
 	var n := NOMBRE * _part * lieu * (0.45 if soir else affluence())
 	return mini(roundi(n), _plafond() - 1 - _invites.size() - files.compte() - pietons.gens.size())
 
@@ -294,7 +294,7 @@ func _peupler(delta: float, saut: bool) -> void:
 			continue
 		if d < LOIN and (d < 60.0 or _visible(p.s.pos)):
 			continue
-		if d > LOIN + 60.0 or p.bloque > 40.0 or (de_trop > 2 and d > 150.0):
+		if d > LOIN + 60.0 or p.bloque > 40.0 or (d > 230.0 and p.s.pos.y < _joueur.y - 30.0) or (de_trop > 2 and d > 150.0):
 			de_trop -= 1
 			_rendre_modele(p)
 			sillons.lacher(p)
@@ -306,12 +306,12 @@ func _peupler(delta: float, saut: bool) -> void:
 	for essai in (120 if saut else 3):
 		if _pnjs.size() >= voulu:
 			return
-		_naitre(25.0 if saut else 90.0, soir, voulu, saut)
+		_naitre(25.0 if saut else 60.0, soir, voulu, saut)
 
 
 ## Un skieur de plus, hors de vue ou au loin.
 func _naitre(proche: float, soir: bool, voulu: int, saut: bool) -> void:
-	var q := Vector2(_joueur.x, _joueur.z) + Vector2.from_angle(randf() * TAU) * randf_range(proche, LOIN)
+	var q := Vector2(_joueur.x, _joueur.z) + Vector2.from_angle(randf() * TAU) * lerpf(proche, LOIN, pow(randf(), 2.0))   # plutôt près
 	if not station.inside(q.x, q.y, 80.0):
 		return
 	var t: Pnj.Trace

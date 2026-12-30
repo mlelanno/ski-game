@@ -21,6 +21,7 @@ uniform vec3 tints_b[8] : source_color;
 uniform vec3 snow_col : source_color = vec3(1.0, 0.973, 0.918);
 uniform vec3 stone_col : source_color = vec3(0.553, 0.522, 0.573);
 uniform vec3 glass_col : source_color = vec3(0.19, 0.25, 0.42);
+uniform float feux = 1.0;       // 0 : phares éteints même la nuit (voitures garées)
 uniform vec3 sky_col : source_color = vec3(0.75, 0.84, 0.95);
 
 varying flat ivec4 v_kind;  // matière, teinte A, teinte B, motif de mur
@@ -119,7 +120,7 @@ vec3 matiere(vec4 brut, vec3 n_world, vec3 view_world, vec4 b, out vec3 lueur) {
 		vec3 ampoule = mix(vec3(1.0, 0.50, 0.17), vec3(1.0, 0.70, 0.36), hash1(vec2(v_seed, 2.7)));
 		lueur = night_glow * (allume * ampoule * haut * rideau + vec3(0.02, 0.03, 0.06));
 	} else if (k == LAMPE) {
-		lueur = vcol.rgb * (0.12 + night_glow * 2.2);
+		lueur = vcol.rgb * (0.12 + night_glow * 2.2 * feux);
 	} else if (k == NEIGE) {
 		col = snow_col * mix(vec3(0.80, 0.86, 1.0), vec3(1.0), vcol.g);
 	} else if (k == PIERRE) {

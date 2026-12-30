@@ -88,6 +88,6 @@ void fragment() {
 }
 
 void light() {
-	DIFFUSE_LIGHT += gouache_light(dot(NORMAL, LIGHT), ATTENUATION, LIGHT_COLOR, g_brush);
-	SPECULAR_LIGHT += gouache_specular(NORMAL, LIGHT, VIEW, g_rugueux, g_f0, ATTENUATION, LIGHT_COLOR);
+	DIFFUSE_LIGHT += gouache_light(dot(NORMAL, LIGHT), OMBRE_NETTE, LUM_RECUE, g_brush);
+	SPECULAR_LIGHT += gouache_specular(NORMAL, LIGHT, VIEW, g_rugueux, g_f0, OMBRE_NETTE, LUM_RECUE);
 }

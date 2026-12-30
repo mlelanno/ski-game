@@ -19,6 +19,8 @@ func _ready() -> void:
 		_invite(w)
 		_foule(w)
 		_pas(w)
+		_routes(w)
+		_nuit(w)
 		remove_child(w)
 		w.free()
 	print("V3 VIE : %s" % ("OK" if _fautes == 0 else "%d fautes" % _fautes))
@@ -208,3 +210,81 @@ func _temps(w: World) -> void:
 			t[3] += e - d
 			t[4] = n
 		print("  %s, µs par image : files %d, %d skieurs %d, %d piétons %d, %d poses %d" % [lieu, t[0] / 600, f._pnjs.size(), t[1] / 600, f.pietons.gens.size(), t[2] / 600, t[4], t[3] / 600])
+
+
+## Routes : les voitures restent sur la chaussée, hors des murs, et s'arrêtent devant un piéton.
+func _routes(w: World) -> void:
+	var t := w.trafic
+	w.sky.hour = 11.0
+	w.sky.apply()
+	var dans := 0
+	for x in t.garees:
+		dans += int(w.station.piste_distance(x.origin.x, x.origin.z) > 0.0)
+	_verifie(dans == 0, "%d voitures garées, %d sur une piste" % [t.garees.size(), dans])
+	var o := _lieu(w, "village")
+	var vues := {}
+	var dedans := 0
+	var ecart := 0.0
+	var releves := 0
+	var murs := {}
+	var vite := 0.0
+	var us := 0
+	for i in 60 * 60:
+		w.foule.advance(1.0 / 60.0, o)
+		var t0 := Time.get_ticks_usec()
+		t.advance(1.0 / 60.0, o)
+		us += Time.get_ticks_usec() - t0 if i > 60 else 0
+		if i % 10 > 0:
+			continue
+		for s in t._corps:                       # sans leur propre corps
+			w.solids.retire(s)
+		t._corps.clear()
+		for a in t.voitures:
+			vues[a] = true
+			releves += 1
+			vite = maxf(vite, a.v * 3.6)
+			ecart = maxf(ecart, a.p.distance_to(t._voie(a.t, a.sens, a.s)[0]))
+			for k: float in [-0.35, 0.35]:
+				var h := w.solids.touch(a.xf * Vector3(0, 0.3, k * float(Trafic.COTES[String(a.nom)][0])), 0.6, 1.2)
+				if h and h.solid.label != "Quelqu'un":
+					dedans += 1
+					murs[h.solid.label] = murs.get(h.solid.label, 0) + 1
+	_verifie(vues.size() > 0 and vite > 8.0, "%d voitures passées près du village, %.0f km/h au plus, %.3f ms" % [vues.size(), vite, us / 3540.0 / 1000.0])
+	_verifie(dedans * 100 <= releves and ecart < 3.5, "%d relevés : %d dans un obstacle %s, %.1f m de sa voie au plus" % [releves, dedans, murs if dedans else "", ecart])
+	# quelqu'un se tient sur la voie, 30 m devant
+	var prets: Array = []
+	for i in 60 * 60:
+		prets = t.voitures.filter(func(x: Trafic.Voiture) -> bool: return x.v > 3.0 and x.t.long - x.s > 45.0)
+		if not prets.is_empty():
+			break
+		t.advance(1.0 / 60.0, o)
+	_verifie(not prets.is_empty(), "une voiture lancée pour l'essai de freinage")
+	for a: Trafic.Voiture in prets:
+		var q: Vector2 = t._devant(a, 30.0)[0]
+		t.voitures = [a] as Array[Trafic.Voiture]
+		var p := w.station.ground(q.x, q.y)
+		var pres := 99.0
+		var v0 := a.v * 3.6
+		for i in 60 * 12:
+			t._joueur = p
+			t._conduire(a, 1.0 / 60.0)
+			pres = minf(pres, a.p.distance_to(q) - float(Trafic.COTES[String(a.nom)][0]) * 0.5)
+		_verifie(a.v < 0.1 and pres > 1.0, "de %.0f à 0 km/h devant un piéton, à %.1f m de lui" % [v0, pres])
+		break
+
+
+## Nuit : les lampes proches s'allument, s'éteignent le jour ; la frontale suit l'interrupteur.
+func _nuit(w: World) -> void:
+	var e := w.eclairage
+	var allumees := func() -> int: return e._lampes.filter(func(l: Light3D) -> bool: return l.visible).size()
+	var o := _lieu(w, "village")
+	for h: float in [19.0, 12.0]:
+		w.sky.hour = h
+		w.sky.apply()
+		for i in 60:
+			e.advance(0.1, o, w.sky)
+		var n: int = allumees.call()
+		_verifie((n > 0) == (h > 18.0), "%d h : %d lampes allumées près du village, sur %d" % [h, n, e.sources])
+	var dessus := e.masts.filter(func(x: Transform3D) -> bool: return w.station.piste_distance(x.origin.x, x.origin.z) > 0.0).size()
+	var eclairees := w.foule.traces.filter(func(x: Pnj.Trace) -> bool: return x.eclairee).size()
+	_verifie(dessus == 0, "%d mâts, %d sur la piste, %d pistes éclairées, ski du soir %s" % [e.masts.size(), dessus, eclairees, e.ski])

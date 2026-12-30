@@ -327,13 +327,13 @@ void fragment() {
 }
 
 void light() {
-	vec3 c = LIGHT_COLOR * g_sun;
+	vec3 c = LUM_RECUE * (LIGHT_IS_DIRECTIONAL ? g_sun : 1.0);   // une lampe éclaire aussi à l'ombre des montagnes
 	float ndl = dot(NORMAL, LIGHT);
-	vec3 stone = massif_light(ndl, ndl, 1.0, ATTENUATION, c, 0.5, 0.0);
-	DIFFUSE_LIGHT += mix(stone, snow_glow(ndl, max(-dot(VIEW, LIGHT), 0.0), ATTENUATION, c), g_snow);
+	vec3 stone = massif_light(ndl, ndl, 1.0, OMBRE_NETTE, c, 0.5, 0.0);
+	DIFFUSE_LIGHT += mix(stone, snow_glow(ndl, max(-dot(VIEW, LIGHT), 0.0), OMBRE_NETTE, c), g_snow);
 	float shine = sheen(NORMAL, LIGHT, VIEW, ROUGHNESS, g_gloss);
 	if (g_glint > 0.0) {
 		shine += g_glint * smoothstep(0.9975, 0.9995, dot(g_spark, normalize(LIGHT + VIEW))) * 1.6;
 	}
-	SPECULAR_LIGHT += c * ATTENUATION * shine;
+	SPECULAR_LIGHT += c * OMBRE_NETTE * shine;
 }

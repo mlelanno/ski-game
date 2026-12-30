@@ -62,9 +62,9 @@ void fragment() {
 
 void light() {
 	float ndl = dot(NORMAL, LIGHT);
-	float att = ATTENUATION * g_sun;
+	float att = OMBRE_NETTE * (LIGHT_IS_DIRECTIONAL ? g_sun : 1.0);
 	// La tranche laisse passer un peu de lumière : son terminateur est doux.
-	vec3 soft = LIGHT_COLOR * snow_gain(sun_dir.y) * att * clamp((ndl + 0.25) / 1.25, 0.0, 1.0) / PI;
-	DIFFUSE_LIGHT += mix(massif_light(ndl, dot(g_broad, LIGHT), dot(g_up, LIGHT), att, LIGHT_COLOR * snow_gain(sun_dir.y), g_brush, 0.05), mix(soft, LIGHT_COLOR * att * max(ndl, 0.0) / PI, g_rock), g_wall);
-	SPECULAR_LIGHT += water_specular(NORMAL, LIGHT, VIEW, 0.28) * LIGHT_COLOR * att * g_ice;
+	vec3 soft = LUM_RECUE * snow_gain(sun_dir.y) * att * clamp((ndl + 0.25) / 1.25, 0.0, 1.0) / PI;
+	DIFFUSE_LIGHT += mix(massif_light(ndl, dot(g_broad, LIGHT), dot(g_up, LIGHT), att, LUM_RECUE * snow_gain(sun_dir.y), g_brush, 0.05), mix(soft, LUM_RECUE * att * max(ndl, 0.0) / PI, g_rock), g_wall);
+	SPECULAR_LIGHT += water_specular(NORMAL, LIGHT, VIEW, 0.28) * LUM_RECUE * att * g_ice;
 }

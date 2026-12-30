@@ -146,7 +146,7 @@ void fragment() {
 }
 
 void light() {
-	DIFFUSE_LIGHT += gouache_light(dot(NORMAL, LIGHT), ATTENUATION, LIGHT_COLOR, 0.5);
+	DIFFUSE_LIGHT += gouache_light(dot(NORMAL, LIGHT), OMBRE_NETTE, LUM_RECUE, 0.5);
 	// aiguilles et ramilles minces : la lumière les traverse à contre-jour
 	float through = 0.45 * max(-dot(NORMAL, LIGHT), 0.0) + 0.9 * pow(clamp(dot(-VIEW, LIGHT), 0.0, 1.0), 4.0);
 	DIFFUSE_LIGHT += LIGHT_COLOR * ATTENUATION * g_shade * through / PI;

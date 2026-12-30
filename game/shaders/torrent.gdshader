@@ -152,8 +152,8 @@ void fragment() {
 
 void light() {
 	float ndl = clamp(dot(NORMAL, LIGHT), 0.0, 1.0);
-	float att = ATTENUATION * g_sun;
+	float att = OMBRE_NETTE * (LIGHT_IS_DIRECTIONAL ? g_sun : 1.0);
 	// L'écume diffuse aussi par l'arrière ; l'eau ne renvoie que ce qui y est entré.
-	DIFFUSE_LIGHT += LIGHT_COLOR * att * mix(ndl, ndl * 0.7 + 0.3, g_white) / PI;
-	SPECULAR_LIGHT += water_specular(NORMAL, LIGHT, VIEW, g_rough) * LIGHT_COLOR * att;
+	DIFFUSE_LIGHT += LUM_RECUE * att * mix(ndl, ndl * 0.7 + 0.3, g_white) / PI;
+	SPECULAR_LIGHT += water_specular(NORMAL, LIGHT, VIEW, g_rough) * LUM_RECUE * att;
 }
