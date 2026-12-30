@@ -299,7 +299,7 @@ func _ride_step(delta: float) -> void:
 	model.visible = not l.kind in ["telecabine", "telepherique"]
 	if standing:
 		var g := world.station.ground(xf.origin.x, xf.origin.z)
-		xf.origin = g + Vector3(0, 0.25 if l.kind == "tapis" else 0.0, 0)
+		xf.origin = world.lifts.dessus(l, ride_d) if l.kind == "tapis" else g
 		var up := world.station.normal_at(g.x, g.z)
 		var f := -xf.basis.z
 		f = (f - up * f.dot(up)).normalized()
@@ -315,10 +315,9 @@ func _ride_step(delta: float) -> void:
 
 
 func _arrive(l: Lift, side: float) -> void:
-	var f := -l.at(l.length if side > 0.0 else 0.0, side).basis.z
-	var p := l.top if side > 0.0 else l.bottom
+	var ou := world.lifts.arrivee(l, side)
 	_leave_lift()
-	place(p + f * ((24.0 if l.kind == "telepherique" else 18.0) if l.aerial() else 6.0), f)
+	place(ou.origin, -ou.basis.z)
 	if l.kind == "funiculaire":
 		_flash(1.0)
 
