@@ -528,7 +528,7 @@ func _every_solid(w: World, s: Skier) -> void:
 	check(through.is_empty(), "%s : volumes traversés %s" % [w.station.id, through])
 
 
-## Chaque bâtiment, sur ses deux façades, à 100 km/h (ancien contrôle par push_out, jusqu'à la fusion).
+## Chaque bâtiment, sur ses deux façades, à 100 km/h contre les volumes visibles.
 func _every_building(w: World, s: Skier) -> void:
 	var tried := 0
 	var flown := 0
@@ -553,7 +553,8 @@ func _every_building(w: World, s: Skier) -> void:
 					over = true
 			flown += int(over)
 			var past := not over and (s.pos - o).dot(d) < -float(b[3]) * 0.5
-			var deep := not over and w.village.push_out(s.pos, 0.0).length() > 0.05
+			var hit := w.solids.touch(s.pos, 0.05)
+			var deep := not over and hit != null and hit.push.length() > 0.15
 			through += int(past or deep)
 			if past or deep:
 				print("  façade traversée : (%.1f, %.1f), %.1f × %.1f, sens %.0f, derrière %s, dedans %s, arrivé à %s, %.1f m au-dessus du sol, chute %.1f, mort %.1f" % [o.x, o.z, b[2], b[3], way, past, deep, s.pos - o, s.pos.y - w.station.height_at(s.pos.x, s.pos.z), s.fall_timer, s.death_time])

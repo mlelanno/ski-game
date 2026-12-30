@@ -269,7 +269,7 @@ func _tick(dt: float, c: Controls) -> void:
 		_read_water(dt * 3.0)
 		if from.distance_squared_to(pos) > 0.0:     # remis au sec : le trajet depuis l'eau n'est pas une glissade
 			from = pos
-	if engin and fall_timer <= 0.0:
+	if engin and (fall_timer <= 0.0 or engin.tient(self)):
 		engin.tick(self, dt, c)
 	elif airborne:
 		_air(dt, c)

@@ -18,6 +18,7 @@ const HINTS := [
 	["map", "Ouvrir le plan", 0.0, 99.0],
 	["skins", "Mettre les peaux pour remonter à pied", 0.0, 1.0],
 	["walk", "Enlever les skis pour marcher, puis rechausser", 0.0, 0.5],
+	["machine", "Appeler la motoneige, ou déployer la voile face à la pente", 0.0, 1.0],
 	["camera", "Changer de vue", 3.0, 99.0],
 	["photo", "Prendre une photo", 0.0, 0.5],
 ]
@@ -41,7 +42,13 @@ var _prompt_shown := ""
 var _slalom := PanelContainer.new()
 var _slalom_text := UiKit.title("", 40)
 var _toasts := UiKit.vbox(UiKit.S2)
+var _toast_queue: Array[Array] = []
 var _map := MiniMap.new()
+var _but := Buts.new()
+var _legende: Legendes
+var _cap := Control.new()       ## fanion et distance du repère, posés sur la vue
+var _cap_at := Vector3.INF
+var _cap_m := 0.0
 
 var _pad := false
 var _shown := "?"
@@ -71,6 +78,11 @@ func _ready() -> void:
 	layer.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_area.add_child(layer)
 
+	_cap.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_cap.draw.connect(_draw_cap)
+	add_child(UiKit.full(_cap))
+	move_child(_cap, 0)
+
 	_run.add_theme_stylebox_override("panel", UiKit.Sign.new(UiKit.PLATE, Vector2(UiKit.S4, UiKit.S2), 20.0))
 	_run.modulate.a = 0.0
 	layer.add_child(_run)
@@ -82,6 +94,10 @@ func _ready() -> void:
 	rh.add_child(rv)
 	rv.add_child(_run_name)
 	rv.add_child(_run_sub)
+
+	layer.add_child(_but)
+	_but.position = Vector2(0, 108)
+	_but.modulate.a = 0.0
 
 	_plate(_sky, layer, Control.PRESET_TOP_RIGHT)
 	var sh := UiKit.hbox(UiKit.S3)
@@ -206,6 +222,15 @@ func refresh(s: Skier, act: Activities, sky: SkyCycle, station: StationData, rid
 		Trail.add(station.id, s.pos)
 	_map.show_station(station)
 	_map.follow(s.pos, s.yaw)
+	var pin := Repere.at(station.id)
+	_legende = act.legendes if act.legendes.noeud and act.legendes._annoncee else null
+	_cap.visible = (pin != Vector2.INF or _legende != null) and int(Save.settings.hud_mode) != Mode.RIEN
+	if _cap.visible:
+		_cap.queue_redraw()
+	_cap_at = Vector3.INF
+	if pin != Vector2.INF:
+		_cap_at = station.ground(pin.x, pin.y)
+		_cap_m = pin.distance_to(Vector2(s.pos.x, s.pos.z))
 	_trace_wait -= delta
 	if _trace_wait <= 0.0:
 		_trace_wait = 0.25
@@ -219,6 +244,8 @@ func refresh(s: Skier, act: Activities, sky: SkyCycle, station: StationData, rid
 	var rate := delta / UiKit.time(UiKit.D_LONG)
 	_run.modulate.a = move_toward(_run.modulate.a, full if _shown != "" else 0.0, rate)
 	_sky.modulate.a = move_toward(_sky.modulate.a, full, rate)
+	_but.suivre(act.objectifs, delta, pace)
+	_but.modulate.a = move_toward(_but.modulate.a, full if _but.reste > 0.0 else 0.0, rate)
 	var some := 0.0 if mode == Mode.RIEN else 1.0
 	_speed.get_parent().modulate.a = some
 	_map.visible = some > 0.0
@@ -229,7 +256,7 @@ func refresh(s: Skier, act: Activities, sky: SkyCycle, station: StationData, rid
 	if _end.visible:
 		_prompt.visible = false
 		return
-	_step_hint(delta, pace, riding != null)
+	_step_hint(delta, pace, riding != null or s.engin != null)
 	_show_prompt()
 
 
@@ -253,6 +280,78 @@ func _show_run(s: Skier, run: Dictionary, riding: Lift) -> void:
 		_run_icon.set_difficulty(run.difficulty)
 		_run_sub.text = "%s, %s" % [UiKit.run_label(run.difficulty), UiKit.length_text(run.info.length_m)]
 	_run.reset_size()
+
+
+## Le repère dans la vue ; hors du champ, il attend au bord, du bon côté.
+func _draw_cap() -> void:
+	var cam := get_viewport().get_camera_3d()
+	if cam == null:
+		return
+	if _legende and is_instance_valid(_legende.noeud):
+		var tete := _legende.noeud.global_position + Vector3(0, 2.5, 0)
+		if not cam.is_position_behind(tete) and cam.global_position.distance_to(tete) < 140.0:
+			var nom: String = _legende.fiche.nom
+			var gras := UiKit.font(700)
+			var ou := cam.unproject_position(tete) - Vector2(gras.get_string_size(nom, HORIZONTAL_ALIGNMENT_LEFT, -1, UiKit.T_BODY).x * 0.5, 0)
+			_cap.draw_string_outline(gras, ou, nom, HORIZONTAL_ALIGNMENT_LEFT, -1, UiKit.T_BODY, 9, UiKit.INK)
+			_cap.draw_string(gras, ou, nom, HORIZONTAL_ALIGNMENT_LEFT, -1, UiKit.T_BODY, UiKit.SNOW)
+	if not _cap_at.is_finite():
+		return
+	var local := cam.global_transform.affine_inverse() * _cap_at
+	var zone := Rect2(Vector2(90, 150), _cap.size - Vector2(230, 440))
+	var at := Vector2(zone.end.x if local.x > 0.0 else zone.position.x, zone.get_center().y)
+	if local.z < -1.0:
+		at = cam.unproject_position(_cap_at).clamp(zone.position, zone.end)
+	UiKit.draw_pin(_cap, at, 28.0)
+	var f := UiKit.font(700)
+	var where := at + Vector2(24, -8)
+	var t := UiKit.length_text(_cap_m)
+	_cap.draw_string_outline(f, where, t, HORIZONTAL_ALIGNMENT_LEFT, -1, UiKit.T_BODY, 9, UiKit.INK)
+	_cap.draw_string(f, where, t, HORIZONTAL_ALIGNMENT_LEFT, -1, UiKit.T_BODY, UiKit.SNOW)
+
+
+## Les trois objectifs suivis, en petit sous la plaque de piste ; ils s'effacent avec elle.
+class Buts extends Control:
+	const LIGNE := 32.0
+	const RESTE := 7.0           ## secondes à l'écran après un changement
+	var _lignes: Array = []
+	var reste := RESTE
+	var _etape := ""
+
+	func _init() -> void:
+		mouse_filter = Control.MOUSE_FILTER_IGNORE
+
+	## En glisse, la plaque s'efface ; elle revient à l'arrêt ou quand un objectif avance.
+	func suivre(obj: Objectifs, delta: float, allure: float) -> void:
+		reste = RESTE if allure < 1.0 else reste - delta
+		var neuves := obj.suivis().map(func(o: Dictionary) -> Array:
+			return [o.icone, o.titre, obj.avancee(o), clampf(obj.valeur(o) / float(o.but), 0.0, 1.0)])
+		if neuves != _lignes:
+			var etape := ""                 # par dixième : le dénivelé avance sans arrêt
+			for l: Array in neuves:
+				etape += "%s %d " % [l[1], int(l[3] * 10.0)]
+			if etape != _etape:
+				_etape = etape
+				reste = RESTE
+			_lignes = neuves
+			queue_redraw()
+
+	func _draw() -> void:
+		var f := UiKit.font(600)
+		var large := 0.0
+		for l: Array in _lignes:
+			large = maxf(large, f.get_string_size(l[1] + "   " + l[2], HORIZONTAL_ALIGNMENT_LEFT, -1, UiKit.T_SMALL).x)
+		if _lignes.is_empty():
+			return
+		draw_rect(Rect2(0, 0, large + 66, LIGNE * _lignes.size() + 14), UiKit.PLATE)
+		for i in _lignes.size():
+			var l: Array = _lignes[i]
+			var y := 7.0 + i * LIGNE
+			UiKit.draw_icon(self, l[0], Vector2(14, y + 6), 20.0, UiKit.SNOW)
+			draw_string(f, Vector2(46, y + 23), l[1], HORIZONTAL_ALIGNMENT_LEFT, -1, UiKit.T_SMALL, UiKit.SNOW)
+			if l[2] != "":
+				draw_string(f, Vector2(46, y + 23), l[2], HORIZONTAL_ALIGNMENT_RIGHT, large, UiKit.T_SMALL, UiKit.SNOW_SOFT)
+				draw_rect(Rect2(46, y + LIGNE - 2, large * float(l[3]), 2), UiKit.SNOW_SOFT)
 
 
 # ---------------------------------------------------------------- indices et actions
@@ -309,8 +408,14 @@ func _show_prompt() -> void:
 	_prompt.reset_size()
 
 
+## Deux annonces à la fois au plus : les suivantes attendent leur tour.
 func toast(title: String, content: String, color: Color) -> void:
+	if _toasts.get_child_count() >= 2:
+		if _toast_queue.size() < 6:
+			_toast_queue.append([title, content, color])
+		return
 	var p := PanelContainer.new()
+	p.tree_exited.connect(_next_toast, CONNECT_DEFERRED)
 	p.add_theme_stylebox_override("panel", UiKit.flat(UiKit.PLATE, UiKit.RADIUS, Vector2(UiKit.S4, UiKit.S3)))
 	p.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	p.size_flags_horizontal = Control.SIZE_SHRINK_END
@@ -326,11 +431,15 @@ func toast(title: String, content: String, color: Color) -> void:
 	v.add_child(UiKit.title(title, 32))
 	v.add_child(UiKit.soft(content))
 	_toasts.add_child(p)
-	if _toasts.get_child_count() > 3:
-		_toasts.get_child(0).queue_free()
 	p.modulate.a = 0.0
 	var tw := p.create_tween()
 	tw.tween_property(p, "modulate:a", 1.0, UiKit.time(UiKit.D_SHORT))
-	tw.tween_interval(3.6)
+	tw.tween_interval(3.6 if _toast_queue.is_empty() else 2.4)
 	tw.tween_property(p, "modulate:a", 0.0, UiKit.time(UiKit.D_LONG))
 	tw.tween_callback(p.queue_free)
+
+
+func _next_toast() -> void:
+	if is_inside_tree() and not _toast_queue.is_empty() and _toasts.get_child_count() < 2:
+		var t: Array = _toast_queue.pop_front()
+		toast(t[0], t[1], t[2])

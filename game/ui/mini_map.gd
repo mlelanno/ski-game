@@ -15,6 +15,7 @@ var _arrow := Control.new()
 var _mat := ShaderMaterial.new()
 var _id := ""
 var _data: PlanData
+var _pin := Vector2.INF        ## repère, à l'écran
 
 
 func _init(wide := 216.0) -> void:
@@ -73,6 +74,13 @@ func follow(p: Vector3, yaw: float) -> void:
 	_mat.set_shader_parameter("centre", Vector2(p.x, p.z))
 	_mat.set_shader_parameter("turn", yaw)
 	_mat.set_shader_parameter("up_dir", Vector2(-sin(yaw), -cos(yaw)))
+	var pin := Repere.at(_id)
+	if pin != Vector2.INF:
+		pin = (pin - Vector2(p.x, p.z)).rotated(yaw) * k
+		pin = size * 0.5 + pin.limit_length(size.x * 0.42)      # hors du cadre : au bord
+	if pin != _pin:
+		_pin = pin
+		_arrow.queue_redraw()
 	_world.transform = Transform2D(yaw, Vector2.ONE * k, 0.0, size * 0.5) * Transform2D(0.0, -Vector2(p.x, p.z))
 
 
@@ -136,3 +144,5 @@ func _draw_arrow() -> void:
 	_arrow.draw_colored_polygon(p, UiKit.PLAYER)
 	p.append(p[0])
 	_arrow.draw_polyline(p, UiKit.SNOW, 2.5, true)
+	if _pin != Vector2.INF:
+		UiKit.draw_pin(_arrow, _pin, 24.0)

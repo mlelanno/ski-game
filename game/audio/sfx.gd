@@ -10,6 +10,7 @@ const LEVEL := {
 	"carre": 1.00, "derapage": 1.05, "eau_glisse": 1.10,
 	"vent_doux": 0.75, "vent": 0.95, "vent_fort": 1.15,
 	"foret": 0.70, "sommet": 0.65, "remontee": 0.70, "torrent": 0.90,
+	"moteur_bas": 0.85, "moteur_haut": 0.90, "voile": 0.80,
 }
 const AMBIENT := ["vent_doux", "vent", "vent_fort", "foret", "sommet", "remontee", "torrent"]
 const GLIDES := ["glisse_damee", "glisse_poudre", "glisse_glace", "glisse_lourde", "eau_glisse"]
@@ -21,6 +22,7 @@ const SHOTS := {
 	"crash": ["chute", 4, 1.0], "tree": ["arbre", 5, 1.0], "wall": ["roche", 4, 1.0], "metal": ["metal", 5, 0.5],
 	"pole": ["baton", 6, 0.6], "step": ["pas", 8, 0.8], "ice": ["glace", 6, 0.9], "water": ["eau", 6, 0.9],
 	"bird": ["mesange", 5, 0.6], "woodpecker": ["pic", 3, 0.5], "raven": ["corbeau", 3, 0.6], "pylon": ["pylone", 5, 0.6],
+	"voile_claque": ["voile_claque", 4, 0.9],
 }
 const MUSIC := ["musique_1", "musique_2"]
 const CLEAR := 20000.0         ## filtre ouvert (Hz)
@@ -170,7 +172,12 @@ func follow(s: Skier, world: Node, delta: float) -> void:
 	_pitch.carre = 0.92 + 0.18 * clampf(v / 26.0, 0.0, 1.0)
 	_pitch.derapage = 0.92 + 0.14 * skid
 	_air(s.wind - s.vel, s.wind, s.pos, world, delta)
-	_feet(s, v)
+	for n: String in ["moteur_bas", "moteur_haut", "voile"]:
+		_goal[n] = 0.0
+	if s.engin:
+		s.engin.sons(s)
+	else:
+		_feet(s, v)
 
 
 ## Remontée : l'air passe, les galets roulent, un pylône claque de temps en temps.
@@ -321,10 +328,11 @@ func _process(delta: float) -> void:
 ## Des morceaux entiers, séparés par un vrai silence.
 func _play_music(delta: float) -> void:
 	var wanted := float(Save.settings.music) * 0.9
-	_music.volume_linear = move_toward(_music.volume_linear, wanted, delta * 0.15)
+	_music.volume_linear = move_toward(_music.volume_linear, wanted, delta * (0.15 if wanted > 0.0 else 0.4))
 	if _music.playing:
 		if _music.volume_linear <= 0.0:
 			_music.stop()
+			_rest = 0.0          # coupée par le réglage : elle revient dès qu'on la remet
 		return
 	if wanted <= 0.0:
 		return

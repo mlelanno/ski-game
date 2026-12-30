@@ -10,6 +10,7 @@ func _ready() -> void:
 	_skating()
 	_slopes()
 	_blocks()
+	_passer()
 	var a := OS.get_cmdline_user_args()
 	if not a.is_empty():
 		await _in_game(a[0], a[1] if a.size() > 1 else "")
@@ -123,6 +124,34 @@ func _blocks() -> void:
 	up.yaw += PI
 	_run(up, _keys(1.0), 6.0)
 	check(up.pos.y < 0.05 and up.fall_timer <= 0.0, "escalier redescendu sans tomber : %.2f m" % up.pos.y)
+
+
+## Un passant sans joueur : il marche puis patine, pieds posés immobiles, sans saut d'une image à l'autre.
+func _passer() -> void:
+	var m := SkierModel.new()
+	add_child(m)
+	m.dress(1, false)
+	for kind: Gait.Kind in [Gait.Kind.WALK, Gait.Kind.SKATE]:
+		var g := Gait.new()
+		var at := Vector3.ZERO
+		var v := 1.4 if kind == Gait.Kind.WALK else 6.0
+		var prints := 0
+		var jump := 0.0
+		var hip := Vector3.INF
+		for i in 240:
+			at.z -= v / 60.0
+			g.advance(1.0 / 60.0, at, 0.0, v, Vector3.UP, kind)
+			m.pose_gait(g, 1.0 / 60.0)
+			for mark: Array in g.marks:
+				prints += int(mark[0] == Gait.Mark.STEP or mark[0] == Gait.Mark.LIFT)
+			g.marks.clear()
+			var now := m._hip
+			if i > 30:
+				jump = maxf(jump, now.distance_to(hip))
+			hip = now
+		check(prints >= 4 and jump < 0.03 and m.position.is_equal_approx(at), "passant, allure %d : %d appuis, bassin %.3f m par image au plus" % [kind, prints, jump])
+		print("Passant, allure %d : %d appuis en 4 s, bassin déplacé de %.3f m par image au plus" % [kind, prints, jump])
+	m.free()
 
 
 # ---------------------------------------------------------------- dans le jeu

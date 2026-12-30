@@ -32,6 +32,7 @@ var _pad := false
 var _aiming := false                ## le viseur central sert au clavier et à la manette
 var _drag := 0                      ## bouton tenu
 var _drag_len := 0.0
+var _drag_pin := false              ## le repère suit la souris
 var _idle := 0.0
 var _fly := {}                      ## déplacement animé dans le plan
 
@@ -148,6 +149,7 @@ func _bring(p: Vector3, yaw: float) -> void:
 	_plan.player = p
 	_plan.player_yaw = yaw
 	_plan.trail = Trail.on_relief(data)
+	_show_pin()
 	_plan.names_max = 90
 	visible = true
 	_picked = {}
@@ -379,21 +381,34 @@ func _gui_input(e: InputEvent) -> void:
 			_drag = b.button_index
 			_drag_len = 0.0
 			_fly = {}
+			_drag_pin = b.button_index == MOUSE_BUTTON_LEFT and _on_pin(b.position, 16.0)
 			if b.double_click and b.button_index == MOUSE_BUTTON_LEFT and not _picked.is_empty():
 				_travel()
 		elif b.button_index == _drag:
 			_drag = 0
-			if _drag_len < 6.0 and b.button_index == MOUSE_BUTTON_LEFT:
+			if _drag_pin and _drag_len >= 6.0:
+				_drop_pin(_plan.pin)
+			elif _drag_len < 6.0 and b.button_index == MOUSE_BUTTON_RIGHT:
+				_drop_pin(_plan.to_ground(b.position))
+			elif _drag_len < 6.0 and b.button_index == MOUSE_BUTTON_LEFT:
+				var reading := _pinned
 				_pinned = false
 				_pick_at(b.position)
 				_pinned = not _picked.is_empty()
 				if _pinned:
 					Sfx.play("click")
+				elif not reading:          # terrain nu : le repère se pose là
+					_drop_pin(_plan.to_ground(b.position))
+			_drag_pin = false
 	elif e is InputEventMouseMotion:
 		var m := e as InputEventMouseMotion
 		if _drag:
 			_drag_len += m.relative.length()
-			if _drag == MOUSE_BUTTON_LEFT:
+			if _drag_pin:
+				if _drag_len >= 6.0:
+					_plan.pin = _on_map(_plan.to_ground(m.position))
+					_plan.refresh()
+			elif _drag == MOUSE_BUTTON_LEFT:
 				_pan(m.relative)
 			else:
 				_turn(m.relative.x * 0.005)
@@ -426,6 +441,8 @@ func _unhandled_input(e: InputEvent) -> void:
 	var used := true
 	if e.is_action_pressed("jump") or e.is_action_pressed("ui_accept"):
 		_travel()
+	elif e.is_action_pressed("interact"):
+		_toggle_pin()
 	elif e.is_action_pressed("camera"):
 		_toggle_overview()
 	elif e.is_action_pressed("skins") or (e is InputEventKey and e.is_pressed() and (e as InputEventKey).keycode == KEY_N):
@@ -452,7 +469,7 @@ func _repick() -> void:
 
 
 func _pick_at(at: Vector2, reach := 16.0) -> void:
-	var got := _plan.pick(at, reach)
+	var got: Dictionary = {"kind": "pin"} if _on_pin(at, reach) else _plan.pick(at, reach)
 	if got.hash() != _picked.hash():
 		_picked = got
 		_show_card()
@@ -473,9 +490,13 @@ func _show_card() -> void:
 			"run": _run_card(data.runs[_picked.index])
 			"lift": _lift_card(data.lifts[_picked.index], _picked.end)
 			"place": _place_card(_picked.place)
+			"pin": _pin_card()
 		_go = UiKit.button(_go_text(), _travel, true)
 		_go.focus_mode = Control.FOCUS_NONE
 		_card_box.add_child(_go)
+		var mark := UiKit.button("Enlever le repère" if _picked.kind == "pin" else "Poser le repère", _toggle_pin, false, "repere")
+		mark.focus_mode = Control.FOCUS_NONE
+		_card_box.add_child(mark)
 		_card.reset_size()
 	_block_names.call_deferred()
 
@@ -530,6 +551,58 @@ func _place_card(p: Dictionary) -> void:
 	_card_head(UiKit.Icon.new(p.kind, 40), p.name, "%s, %s d'altitude" % [kind, UiKit.metres(p.alt)])
 
 
+# ---------------------------------------------------------------- repère
+
+func _show_pin() -> void:
+	var p := Repere.at(station.id)
+	_plan.pin = Vector3.INF if p == Vector2.INF else Vector3(p.x, data.height(p.x, p.y) + 2.0, p.y)
+	_plan.refresh()
+
+
+func _on_map(p: Vector3) -> Vector3:
+	var x := clampf(p.x, 30.0 - data.half.x, data.half.x - 30.0)
+	var z := clampf(p.z, 30.0 - data.half.y, data.half.y - 30.0)
+	return Vector3(x, data.height(x, z) + 2.0, z)
+
+
+## Le fanion ou son pied sont-ils sous ce point de l'écran ?
+func _on_pin(at: Vector2, reach: float) -> bool:
+	if _plan.pin == Vector3.INF:
+		return false
+	var foot := _plan.to_screen(_plan.pin)
+	return Rect2(foot - Vector2(4, 38), Vector2(26, 40)).grow(reach * 0.35).has_point(at)
+
+
+func _drop_pin(p: Vector3) -> void:
+	p = _on_map(p)
+	Repere.put(station.id, Vector2(p.x, p.z))
+	Sfx.play("gate")
+	_show_pin()
+	_picked = {}
+	_pinned = false
+	_show_card()
+
+
+## Touche ou bouton de la fiche : enlève le repère choisi, sinon le pose sur ce qui est visé.
+func _toggle_pin() -> void:
+	if _picked.get("kind", "") == "pin":
+		Repere.clear(station.id)
+		Sfx.play("click")
+		_show_pin()
+		_picked = {}
+		_pinned = false
+		_show_card()
+	elif not _picked.is_empty():
+		_drop_pin(_goal().mark)
+	else:
+		_drop_pin(_plan.to_ground(size * 0.5 if _aiming else get_local_mouse_position()))
+
+
+func _pin_card() -> void:
+	var p := _plan.pin
+	_card_head(UiKit.Icon.new("repere", 40, UiKit.PLAYER), "Ton repère", "%s d'altitude" % UiKit.metres(data.altitude(p.y - 2.0)))
+
+
 ## Où l'on arrive : marque sur le plan, position et direction.
 func _goal() -> Dictionary:
 	match _picked.kind:
@@ -548,6 +621,8 @@ func _goal() -> Dictionary:
 			var q := p[1 if start else -2]
 			var out := Vector3(a.x - q.x, 0, a.z - q.z).normalized()
 			return {"mark": a, "pos": a + out * (7.0 if start else 12.0), "heading": -out if start else out}
+	if _picked.kind == "pin":
+		return {"mark": _plan.pin, "pos": _plan.pin, "heading": Vector3.ZERO}
 	var at: Vector3 = _picked.place.pos
 	var beside := Vector3(6, 0, 6)
 	if _picked.place.kind == "lac":
@@ -586,9 +661,9 @@ func _write_keys() -> void:
 		c.queue_free()
 	var pairs: Array
 	if _pad:
-		pairs = [["Stick G", "Déplacer"], ["LT", ""], ["RT", "Zoom"], [UiKit.key_name("camera", true), "Vue d'ensemble"], ["A", "Y aller"], ["B", "Fermer"]]
+		pairs = [["Stick G", "Déplacer"], ["LT", ""], ["RT", "Zoom"], [UiKit.key_name("camera", true), "Vue d'ensemble"], [UiKit.key_name("interact", true), "Repère"], ["A", "Y aller"], ["B", "Fermer"]]
 	else:
-		pairs = [["Glisser", "Déplacer"], ["Molette", "Zoom"], [UiKit.key_name("camera", false), "Vue d'ensemble"], [UiKit.key_name("map", false), "Fermer"]]
+		pairs = [["Glisser", "Déplacer"], ["Molette", "Zoom"], [UiKit.key_name("interact", false), "Repère"], [UiKit.key_name("camera", false), "Vue d'ensemble"], [UiKit.key_name("map", false), "Fermer"]]
 	_keys.add_child(UiKit.key_row(pairs, _pad))
 
 

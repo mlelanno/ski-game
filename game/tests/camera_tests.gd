@@ -39,6 +39,7 @@ func _station(id: String) -> void:
 	cam.skier = s
 	seed(11)
 	var walls := 0
+	var culprits := {}
 	var trunks := 0
 	var under := 0
 	var hidden := 0
@@ -70,8 +71,15 @@ func _station(id: String) -> void:
 			var under_roof := w.lifts.blocks(s.view_pos + Vector3(0, 1.45, 0), 0.4)
 			if w.village.blocks(p, 0.12) or (w.lifts.blocks(p, 0.12) and not under_roof):
 				walls += 1
-			elif w.solids.blocks(p, 0.12) and not w.solids.blocks(s.view_pos + Vector3(0, 1.45, 0), 0.4):
-				walls += 1
+				var who := "maison" if w.village.blocks(p, 0.12) else "gare"
+				culprits[who] = int(culprits.get(who, 0)) + 1
+			elif not w.solids.blocks(s.view_pos + Vector3(0, 1.45, 0), 0.4):
+				# Un siège qui passe est ignoré par la caméra, exprès : s'en écarter la ferait sursauter.
+				for o in w.solids.near(p.x, p.z, 0.12):
+					if o.label != ChaseCamera.SEAT and o.top > p.y - 0.12 and o.bottom < p.y + 0.12 and Solids._overlap(o, Vector2(p.x, p.z), 0.12) != null:
+						walls += 1
+						culprits[o.label] = int(culprits.get(o.label, 0)) + 1
+						break
 			for t: Vector3 in w.station.trees_near(p.x, p.z):
 				if Vector2(p.x - t.x, p.z - t.y).length() < t.z + 0.1 and p.y < w.station.height_at(t.x, t.y) + 14.0:
 					trunks += 1
@@ -86,7 +94,7 @@ func _station(id: String) -> void:
 			swing = now
 			last = cam.global_basis
 	print("%s : %d images, %.0f µs par image, murs %d, troncs %d, sous la neige %d, skieur hors champ %d, à-coups %d" % [id, frames, float(cost) / frames, walls, trunks, under, hidden, jolts])
-	check(walls == 0, id + " : caméra dans un mur")
+	check(walls == 0, "%s : caméra dans un mur %s" % [id, culprits])
 	check(trunks == 0, id + " : caméra dans un tronc")
 	check(under == 0, id + " : caméra sous la neige")
 	check(hidden < frames * 0.005, id + " : skieur hors champ")

@@ -563,3 +563,28 @@ func _v_o_croix() -> void:
 	await _objet("croix_sommet", Vector3(4, 1.5, 9), 1.5)
 func _v_o_depart() -> void:
 	await _objet("depart", Vector3(4, 1.5, 12), 2.0)
+
+
+## Cherche quel morceau du monde produit des pixels invalides (couleur pure) : le masque et recompte.
+func _v_invalides() -> void:
+	await call("_v_glisse" if id == "niseko" else "_v_village")
+	main.process_mode = Node.PROCESS_MODE_DISABLED
+	print("invalides, tout : ", await _purs())
+	for n in main.world.get_children().filter(func(c: Node) -> bool: return c is Water):
+		if n is Node3D and n.visible:
+			n.visible = false
+			print("invalides, sans %s : " % n.name, n.get_script().get_global_name() if n.get_script() else &"", " ", await _purs())
+			for e in n.get_children():
+				pass
+			n.visible = true
+
+func _purs() -> int:
+	await frames(4)
+	await RenderingServer.frame_post_draw
+	var im := get_viewport().get_texture().get_image()
+	var n := 0
+	for y in range(150, 500):
+		for x in im.get_width():
+			var p := im.get_pixel(x, y)
+			n += int(maxf(p.r, maxf(p.g, p.b)) > 0.98 and minf(p.r, minf(p.g, p.b)) < 0.01)
+	return n

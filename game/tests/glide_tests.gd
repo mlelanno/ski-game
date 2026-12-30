@@ -52,7 +52,7 @@ class Fixed extends SnowField:
 	func rock_at(_x: float, _z: float) -> float:
 		return 0.0
 
-	func carve(_p: Vector3, _r: Vector3, _e: float, _s: float, _b: bool) -> void:
+	func carve(_p: Vector3, _r: Vector3, _e: float, _s: float, _b: bool, _l := 0.0) -> void:
 		marks += 1
 
 
@@ -156,7 +156,7 @@ func _stops() -> void:
 	var push := Skier.Controls.new()
 	push.tuck = 1.0
 	_run(flat, push, 6.0)
-	check(flat.speed() > 2.5 and flat.speed() < 7.0, "on avance aux bâtons sur le plat : %.1f m/s" % flat.speed())
+	check(flat.speed() > 2.5 and flat.speed() < 9.5, "on avance en patineur sur le plat : %.1f m/s" % flat.speed())
 
 
 func _turns() -> void:

@@ -81,7 +81,8 @@ vec3 paper_grain(vec3 col, vec3 p, vec3 n, float amount) {
 // Mélange normale lissée / facette. `pos` et `smooth_n` dans le même repère (VERTEX et NORMAL
 // dans fragment()) ; `amount` 0 = lissé, 1 = facette franche. Bon départ : 0.6 bois et roche, 0.35 végétal.
 vec3 facet_mix(vec3 smooth_n, vec3 pos, float amount) {
-	vec3 f = normalize(cross(dFdy(pos), dFdx(pos)));
+	vec3 f = cross(dFdy(pos), dFdx(pos));
+	f = dot(f, f) > 1e-24 ? normalize(f) : smooth_n;
 	f *= sign(dot(f, smooth_n) + 1e-5);
 	return normalize(mix(smooth_n, f, amount));
 }

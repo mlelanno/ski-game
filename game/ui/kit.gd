@@ -455,6 +455,7 @@ const ICONS := {
 	"reprendre": [[6, 3, 19, 12, 6, 21, 6, 3]],
 	"fait": [[4, 13, 9.5, 18.5, 20, 6]],
 	"horloge": [[8, 2.5, 16, 2.5, 21.5, 8, 21.5, 16, 16, 21.5, 8, 21.5, 2.5, 16, 2.5, 8, 8, 2.5], [12, 7, 12, 12, 16, 14]],
+	"repere": [[6, 22, 6, 2, 19, 7, 6, 12]],
 	"nord": [[12, 2, 18, 21, 12, 17, 6, 21, 12, 2]],
 }
 
@@ -466,6 +467,19 @@ static func draw_icon(c: CanvasItem, kind: String, at: Vector2, size: float, col
 		for i in range(0, stroke.size(), 2):
 			p.append(at + Vector2(stroke[i], stroke[i + 1]) * k)
 		c.draw_polyline(p, color, maxf(1.5, 2.0 * k), true)
+
+
+## Fanion du repère posé par le joueur ; `foot` = la pointe, sur le point visé.
+static func draw_pin(c: CanvasItem, foot: Vector2, tall := 30.0) -> void:
+	var top := foot - Vector2(0, tall)
+	var flag := PackedVector2Array([top, top + Vector2(tall * 0.62, tall * 0.22), top + Vector2(0, tall * 0.46)])
+	c.draw_circle(foot, tall * 0.11, SNOW, true, -1.0, true)
+	c.draw_line(foot, top, SNOW, 6.0, true)
+	var edge := flag.duplicate()
+	edge.append(flag[0])
+	c.draw_polyline(edge, SNOW, 5.0, true)
+	c.draw_line(foot, top, INK, 2.5, true)
+	c.draw_colored_polygon(flag, PLAYER)
 
 
 # ---------------------------------------------------------------- réglette

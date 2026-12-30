@@ -5,7 +5,7 @@ extends "res://tests/ui_check.gd"
 ## leur effet. Avec un dossier : captures de chaque page, trois tailles d'écran, deux tailles de texte.
 
 const SIZES := [Vector2i(1280, 720), Vector2i(1920, 1080), Vector2i(2560, 1440)]
-const SPARE := [KEY_F1, KEY_F2, KEY_F3, KEY_F4, KEY_F5, KEY_F6, KEY_F7, KEY_F8, KEY_F9, KEY_F10, KEY_F12, KEY_INSERT, KEY_HOME]
+const SPARE := [KEY_F1, KEY_F2, KEY_F3, KEY_F4, KEY_F5, KEY_F6, KEY_F7, KEY_F8, KEY_F9, KEY_F10, KEY_F12, KEY_INSERT, KEY_HOME, KEY_PAGEDOWN, KEY_PAGEUP, KEY_END]
 
 
 ## Écoute ce que le monde transmet à ses systèmes.

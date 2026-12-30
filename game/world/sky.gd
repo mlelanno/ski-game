@@ -66,7 +66,7 @@ var _sun := DirectionalLight3D.new()
 var _sun_shown := Vector3.ZERO
 var sun_step := SUN_STEP
 var exposure := 0.95
-var shadow_softness := 2.2       ## flou du bord d'ombre, en points de la carte d'ombre
+var shadow_softness := 1.3       ## flou du bord d'ombre, en points de la carte d'ombre
 var _volumetric := 0
 var _blur := preload("res://world/motion_blur.gd").new()
 var _lens := Compositor.new()    ## posé sur la caméra du joueur seulement, pas sur un miroir d'eau
@@ -132,8 +132,8 @@ func setup(data: StationData) -> void:
 	# Au-dessus de 0, Godot prend un filtre à pénombre variable : trame visible, et bord en escalier au contact.
 	_sun.light_angular_distance = 0.0
 	_sun.shadow_enabled = true
-	_sun.shadow_bias = 0.05
-	_sun.shadow_normal_bias = 1.8
+	_sun.shadow_bias = 0.025
+	_sun.shadow_normal_bias = 0.8
 	_sun.directional_shadow_fade_start = 0.75
 	add_child(_sun)
 	_fog_node = _fog_quad()
@@ -177,7 +177,7 @@ func apply_graphics(g: Dictionary) -> void:
 	# Découpage en mètres et non en parts : le premier plan reste aussi fin quand la portée augmente.
 	var reach := maxf(float(g.shadow_distance), 80.0)
 	_sun.directional_shadow_max_distance = reach
-	_sun.directional_shadow_split_1 = minf(24.0 / reach, 0.15)
+	_sun.directional_shadow_split_1 = minf(14.0 / reach, 0.15)
 	_sun.directional_shadow_split_2 = minf(75.0 / reach, 0.40)
 	_sun.directional_shadow_split_3 = minf(210.0 / reach, 0.70)
 
