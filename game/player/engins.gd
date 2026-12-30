@@ -1,0 +1,312 @@
+class_name Engins
+extends Node3D
+## Les engins du joueur : lequel prendre, où la motoneige attend, commandes montrées la première fois.
+## Une seule touche : lancé ou face à la pente, elle déploie la voile ; ailleurs, elle appelle la motoneige.
+
+const PRES := 3.2                ## portée pour monter sur la motoneige (m)
+const LOIN := 300.0              ## au-delà, elle va attendre à la gare la plus proche
+const LECONS := {
+	"motoneige": [["tuck", "Gaz"], ["steer_left", "Tourner et pencher le corps"], ["brake", "Freiner, puis reculer si on garde"],
+		["jump", "Secouer la machine enlisée"], ["machine", "À l'arrêt, descendre"]],
+	"parapente": [["tuck", "Prendre de l'élan, puis accélérer en vol"], ["steer_left", "Virer"],
+		["brake", "Freiner la voile, à fond juste avant de toucher"], ["machine", "Au sol, replier la voile"]],
+}
+
+var main: Main
+var moto: Motoneige
+var voile: Parapente
+
+var _solide: Solids.Solid
+var _elan := Vector3.ZERO        ## la machine sans pilote glisse encore
+var _posee := false              ## elle est quelque part dans ce monde
+var _ronde := 0.0
+var _releve := 0.0
+var _cap := 0.0
+var _su := 0.0
+
+
+func _init(m: Main) -> void:
+	main = m
+
+
+## Nouvelle station : les engins de l'ancienne n'y sont plus.
+func monde() -> void:
+	_solide = null
+	_posee = false
+	_elan = Vector3.ZERO
+	if moto:
+		moto.visible = false
+	if voile:
+		voile.visible = false
+	main.skier.engin = null
+
+
+# ---------------------------------------------------------------- la touche
+
+func bascule() -> void:
+	var s := main.skier
+	if main.riding or main.dead() or s.fall_timer > 0.0:
+		return
+	if s.engin == voile and voile:
+		if s.airborne:
+			_dire("En plein vol", "Pose-toi avant de replier la voile.")
+		else:
+			_dire("Voile repliée", "Elle est dans ton sac.")
+			quitter()
+	elif s.engin:
+		_descendre()
+	elif s.airborne or s.water_kind == Skier.Wet.OPEN:
+		return
+	elif _moto_pres():
+		if moto.couchee:
+			_releve = 0.9
+			Sfx.play("land_soft", 0.8)
+		else:
+			_monter()
+	elif s.speed() > 4.0 or _face_pente():
+		_deployer()
+	else:
+		_appeler()
+
+
+func _face_pente() -> bool:
+	var n := main.world.station.normal_at(main.skier.pos.x, main.skier.pos.z, 6.0)
+	return main.skier.forward().dot(Vector3(n.x, 0, n.z)) > 0.20
+
+
+func _moto_pres() -> bool:
+	return _posee and _releve <= 0.0 and moto.position.distance_to(main.skier.pos) < PRES
+
+
+func _deployer() -> void:
+	var s := main.skier
+	if s.mode == Skier.Mode.MARCHE:
+		_dire("Skis aux pieds", "Le parapente décolle en glissant.")
+		return
+	for t: Vector3 in main.world.station.trees_near(s.pos.x, s.pos.z):
+		if Vector2(t.x - s.pos.x, t.y - s.pos.z).length() < 5.0:
+			_dire("Trop d'arbres", "Il faut dix mètres libres pour étaler la voile.")
+			return
+	if voile == null:
+		voile = Parapente.new()
+		add_child(voile)
+	voile.deployer()
+	s.engin = voile
+	Sfx.play("voile_claque", 0.8)
+
+
+func _appeler() -> void:
+	var s := main.skier
+	var f := s.forward()
+	var r := Vector3(-f.z, 0, f.x)
+	for d: Vector3 in [r * 2.6, -r * 2.6, f * 4.5, r * 4.0 + f * 3.0, -r * 4.0 + f * 3.0, -f * 5.0, f * 8.0, r * 7.0, -r * 7.0]:
+		var p := main.world.station.ground(s.pos.x + d.x, s.pos.z + d.z)
+		if absf(p.y - s.pos.y) < 3.0 and _place_libre(p, s.yaw):
+			_garer(p, s.yaw)
+			_dire("Motoneige", "Elle est à côté de toi.")
+			main.spray.burst(s, 0.5)
+			Sfx.play("land_soft", 0.7)
+			return
+	_dire("Pas de place ici", "La motoneige a besoin d'un endroit dégagé et peu raide.")
+
+
+func _monter() -> void:
+	var s := main.skier
+	_retirer()
+	main.world.tracks.cut()
+	_elan = Vector3.ZERO
+	moto.prendre(s)
+	s.engin = moto
+	Sfx.play("click")
+
+
+## À l'arrêt seulement, et d'un côté où il y a de la neige pour poser les pieds.
+func _descendre() -> void:
+	var s := main.skier
+	if s.airborne or s.speed() > 1.5:
+		_dire("Un peu vite", "Arrête la motoneige avant d'en descendre.")
+		return
+	var f := s.forward()
+	var r := Vector3(-f.z, 0, f.x)
+	for d: Vector3 in [-r * 1.4, r * 1.4, -f * 2.7, f * 2.2]:
+		var p := main.world.station.ground(s.pos.x + d.x, s.pos.z + d.z)
+		if absf(p.y - s.pos.y) < 1.3 and main.world.solids.touch(p, 0.5) == null and _sans_arbre(p, 0.6) \
+				and int(main.world.water.surface_at(p.x, p.z).kind) != Skier.Wet.OPEN:
+			quitter()
+			s.place(p.x, p.z, f)
+			main.world.tracks.cut()
+			Sfx.play("click")
+			return
+	_dire("Pas ici", "Il n'y a pas la place de poser le pied.")
+
+
+# ---------------------------------------------------------------- quitter, garer
+
+## Laisse l'engin sans rien demander : remontée, plan, retour en piste.
+func quitter() -> void:
+	var s := main.skier
+	if s.engin == null:
+		return
+	var moteur := s.engin == moto
+	s.engin = null
+	main.model.libre()
+	if voile:
+		voile.visible = false
+	if moteur:
+		if s.airborne:
+			_ranger()
+		else:
+			_garer(s.pos, s.yaw)
+
+
+## Chute ou mort : le pilote est éjecté, la machine se couche plus loin ; sous la voile on descend d'abord.
+func chute() -> void:
+	var s := main.skier
+	if s.engin == null or s.engin.tient(s):
+		return
+	if s.engin == voile:
+		Sfx.play("voile_claque")
+		quitter()
+		return
+	s.engin = null
+	main.model.libre()
+	var p := main.world.station.ground(s.pos.x, s.pos.z)
+	if int(main.world.water.surface_at(p.x, p.z).kind) == Skier.Wet.OPEN:
+		_ranger()
+		return
+	_garer(p, s.yaw, true)
+	_elan = Vector3(s.vel.x, 0, s.vel.z) * 0.7 + s.forward().cross(Vector3.UP) * 1.5
+	s.pos += s.vel.normalized() * 0.5
+
+
+func _garer(p: Vector3, cap: float, flanc := false) -> void:
+	if moto == null:
+		moto = Motoneige.new()
+		add_child(moto)
+	_retirer()
+	_cap = cap
+	_posee = true
+	_elan = Vector3.ZERO
+	moto.garer(p, cap, main.world.station, flanc)
+
+
+func _retirer() -> void:
+	if _solide:
+		main.world.solids.retire(_solide)
+		_solide = null
+
+
+## Près de la gare la plus proche du joueur.
+func _ranger() -> void:
+	var best := INF
+	var ou := Transform3D()
+	for l: Lift in main.world.lifts.lifts:
+		for sens: float in [-1.0, 1.0]:
+			var o := l.top if sens > 0.0 else l.bottom
+			var d := o.distance_to(main.skier.pos)
+			if d < best:
+				best = d
+				ou = main.world.lifts.arrivee(l, sens)
+	_posee = false
+	_retirer()
+	if moto:
+		moto.visible = false
+	if best == INF:
+		return
+	var f := -ou.basis.z
+	for d: Vector3 in [ou.basis.x * 4.0, -ou.basis.x * 4.0, f * 6.0, ou.basis.x * 7.0, -ou.basis.x * 7.0]:
+		var p := main.world.station.ground(ou.origin.x + d.x, ou.origin.z + d.z)
+		if _place_libre(p, atan2(-f.x, -f.z)):
+			_garer(p, atan2(-f.x, -f.z))
+			return
+
+
+func _place_libre(p: Vector3, cap: float) -> bool:
+	var w := main.world
+	if w.station.normal_at(p.x, p.z, 2.0).y < 0.82 or not w.station.inside(p.x, p.z, 60.0) or not _sans_arbre(p, 1.9):
+		return false
+	if int(w.water.surface_at(p.x, p.z).kind) != Skier.Wet.NONE:
+		return false
+	var f := Vector3(-sin(cap), 0, -cos(cap))
+	for d: float in [-1.2, 0.0, 1.0]:
+		var q := p + f * d
+		if w.solids.touch(q, 0.8) or w.lifts.blocks(q + Vector3.UP, 0.6) or w.props.ramp_height(q.x, q.z) > 0.05:
+			return false
+	return true
+
+
+func _sans_arbre(p: Vector3, marge: float) -> bool:
+	return not main.world.station.trees_near(p.x, p.z).any(func(t: Vector3) -> bool: return Vector2(t.x - p.x, t.y - p.z).length() < t.z + marge)
+
+
+# ---------------------------------------------------------------- chaque image
+
+func suivre(delta: float) -> void:
+	var s := main.skier
+	if s.engin == voile and voile:
+		if s.fall_timer > 0.0 and not s.airborne:
+			chute()
+		elif voile.a_vole and not s.airborne and s.speed() < 0.6 and voile.gonfle < 0.05:
+			_dire("Voile repliée", "Beau vol.")
+			quitter()
+	if s.engin:
+		_lecon(delta)
+		return
+	if _releve > 0.0:            # on la redresse à la main
+		_releve -= delta
+		moto.garer(main.world.station.ground(moto.position.x, moto.position.z), _cap, main.world.station)
+		moto.basis = moto.basis * Basis(Vector3.BACK, -1.35 * smoothstep(0.0, 0.9, _releve))
+		return
+	if _elan.length() > 0.4:
+		var p := moto.position + _elan * delta
+		_elan = _elan.move_toward(Vector3.ZERO, 7.0 * delta)
+		if main.world.solids.touch(p, 0.8) or not _sans_arbre(p, 0.7):
+			_elan = Vector3.ZERO
+		else:
+			moto.garer(main.world.station.ground(p.x, p.z), _cap, main.world.station, true)
+	elif _posee and _solide == null and moto.position.distance_to(s.pos) > 2.4:
+		_cap = moto.rotation.y if not moto.couchee else _cap
+		var g := moto.position.y
+		_solide = main.world.solids.add_box(moto.position.x, moto.position.z, 2.9, 0.8, PI * 0.5 - _cap, g - 0.5, g + 0.9, "La motoneige")
+	_ronde -= delta
+	if _ronde < 0.0:
+		_ronde = 2.0
+		if not _posee or (moto.position.distance_to(s.pos) > LOIN and not main.cam.is_position_in_frustum(moto.position)):
+			_ranger()
+
+
+## [geste, texte] à montrer, vide sinon.
+func invite() -> Array:
+	var s := main.skier
+	if s.engin == null:
+		if _moto_pres() and s.speed() < 4.0:
+			return ["machine", "Relever la motoneige" if moto.couchee else "Prendre la motoneige"]
+		return []
+	if s.engin == moto and moto.trou > 0.27:
+		return ["brake", "Enlisée : recule, ou secoue avec le saut"]
+	if s.engin == voile and voile.decroche > 0.7:
+		return ["brake", "Décrochage : relâche les freins"]
+	var su: Dictionary = Save.settings.hints
+	var cle := "motoneige" if s.engin == moto else "parapente"
+	var i := int(su.get(cle, 0))
+	return LECONS[cle][i] if i < LECONS[cle].size() else []
+
+
+## Une commande après l'autre, chacune jusqu'à ce qu'on s'en soit servi.
+func _lecon(delta: float) -> void:
+	var a := invite()
+	if a.is_empty():
+		return
+	var cle := "motoneige" if main.skier.engin == moto else "parapente"
+	var i := int(Save.settings.hints.get(cle, 0))
+	if i >= LECONS[cle].size() or a != LECONS[cle][i]:
+		return
+	var fait: bool = Input.is_action_pressed(a[0]) or (a[0] == "steer_left" and Input.is_action_pressed("steer_right"))
+	_su += delta * (6.0 if fait else 0.5)
+	if _su > 5.0:
+		_su = 0.0
+		Save.settings.hints[cle] = i + 1
+
+
+func _dire(titre: String, texte: String) -> void:
+	main.hud.toast(titre, texte, UiKit.TEAL)

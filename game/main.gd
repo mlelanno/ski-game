@@ -16,6 +16,7 @@ var spray := Spray.new()
 var cam := ChaseCamera.new()
 var lens := Lens.new()
 var hud := Hud.new()
+var engins := Engins.new(self)   ## motoneige et parapente
 var menu: Menu
 var map: MapView
 var riding: Lift
@@ -40,6 +41,7 @@ var _built_with := {}        ## réglages graphiques au début du chargement
 func _ready() -> void:
 	GameInput.install()
 	add_child(model)
+	add_child(engins)
 	add_child(spray)
 	add_child(cam)
 	add_child(lens)
@@ -118,6 +120,7 @@ func _poll_load() -> void:
 	skier.water = world.get("water")
 	skier.props = world.props
 	skier.solids = world.solids
+	engins.monde()
 	cam.setup(world.station)
 	cam.village = world.village
 	cam.lifts = world.lifts
@@ -197,6 +200,10 @@ func _remember() -> void:
 		var out := _exit_of(riding, ride_side)
 		p = out[0]
 		f = out[1]
+	elif skier.engin and skier.airborne:     # on reprendra debout, sur la neige
+		var spot := cam.landing_spot(p, f)
+		p = spot.pos
+		f = spot.heading
 	var sky := world.sky
 	Save.progress["reprise"] = {"station": world.station.id, "x": p.x, "z": p.z, "fx": f.x, "fz": f.z,
 		"hour": sky.hour, "weather": -1 if sky.auto_weather else int(sky.weather)}
@@ -236,6 +243,7 @@ func quit_game() -> void:
 
 
 func place(p: Vector3, heading: Vector3) -> void:
+	engins.quitter()
 	world.tracks.cut()
 	p = cam.clear_spot(p, heading)  # ni bâtiment ni gare sur le skieur ou la caméra
 	skier.place(p.x, p.z, heading)
@@ -302,6 +310,7 @@ func _glide_step(delta: float) -> void:
 		skier.engin.pose(skier, model, controls, delta)
 	else:
 		model.pose_from(skier, controls, delta)
+	engins.suivre(delta)
 	spray.drive(skier, true)
 	if skier.airborne or skier.water_kind != Skier.Wet.NONE:   # la trace elle-même est creusée par skier.gd
 		world.tracks.cut()
@@ -323,6 +332,7 @@ func _on_crashed(reason: String) -> void:
 	spray.burst(skier, 0.9)
 	cam.shake(0.8)
 	hud.toast("Petite chute", reason, UiKit.ACCENT)
+	engins.chute()
 
 
 func dead() -> bool:
@@ -334,6 +344,7 @@ func _on_died(cause: String) -> void:
 	spray.burst(skier, 1.0)
 	cam.shake(1.0)
 	hud.mourn(cause)
+	engins.chute()
 
 
 func _on_rescued() -> void:
@@ -347,6 +358,7 @@ func _on_rescued() -> void:
 # ---------------------------------------------------------------- remontées
 
 func board_lift(l: Lift, end: int) -> void:
+	engins.quitter()
 	world.activities.lift_taken(l)
 	world.tracks.cut()
 	if l.kind == "funiculaire":  # trajet en tunnel : on passe directement à l'autre gare
@@ -415,6 +427,10 @@ func _update_prompt() -> void:
 		return
 	if riding:
 		hud.prompt("interact", "Arriver tout de suite")
+		return
+	var geste := engins.invite()
+	if not geste.is_empty():
+		hud.prompt(geste[0], geste[1])
 		return
 	var near := world.lifts.nearest_station(skier.pos, skier.forward())
 	if near.is_empty() or skier.speed() > 9.0 or skier.airborne:
@@ -510,7 +526,7 @@ func _unhandled_input(e: InputEvent) -> void:
 
 
 func toggle_skins() -> void:
-	if riding or skier.airborne:
+	if riding or skier.airborne or skier.engin:
 		return
 	if skier.mode == Skier.Mode.GLISSE and skier.speed() > 4.0:
 		hud.toast("Un peu vite", "Ralentis avant de mettre les peaux.", UiKit.TEAL)
@@ -526,7 +542,7 @@ func toggle_walk() -> void:
 
 ## Prendre ou quitter la motoneige, déployer ou replier le parapente.
 func toggle_machine() -> void:
-	pass
+	engins.bascule()
 
 
 ## Lampe frontale.

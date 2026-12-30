@@ -66,6 +66,8 @@ var _still := 1.0              ## 1 à l'arrêt, 0 lancé
 var _tips: Array[Vector3] = [Vector3.BACK, Vector3.BACK]      ## direction des bâtons
 var _tips_v: Array[Vector3] = [Vector3.ZERO, Vector3.ZERO]
 var _ground := Callable()
+var prise: Array[Vector3] = []    ## mains imposées, debout sous la voile
+var _cale := {}                ## pose de conduite : pieds, bassin, buste, mains (voir pose_engin)
 var _doll: SkierRagdoll
 
 
@@ -453,7 +455,32 @@ func pose_seated(xf: Transform3D, standing := false) -> void:
 	_idle = 0.0
 	_leg = -0.03
 	_look = 0.7 * sin(_time * 0.23) * _s(0.2, 0.9, absf(sin(_time * 0.11)))
+	if not _cale.is_empty():
+		_look = lerpf(_look * 0.2, _cale.regard, 0.8)
 	_rest(dt)
+
+
+## Aux commandes d'un engin. `cale` : pieds et mains [gauche, droite], bassin, buste (penché en avant),
+## pique (spatules), penche (de côté), regard ; repère de `xf`, avant vers -z.
+func pose_engin(xf: Transform3D, cale: Dictionary, skis: bool, batons: bool) -> void:
+	accroche(skis, batons)
+	_cale = cale
+	pose_seated(xf)
+	_cale = {}
+
+
+## Skis (ou planche) et bâtons visibles ou rangés.
+func accroche(skis: bool, batons: bool) -> void:
+	for n: MeshInstance3D in _skis + _fixes + [_plank]:
+		n.layers = 1 if skis else 0
+	for n in _poles:
+		n.layers = 1 if batons else 0
+
+
+## Retour aux skis.
+func libre() -> void:
+	prise = []
+	accroche(true, true)
 
 
 ## Debout à l'arrêt, bâtons en main, skis ou planche aux pieds, à l'origine et face à -z : pour le vestiaire.
@@ -547,11 +574,14 @@ func _solve(phase: float, climbing: bool, dt: float) -> void:
 			tilt = 0.0
 			if board:
 				at = Vector3(k * 0.0, -0.43, -0.47) + Vector3(0.28 * k, 0, 0)
+			if not _cale.is_empty():
+				at = _cale.pieds[i]
+				pitch = _cale.pique
 		var b := Basis(Vector3.UP, ski_yaw) * Basis(Vector3.RIGHT, pitch) * Basis(Vector3.BACK, -tilt)
 		at = Basis(Vector3.UP, skid_yaw) * at if _seat == 0.0 else at
 		at.y += absf(sin(tilt)) * (0.045 if not board else 0.11)
 		if i == 0 or not board:
-			(_plank if board else _skis[i]).transform = Transform3D(b if _seat == 0.0 or not board else Basis(Vector3.UP, PI * 0.5), at if not board else Vector3(0, at.y, 0) if _seat == 0.0 else Vector3(0, -0.43, -0.47))
+			(_plank if board else _skis[i]).transform = Transform3D(b if _seat == 0.0 or not board else Basis(Vector3.UP, PI * 0.5), at if not board else Vector3(0, at.y, 0) if _seat == 0.0 else (_cale.pieds[0] + _cale.pieds[1]) * 0.5 if not _cale.is_empty() else Vector3(0, -0.43, -0.47))
 		var foot := b
 		if board:
 			foot = b * Basis(Vector3.UP, (-PI * 0.5 + (0.26 if i == 0 else -0.10)) * stand)
@@ -582,7 +612,7 @@ func _solve(phase: float, climbing: bool, dt: float) -> void:
 			plumb = Basis.IDENTITY.slerp(Basis(Quaternion(axis, want)), 1.0 - _lie)
 	hip = plumb * hip
 	if _seat > 0.0:
-		hip = Vector3(0, 0.10, 0.03)
+		hip = _cale.get("bassin", Vector3(0, 0.10, 0.03))
 	var pelvis_yaw := face + skid_yaw * 0.45 + _counter * 0.6
 	var pelvis_b := plumb * Basis.from_euler(Vector3((-0.10 if climbing else -0.24 + 0.17 * _idle) - 0.42 * _tuck - 0.18 * thrust + 0.10 * _air + 0.35 * _seat, pelvis_yaw, -lean * 0.52 + 0.10 * _skid))
 	if board and stand > 0.0:   # de profil, s'incliner c'est se pencher ou s'asseoir
@@ -605,8 +635,9 @@ func _solve(phase: float, climbing: bool, dt: float) -> void:
 	# --- buste : contre-rotation, angulation, dos rond
 	var bow := (0.20 if climbing else 0.40 - 0.30 * _idle) + 0.62 * _tuck + 0.62 * thrust - 0.22 * recover + 0.12 * absf(_skid) + 0.12 * amount - 0.12 * _air - 0.42 * _seat + 0.20 * _lie - 0.16 * _tow
 	bow = clampf(bow + 0.14 * _fast + _wild * 0.35 * wave.z, 0.0, 1.32)
+	bow = _cale.get("buste", bow)
 	var chest_yaw := face * 0.72 + skid_yaw * 0.10 + _counter
-	var chest_b := plumb * Basis.from_euler(Vector3(-bow, chest_yaw, -lean * 0.24 + _wild * 0.35 * wave.x))
+	var chest_b := plumb * Basis.from_euler(Vector3(-bow, chest_yaw, -lean * 0.24 + _wild * 0.35 * wave.x - float(_cale.get("penche", 0.0))))
 	if board and stand > 0.0:
 		chest_b = plumb * Basis(Vector3.BACK, -lean * 0.30) * Basis(Vector3.UP, chest_yaw) * Basis(Vector3.RIGHT, -0.36 - 0.5 * _tuck)
 	var waist := _turned(pelvis * (_j.taille as Vector3), pelvis_b.slerp(chest_b, 0.5), _j.taille)
@@ -680,7 +711,9 @@ func _arms(chest: Transform3D, legs: Array, lean: float, phase: float, climbing:
 		if board and _seat == 0.0:
 			goal = goal.lerp(heart + Basis(Vector3.UP, -0.95) * Vector3(k * 0.44, -0.28 - 0.12 * absf(lean) * float(i == 0), -0.10), 1.0 - maxf(_wild, _lie))
 		if _seat > 0.0:
-			goal = Vector3(k * 0.20, 0.27, -0.24)
+			goal = _cale.mains[i] if not _cale.is_empty() else Vector3(k * 0.20, 0.27, -0.24)
+		elif prise.size() == 2:
+			goal = goal.lerp(prise[i], 1.0 - _lie)
 		if _tow > 0.0:
 			goal = heart + Vector3(k * 0.05, -0.20 + 0.10 * k, -0.34)
 		# Les mains suivent avec un peu de ressort.
