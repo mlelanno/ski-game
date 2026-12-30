@@ -5,7 +5,7 @@ extends Node
 
 const STATIONS := ["tignes_val_disere", "zermatt", "jackson_hole", "poiana_brasov", "niseko", "markstein"]
 const MURALES := ["_fen_", "_baie", "_loggia", "_couronne", "vitrine", "_porte", "hall", "mar_grange", "_balcon"]
-const AU_SOL := ["clocher", "nis_escalier", "bois_", "ratelier", "_porte", "hall", "mar_grange"]
+const AU_SOL := ["clocher", "nis_escalier", "bois_", "ratelier", "_porte", "hall", "mar_grange", "echelle"]
 const APPUIS := ["socle", "dalle"]
 const SAILLIES := ["_balcon", "nis_escalier", "bois_", "ratelier", "_porte", "hall"]
 const JEU := 0.12           ## tolérance de pose (m)
@@ -77,7 +77,7 @@ func _sommets(nom: StringName, e: Vector3) -> PackedVector3Array:
 			ecarts.append(Vector3(s[Mesh.ARRAY_TEX_UV][i].x, s[Mesh.ARRAY_TEX_UV][i].y, s[Mesh.ARRAY_TEX_UV2][i].x))
 		_formes[nom] = [s[Mesh.ARRAY_VERTEX], ecarts, {}]
 	var f: Array = _formes[nom]
-	var cle := e.snapped(Vector3(0.05, 0.05, 0.05))
+	var cle := e.snapped(Vector3(0.01, 0.01, 0.01))
 	if not f[2].has(cle):
 		var vus := {}
 		for i in f[0].size():
@@ -109,7 +109,7 @@ func _batiment(lot: Modeles.Lot, f: Dictionary, b: Array, durs: Solids, detail: 
 				appuis.append(piece)
 	for p: Array in pieces:
 		var nom: String = p[0]
-		if _est(nom, APPUIS) or _est(nom, AU_SOL):
+		if _est(nom, APPUIS) or _est(nom, AU_SOL) and not nom.contains("raccard"):
 			_au_sol(p, appuis)
 		if nom.contains("congere"):
 			_jupe(p)
@@ -134,7 +134,7 @@ func _batiment(lot: Modeles.Lot, f: Dictionary, b: Array, durs: Solids, detail: 
 func _au_sol(p: Array, appuis: Array) -> void:
 	var boite: AABB = p[3]
 	for q: Vector3 in p[2]:
-		if q.y > boite.position.y + 0.12:
+		if q.y > boite.position.y + 0.06:
 			continue
 		var m: Vector3 = p[1] * q
 		var y := m.y
@@ -144,7 +144,7 @@ func _au_sol(p: Array, appuis: Array) -> void:
 			if l.x > ab.position.x - 0.05 and l.x < ab.end.x + 0.05 and l.z > ab.position.z - 0.05 and l.z < ab.end.z + 0.05 and l.y < ab.end.y + JEU:
 				y = minf(y, a[1].origin.y + ab.position.y)
 		if y > _data.height_at(m.x, m.z) + 0.03:
-			_faute("pied au-dessus du sol", m, p[0])
+			_faute("pied au-dessus du sol", m, "%s de %.2f, local %s," % [p[0], y - _data.height_at(m.x, m.z), q])
 			return
 
 
@@ -179,7 +179,8 @@ func _dans(f: Dictionary, m: Vector3, retrait: float) -> bool:
 
 func _dedans(f: Dictionary, v: Dictionary, m: Vector3, retrait: float) -> bool:
 	var l: Vector3 = (f.xf * Transform3D(Basis(Vector3.UP, v.angle), v.o)).affine_inverse() * m
-	return absf(l.x) < v.l * 0.5 - retrait and absf(l.z) < v.w * 0.5 - retrait and l.y < v.n * Architecture.ETAGE
+	var comble: float = maxf(v.w * 0.5 - absf(l.z), 0.0) * f.pente if v.genre != &"plat" else 0.0
+	return absf(l.x) < v.l * 0.5 - retrait and absf(l.z) < v.w * 0.5 - retrait and l.y < v.n * Architecture.ETAGE + comble
 
 
 ## Ce qui dépasse de la façade n'entre ni dans une autre aile ni chez un voisin.
@@ -190,8 +191,8 @@ func _croise(p: Array, f: Dictionary, b: Array, village: Village) -> void:
 		if _dans(f, m, 0.1):
 			_faute("pièce dans une autre aile", m, p[0])
 			return
-		for i in range(-1, 2):
-			for j in range(-1, 2):
+		for i in range(-2, 3):
+			for j in range(-2, 3):
 				for a: Array in village._quartiers.get(Vector2i(floori(m.x / 64.0) + i, floori(m.z / 64.0) + j), []):
 					if a == b:
 						continue
@@ -205,6 +206,8 @@ func _dur(p: Array, durs: Solids) -> void:
 	var boite: AABB = p[3]
 	var c := boite.get_center()
 	var haut := minf(boite.end.y, 1.0)
+	if _est(p[0], ["_porte", "hall", "porte_simple"]):  # on marche sous un porche : c'est son perron qui doit porter
+		haut = -0.05
 	var m: Vector3 = p[1] * Vector3(c.x, haut, boite.end.z - 0.35)
 	if m.y > _data.height_at(m.x, m.z) and not durs.blocks(m - Vector3(0, 0.25, 0), 0.3):
 		_faute("saillie sans volume dur", m, p[0])

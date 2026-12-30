@@ -25,10 +25,24 @@ formes: list[Forme] = []
 SUFFIXE = ""  # "_m" : version allégée, vue entre 60 et 200 m
 
 
-def forme(nom, taille=(1, 1, 1)) -> Forme:
-    f = Forme(nom + SUFFIXE, taille)
+class Piece(Forme):
+    """Pièce de façade : un point (x, y, z) est en mètres et ne s'étire jamais ; seule une ancre explicite suit la travée."""
+
+    def base(self, p) -> np.ndarray:
+        p = np.asarray(p, dtype=float)
+        return p if p.size == 6 else pt((0, 0, 0), p)
+
+
+def forme(nom, taille=(1, 1, 1), ancre=False) -> Forme:
+    """`ancre` : volume entièrement étiré (murs, toits), où un point (x, y, z) suit l'échelle."""
+    f = (Forme if ancre else Piece)(nom + SUFFIXE, taille)
     formes.append(f)
     return f
+
+
+def en_ancre(f) -> None:
+    """Pièce agrandie d'un bloc : ses écarts deviennent des ancres et suivent l'échelle."""
+    f.tris = [(*[pt(f.lieu(p)) for p in t[:3]], *t[3:]) for t in f.tris]
 
 
 # ------------------------------------------------------------------ fenêtres
@@ -228,7 +242,7 @@ def haut_de(prof, z):
 
 def toit(nom, genre, couv, ep_neige=0.38, fin=True, reste=1.0) -> None:
     """Toit épais, sous-face en planches, pannes apparentes et manteau de neige irrégulier."""
-    f = forme(nom, (12, 3, 10))
+    f = forme(nom, (12, 3, 10), True)
     prof = PROFILS["pignon" if genre in CROUPES else genre]
     y0, recul = CROUPES.get(genre, (2.0, 0.0))
     ep = 0.24
@@ -322,7 +336,7 @@ def toit(nom, genre, couv, ep_neige=0.38, fin=True, reste=1.0) -> None:
 
 def pignon(nom, genre, mat=TEINTE_A) -> None:
     """Pointe du mur sous le toit : plan x = 0, z -0.5..0.5, vers +x."""
-    f = forme(nom, (1, 3, 10))
+    f = forme(nom, (1, 3, 10), True)
     prof = PROFILS["pignon" if genre in CROUPES else genre]
     y0 = CROUPES.get(genre, (2.0, 0))[0]
     pts = [(0, y, z) for z, y in prof]
@@ -341,19 +355,19 @@ def pignon(nom, genre, mat=TEINTE_A) -> None:
 # ------------------------------------------------------------------ corps
 
 def corps() -> None:
-    f = forme("corps", (12, 5.8, 10))
+    f = forme("corps", (12, 5.8, 10), True)
     A = [(-0.5, -0.5), (0.5, -0.5), (0.5, 0.5), (-0.5, 0.5)]
     for i in range(4):
         (a, b), (c, d) = A[i], A[(i + 1) % 4]
         f.quad((a, 0, b), (c, 0, d), (c, 1, d), (a, 1, b), BLANC, TEINTE_A, 0)
     f.quad(*[(a, 1, b) for a, b in A], NEIGE_COL, NEIGE)
-    f = forme("corps_loin", (12, 5.8, 10))
+    f = forme("corps_loin", (12, 5.8, 10), True)
     for i in range(4):
         (a, b), (c, d) = A[i], A[(i + 1) % 4]
         f.quad((a, 0, b), (c, 0, d), (c, 1, d), (a, 1, b), (0.9, 0, 0), FACADE, 0)
     f.quad(*[(a, 1, b) for a, b in A], NEIGE_COL, NEIGE)
     for nom, mat, col in (("socle", PIERRE_M, PIERRE), ("socle_beton", FIXE, BETON)):
-        f = forme(nom, (12, 1.5, 10))
+        f = forme(nom, (12, 1.5, 10), True)
         e = 0.12
         bas = [(a, 0, b, math.copysign(e * 1.6, a), 0, math.copysign(e * 1.6, b)) for a, b in A]
         haut = [(a, 1, b, math.copysign(e, a), 0, math.copysign(e, b)) for a, b in A]
@@ -362,19 +376,34 @@ def corps() -> None:
             j = (i + 1) % 4
             f.quad(bas[i], bas[j], haut[j], haut[i], col, mat, 0.2)
             f.quad(haut[i], haut[j], mur[j], mur[i], clair(col, 0.1), FIXE, 1.0)
-    # congère au pied du mur : une travée, bord irrégulier
+    # congère au pied du mur : une travée, bouts fermés, bord libre enfoncé sous la neige
+    coupe = ((-0.5, 0.40), (0.0, 0.33), (0.5, 0.17), (1.1, 0.02), (1.9, -1.0))
     for k in range(3):
         f = forme(f"congere_{k}", (3, 1, 1))
-        n = 5
+        n = 6
         lignes = []
         for i in range(n + 1):
-            x = -0.5 + i / n
             b = 0 if i in (0, n) else 1
-            k_ = 1 + b * f.bruit(0.28)
-            lignes.append([(x, 0, 0, 0, y * k_ if y > 0 else y, z * (1 + b * f.bruit(0.08))) for z, y in ((-0.7, 0.40), (0.0, 0.33), (0.5, 0.16), (1.1, 0.0), (1.8, -0.4))])
+            k_ = 1 + b * f.bruit(0.25)
+            lignes.append([(-0.5 + i / n, 0, 0, 0, y * k_ if y > 0 else y, z * (1 + b * f.bruit(0.06))) for z, y in coupe])
         for a, b in zip(lignes, lignes[1:]):
             for j in range(4):
                 f.quad(a[j], a[j + 1], b[j + 1], b[j], NEIGE_COL, NEIGE)
+        for l in (lignes[0], lignes[-1]):
+            f.face([*l, (*l[0][:4], -1.0, l[0][5])], NEIGE_COL, NEIGE)
+    f = forme("congere_coin")
+    tours = [[(0, 0, 0, z * math.sin(a), y, z * math.cos(a)) for z, y in coupe[1:]] for a in (math.pi / 2 * i / 4 for i in range(5))]
+    for a, b in zip(tours, tours[1:]):
+        for j in range(3):
+            f.quad(a[j], a[j + 1], b[j + 1], b[j], NEIGE_COL, NEIGE)
+    # bloc de maçonnerie : perron, marche, assise d'annexe ; descend jusqu'au sol, neige dessus
+    f = forme("dalle", (3, 1, 2), True)
+    for i in range(4):
+        (a, b), (c, d) = A[i], A[(i + 1) % 4]
+        r = lambda a, b, y, e: (a, y, b, math.copysign(e, a), 0, math.copysign(e, b))
+        f.quad(r(a, b, 0, 0), r(c, d, 0, 0), (*r(c, d, 1, 0)[:4], -0.05, 0), (*r(a, b, 1, 0)[:4], -0.05, 0), PIERRE, PIERRE_M, 0.2)
+        f.quad((*r(a, b, 1, 0)[:4], -0.05, 0), (*r(c, d, 1, 0)[:4], -0.05, 0), r(c, d, 1, -0.05), r(a, b, 1, -0.05), clair(PIERRE, 0.1), FIXE, 0.2)
+    f.quad(*[(a, 1, b, math.copysign(-0.05, a), 0, math.copysign(-0.05, b)) for a, b in A], clair(PIERRE, 0.12), FIXE, 0.35)
 
 
 # ------------------------------------------------------------------ styles
@@ -402,7 +431,7 @@ def zermatt() -> None:
     auvent(f, 0, 2.45, 2.0, 1.1)
     lanterne(f, 0.85, 1.75)
     # croisement des madriers à l'angle
-    f = forme("zer_angle")
+    f = forme("zer_angle", ancre=True)
     for i in range(10):
         y = 0.145 + i * 0.29
         c = f.ton(clair(noir, 0.05), 0.1)
@@ -423,10 +452,13 @@ def zermatt() -> None:
     f.quad((-0.5, 0, -0.5, 0, 1.33, 0), (0.5, 0, -0.5, 0, 1.33, 0), (0.5, 0, 0.5, 0, 1.33, 0), (-0.5, 0, 0.5, 0, 1.33, 0), BOIS_NOIR)
     f = forme("zer_raccard_porte", (3, 1, 1))
     porte(f, 0, 0.9, 1.6, BOIS, cadre=noir)
-    for i in range(5):  # échelle
-        f.poutre((-0.28, -1.25 + i * 0.27, 1.0 - i * 0.2), (0.28, -1.25 + i * 0.27, 1.0 - i * 0.2), 0.06, 0.05, BOIS)
+    f = forme("zer_echelle", (1, 1.6, 1))  # du seuil (0) au sol (-1)
+    n = 7
+    for i in range(n):
+        k = (i + 0.6) / n
+        f.poutre((0, -k, 0, -0.28, 0, 0.12 + k * 0.75), (0, -k, 0, 0.28, 0, 0.12 + k * 0.75), 0.06, 0.05, BOIS)
     for s in (-0.3, 0.3):
-        f.poutre((s, -1.5, 1.15), (s, 0.1, 0.05), 0.06, 0.08, BOIS)
+        f.poutre((0, -1, 0, s, -0.25, 0.9), (0, 0, 0, s, 0.12, 0.1), 0.06, 0.09, BOIS)
     balcon("zer_balcon", 1.2, "planches", BOIS)
     balcon("zer_balcon_b", 1.2, "lames", mele(BOIS, P["WOOD_OLD"], 0.6))
     joue("zer_joue", 1.2, BOIS)
@@ -573,7 +605,7 @@ def niseko() -> None:
     f = forme("nis_baie", (3, 1, 1))
     fenetre(f, 0, 0.08, 2.6, 2.55, 3, 1, NOIR, appui=None)
     for i in range(9):  # brise-vue de cèdre
-        f.boite((1.0 + i * 0.075, 1.4, 0.3), (0.035, 2.75, 0.09), f.ton(CEDRE, 0.1))
+        f.boite((0.78 + i * 0.075, 1.4, 0.3), (0.035, 2.75, 0.09), f.ton(CEDRE, 0.1))
     f = forme("nis_porte", (3, 1, 1))  # sas d'entrée contre la neige
     r = [(-1.05, 0), (1.05, 0), (1.05, 2.3), (0, 2.75), (-1.05, 2.3)]
     f.profil((0, 0, 0), r, 0, 1.5, CEDRE, BARDAGE, flanc=CEDRE)
@@ -634,6 +666,34 @@ def markstein() -> None:
         f.boite((0.01, 0.24 + i * 0.48, 0.06 - (1.0 - l) / 2), (0.13, 0.45, 1.0 - l), f.ton(GRES, 0.1))
     balcon("mar_balcon", 1.1, "debout", BOIS)
     joue("mar_joue", 1.1, BOIS)
+
+
+def cintre(l, h, n=7):
+    """Contour d'une baie en plein cintre, pied à y = 0."""
+    return [(-l / 2, 0), (l / 2, 0)] + [(l / 2 * math.cos(math.pi * i / n), h - l / 2 + l / 2 * math.sin(math.pi * i / n)) for i in range(n + 1)]
+
+
+def eglise() -> None:
+    for nom, y0, l, h in (("egl_fen_a", 1.3, 1.0, 3.2), ("egl_fen_b", 0.95, 0.75, 1.5)):
+        f = forme(nom, (3, 1, 1))
+        f.profil((0, y0 - 0.14, 0), cintre(l + 0.32, h + 0.3), 0.0, 0.07, PIERRE)
+        f.face([(0, 0, 0, x, y + y0, 0.08) for x, y in cintre(l, h)], VERRE, VITRE)
+        if not SUFFIXE:
+            f.boite((0, y0 + h / 2, 0.09), (0.05, h, 0.05), ACIER_NOIR)
+            for j in range(1, 4):
+                f.boite((0, y0 + h * j / 4.4, 0.09), (l, 0.04, 0.05), ACIER_NOIR)
+        f.boite((0, y0 - 0.12, 0.12), (l + 0.5, 0.14, 0.26), PIERRE, ch=0.02)
+    f = forme("egl_porte", (3, 1, 1))
+    f.profil((0, 0, 0), cintre(2.1, 3.0), 0.0, 0.12, PIERRE)
+    f.profil((0, 0, 0), cintre(1.5, 2.65), 0.12, 0.17, BOIS, BARDAGE)
+    if not SUFFIXE:
+        f.boite((0, 1.3, 0.18), (0.05, 2.5, 0.04), BOIS_NOIR)
+        for s in (-1, 1):
+            f.boite((s * 0.12, 1.15, 0.2), (0.05, 0.22, 0.05), ACIER_NOIR)
+            for y in (0.5, 1.7):
+                f.boite((s * 0.42, y, 0.18), (0.6, 0.06, 0.03), ACIER_NOIR)
+    f = forme("porte_simple", (3, 1, 1))
+    porte(f, 0, 0.95, 1.95, BOIS, cadre=BOIS_NOIR)
 
 
 def cheminee_simple(nom, l, h, z, col, mat, tete) -> None:
@@ -741,6 +801,7 @@ def communs() -> None:
     # --- clocher
     f = forme("clocher")
     f.boite((0, 6, 0), (4.2, 14, 4.2), BLANC, TEINTE_A)
+    f.boite((0, 9.6, 0), (4.36, 0.22, 4.36), PIERRE, ch=0.05)
     f.boite((0, 13.1, 0), (4.6, 0.3, 4.6), PIERRE)
     for r in (0, 90, 180, 270):
         q = rot("y", r)
@@ -753,6 +814,16 @@ def communs() -> None:
     f.tour((0, 13.2, 0), [(3.5, 0), (2.6, 1.0), (1.3, 5.0), (0.05, 11.5)], 8, mele(ACIER, P["INK"], 0.35), decale=math.pi / 8)
     f.boite((0, 25.4, 0), (0.09, 1.6, 0.09), P["YELLOW"])
     f.boite((0, 25.6, 0), (0.7, 0.09, 0.09), P["YELLOW"])
+    en_ancre(f)
+    f = forme("clocheton")  # chapelle : petit campanile de bois à cheval sur le faîte
+    f.boite((0, 0.1, 0), (1.25, 1.6, 1.25), BOIS, BARDAGE)
+    for a in (-1, 1):
+        for b in (-1, 1):
+            f.boite((a * 0.5, 1.4, b * 0.5), (0.13, 1.1, 0.13), BOIS_NOIR)
+    f.tour((0, 1.12, 0), [(0.3, 0), (0.24, 0.12), (0.16, 0.42), (0.05, 0.5)], 10, mele(P["YELLOW"], P["WOOD_OLD"], 0.5))
+    f.tour((0, 1.9, 0), [(1.05, 0), (0.62, 0.5), (0.03, 2.1)], 4, mele(ACIER, P["INK"], 0.35), decale=math.pi / 4)
+    f.boite((0, 4.35, 0), (0.05, 0.8, 0.05), ACIER_NOIR)
+    f.boite((0, 4.45, 0), (0.36, 0.05, 0.05), ACIER_NOIR)
     # --- petit abri à skis et bac
     f = forme("ratelier")
     for s in (-1, 1):
@@ -771,11 +842,11 @@ def tout() -> None:
     corps()
     communs()
     for SUFFIXE in ("", "_m"):
-        for station in (zermatt, tignes, jackson, poiana, niseko, markstein):
+        for station in (zermatt, tignes, jackson, poiana, niseko, markstein, eglise):
             station()
     SUFFIXE = ""
     # rien à alléger dans ces pièces : absentes à mi-distance ou déjà légères
-    garde = ("angle", "joue", "ferme", "escalier")
+    garde = ("angle", "joue", "ferme", "escalier", "echelle")
     formes[:] = [f for f in formes if not (f.nom.endswith("_m") and any(g in f.nom for g in garde))]
     for genre in [*PROFILS, *CROUPES]:
         toit(f"toit_{genre}_lauze", genre, "lauze", 0.42)

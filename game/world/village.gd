@@ -12,9 +12,12 @@ const PORTENT := ["_balcon", "lucarne", "_porte", "hall", "vitrine", "zer_piloti
 const BOUFFEES := 7
 const PASSAGE := 3.0        ## place laissée de chaque côté de l'axe d'une piste
 
+var solids: Solids   ## volumes durs de la station, fournis par World
+
 var _station: StationData
 var _cells := {}      ## Vector2i(64 m) -> bâtiments, pour les collisions
 var _quartiers := {}  ## Vector2i(64 m) -> bâtiments
+var _debord := {}     ## Vector2i(64 m) -> distance dont un bâtiment dépasse de son quartier
 var _montes := {}     ## Vector3i(quartier, niveau) -> Node3D
 var _taches := {}     ## Vector3i -> {id, lot}
 var _archi: Architecture
@@ -38,17 +41,30 @@ func setup(data: StationData) -> void:
 	for m: ShaderMaterial in [_pres, _moyen, _loin]:
 		m.set_shader_parameter("sky_col", Palette.station(data.id).haze)
 	var lots := {}
+	var poses := []
 	for b: Array in data.doc.buildings:
 		var p := Vector2(b[0], b[1])
 		if quais.any(func(q: Vector2) -> bool: return _contient(b, q)):
 			continue  # gare de remontée, sculptée par LiftSystem
 		_ranger(_cells, Vector2i((p / 64.0).floor()), b)
-		_ranger(_quartiers, Vector2i((p / QUARTIER).floor()), b)
-		var c := Vector2i((p / LOIN).floor())
-		if not lots.has(c):
-			lots[c] = Modeles.Lot.new()
-		_archi.construire(lots[c], b, 0)
-	for lot: Modeles.Lot in lots.values():
+		var q := Vector2i((p / QUARTIER).floor())
+		_ranger(_quartiers, q, b)
+		var bord := _ecart_interieur(q, p)
+		_debord[q] = maxf(_debord.get(q, 0.0), Vector2(b[2], b[3]).length() * 0.5 - bord)
+		poses.append(b)
+	_archi.cases = _cells.duplicate(true)  # figé : lu par les tâches de fond
+	_durcir(poses)
+	for b: Array in poses:
+		var c := Vector2i((Vector2(b[0], b[1]) / LOIN).floor())
+		_ranger(lots, c, b)
+	var cles := lots.keys()
+	var silhouettes: Array[Modeles.Lot] = []
+	for c: Vector2i in cles:
+		silhouettes.append(Modeles.Lot.new())
+	WorkerThreadPool.wait_for_group_task_completion(WorkerThreadPool.add_group_task(func(i: int) -> void:
+		for b: Array in lots[cles[i]]:
+			_archi.construire(silhouettes[i], b, 0), cles.size()))
+	for lot: Modeles.Lot in silhouettes:
 		var node := Node3D.new()
 		add_child(node)
 		lot.noeuds(node, _loin, 40.0, GeometryInstance3D.SHADOW_CASTING_SETTING_OFF)
@@ -56,6 +72,23 @@ func setup(data: StationData) -> void:
 		for n: GeometryInstance3D in node.get_children():
 			n.visibility_range_end = 7000.0
 	_fumees()
+
+
+## Inscrit chaque volume visible (murs, toits, balcons, perrons, annexes, clochers) dans le registre commun.
+func _durcir(poses: Array) -> void:
+	Modeles.mesh(&"corps")  # chargé avant les tâches
+	if solids == null:
+		return
+	var parts := []
+	var lots := ceili(poses.size() / 64.0)
+	for i in lots:
+		parts.append([])
+	WorkerThreadPool.wait_for_group_task_completion(WorkerThreadPool.add_group_task(func(i: int) -> void:
+		for j in range(i * 64, mini((i + 1) * 64, poses.size())):
+			_archi.construire(null, poses[j], 2, parts[i]), lots))
+	for part: Array in parts:
+		for d: Array in part:
+			solids.add_box(d[0], d[1], d[2], d[3], d[4], d[5], d[6], d[7])
 
 
 ## Les emprises sont des rectangles autour des vrais contours : quand l'axe d'une piste en traverse un,
@@ -196,7 +229,7 @@ func _process(_delta: float) -> void:
 				continue
 			for niveau in [2, 1]:
 				var cle := Vector3i(c.x, c.y, niveau)
-				if (saut or _taches.size() < 6) and not _montes.has(cle) and not _taches.has(cle) and _ecart(c, ici) < (FIN if niveau == 2 else PORTEE) + 70.0:
+				if (saut or _taches.size() < 6) and not _montes.has(cle) and not _taches.has(cle) and _ecart(c, ici) - _debord[c] < (FIN if niveau == 2 else PORTEE) + 70.0:
 					var lot := Modeles.Lot.new()
 					_taches[cle] = {"lot": lot, "id": WorkerThreadPool.add_task(_composer.bind(cle, lot))}
 	for cle: Vector3i in _taches.keys():
@@ -210,7 +243,8 @@ func _process(_delta: float) -> void:
 			if not saut:
 				break  # un quartier par image
 	for cle: Vector3i in _montes.keys():
-		var d := _ecart(Vector2i(cle.x, cle.y), ici)
+		var q := Vector2i(cle.x, cle.y)
+		var d := _ecart(q, ici) - maxf(_debord[q], 0.0)
 		var portee := FIN if cle.z == 2 else PORTEE
 		_montes[cle].visible = d < portee
 		if d > portee + 150.0:
@@ -228,6 +262,12 @@ func _composer(cle: Vector3i, lot: Modeles.Lot) -> void:
 func _ecart(c: Vector2i, p: Vector2) -> float:
 	var d := (p - (Vector2(c) + Vector2(0.5, 0.5)) * QUARTIER).abs() - Vector2(QUARTIER, QUARTIER) * 0.5
 	return Vector2(maxf(d.x, 0.0), maxf(d.y, 0.0)).length()
+
+
+## Distance d'un point au bord de son propre quartier.
+func _ecart_interieur(c: Vector2i, p: Vector2) -> float:
+	var d := Vector2(QUARTIER, QUARTIER) * 0.5 - (p - (Vector2(c) + Vector2(0.5, 0.5)) * QUARTIER).abs()
+	return minf(d.x, d.y)
 
 
 func _exit_tree() -> void:
