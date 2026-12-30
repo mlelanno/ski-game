@@ -443,6 +443,7 @@ func _every_solid(w: World, s: Skier) -> void:
 			seen[o] = true
 	var through := {}
 	var tried := {}
+	var full := {}
 	var total := {}
 	for o: Solids.Solid in seen:
 		total[o.label] = int(total.get(o.label, 0)) + 1
@@ -458,6 +459,9 @@ func _every_solid(w: World, s: Skier) -> void:
 			for kmh: float in ([30.0, 100.0] if k % 2 == 0 else [60.0]):
 				s.place(start.x, start.z, -d)
 				if o.top < s.pos.y + 0.5 or o.bottom > s.pos.y + 0.5:
+					continue
+				if not s._roomy(s.pos):      # départ déjà pris dans un voisin : ce n'est pas un essai
+					full[o.label] = int(full.get(o.label, 0)) + 1
 					continue
 				s.vel = -d * kmh / 3.6
 				if k == 0:
@@ -475,7 +479,7 @@ func _every_solid(w: World, s: Skier) -> void:
 					if int(through[o.label]) <= 4:
 						print("  traversé : %s en (%.1f, %.1f), %.2f × %.2f, haut %.2f, bas %.2f, sol %.2f, face %d à %.0f km/h, fini à %.1f m, %.2f m au-dessus du sol, chute %.1f, mort %.1f" % [o.label, o.center.x, o.center.y, o.half.x, o.half.y, o.top, o.bottom,
 								w.station.height_at(o.center.x, o.center.y), k, kmh, Vector2(s.pos.x, s.pos.z).distance_to(o.center), s.pos.y - w.station.height_at(s.pos.x, s.pos.z), s.fall_timer, s.death_time])
-	print("%s : %d volumes inscrits %s, essais %s, traversés %s" % [w.station.id, seen.size(), total, tried, through])
+	print("%s : %d volumes inscrits %s, essais %s, départs pris %s, traversés %s" % [w.station.id, seen.size(), total, tried, full, through])
 	check(through.is_empty(), "%s : volumes traversés %s" % [w.station.id, through])
 
 
