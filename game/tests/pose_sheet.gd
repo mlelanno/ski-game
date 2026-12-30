@@ -1,7 +1,7 @@
 extends Node3D
 ## Planches du skieur, sans charger de station : godot res://tests/pose_sheet.tscn -- <préfixe> <planches, séparées par des virgules> [tenue] [snowboard]
 ## poses : chaque situation de glisse, par trois. tour : chaque tenue vue de dos, de trois quarts, de face, de côté.
-## repos : pose du vestiaire et pièces seules. pres : tête, buste, mains, chaussures de près. materiel : skis, planches, bâtons, fixations. serie : tout le catalogue porté. mort : la chute mortelle dans le temps.
+## repos : pose du vestiaire et pièces seules. pres : tête, buste, mains, chaussures de près. materiel : skis, planches, bâtons, fixations. serie : tout le catalogue porté. mort : la chute mortelle dans le temps. cycles : patineur, marche et course, un cycle de dos, de côté, de face.
 
 const CASES := [
 	["Glisse", {}], ["Virage droite", {"edge": 0.9, "lean": 0.68, "v": 15.0, "turn": 0.6}], ["Virage gauche", {"edge": -0.9, "lean": -0.68, "v": 15.0, "turn": -0.6}],
@@ -21,9 +21,6 @@ var _stage: Node3D
 
 
 class Mort extends Skier:
-	var death_time := 0.0
-	var death_impact := Vector3.ZERO
-
 	func ground(_x: float, z: float) -> float:
 		return z * tan(deg_to_rad(PENTE))
 
@@ -47,6 +44,7 @@ func _ready() -> void:
 			"materiel": await _objects()
 			"serie": await _serie()
 			"repos": await _idle()
+			"cycles": await _cycles(maxi(outfit, 0), a.size() > 3)
 			"points": await _points()
 			"mort": await _death(maxi(outfit, 0), a.size() > 3)
 		_stage.free()
@@ -134,6 +132,9 @@ func _skier(spec: Dictionary, at: Vector3, yaw: float) -> Skier:
 	s.pushing = float(spec.has("push"))
 	if spec.has("skins"):
 		s.mode = Skier.Mode.PEAUX
+	if spec.has("walk"):
+		s.mode = Skier.Mode.MARCHE
+		s.pushing = 0.0
 	if s.airborne:
 		s.view_pos.y += 0.6
 		s.leg = -0.16
@@ -180,6 +181,20 @@ func _poses(outfit: int, board: bool) -> void:
 			var c := Vector3(0, 0.95, row * -40.0)
 			await _shot("%d_dos" % (row + 1), c + Vector3(0, 1.6, 9.6), c)
 			await _shot("%d_face" % (row + 1), c + Vector3(-2.5, 0.9, -9.4), c)
+
+
+func _cycles(outfit: int, board: bool) -> void:
+	_floor(Vector3.ZERO, 0.0)
+	for c: Array in [["patineur", {"v": 4.5}], ["marche", {"walk": true, "v": 1.7}], ["course", {"walk": true, "v": 4.0}], ["arret", {"walk": true, "v": 0.0}], ["elan", {"v": 0.8}]]:
+		for view: Array in [["dos", 0.0], ["cote", PI * 0.5], ["face", PI]]:
+			var all: Array[SkierModel] = []
+			for i in 6:
+				var spec: Dictionary = c[1].duplicate()
+				spec.push = i / 6.0
+				all.append(_person(spec, Vector3((i - 2.5) * 1.95, 0, 0), view[1], outfit, board))
+			await _shot("%s_%s" % [c[0], view[0]], Vector3(0, 2.0, 19.0), Vector3(0, 0.92, 0))
+			for m in all:
+				m.free()
 
 
 func _turns(board: bool) -> void:

@@ -124,6 +124,8 @@ var _trees_cell := Vector2i(1 << 30, 0)
 var _skirt_side := 1.0
 var _skirt_tick := -100000
 var _skirt_n := Vector3.ZERO
+var _foot := 0                 ## demi-cadence en cours : 0 pied gauche, 1 pied droit
+var _stroke_from := Vector3.INF   ## où le ski qui glisse s'est posé
 
 
 func setup(data: StationData, field: SnowField = null, cycle: SkyCycle = null) -> void:
@@ -152,9 +154,14 @@ func _support() -> float:
 	_deck = -INF
 	if solids:
 		for s in solids.near(pos.x, pos.z, 0.1):
-			if s.top > maxf(g, _deck) and s.top <= pos.y + Solids.STEP_OVER and minf(s.half.x, s.half.y) >= 0.6 and Solids._overlap(s, Vector2(pos.x, pos.z), 0.01) != null:
+			if s.top > maxf(g, _deck) and s.top <= pos.y + Solids.STEP_OVER and minf(s.half.x, s.half.y) >= _footing() and Solids._overlap(s, Vector2(pos.x, pos.z), 0.01) != null:
 				_deck = s.top
 	return maxf(g, _deck)
+
+
+## Demi-largeur du plus petit volume où l'on tient debout : une marche suffit à pied.
+func _footing() -> float:
+	return 0.12 if mode == Mode.MARCHE else 0.6
 
 
 ## Épaisseur de neige visible au-dessus du fond : bosses, vagues de vent, talus.
@@ -168,6 +175,8 @@ func dip() -> float:
 	if airborne or water_kind != Wet.NONE or _deck > -INF:
 		return 0.0
 	var deep := minf(sink, _relief(pos.x, pos.z) if _has_relief else 0.12)
+	if mode == Mode.MARCHE:
+		return minf(deep, 0.45)
 	return lerpf(minf(deep, Tuning.REST_SINK), deep, smoothstep(1.0, 6.0, speed()))
 
 
@@ -279,7 +288,7 @@ func _tick(dt: float, c: Controls) -> void:
 	distance += v * dt
 	top_speed = maxf(top_speed, v)
 	balance = minf(balance + dt * 0.45, 1.0)
-	crouch = lerpf(crouch, maxf(c.tuck if pushing < 0.1 else 0.0, charge), minf(dt * 7.0, 1.0))
+	crouch = lerpf(crouch, maxf(c.tuck if pushing < 0.1 and mode == Mode.GLISSE else 0.0, charge), minf(dt * 7.0, 1.0))
 	braking = lerpf(braking, c.brake, minf(dt * 9.0, 1.0))
 	var want := atan2(v * turn, G * maxf(normal.y, 0.4)) if not airborne else 0.0
 	lean = lerpf(lean, clampf(want, -0.96, 0.96), minf(dt * 9.0, 1.0))
@@ -526,6 +535,8 @@ func _glide(dt: float, c: Controls) -> void:
 		_splash(dt, c)
 	elif mode == Mode.PEAUX and fall_timer <= 0.0:
 		_climb(dt, c)
+	elif mode == Mode.MARCHE and fall_timer <= 0.0:
+		_walk(dt, c)
 	else:
 		_slide(dt, v, c)
 	_on_rock(dt, v)
@@ -534,7 +545,7 @@ func _glide(dt: float, c: Controls) -> void:
 	_mark(dt, v)
 	pos += vel * dt
 	var g := _support()
-	if pos.y - g > 0.22 and v > 4.0:   # bout de tremplin, rebord franc
+	if pos.y - g > (Tuning.WALK_STEP if mode == Mode.MARCHE else 0.22) and (v > 4.0 or mode == Mode.MARCHE):   # bout de tremplin, rebord franc
 		_take_off(0.0)
 	else:
 		pos.y = g
@@ -543,7 +554,7 @@ func _glide(dt: float, c: Controls) -> void:
 ## Les jambes encaissent les bosses. L'appui qui en sort commande l'accroche.
 func _legs(dt: float, fall_away: float, v: float, c: Controls) -> void:
 	var down := G * normal.y
-	var rest := -0.24 * charge - 0.10 * c.tuck - 0.05 * absf(edge) - 0.06 * c.brake
+	var rest := -0.24 * charge - 0.10 * c.tuck * float(mode == Mode.GLISSE) - 0.05 * absf(edge) - 0.06 * c.brake
 	# Neige dure et vitesse : ça tape sous les pieds. Le motif dépend du lieu, pas du temps.
 	var hard := smoothstep(0.58, 0.95, hardness) + 0.25 * smoothstep(20.0, 34.0, v) * (1.0 - softness())
 	chatter = clampf(hard * v / 22.0, 0.0, 1.0)
@@ -606,14 +617,16 @@ func _slide(dt: float, v: float, c: Controls) -> void:
 	var across := pull.dot(side)
 
 	# Bâtons et pas de patineur : jamais bloqué sur un replat.
-	pushing = move_toward(pushing, 1.0 if c.tuck > 0.1 and v < Tuning.PUSH_SPEED and along < 1.6 and fall_timer <= 0.0 else 0.0, dt * 5.0)
+	var reach := Tuning.PUSH_BOARD if board else Tuning.PUSH_SPEED
+	pushing = move_toward(pushing, 1.0 if c.tuck > 0.1 and v < reach and along < 1.6 and fall_timer <= 0.0 else 0.0, dt * 5.0)
 	if pushing > 0.0:
-		push_phase = fposmod(push_phase + dt * (0.75 + v * 0.05), 1.0)
-		var beat := 0.35 + 1.3 * maxf(sin(push_phase * TAU), 0.0) * 1.15
-		var top := lerpf(Tuning.PUSH_SPEED, Tuning.PUSH_STEEP, smoothstep(0.12, 0.30, f.y))
+		push_phase = fposmod(push_phase + dt * (0.62 + v * 0.03), 1.0)      # un cycle : un pas à gauche, un pas à droite
+		var kick := maxf(sin(push_phase * TAU), 0.0) * 1.5 if board else absf(sin(push_phase * TAU)) * 0.75
+		var beat := 0.35 + kick
+		var top := lerpf(reach, Tuning.PUSH_STEEP, smoothstep(0.12, 0.30, f.y))
 		along += pushing * c.tuck * beat * maxf(top - v, 0.0) * Tuning.PUSH
 		if f.y < 0.55:   # au-delà, trop raide pour monter
-			along += maxf(-pull.dot(f), 0.0) * pushing * smoothstep(0.0, 0.6, c.tuck)
+			along += maxf(-pull.dot(f), 0.0) * pushing * smoothstep(0.0, 0.6, c.tuck) * lerpf(0.5, 1.0, smoothstep(0.08, 0.25, f.y))     # la pente légère ralentit, sans arrêter
 
 	vf += along * dt
 	vs += across * dt
@@ -632,7 +645,7 @@ func _slide(dt: float, v: float, c: Controls) -> void:
 	if board:
 		grip *= 0.94
 	vs = move_toward(vs, 0.0, minf(absf(vs) * Tuning.by_hardness(Tuning.BITE, hardness) + slope_side, grip) * dt)
-	slip = absf(vs)
+	slip = absf(vs) + pushing * absf(sin(push_phase * TAU)) * smoothstep(1.0, 3.0, v)     # la carre qui pousse racle
 	vel = f * vf + side * vs
 	if c.brake > 0.0:
 		var stop := c.brake * (Tuning.by_hardness(Tuning.BRAKE, hardness) * lerpf(slick, 1.0, 0.3) * weight + 0.4 + sink * 3.0)
@@ -642,7 +655,7 @@ func _slide(dt: float, v: float, c: Controls) -> void:
 
 ## Roche nue : elle secoue et déséquilibre ; une paroi ne se skie pas.
 func _on_rock(dt: float, v: float) -> void:
-	if rock < 0.05 or water_kind != Wet.NONE:
+	if rock < 0.05 or water_kind != Wet.NONE or (mode == Mode.MARCHE and fall_timer <= 0.0):
 		_battered = 0.0
 		return
 	chatter = maxf(chatter, rock * clampf(v / 8.0, 0.0, 1.0))
@@ -674,22 +687,45 @@ func _climb(dt: float, c: Controls) -> void:
 	f = (f - normal * f.dot(normal)).normalized()
 	var hold := smoothstep(Tuning.SKIN_HOLD.x, Tuning.SKIN_HOLD.y, normal.y) * (1.0 - 0.7 * rock)
 	var want := c.tuck * (Tuning.SKIN_SPEED - clampf(f.y, 0.0, 0.7) * 4.5) * (1.0 - minf(sink, 0.4)) * lerpf(0.0 if f.y > 0.3 else 0.3, 1.0, hold) - c.brake * 1.2
+	var vf := _trek(dt, f, want, Tuning.SKIN_HOLD.x, c.steer * 1.9)
+	push_phase = fposmod(push_phase + absf(vf) * dt * 0.42, 1.0)
+
+
+## À pied : marche, course (saut gardé), plus lent dans le raide et dans la neige profonde.
+func _walk(dt: float, c: Controls) -> void:
+	var f := forward()
+	f = (f - normal * f.dot(normal)).normalized()
+	var steep := 1.0 - 0.75 * smoothstep(0.08, 0.60, f.y) - 0.45 * smoothstep(0.25, 0.65, -f.y)
+	var deep := 1.0 - 0.65 * smoothstep(0.08, 0.45, sink)
+	var hold := smoothstep(Tuning.WALK_HOLD.x, Tuning.WALK_HOLD.y, normal.y)
+	var want := c.tuck * (Tuning.WALK_RUN if c.jump_held else Tuning.WALK_SPEED) * steep * deep * lerpf(0.0 if f.y > 0.3 else 0.3, 1.0, hold) - c.brake * 0.9
+	var vf := _trek(dt, f, want, Tuning.WALK_HOLD.x, c.steer * 2.4)
+	push_phase = fposmod(push_phase + vf * dt / stride(absf(vf)), 1.0)
+
+
+## Longueur de deux pas à pied (m).
+static func stride(v: float) -> float:
+	return 0.6 + 0.38 * v
+
+
+## Avance à pied ou sur les peaux, à la vitesse voulue ; trop raide, on glisse vers le bas.
+func _trek(dt: float, f: Vector3, want: float, lets_go: float, pivot: float) -> float:
 	var down := Vector3.DOWN + normal * normal.y
-	var away := down.normalized() * (1.0 - smoothstep(Tuning.SKIN_HOLD.x - 0.06, Tuning.SKIN_HOLD.x + 0.04, normal.y))
+	var away := down.normalized() * (1.0 - smoothstep(lets_go - 0.06, lets_go + 0.04, normal.y))
 	var slide := maxf(vel.dot(away), 0.0) if away.length() > 0.01 else 0.0
 	var vf := move_toward(vel.dot(f) - slide * away.dot(f), want, dt * 9.0)
 	slide = minf(slide + down.length() * G * 0.6 * dt, 12.0) if away.length() > 0.01 else 0.0
 	edge = move_toward(edge, 0.0, dt * 3.0)
-	turn = lerpf(turn, c.steer * 1.9, minf(dt * 6.0, 1.0))
+	turn = lerpf(turn, pivot, minf(dt * 6.0, 1.0))
 	yaw -= turn * dt
-	push_phase = fposmod(push_phase + absf(vf) * dt * 0.42, 1.0)
 	pushing = 0.0
 	slip = slide
 	vel = f * vf + away * slide
+	return vf
 
 
 func _jump(dt: float, c: Controls) -> bool:
-	if mode == Mode.PEAUX or fall_timer > 0.0:
+	if mode != Mode.GLISSE or fall_timer > 0.0:
 		charge = 0.0
 		return false
 	if _released:
@@ -705,7 +741,16 @@ func _jump(dt: float, c: Controls) -> bool:
 ## Laisse la trace dans la neige, à intervalles réguliers.
 func _mark(dt: float, v: float) -> void:
 	_trace += v * dt
-	if snow == null or _trace < 0.3 or water_kind != Wet.NONE or _on_ramp > 0.0 or _deck > -INF or rock > 0.6:
+	var stepped := int(push_phase * 2.0) != _foot
+	_foot = int(push_phase * 2.0)
+	if snow == null or water_kind != Wet.NONE or _on_ramp > 0.0 or _deck > -INF or rock > 0.6:
+		return
+	if fall_timer <= 0.0 and (mode == Mode.MARCHE or (pushing > 0.5 and not board)):
+		if stepped:
+			_foot_mark()
+		return
+	_stroke_from = Vector3.INF
+	if _trace < 0.3:
 		return
 	_trace = 0.0
 	if fall_timer > Tuning.RISE_TIME:   # le corps creuse une large marque
@@ -713,6 +758,21 @@ func _mark(dt: float, v: float) -> void:
 		return
 	var a := yaw - braking * 1.1 * signf(edge if absf(edge) > 0.05 else fall_side)
 	snow.carve(pos, Vector3(cos(a), 0, -sin(a)), edge, maxf(sink, 0.012 + 0.03 * absf(edge) * (1.0 - smoothstep(0.6, 0.95, hardness))), board)
+
+
+## Empreinte de la chaussure qui se pose, ou trait en V du ski de patineur qui vient de pousser.
+func _foot_mark() -> void:
+	var f := forward()
+	var right := Vector3(-f.z, 0, f.x)
+	var k := -1.0 if _foot == 0 else 1.0
+	if mode == Mode.MARCHE:
+		var at := pos + right * k * 0.11 + f * 0.25
+		snow.step(at - f * 0.08, at + f * 0.08, clampf(sink, 0.02, 0.45), 0.055)
+		return
+	var from := _stroke_from
+	_stroke_from = pos
+	if from.distance_squared_to(pos) < 25.0:
+		snow.step(from - right * k * 0.10, pos - right * k * 0.42, clampf(sink, 0.014, 0.3), 0.05)
 
 
 # ---------------------------------------------------------------- en l'air
@@ -821,20 +881,21 @@ func _hit_solids(from: Vector3) -> void:
 	if solids == null or solids.count == 0:
 		return
 	var tall := HEIGHT if fall_timer <= 0.0 else 0.7
+	var wide := RADIUS if mode != Mode.MARCHE else Tuning.WALK_RADIUS
 	var to := pos
 	var n := clampi(ceili(Vector2(to.x - from.x, to.z - from.z).length() / 0.2), 1, 12)
 	for i in range(1, n + 1):
 		var q := from.lerp(to, float(i) / n)
-		var hit := solids.touch(q, RADIUS, tall)
+		var hit := solids.touch(q, wide, tall)
 		if hit == null:
 			continue
 		pos = q
 		for again in 3:       # un angle entre deux volumes repousse deux fois
 			_bump(hit.normal, hit.push.length(), hit.solid.label)
-			hit = solids.touch(pos, RADIUS, tall)
+			hit = solids.touch(pos, wide, tall)
 			if hit == null:
 				return
-		if solids.touch(from, RADIUS, tall) == null:   # coincé : on ne passe pas
+		if solids.touch(from, wide, tall) == null:   # coincé : on ne passe pas
 			pos = from
 			vel = Vector3(0, minf(vel.y, 0.0), 0)
 		return
@@ -863,6 +924,9 @@ func _bump(n: Vector3, much: float, reason: String) -> void:
 	if into > Tuning.HIT_DEATH and reason != NET:
 		_die(reason)
 		into *= 0.35
+	if mode == Mode.MARCHE and into <= Tuning.HIT_FALL:      # à pied on s'appuie au mur et on le longe
+		vel += n * maxf(into, 0.0)
+		return
 	if into > 0.0:
 		vel += n * into * 1.15
 		if into > Tuning.HIT_FALL:

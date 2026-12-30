@@ -94,7 +94,7 @@ func drive(s: Skier, active: bool) -> void:
 		travel = Vector3.ZERO
 	_last = s.view_pos
 	var v := s.speed()
-	if not active or s.airborne or v < 1.2:
+	if not active or s.airborne or v < 1.2 or (s.mode == Skier.Mode.MARCHE and s.fall_timer <= 0.0):
 		stop()
 		return
 	if absf(s.edge) > 0.12:

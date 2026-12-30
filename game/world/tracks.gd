@@ -34,6 +34,7 @@ class Stroke:
 	var points: Array[Point] = []
 	var starts := true        ## bouts arrondis ; faux quand le ruban continue le précédent
 	var ends := false
+	var steps := false        ## empreintes : chaque paire de points est une marque seule
 
 ## Ce qui survit au rechargement d'une station : id -> {strokes, lines}.
 static var memory := {}
@@ -112,6 +113,8 @@ func cut() -> void:
 
 ## Voir SnowField.carve(). `total` : neige tombée depuis le début (m). Rend vrai si un point est posé.
 func mark(p: Vector3, right: Vector3, edge: float, sink: float, board: bool, total: float) -> bool:
+	if _now.steps:
+		cut()
 	var here := Vector2(p.x, p.z)
 	if _last != Vector2.INF:
 		var d := here.distance_to(_last)
@@ -142,6 +145,29 @@ func mark(p: Vector3, right: Vector3, edge: float, sink: float, board: bool, tot
 	if _now.points.size() >= POINTS:
 		_commit(false)
 	return true
+
+
+## Marque seule, d'un point à l'autre : pas à pied, ou poussée d'un ski de patineur.
+func step(from: Vector2, to: Vector2, sink: float, half: float, total: float) -> void:
+	if not _now.steps:
+		cut()
+		_now.steps = true
+	if _last == Vector2.INF or to.distance_to(_last) > 6.0:
+		_lines.append(PackedVector2Array([to]))
+	elif _lines[-1][-1].distance_to(to) > 3.0:
+		var line := _lines[-1]
+		line.append(to)
+		_lines[-1] = line
+	_last = to
+	var ahead := (to - from).normalized()
+	for at: Vector2 in [from, to]:
+		var q := _shape(at, ahead, Vector3(-ahead.y, 0, ahead.x), 0.0, sink, false, total)
+		q.half = half + 0.02 * smoothstep(0.05, 0.16, sink)
+		q.spread = 0.0
+		_now.points.append(q)
+	_dirty = true
+	if _now.points.size() >= POINTS:
+		_commit(true)
 
 
 ## Section de la trace en un point : fine et nette sur la carre, large et peu profonde en dérapage,
@@ -175,8 +201,10 @@ func _commit(ends: bool) -> void:
 	_strokes.append(_now)
 	_add_mesh(_now)
 	var next := Stroke.new()
-	next.starts = false
-	next.points.append(_now.points[-1])
+	next.steps = _now.steps
+	if not next.steps:
+		next.starts = false
+		next.points.append(_now.points[-1])
 	_now = next
 	(_live.mesh as ArrayMesh).clear_surfaces()
 	_dirty = false
@@ -199,22 +227,28 @@ func _build(m: ArrayMesh, s: Stroke) -> void:
 	var c1 := PackedFloat32Array()
 	var idx := PackedInt32Array()
 	var last := s.points.size() - 1
-	for lane: float in [-1.0, 1.0]:
+	for lane: float in ([0.0] if s.steps else [-1.0, 1.0]):
 		var along := 0.0
 		var rows := 0
 		var base := v.size()
 		for i in last + 1:
 			var q := s.points[i]
+			var opens := s.steps and i % 2 == 0
 			if i > 0:
 				along += q.at.distance_to(s.points[i - 1].at)
 			var ahead := Vector2(q.side.y, -q.side.x)
-			if ahead.dot(s.points[mini(i + 1, last)].at - s.points[maxi(i - 1, 0)].at) < 0.0:
+			var a := i - i % 2 if s.steps else maxi(i - 1, 0)
+			var b := a + 1 if s.steps else mini(i + 1, last)
+			if ahead.dot(s.points[b].at - s.points[a].at) < 0.0:
 				ahead = -ahead
 			var stops := [0.0]
-			if i == 0 and s.starts:
+			if opens or (i == 0 and s.starts):
 				stops = [-1.0, 0.0]
-			elif i == last and s.ends:
+			elif s.steps or (i == last and s.ends):
 				stops = [0.0, 1.0]
+			if opens:
+				base = v.size()
+				rows = 0
 			for stop: float in stops:
 				var reach := q.half + 0.10 + q.rim * 2.5
 				var center := q.at + q.side * (q.spread * lane) + ahead * stop * CAP

@@ -292,7 +292,7 @@ def faces_centre(p, faces):
 # ------------------------------------------------------------------ veste
 
 TORSE = courbe([  # y, demi-largeur, demi-épaisseur, recul
-    (.770, .204, .160, .010), (.800, .206, .161, .009), (.860, .200, .156, .006), (.930, .184, .143, .002), (1.000, .165, .127, -.002), (1.060, .166, .127, -.005),
+    (.770, .204, .160, .010), (.800, .202, .160, .009), (.860, .194, .154, .006), (.930, .183, .143, .002), (1.000, .172, .130, -.002), (1.060, .172, .129, -.005),
     (1.140, .184, .138, -.008), (1.230, .203, .146, -.007), (1.300, .203, .140, -.002), (1.350, .188, .126, .004), (1.385, .162, .112, .009), (1.415, .126, .101, .011), (1.450, .096, .096, .010)])
 
 
@@ -328,8 +328,8 @@ TORSO = Surf(torse_p, torse_w, lambda y: V([0, y, TORSE(y)[2]]))
 def veste(genre=""):
     """`` coque longue ; `Sobre` poches obliques ; `Course` matelassée et courte ; `Ample` longue à grandes poches ; `Rando` courte, poche ventrale."""
     p = Piece()
-    bas = {"Course": .800, "Rando": .800, "Ample": .752}.get(genre, .785)
-    AMPLE["bas"], AMPLE["bras"] = {"Ample": (.016, 1.07), "Rando": (.010, .965), "Course": (.010, .985)}.get(genre, (.006, 1))
+    bas = {"Course": .850, "Rando": .846, "Ample": .806}.get(genre, .838)      # à la fourche : plus bas, la veste tombe comme une robe
+    AMPLE["bas"], AMPLE["bras"] = {"Ample": (.014, 1.07), "Rando": (.008, .965), "Course": (.008, .985)}.get(genre, (.005, 1))
     def ombre(u, y):
         return .93 + .10 * lisse(.8, 1.35, y)
     vs = pas(bas, .97, 7) + pas(.97, 1.06, 9)[1:] + pas(1.06, 1.36, 15)[1:] + pas(1.36, 1.45, 6)[1:]
@@ -339,38 +339,38 @@ def veste(genre=""):
     p.ruban(TORSO, [(i / 12, bas + .007) for i in range(12)] + [(1, bas + .007)], .020, .0035, "veste", ferme=True, pas_=.025)
     if Q > .6:
         for x in (.25, .75):
-            p.ruban(TORSO, [(x, .81), (x, 1.25)], .005, .0022, "veste", .72)
+            p.ruban(TORSO, [(x, bas + .022), (x, 1.25)], .005, .0022, "veste", .72)
         for x in (.39, .61):
-            p.ruban(TORSO, [(x, .81), (x + (.5 - x) * .2, 1.0), (x, 1.25)], .005, .0022, "veste", .72)
+            p.ruban(TORSO, [(x, bas + .022), (x + (.5 - x) * .2, 1.0), (x, 1.25)], .005, .0022, "veste", .72)
     if genre == "Course":                                          # boudins de ouate, dessinés par leurs piqûres
         for y in (.90, .985, 1.07, 1.155) if Q > .6 else ():
             for a, b in ((.03, .49), (.51, .97)):
                 p.ruban(TORSO, [(a, y), ((a + b) / 2, y - .006), (b, y)], .006, .0020, "veste", .66, pas_=.03)
     # Rabat de fermeture, zip, tirette
-    p.ruban(TORSO, [(.010, .80), (.010, 1.40)], .042, .0060, "veste", 1.03, pas_=.035)
-    p.ruban(TORSO, [(-.012, .80), (-.012, 1.41)], .012, .0055, "encre", neige=0)
-    p.ruban(TORSO, [(-.012, .81), (-.012, 1.41)], .0045, .0075, "metal", neige=0)
+    p.ruban(TORSO, [(.010, bas + .012), (.010, 1.40)], .042, .0060, "veste", 1.03, pas_=.035)
+    p.ruban(TORSO, [(-.012, bas + .012), (-.012, 1.41)], .012, .0055, "encre", neige=0)
+    p.ruban(TORSO, [(-.012, bas + .022), (-.012, 1.41)], .0045, .0075, "metal", neige=0)
     p.bloc(TORSO.at(-.012, 1.365, .010), (.008, .030, .005), "decor", torse_w(0, 1.365), ch=.002, neige=0)
     for k in (-1, 1):
         zip_ = lambda a, b, l=.016: [p.ruban(TORSO, [a, b], l, .0042, "veste", neige=.2), p.ruban(TORSO, [a, b], .0060, .0056, "encre", neige=0),
                                      p.bloc(TORSO.at(*b, .008), (.006, .026, .004), "decor", torse_w(*b), ch=.0015, neige=0)]
         if genre in ("", "Ample"):                                 # poches basses à rabat
             g = .012 if genre else 0
-            p.panneau(TORSO, k * .165 - .062 - g, k * .165 + .062 + g, .835 - g, .955, .0055 + g * .3, "veste", 7, 5, .25, .004, .97)
-            p.panneau(TORSO, k * .165 - .066 - g, k * .165 + .066 + g, .925 - g, .965, .0080 + g * .3, "veste", 7, 2, .2, .003)
-            p.bloc(TORSO.at(k * .165, .936, .012), (.012, .012, .005), "metal", torse_w(k * .165, .936), repere((0, 1, 0), TORSO.n(k * .165, .936)), .002)
+            p.panneau(TORSO, k * .165 - .062 - g, k * .165 + .062 + g, bas + .040, .975 - g, .0055 + g * .3, "veste", 7, 5, .25, .004, .97)
+            p.panneau(TORSO, k * .165 - .066 - g, k * .165 + .066 + g, .945 - g, .985 - g, .0080 + g * .3, "veste", 7, 2, .2, .003)
+            p.bloc(TORSO.at(k * .165, .956 - g, .012), (.012, .012, .005), "metal", torse_w(k * .165, .956 - g), repere((0, 1, 0), TORSO.n(k * .165, .956 - g)), .002)
         if genre == "":
             zip_((k * .082, 1.265), (k * .088, 1.085))
         elif genre == "Ample":                                     # poches de poitrine à rabat
             p.panneau(TORSO, k * .115 - .050, k * .115 + .050, 1.125, 1.225, .0050, "veste", 6, 4, .2, .004, .97)
             p.panneau(TORSO, k * .115 - .054, k * .115 + .054, 1.200, 1.235, .0070, "veste", 6, 2, .2, .003)
         elif genre == "Sobre":                                     # poches obliques, une seule fente de poitrine
-            zip_((k * .120, .990), (k * .205, .850))
+            zip_((k * .120, 1.010), (k * .205, .890))
             if k > 0:
                 zip_((.070, 1.270), (.078, 1.130), .012)
         elif genre == "Course":
-            zip_((k * .165, .985), (k * .185, .850))
-            p.panneau(TORSO, k * .25 - .055, k * .25 + .055, .84, 1.20, .0035, "empiecement", 5, 9, .2, .004, .97)     # flancs
+            zip_((k * .165, 1.005), (k * .185, .895))
+            p.panneau(TORSO, k * .25 - .055, k * .25 + .055, bas + .035, 1.20, .0035, "empiecement", 5, 9, .2, .004, .97)     # flancs
             if k > 0:
                 zip_((.085, 1.245), (.150, 1.235), .012)
         else:                                                      # longues aérations, poche ventrale
@@ -536,7 +536,7 @@ def gants(genre=""):
 L1, L2 = np.linalg.norm(KN - HA), np.linalg.norm(PI_ - KN)
 JAMBE = courbe([  # d, demi-largeur, demi-épaisseur, décalage avant-arrière
     (-.075, .064, .086, .010), (-.03, .083, .105, .008), (.03, .087, .108, .006), (.10, .086, .105, .002), (.20, .081, .097, -.004), (.30, .074, .087, -.010), (L1, .070, .082, -.012),
-    (L1 + .06, .070, .083, -.004), (L1 + .14, .076, .092, .006), (L1 + .20, .080, .098, .004), (L1 + .245, .083, .102, -.002)])
+    (L1 + .06, .070, .083, -.004), (L1 + .14, .077, .094, .007), (L1 + .20, .082, .102, .006), (L1 + .26, .087, .110, .002), (L1 + .320, .091, .117, -.004)])
 M1, M2 = repere(KN - HA), repere(PI_ - KN)
 
 
@@ -548,7 +548,7 @@ def jambe_p(u, d):
     x, z = tour(u, rx, rz, 2.2)
     arriere = .5 - .5 * math.cos(TAU * u)
     pli = .0105 * cloche(d, L1 + .005, .065) * (.15 + .85 * arriere) * (abs(math.sin(d * 58 + 1.0 * math.cos(TAU * u))) - .55)
-    pli += .0095 * lisse(L1 + .09, L1 + .20, d) * (abs(math.sin(d * 52 + 1.6 * math.sin(TAU * u) + .8 * math.sin(TAU * u * 2))) - .55)
+    pli += .0100 * lisse(L1 + .11, L1 + .25, d) * (abs(math.sin(d * 52 + 1.6 * math.sin(TAU * u) + .8 * math.sin(TAU * u * 2))) - .55)
     pli += .0065 * cloche(d, .10, .09) * (abs(math.sin(math.pi * u * 5 - d * 24)) - .55)
     k = 1 + pli / math.hypot(x, z)
     return o + V([0, 0, av]) + m @ V([x * k, 0, z * k])
@@ -567,8 +567,8 @@ def pantalon(genre=""):
     """`` poche cargo ; `Sobre` lisse, zip oblique ; `Course` zip intégral et bandes ; `Ample` large ; `Rando` ajusté, longue aération."""
     p = Piece()
     AMPLE["jambe"], AMPLE["mollet"] = {"Ample": (1.05, 1.10), "Rando": (.96, .985), "Course": (1, 1.02), "Sobre": (.985, .99)}.get(genre, (1, 1))
-    fin = L1 + .245
-    vs = pas(-.07, .05, 5) + pas(.05, L1 - .08, 9)[1:] + pas(L1 - .08, L1 + .08, 13)[1:] + pas(L1 + .08, fin, 13)[1:]
+    fin = L1 + .320      # le bas couvre le collier de la chaussure, jusqu'aux crochets du pied
+    vs = pas(-.07, .05, 5) + pas(.05, L1 - .08, 9)[1:] + pas(L1 - .08, L1 + .08, 13)[1:] + pas(L1 + .08, fin, 17)[1:]
     us = [(i + .5) / max(int(24 * Q), 7) for i in range(max(int(24 * Q), 7))]
     p.nappe(CUISSE, us, vs, "pantalon", neige=.8, fonds=((.2, "pantalon"), (.22, "encre")), ombre=lambda u, d: .92 + .1 * lisse(0, .2, d))
     if genre in ("", "Rando", "Ample"):                            # genouillère

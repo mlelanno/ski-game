@@ -8,6 +8,7 @@ const RIDE_BOOST := 2.2      ## les remontées vont un peu plus vite que dans la
 const RIDE_FAST := 6.0       ## en gardant la touche « pousser »
 
 var state := State.MENU
+var _walked := false      ## l'aide de la marche n'est donnée qu'une fois
 var world: World
 var skier := Skier.new()
 var controls := Skier.Controls.new()
@@ -356,7 +357,8 @@ func board_lift(l: Lift, end: int) -> void:
 	ride_side = 1.0 if end == 0 else -1.0
 	ride_d = 0.0 if end == 0 else l.length
 	skier.vel = Vector3.ZERO
-	skier.mode = Skier.Mode.GLISSE
+	if skier.mode != Skier.Mode.MARCHE:
+		skier.mode = Skier.Mode.GLISSE
 	spray.stop()
 	state = State.REMONTEE
 	Sfx.play("click")
@@ -421,7 +423,14 @@ func _update_prompt() -> void:
 		hud.prompt("", "")
 		return
 	var l: Lift = near.lift
+	if _needs_skis(l):
+		hud.prompt("walk", "Rechausser pour prendre %s" % l.title())
+		return
 	hud.prompt("interact", "%s %s" % ["Monter :" if near.end == 0 else "Descendre :", l.title()])
+
+
+func _needs_skis(l: Lift) -> bool:
+	return skier.mode == Skier.Mode.MARCHE and l.kind in ["telesiege", "teleski"]
 
 
 func _interact() -> void:
@@ -430,7 +439,12 @@ func _interact() -> void:
 		_arrive(riding, ride_side)
 		return
 	var near := world.lifts.nearest_station(skier.pos, skier.forward())
-	if not near.is_empty() and skier.speed() <= 9.0 and not skier.airborne:
+	if near.is_empty():
+		return
+	if _needs_skis(near.lift):
+		hud.toast("Skis aux pieds", "Télésièges et téléskis se prennent chaussé. À pied : télécabine ou téléphérique.", UiKit.TEAL)
+		return
+	if skier.speed() <= 9.0 and not skier.airborne:
 		board_lift(near.lift, near.end)
 
 
@@ -515,13 +529,25 @@ func toggle_skins() -> void:
 	if skier.mode == Skier.Mode.GLISSE and skier.speed() > 4.0:
 		hud.toast("Un peu vite", "Ralentis avant de mettre les peaux.", UiKit.TEAL)
 		return
-	skier.mode = Skier.Mode.PEAUX if skier.mode == Skier.Mode.GLISSE else Skier.Mode.GLISSE
+	skier.mode = Skier.Mode.PEAUX if skier.mode != Skier.Mode.PEAUX else Skier.Mode.GLISSE
 	Sfx.play("click")
 
 
 ## Enlever ou remettre les skis.
 func toggle_walk() -> void:
-	pass
+	if riding or skier.airborne or skier.engin or skier.fall_timer > 0.0 or skier.water_kind == Skier.Wet.OPEN:
+		return
+	var walking := skier.mode == Skier.Mode.MARCHE
+	if skier.speed() > (0.4 if walking else 1.5):
+		hud.toast("Un instant", "Arrête-toi pour rechausser." if walking else "Arrête-toi avant d'enlever les skis.", UiKit.TEAL)
+		return
+	skier.mode = Skier.Mode.GLISSE if walking else Skier.Mode.MARCHE
+	skier.push_phase = 0.0
+	world.tracks.cut()
+	Sfx.play("click")
+	if not walking and not _walked:
+		_walked = true
+		hud.toast("À pied", "Garde la touche de saut pour courir. Télécabines et téléphériques restent ouverts.", UiKit.TEAL)
 
 
 ## Prendre ou quitter la motoneige, déployer ou replier le parapente.
