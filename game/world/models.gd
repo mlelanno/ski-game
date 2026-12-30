@@ -79,8 +79,8 @@ static func discs(model: String) -> PackedVector3Array:
 
 ## Pied visible d'un modèle : le point le plus bas de chaque secteur, à l'échelle 1. S'ils sont tous
 ## enterrés, aucun jour n'apparaît dessous.
-static func feet(model: String, sectors := 12) -> PackedVector3Array:
-	var points: PackedVector3Array = mesh(model, 1).surface_get_arrays(0)[Mesh.ARRAY_VERTEX] if not _feet.has(model) else PackedVector3Array()
+static func feet(model: String, sectors := 30) -> PackedVector3Array:
+	var points: PackedVector3Array = mesh(model, 0).surface_get_arrays(0)[Mesh.ARRAY_VERTEX] if not _feet.has(model) else PackedVector3Array()
 	_lock.lock()
 	if not _feet.has(model):
 		var reach := 0.0

@@ -309,13 +309,13 @@
   "tile": 408,
   "half": 7.555,
   "tall": 12.941,
-  "trunk": 0.36
+  "trunk": 0.5
  },
  "bouleau_cepee": {
   "tile": 416,
   "half": 6.477,
   "tall": 13.594,
-  "trunk": 0.22
+  "trunk": 0.34
  },
  "bouleau_vieux": {
   "tile": 424,

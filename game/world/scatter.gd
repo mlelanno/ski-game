@@ -71,6 +71,11 @@ func refresh() -> void:
 	_built = Vector3(1e9, 0, 0)
 
 
+## Tout ce qui entoure la caméra est en place.
+func settled() -> bool:
+	return _task < 0 and _step >= LEVELS
+
+
 func update_view(cam: Vector3) -> void:
 	if _task >= 0:
 		if not WorkerThreadPool.is_task_completed(_task):

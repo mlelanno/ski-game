@@ -226,6 +226,29 @@ func _fits(spots: Array[Vector3], margin: float, corner: Vector2, taken: Array[V
 	return true
 
 
+## Contre une façade, ou entre deux bâtiments proches. Les données n'ont pas les rues : on les déduit de
+## l'écart entre les murs.
+func _in_street(p: Vector2) -> bool:
+	var first := 1e9
+	var second := 1e9
+	for b: Array in _houses.get(Vector2i(((p + station.half) / CELL).floor()), []):
+		var d := (p - Vector2(b[0], b[1])).rotated(-float(b[4])).abs() - Vector2(b[2], b[3]) * 0.5
+		var gap := d.max(Vector2.ZERO).length()
+		if gap < first:
+			second = first
+			first = gap
+		elif gap < second:
+			second = gap
+	return first < FRONT or first + second < STREET
+
+
+func _wet(p: Vector2, reach: float) -> bool:
+	for d: Vector2 in [Vector2.ZERO, Vector2(reach, 0), Vector2(-reach, 0), Vector2(0, reach), Vector2(0, -reach)]:
+		if station.is_water(p.x + d.x, p.y + d.y):
+			return true
+	return false
+
+
 ## Petites pièces : autour des scènes, au pied des arbres, sur les berges, puis par plaques.
 func _carpet(key: Vector2i, corner: Vector2, trees: PackedFloat32Array, scenes: Array, taken: Array[Vector3], out: Dictionary) -> void:
 	var rng := RandomNumberGenerator.new()

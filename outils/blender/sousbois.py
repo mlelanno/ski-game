@@ -609,7 +609,7 @@ def scree(seed: int, lod: int, kind: str, count: int = 11, spread: float = 1.7, 
         parts.append(hull(pts + c, []))
         if lod == 0:
             volumes(t, parts[-1], 1)
-    rock(t, carve((seed, kind), parts, kind, size, UP, 2400), lod, snow, 0.095)
+    rock(t, carve((seed, kind), parts, kind, size, UP, 2400), lod, snow if lod < 2 else 0, 0.095)   # de loin, la nappe ne tiendrait plus sur d'aussi petites pierres
     return t
 
 

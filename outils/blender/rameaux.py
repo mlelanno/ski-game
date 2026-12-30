@@ -326,7 +326,7 @@ def rameaux() -> None:
         "sapin": palme("sapin", 3, hexa("26443a"), hexa("55806a"), hexa("6a5a50"), 24, 0.85, 1.0, 0.15, 36, 1.15),
         "pin_a": pin("pin_a", 4, hexa("29482f"), hexa("6f9052"), hexa("6d5140")),
         "pin_b": pin("pin_b", 5, hexa("26422f"), hexa("658a55"), hexa("6d5140")),
-        "meleze": nu("meleze", 6, hexa("6e5540"), hexa("a5855a"), 0.95, 1.0),
+        "meleze": nu("meleze", 6, hexa("665a50"), hexa("8c7b68"), 0.95, 1.0),
         "ramille": fourche(7),
         "genevrier": genevrier(8), "rhodo": rhodo(9), "herbe": herbe(10), "sasa": sasa(11),
     }

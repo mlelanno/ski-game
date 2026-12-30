@@ -4,7 +4,8 @@ extends Node
 ## calculées par la carte graphique : une fois au chargement, puis quand le soleil a tourné.
 
 const SIZE := 1024
-const SUN_STEP := 0.9999      ## cosinus : nouvelle ombre tous les 0,8 degré
+const MASK_CELLS := 4         ## mailles du relief par maille de l'écran d'occlusion
+const SUN_STEP := 0.999995    ## cosinus : suit chaque pas de 0,2 degré du soleil
 
 var forms: SubViewport
 var shade: SubViewport
@@ -15,6 +16,45 @@ var _last := Vector3.ZERO
 func setup(data: StationData, height_tex: Texture2D) -> void:
 	forms = _view(data, height_tex, 0)
 	shade = _view(data, height_tex, 1)
+	var mask := OccluderInstance3D.new()
+	mask.occluder = _mask(data)
+	add_child(mask)
+
+
+func _enter_tree() -> void:
+	get_viewport().use_occlusion_culling = true
+
+
+## Relief grossier, toujours sous le vrai sol : ce qu'il cache est derrière une montagne et n'est pas dessiné.
+func _mask(data: StationData) -> ArrayOccluder3D:
+	var nx := (data.cols - 1) / MASK_CELLS
+	var nz := (data.rows - 1) / MASK_CELLS
+	var low := PackedFloat32Array()   # minimum de chaque maille, bords compris
+	low.resize(nx * nz)
+	for j in nz:
+		for i in nx:
+			var least := 1e9
+			for r in MASK_CELLS + 1:
+				var k := (j * MASK_CELLS + r) * data.cols + i * MASK_CELLS
+				for c in MASK_CELLS + 1:
+					least = minf(least, data.heights[k + c])
+			low[j * nx + i] = least
+	var points := PackedVector3Array()
+	var index := PackedInt32Array()
+	for j in nz + 1:
+		for i in nx + 1:
+			var a := maxi(i - 1, 0)
+			var b := mini(i, nx - 1)
+			var up := maxi(j - 1, 0) * nx
+			var down := mini(j, nz - 1) * nx
+			var y := minf(minf(low[up + a], low[up + b]), minf(low[down + a], low[down + b]))
+			points.append(Vector3(i * MASK_CELLS * data.cell - data.half.x, y - 1.5, j * MASK_CELLS * data.cell - data.half.y))
+			if i < nx and j < nz:
+				var k := j * (nx + 1) + i
+				index.append_array(PackedInt32Array([k, k + 1, k + nx + 1, k + 1, k + nx + 2, k + nx + 1]))
+	var out := ArrayOccluder3D.new()
+	out.set_arrays(points, index)
+	return out
 
 
 func _view(data: StationData, height_tex: Texture2D, pass_: int) -> SubViewport:

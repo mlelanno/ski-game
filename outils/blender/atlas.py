@@ -106,8 +106,8 @@ def main() -> None:
         crown = p[p[:, 1] > 0.6]
         half = float(np.hypot(crown[:, 0], crown[:, 2]).max())
         tall = float(p[:, 1].max()) + half * math.sin(PITCH)
-        trunk = arbres.TREES[name][1].get("trunk", 0.3)
-        book[name] = {"tile": i * VIEWS, "half": round(half, 3), "tall": round(tall, 3), "trunk": trunk}
+        trunk = arbres.TREES[name][1].get("trunk", 0.3) + {"bouleau_tors": 0.14, "bouleau_cepee": 0.12}.get(name, 0.0)   # fût courbe ou en gerbe
+        book[name] = {"tile": i * VIEWS, "half": round(half, 3), "tall": round(tall, 3), "trunk": round(trunk, 3)}
         parts += [place(t, half, tall, v, i * VIEWS + v, rows) for v in range(VIEWS)]
     pos, tint, relief, kind, uv = (np.concatenate(c) for c in zip(*parts))
     ob = scene_mesh(pos, kind, uv, {"Couleur": tint, "Relief": relief})

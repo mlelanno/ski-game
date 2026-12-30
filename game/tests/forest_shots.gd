@@ -41,8 +41,12 @@ func _aim(eye: Vector3, target: Vector3) -> void:
 	main._photo_hint.visible = false
 	main.cam.global_position = eye
 	main.cam.look_at(target)
-	for i in 12:  # laisse les cellules se préparer
+	await get_tree().create_timer(0.2).timeout
+	for i in 200:  # laisse les cellules se préparer
+		if [main.world.forest.trees, main.world.forest.small, main.world.forest.large].all(func(s: Scatter) -> bool: return s.settled()):
+			break
 		await get_tree().create_timer(0.05).timeout
+	await frames(4)
 
 
 func _v_foret() -> void:
@@ -76,7 +80,9 @@ func _v_sousbois() -> void:
 			at = q
 			break
 	at = st.ground(at.x, at.z) + Vector3(0, 1.9, 0)
-	await _aim(at, at + p[1] * 10.0 + Vector3(0, -1.0, 0))
+	var down := st.normal_at(at.x, at.z, 12.0)
+	var ahead := st.ground(at.x + down.x * 40.0, at.z + down.z * 40.0) if Vector2(down.x, down.z).length() > 0.1 else at + p[1] * 14.0
+	await _aim(at, ahead + Vector3(0, 2.5, 0))
 
 
 ## La scène composée la plus proche du point boisé, vue à dix mètres.
