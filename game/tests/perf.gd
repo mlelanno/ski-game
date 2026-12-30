@@ -1,6 +1,7 @@
 extends "res://tests/shots.gd"
 ## Fluidité réelle : godot --path game res://tests/perf.tscn -- <station[:qualité[:neige]],...> [qualité 0..3] [neige]
 ## Plusieurs mesures dans un seul lancement : la file d'attente n'est bloquée qu'une fois.
+## « station@0 » : la même descente sans personne dans la station (part de la foule, 1 = normale).
 ## Descend 12 s en temps réel, sans synchronisation verticale, puis affiche les images/s.
 
 
@@ -15,6 +16,8 @@ func _ready() -> void:
 
 func _mesure(station: String, qualite: int, neige: bool) -> void:
 	Save.persistent = false
+	var part := float(station.get_slice("@", 1)) if "@" in station else 1.0
+	station = station.get_slice("@", 0)
 	Save.progress = {"derniere": station}
 	Save.settings.quality = qualite
 	seed(3)
@@ -27,6 +30,8 @@ func _mesure(station: String, qualite: int, neige: bool) -> void:
 	Engine.max_fps = 0
 	_play()
 	main.world.sky.auto_weather = false
+	main.world.sky.hour = 11.0
+	main.world.foule._part = part
 	get_viewport().use_occlusion_culling = not OS.get_cmdline_user_args().has("sans_occlusion")
 	if neige:
 		main.world.sky.set_weather(1, true)
@@ -47,7 +52,7 @@ func _mesure(station: String, qualite: int, neige: bool) -> void:
 	times.sort()
 	var worst := times[int(times.size() * 0.99)]
 	print("PERF %s q%d : %.0f images/s en moyenne, %.0f au pire centile, %d primitives, %d appels, %.0f Mo vidéo" % [
-		station + (" neige" if neige else ""), Save.settings.quality, times.size() / total, 1.0 / worst,
+		station + (" neige" if neige else "") + (" sans foule" if part == 0.0 else ""), Save.settings.quality, times.size() / total, 1.0 / worst,
 		Performance.get_monitor(Performance.RENDER_TOTAL_PRIMITIVES_IN_FRAME),
 		Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME),
 		Performance.get_monitor(Performance.RENDER_VIDEO_MEM_USED) / 1048576.0])

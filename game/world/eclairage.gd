@@ -12,3 +12,7 @@ func setup(data: StationData) -> void:
 
 func advance(_delta: float, _focus: Vector3, _sky: SkyCycle) -> void:
 	pass
+
+## Vrai quand des pistes sont éclairées et ouvertes ce soir.
+func ouvert() -> bool:
+	return false

@@ -10,6 +10,7 @@ const COMMON := {
 	"vsync": 1,                 ## 0 non, 1 oui
 	"motion_blur": 0.25,        ## 0..1, 0 = aucun
 	"brightness": 1.0,
+	"frequentation": 2,         ## gens dans la station : 0 personne, 1 peu, 2 normal, 3 beaucoup
 }
 ## Légère, Moyenne, Haute, Ultra.
 const PRESETS := {
