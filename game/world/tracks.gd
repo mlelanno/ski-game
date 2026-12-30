@@ -116,7 +116,7 @@ func cut() -> void:
 
 
 ## Voir SnowField.carve(). `total` : neige tombée depuis le début (m). Rend vrai si un point est posé.
-func mark(p: Vector3, right: Vector3, edge: float, sink: float, board: bool, total: float) -> bool:
+func mark(p: Vector3, right: Vector3, edge: float, sink: float, board: bool, total: float, large := 0.0) -> bool:
 	if _now.steps or not (_skis[0].is_empty() and _skis[1].is_empty()):
 		cut()
 	var here := Vector2(p.x, p.z)
@@ -141,8 +141,8 @@ func mark(p: Vector3, right: Vector3, edge: float, sink: float, board: bool, tot
 		line.append(here)
 		_lines[-1] = line
 	if first:
-		_now.points.append(_shape(_last, travel, right, edge, sink, board, total))
-	_now.points.append(_shape(here, travel, right, edge, sink, board, total))
+		_now.points.append(_shape(_last, travel, right, edge, sink, board, total, large))
+	_now.points.append(_shape(here, travel, right, edge, sink, board, total, large))
 	_last = here
 	_travel = travel
 	_dirty = true
@@ -209,7 +209,7 @@ func _alone(at: Vector2) -> void:
 
 ## Section de la trace en un point : fine et nette sur la carre, large et peu profonde en dérapage,
 ## ronde et profonde en poudreuse.
-func _shape(at: Vector2, travel: Vector2, right: Vector3, edge: float, sink: float, board: bool, total: float) -> Point:
+func _shape(at: Vector2, travel: Vector2, right: Vector3, edge: float, sink: float, board: bool, total: float, large := 0.0) -> Point:
 	var q := Point.new()
 	q.at = at
 	q.total = total
@@ -221,6 +221,8 @@ func _shape(at: Vector2, travel: Vector2, right: Vector3, edge: float, sink: flo
 	q.skid = absf(skid)
 	var powder := smoothstep(0.05, 0.16, sink)
 	var foot := 0.13 + 0.20 * powder if board else 0.050 + 0.045 * powder
+	if large > 0.0:      # chenille de motoneige : demi-largeur imposée
+		foot = large
 	q.half = foot + (1.45 if board else 1.55) * 0.5 * q.skid * smoothstep(0.06, 0.25, q.skid)
 	q.spread = 0.0 if board else STANCE * sqrt(1.0 - q.skid * q.skid)
 	# Sur la neige dure le ski racle ; en poudreuse il déplace tout ce qu'il touche.

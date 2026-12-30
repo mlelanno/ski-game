@@ -109,6 +109,8 @@ func follow(target: Vector3, yaw: float, speed: float, delta: float) -> void:
 	var flat := Vector2(vel.x, vel.z).length()
 	if flat > 0.5:
 		var off := wrapf(atan2(-vel.x, -vel.z) - yaw, -PI, PI)
+		if skier.engin and not riding and absf(off) > 1.5:     # marche arrière : on garde le regard devant
+			off = 0.0
 		if _rear:
 			_rear = absf(off) > 1.1 and flat > Tuning.CAM_REAR.x
 		else:
@@ -140,8 +142,8 @@ func follow(target: Vector3, yaw: float, speed: float, delta: float) -> void:
 	if riding:
 		_y = Vector2(target.y, 0.0)
 
-	_back = _spring(_back, float(view[0]) + Tuning.CAM_SPEED_BACK * smoothstep(Tuning.CAM_FAST.x, Tuning.CAM_FAST.y, speed) + (1.6 if air else 0.0), 3.0, delta)
-	_high = _spring(_high, float(view[1]) + (0.6 if air else 0.0), 3.0, delta)
+	_back = _spring(_back, float(view[0]) + Tuning.CAM_SPEED_BACK * smoothstep(Tuning.CAM_FAST.x, Tuning.CAM_FAST.y, speed) + (skier.engin.camera.x if skier.engin else 1.6 if air else 0.0), 3.0, delta)
+	_high = _spring(_high, float(view[1]) + (skier.engin.camera.y if skier.engin else 0.6 if air else 0.0), 3.0, delta)
 	var a := _yaw.x + orbit.x
 	var behind := Vector3(sin(a), 0, cos(a))
 	var hill := station.height_at(_focus.x + behind.x * _back.x, _focus.z + behind.z * _back.x) - station.height_at(_focus.x, _focus.z)
@@ -217,8 +219,9 @@ func follow(target: Vector3, yaw: float, speed: float, delta: float) -> void:
 	var to_him := (_focus + Vector3(0, 0.9, 0) - at).normalized()
 	var to_aim := (aim - at).normalized()
 	var gap := to_him.angle_to(to_aim)
-	if gap > CAM_KEEP and gap < 3.0:
-		aim = at + to_him.slerp(to_aim, CAM_KEEP / gap) * at.distance_to(aim)
+	var keep := CAM_KEEP * (0.45 if skier.engin and not riding else 1.0)      # un engin est plus grand que le skieur
+	if gap > keep and gap < 3.0:
+		aim = at + to_him.slerp(to_aim, keep / gap) * at.distance_to(aim)
 	if at.distance_to(aim) > 0.2:
 		look_at(aim, Vector3.UP)
 	_roll = _spring(_roll, -skier.lean * Tuning.CAM_ROLL if not riding else 0.0, 4.0, delta)

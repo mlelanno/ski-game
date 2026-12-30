@@ -52,7 +52,7 @@ class Fixed extends SnowField:
 	func rock_at(_x: float, _z: float) -> float:
 		return 0.0
 
-	func carve(_p: Vector3, _r: Vector3, _e: float, _s: float, _b: bool) -> void:
+	func carve(_p: Vector3, _r: Vector3, _e: float, _s: float, _b: bool, _l := 0.0) -> void:
 		marks += 1
 
 

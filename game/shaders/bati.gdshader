@@ -16,11 +16,11 @@ varying float g_rugueux;
 void vertex() {
 	vec4 c = INSTANCE_CUSTOM;
 	vec3 local;
-	vec3 e = vec3(length(MODEL_MATRIX[0].xyz), length(MODEL_MATRIX[1].xyz), length(MODEL_MATRIX[2].xyz));
+	vec3 e = max(vec3(length(MODEL_MATRIX[0].xyz), length(MODEL_MATRIX[1].xyz), length(MODEL_MATRIX[2].xyz)), vec3(1e-5));
 	mat3 tourne = mat3(MODEL_MATRIX[0].xyz / e.x, MODEL_MATRIX[1].xyz / e.y, MODEL_MATRIX[2].xyz / e.z);
 	vec3 n = (transpose(tourne) * NORMAL) / e;
 	if (abs(e.y - 1.0) + abs(e.z - 1.0) > 0.01) n /= e;  // toit étiré : sa pente change, sa normale aussi
-	NORMAL = normalize(tourne * n);
+	NORMAL = normalize(tourne * n + vec3(0.0, 1e-9, 0.0));
 	v_demi = e.xz * 0.5;
 	VERTEX = place_piece(MODEL_MATRIX, VERTEX, UV, UV2, c, local);
 	VERTEX.y -= enfonce;

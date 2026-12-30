@@ -43,7 +43,7 @@ void fragment() {
 	float lf = length(f);
 	f = lf > 1e-12 ? f / lf : VIEW;
 	f = dot(f, VIEW) < 0.0 ? -f : f;
-	vec3 n = normalize(NORMAL);
+	vec3 n = dot(NORMAL, NORMAL) > 1e-12 ? normalize(NORMAL) : f;
 	n = dot(n, f) < 0.0 ? -n : n;
 	n = dot(n, f) < 0.25 ? f : n;
 	vec3 nw = (INV_VIEW_MATRIX * vec4(n, 0.0)).xyz;

@@ -38,6 +38,7 @@ var _tops_r := PackedVector3Array()
 var _mids := PackedFloat32Array()        ## neige au milieu du lit : ce que l'eau franchit au loin
 var _tops_up := PackedVector3Array()     ## neige au-dessus d'un passage couvert, de gauche à droite
 var _tops_down := PackedVector3Array()
+var _lids: Array[PackedFloat32Array] = [PackedFloat32Array(), PackedFloat32Array()]   ## neige au-dessus des ponts, amont puis aval
 var _room_l := PackedFloat32Array()      ## place avant l'eau d'un autre bras
 var _room_r := PackedFloat32Array()
 var _others: Array[WaterReach] = []
@@ -221,6 +222,27 @@ func prepare(water: Water) -> void:
 		_tops_r[i] = _top(water, axis[i] - side * right[i], _outward(i, -side) * WaterMesh.share(_room_r[i]))
 	_tops_up = _front_tops(water, 0, -dir[0]) if up == End.BRIDGE else PackedVector3Array()
 	_tops_down = _front_tops(water, n - 1, dir[n - 1]) if down == End.BRIDGE else PackedVector3Array()
+	_lids = [_lid(water, 0, -dir[0]) if up == End.BRIDGE else PackedFloat32Array(),
+		_lid(water, n - 1, dir[n - 1]) if down == End.BRIDGE else PackedFloat32Array()]
+
+
+## Dessus de la neige au-delà d'un pont, mètre par mètre : dans une chute, le versant passe sous le niveau de l'eau.
+func _lid(water: Water, i: int, out: Vector2) -> PackedFloat32Array:
+	var list := PackedFloat32Array()
+	for r in UNDER + 1:
+		var low := INF
+		for k in 5:
+			low = minf(low, water.snow_top(_across(i, k / 4.0) + out * r))
+		list.append(low - 0.35)
+	return list
+
+
+## Hauteur à ne pas dépasser à `far` mètres sous un pont, pour ne jamais ressortir de la neige.
+func _under(e: int, far: float) -> float:
+	var list := _lids[e]
+	if far < 0.5 or list.is_empty():
+		return INF
+	return minf(list[mini(int(far), list.size() - 1)], list[mini(ceili(far), list.size() - 1)])
 
 
 func _outward(i: int, side: Vector2) -> Vector2:
@@ -340,7 +362,8 @@ func _vaults() -> Array:
 				var u := k / float(m)
 				var tall: float = _arch(u, tops[clampi(k - 1, 0, tops.size() - 1)].x - y[i])
 				var p := _across(i, u) + out * (0.06 + t * (UNDER - 1.0))
-				verts.append(Vector3(p.x, y[i] - _drop() * e * (0.06 + t * (UNDER - 1.0)) - 0.3 + (tall + 0.34) * sqrt(1.0 - t * t), p.y))
+				var far := 0.06 + t * (UNDER - 1.0)
+				verts.append(Vector3(p.x, minf(y[i] - _drop() * e * far - 0.3 + (tall + 0.34) * sqrt(1.0 - t * t), _under(e, far)), p.y))
 				norms.append(Vector3(-out.x, -0.6, -out.y).normalized())
 				cols.append(Color(1.0, 0.25 * (1.0 - t), 1.0, 0.42 * (1.0 - t)))
 				uvs.append(Vector2(t, start + k))
@@ -385,6 +408,7 @@ func _water() -> Array:
 		if down != End.FLOW:
 			lit = minf(lit, smoothstep(-2.5, 1.5, n - 1 - f) if down == End.BRIDGE else smoothstep(0.0, 1.5, n - 1 - f))
 		var level := _along(y, f) - _drop() * maxf(f - (n - 1), 0.0)
+		level = minf(level, _under(0, -f) if f < 0.0 else _under(1, f - (n - 1)))
 		# Interpolés comme le reste : deux tronçons voisins se rejoignent aussi quand l'eau est rehaussée au loin.
 		var mid_top := _along(_mids, f)
 		var top_l := lerpf(_tops_l[i].x, _tops_l[i + 1].x, in_)

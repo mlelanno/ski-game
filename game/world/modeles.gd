@@ -3,7 +3,7 @@ extends RefCounted
 ## Modèles sculptés dans Blender (outils/blender) et pose en lots.
 ## Une pièce = matrice (qui étire les ancres), centre de référence, graine et teintes.
 
-const FAMILLES := ["bati/modules", "remontees/modules", "objets/modules", "faune/modules"]
+const FAMILLES := ["bati/modules", "remontees/modules", "objets/modules", "faune/modules", "engins/modules"]
 
 static var _meshes := {}
 static var _materials := {}
