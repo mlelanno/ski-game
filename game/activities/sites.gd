@@ -195,7 +195,7 @@ func faces(pistes: Array) -> Array:
 	essais.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return a.note > b.note)
 	var out: Array = []
 	for f: Dictionary in essais.slice(0, 40):
-		if out.size() >= 3:
+		if out.size() >= 3 or f.note < essais[0].note * 0.3:      # une face moyenne ne vaut pas la belle
 			break
 		if out.any(func(x: Dictionary) -> bool: return x.nom == f.nom or x.ligne[0].distance_to(f.ligne[0]) < 120.0):
 			continue
@@ -220,7 +220,7 @@ func _face(q: Vector2) -> Dictionary:
 		var n := st.normal_at(q.x, q.y, 12.0)
 		var g := Vector2(n.x, n.z)
 		var pente := g.length() / maxf(n.y, 0.1)
-		if pente < 0.10 or pente > 1.0 and l.size() > 1 or l and _h(q) > _h(l[-1]) - 4.0:
+		if pente < 0.10 or pente > 0.85 and l.size() > 1 or l and _h(q) > _h(l[-1]) - 4.0:
 			break
 		l.append(q)
 		hors += int(st.piste_distance(q.x, q.y) < -8.0)
@@ -236,4 +236,4 @@ func _face(q: Vector2) -> Dictionary:
 	relief /= l.size()
 	var chute := _h(l[0]) - _h(l[-1])
 	return {"niveau": "itineraire", "ligne": l, "chute": chute, "relief": relief,
-		"note": chute * part * part * (0.35 + minf(relief / 2.2, 1.2)) * smoothstep(0.18, 0.5, pentes / l.size())}
+		"note": chute * part * part * (0.35 + minf(relief / 2.2, 1.2)) * smoothstep(0.18, 0.5, pentes / l.size()) * (1.0 - 0.9 * smoothstep(0.52, 0.68, pentes / l.size()))}      # raide, pas une paroi
