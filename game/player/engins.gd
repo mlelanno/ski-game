@@ -1,7 +1,7 @@
 class_name Engins
 extends Node3D
 ## Les engins du joueur : lequel prendre, où la motoneige attend, commandes montrées la première fois.
-## Une seule touche : lancé ou face à la pente, elle déploie la voile ; ailleurs, elle appelle la motoneige.
+## Une touche par engin. À la manette, un seul bouton : lancé ou face à la pente, la voile ; ailleurs, la motoneige.
 
 const PRES := 3.2                ## portée pour monter sur la motoneige (m)
 const LOIN := 300.0              ## au-delà, elle va attendre à la gare la plus proche
@@ -9,7 +9,7 @@ const LECONS := {
 	"motoneige": [["tuck", "Gaz"], ["steer_left", "Tourner et pencher le corps"], ["brake", "Freiner, puis reculer si on garde"],
 		["jump", "Secouer la machine enlisée"], ["machine", "À l'arrêt, descendre"]],
 	"parapente": [["tuck", "Prendre de l'élan, puis accélérer en vol"], ["steer_left", "Virer ; tourne dans les paillettes pour monter"],
-		["brake", "Ralentir ; à fond juste avant de toucher"], ["machine", "Au sol, replier la voile"]],
+		["brake", "Ralentir ; à fond juste avant de toucher"], ["glider", "Au sol, replier la voile"]],
 }
 
 var main: Main
@@ -42,11 +42,24 @@ func monde() -> void:
 	main.skier.engin = null
 
 
-# ---------------------------------------------------------------- la touche
+# ---------------------------------------------------------------- les touches
 
+func _occupe() -> bool:
+	return main.riding != null or main.dead() or main.skier.fall_timer > 0.0
+
+
+## Manette : un seul bouton, le contexte choisit.
 func bascule() -> void:
 	var s := main.skier
-	if main.riding or main.dead() or s.fall_timer > 0.0:
+	if s.engin == voile and voile or (s.engin == null and not _moto_pres() and (s.speed() > 4.0 or _face_pente())):
+		parapente()
+	else:
+		motoneige()
+
+
+func parapente() -> void:
+	var s := main.skier
+	if _occupe():
 		return
 	if s.engin == voile and voile:
 		if s.airborne:
@@ -54,6 +67,18 @@ func bascule() -> void:
 		else:
 			_dire("Voile repliée", "Elle est dans ton sac.")
 			quitter()
+	elif s.engin:
+		_dire("Sur la motoneige", "Descends d'abord : touche %s." % UiKit.key_name("machine", main._pad))
+	elif not s.airborne and s.water_kind != Skier.Wet.OPEN:
+		_deployer()
+
+
+func motoneige() -> void:
+	var s := main.skier
+	if _occupe():
+		return
+	if s.engin == voile and voile:
+		_dire("Voile sortie", "Replie-la d'abord : touche %s." % UiKit.key_name("glider", main._pad) if not s.airborne else "Pose-toi d'abord.")
 	elif s.engin:
 		_descendre()
 	elif s.airborne or s.water_kind == Skier.Wet.OPEN:
@@ -64,8 +89,8 @@ func bascule() -> void:
 			Sfx.play("land_soft", 0.8)
 		else:
 			_monter()
-	elif s.speed() > 4.0 or _face_pente():
-		_deployer()
+	elif s.speed() > 4.0:
+		_dire("Un peu vite", "Arrête-toi pour appeler la motoneige.")
 	else:
 		_appeler()
 
