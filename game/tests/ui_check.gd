@@ -37,6 +37,7 @@ func _ready() -> void:
 	await wait(0.6)
 	for p: String in ["accueil", "jouer", "epreuves", "depart", "stations"]:
 		main.menu.show_page(p)
+		await wait(0.1)
 		await _walk("menu, page " + p, main.menu)
 	main.menu.select(a[0])      # le parcours du menu a changé de station
 	await wait(0.5)

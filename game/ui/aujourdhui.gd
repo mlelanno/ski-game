@@ -28,6 +28,7 @@ func _init(main: Main) -> void:
 	v.add_child(_titre)
 	v.add_child(_meteo)
 	v.add_child(_corps)
+	minimum_size_changed.connect(reset_size, CONNECT_DEFERRED)      # se resserre quand le texte est plus court
 
 
 func montrer(id: String, mode: String) -> void:
@@ -61,7 +62,6 @@ func _vider() -> void:
 	for c in _corps.get_children():
 		_corps.remove_child(c)
 		c.queue_free()
-	(func() -> void: reset_size()).call_deferred()
 
 
 func _process(delta: float) -> void:
@@ -99,7 +99,7 @@ func _process(delta: float) -> void:
 class Meteo extends Control:
 	var _icone := ""
 	var _degres := ""
-	var _lignes: Array[String] = []
+	var _lignes := PackedStringArray()
 
 	func _init() -> void:
 		custom_minimum_size.y = 84
@@ -112,7 +112,7 @@ class Meteo extends Control:
 		if bool(Save.settings.hors_connexion):
 			_lignes = ["Jeu hors connexion : le temps", "est celui du jeu."]
 		elif r.is_empty():
-			_lignes = ["Météo réelle indisponible", "pour le moment."] if m.en_panne() else ["Lecture de la météo réelle"] as Array[String]
+			_lignes = ["Météo réelle indisponible", "pour le moment."] if m.en_panne() else ["Lecture de la météo réelle"]
 		else:
 			_icone = ["soleil", "neige", "brouillard", "nuage", "neige", "nuage", "vent"][clampi(int(r.temps), 0, 6)]
 			_degres = "%d\u00a0°" % roundi(r.degres)

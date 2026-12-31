@@ -6,7 +6,7 @@ extends RefCounted
 
 # --- couleurs
 const INK := Palette.INK
-const INK_DEEP := Color(Palette.INK, 0.94)        ## fond des volets
+const INK_DEEP := Color(Palette.INK, 0.97)        ## fond des volets
 const PLATE := Color(Palette.INK, 0.86)           ## plaques posées sur le jeu
 const SNOW := Color("f2f6ff")                     ## texte principal sur encre
 const SNOW_SOFT := Color("b9c6e6")                ## texte secondaire sur encre (7,6:1)
@@ -446,6 +446,15 @@ static func champ(content: String, attente := "", longueur := 0) -> LineEdit:
 	c.add_theme_color_override("font_color", SNOW)
 	c.add_theme_color_override("font_placeholder_color", SNOW_SOFT)
 	c.add_theme_color_override("caret_color", HERE)
+	c.gui_input.connect(func(e: InputEvent) -> void:       # haut et bas changent de ligne, Échap ferme l'écran
+		if e.is_action_pressed("ui_cancel"):
+			c.unedit()
+		for s: Side in [SIDE_TOP, SIDE_BOTTOM]:
+			if e.is_action_pressed("ui_up" if s == SIDE_TOP else "ui_down"):
+				var n := c.find_valid_focus_neighbor(s)
+				if n:
+					n.grab_focus()
+					c.accept_event())
 	return c
 
 

@@ -9,6 +9,7 @@ signal play(resume: bool, epreuve: Dictionary)
 
 const HOURS := [["Matin", 8.6], ["Midi", 12.4], ["Couchant", 16.9], ["Nuit", 21.0]]
 const WIDE := 460.0
+const WIDE_COURSES := 600.0      ## les noms d'épreuves demandent plus de place
 const PARENTS := {"jouer": "accueil", "depart": "jouer", "epreuves": "jouer", "stations": "jouer"}
 const PAUSE := 0.28              ## on parcourt la liste sans charger chaque station
 
@@ -35,6 +36,7 @@ var _last: Control               ## focus à rendre quand un écran se ferme
 var _stations: UiKit.Dial
 var _gear: UiKit.Dial
 var _strip := PanelContainer.new()
+var _volet := WIDE                ## largeur du volet de gauche
 var _name := UiKit.title("", UiKit.T_SCREEN)
 var _place := UiKit.soft("", UiKit.T_BODY)
 var _flags := UiKit.hbox(UiKit.S1)
@@ -162,6 +164,10 @@ func show_page(name_: String) -> void:
 	if _wish != "":          # station choisie à l'instant sur la réglette
 		select(_wish)
 	_page = name_
+	_volet = WIDE_COURSES if name_ == "epreuves" else WIDE
+	_side.custom_minimum_size.x = _volet
+	_side.offset_right = _volet
+	_strip.offset_left = _volet
 	for k: String in _pages:
 		(_pages[k] as Control).visible = k == name_
 	_ranger()
@@ -214,7 +220,7 @@ func _make_play(v: VBoxContainer) -> void:
 	var libre := Facon.new("Libre", "Toute la station, à ton rythme", show_page.bind("depart"))
 	_first["jouer"] = libre
 	v.add_child(libre)
-	v.add_child(Facon.new("Épreuves", "Les courses du jour, avec médailles", show_page.bind("epreuves")))
+	v.add_child(Facon.new("Épreuves", "Courses du jour et médailles", show_page.bind("epreuves")))
 	v.add_child(UiKit.rule())
 	v.add_child(UiKit.button("Vestiaire", _main.open_gear, false, "materiel"))
 	v.add_child(UiKit.button("Carnet", _open_journal, false, "carnet"))
@@ -269,8 +275,6 @@ func _ecrire_courses() -> void:
 ## L'épreuve choisie, décrite sur la plaque ; le bouton la nomme.
 func _viser(e: Dictionary) -> void:
 	_choisie = e
-	_partir.text = "Départ : %s" % str(e.titre)
-	_partir.clip_text = true
 	_partir.disabled = _main.courses.annulee(e) != ""
 	_plaque.detail(e)
 
@@ -597,11 +601,11 @@ func _show_plan(p: PlanData) -> void:
 func _frame_plan() -> void:
 	if _plan == null or _plan.get_parent() != self or _plan.data == null:
 		return
-	var free := Rect2(WIDE, 0, size.x - WIDE, size.y - _strip.size.y)
+	var free := Rect2(_volet, 0, size.x - _volet, size.y - _strip.size.y)
 	if _go_later:
 		free = Rect2(0, 0, size.x, size.y - _fiche.hauteur())
 	elif _resting:
-		free = Rect2(WIDE, 0, size.x - WIDE, size.y)
+		free = Rect2(_volet, 0, size.x - _volet, size.y)
 	if free.size.x < 1.0 or free.size.y < 1.0:      # pas encore mis en page : _process recadrera dès que la taille arrive
 		return
 	_plan.size = free.size

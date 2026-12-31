@@ -42,7 +42,7 @@ static func programme(main: Main) -> Control:
 	else:
 		_detail(right, main, next)
 		foot.add_child(UiKit.button("Partir tout de suite", func() -> void: co.lancer(chosen[0]), true))
-	foot.add_child(UiKit.button("Mon identité", main.open_identite))
+	foot.add_child(UiKit.button("Mon skieur", main.open_identite))
 	foot.add_child(UiKit.button("Fermer", main.back))
 	return m[0]
 

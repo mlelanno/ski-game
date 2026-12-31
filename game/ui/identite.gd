@@ -54,10 +54,13 @@ func _ready() -> void:
 		_stage.frame("tenue"))
 	v.add_child(corps)
 	for t: Array in [["Peau", "peau", SkierGear.PEAUX, TEINTS], ["Cheveux", "cheveux", SkierGear.CHEVEUX, COUPES]]:
+		var vue: String = "masque" if t[1] == "peau" else "nuque"
 		var n := Nuancier.new(t[0], _j[t[1]], t[2], t[3])
 		n.changed.connect(func(x: float) -> void:
 			_garder(t[1], int(x))
-			_stage.frame("casque"))
+			_stage.frame(vue))
+		n.focus_entered.connect(_stage.frame.bind(vue))
+		n.focus_exited.connect(_stage.frame.bind("tenue"))
 		v.add_child(n)
 
 	v.add_child(UiKit.rule())
@@ -103,6 +106,14 @@ func _ready() -> void:
 	var pied := UiKit.hbox(UiKit.S4)
 	v.add_child(pied)
 	pied.add_child(UiKit.button("Terminé", _main.back, true))
+	var suite: Array[Control] = [nom]
+	for c in v.get_children():
+		if c is UiKit.Dial:
+			suite.append(c)
+	suite.append(cherche)
+	for i in suite.size() - 1:
+		suite[i].focus_neighbor_bottom = suite[i].get_path_to(suite[i + 1])
+		suite[i + 1].focus_neighbor_top = suite[i + 1].get_path_to(suite[i])
 	resized.connect(_fit)
 	_fit()
 	_stage.habiller()
