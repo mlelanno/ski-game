@@ -233,7 +233,7 @@ func _make_courses(v: VBoxContainer) -> void:
 	_partir = UiKit.button("Prendre le départ", func() -> void: _want_play(false, _choisie), true)
 	_first["epreuves"] = _partir
 	v.add_child(_partir)
-	var d := UiKit.Dial.new("Difficulté", int(Save.settings.difficulte_courses), SettingsScreen.NIVEAUX)
+	var d := UiKit.Dial.new("Niveau des rivaux", int(Save.settings.difficulte_courses), SettingsScreen.NIVEAUX)
 	d.changed.connect(func(x: float) -> void:
 		Save.settings.difficulte_courses = int(x)
 		Save.store())

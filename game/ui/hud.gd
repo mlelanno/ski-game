@@ -152,8 +152,8 @@ func _ready() -> void:
 	_figure.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM)
 	_figure.grow_horizontal = Control.GROW_DIRECTION_BOTH
 	_figure.grow_vertical = Control.GROW_DIRECTION_BEGIN
-	_figure.offset_bottom = -110
-	_figure.offset_top = -110
+	_figure.offset_bottom = -150        # au-dessus des invites
+	_figure.offset_top = -150
 	for l: Label in [_figure_nom, _figure_points]:
 		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		l.add_theme_color_override("font_outline_color", UiKit.INK)
@@ -432,12 +432,11 @@ func _show_prompt() -> void:
 ## Nom et points d'une figure, au bas de l'écran, le temps de les lire.
 func figure(f: Dictionary) -> void:
 	var nom := str(f.get("nom", ""))
-	if nom == "":
+	var points := int(f.get("points", 0))
+	if nom in ["", "Saut"] or points <= 0 or not f.get("reussie", true):
 		return
 	_figure_nom.text = nom
-	var points := int(f.get("points", 0))
-	_figure_points.text = "+ %s" % UiKit.number(points)
-	_figure_points.visible = points > 0 and bool(f.get("reussie", true))
+	_figure_points.text = "%s points" % UiKit.number(points)
 	if _figure_tw:
 		_figure_tw.kill()
 	_figure.visible = true

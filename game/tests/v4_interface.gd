@@ -22,9 +22,14 @@ func _ready() -> void:
 	GameInput.install()
 	seed(3)
 	main = load("res://main.tscn").instantiate()
-	main.scripted = true
+	main.scripted = not "reel" in a
 	add_child(main)
 	await wait(0.1)
+	if "reel" in a:
+		await _chargement(a[2] if a.size() > 2 else "")
+		print("CHARGEMENT V4 %s : %d échec(s)" % [a[0], rates])
+		get_tree().quit(1 if rates else 0)
+		return
 	while not main.loaded():
 		await get_tree().process_frame
 	main.map.instant = true
@@ -43,6 +48,61 @@ func _ready() -> void:
 		await _pause()
 	print("INTERFACE V4 %s : %d échec(s)" % [a[0], rates])
 	get_tree().quit(1 if rates else 0)
+
+
+## Le vrai chemin du joueur, sans rien d'accéléré : la fiche reste jusqu'au bout, puis aucune longue image.
+func _chargement(vers: String) -> void:
+	var m := main.menu
+	await clic(bouton(m._home, "Jouer"))
+	m.show_page("depart")
+	await wait(0.3)
+	await clic(m._go)
+	var t0 := Time.get_ticks_msec()
+	var haut := 0.0
+	var recule := false
+	var etapes: Array[String] = []
+	var fige := 0.0
+	while main.state == Main.State.MENU:
+		if not m._fiche.visible:
+			check(false, "la fiche disparaît avant le départ (%d ms)" % (Time.get_ticks_msec() - t0))
+			break
+		var p := main.avancement()
+		recule = recule or p < haut - 0.001
+		haut = maxf(haut, p)
+		if etapes.is_empty() or etapes[-1] != main.etape():
+			etapes.append(main.etape())
+			print("    %5d ms, %3d %% : %s" % [Time.get_ticks_msec() - t0, roundi(p * 100), main.etape()])
+			if vers != "" and etapes.size() == 3:
+				await RenderingServer.frame_post_draw
+				get_viewport().get_texture().get_image().save_jpg(vers + "/chargement_reel.jpg", 0.9)
+		var u := Time.get_ticks_usec()
+		await get_tree().process_frame
+		fige = maxf(fige, (Time.get_ticks_usec() - u) / 1000.0)
+	check(not recule, "l'avancement ne recule jamais")
+	print("    durée %.1f s, plus longue image pendant le chargement %.0f ms" % [(Time.get_ticks_msec() - t0) / 1000.0, fige])
+	var images: Array[float] = []
+	press_(KEY_UP, true)
+	var debut := Time.get_ticks_msec()
+	while Time.get_ticks_msec() - debut < 5000:
+		var u := Time.get_ticks_usec()
+		await get_tree().process_frame
+		images.append((Time.get_ticks_usec() - u) / 1000.0)
+	press_(KEY_UP, false)
+	if vers != "":
+		await RenderingServer.frame_post_draw
+		get_viewport().get_texture().get_image().save_jpg(vers + "/depart_reel.jpg", 0.9)
+	var tri := images.duplicate()
+	tri.sort()
+	print("    5 s après : médiane %.1f ms, 1 %% pire %.1f ms, pire %.1f ms (image %d)" % [tri[tri.size() / 2], tri[int(tri.size() * 0.99)], tri[-1], images.find(tri[-1])])
+	check(tri[-1] < 60.0, "pas de saccade après le départ")
+
+
+func press_(k: Key, bas: bool) -> void:
+	var e := InputEventKey.new()
+	e.keycode = k
+	e.physical_keycode = k
+	e.pressed = bas
+	Input.parse_input_event(e)
 
 
 func _parcours() -> void:
@@ -247,7 +307,7 @@ func focus() -> Control:
 
 func bouton(racine: Node, texte: String) -> Button:
 	for b: Button in racine.find_children("*", "Button", true, false):
-		if b.text == texte and b.is_visible_in_tree():
+		if b.text.strip_edges() == texte and b.is_visible_in_tree():
 			return b
 	return null
 

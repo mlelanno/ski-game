@@ -5,7 +5,7 @@ extends RefCounted
 
 const TABS := ["Image", "Son", "Commandes", "Confort", "Jeu"]
 const WIDTH := 920.0
-const NIVEAUX := ["Facile", "Normale", "Difficile"]
+const NIVEAUX := ["Facile", "Normal", "Difficile"]
 
 ## Lignes de la page Image : clé, nom, choix ou plage, valeurs, explication.
 ## Clé de Graphics, ou de Save.settings pour les oui / non propres à l'interface.
@@ -495,7 +495,7 @@ class GamePage extends Page:
 		var real := choice("Météo", "« Réelle » suit le temps qu'il fait en ce moment dans la vraie station. Il faut une connexion à Internet.", "meteo_reelle", ["Du jeu", "Réelle"])
 		var clock := choice("Heure de la station", "« Réelle » suit l'heure locale de la vraie station. Agit seulement avec la météo réelle.", "heure_reelle", ["Du jeu", "Réelle"])
 		Screens._group(self, "Épreuves")
-		choice("Difficulté des courses", "Change le niveau de tes adversaires et les temps des médailles.", "difficulte_courses", NIVEAUX)
+		choice("Niveau des rivaux", "Dans les épreuves : la force de tes adversaires et les temps des médailles.", "difficulte_courses", NIVEAUX)
 		yes_no("Présentation télé", "Concurrents présentés avant le départ, bandeau de course et ralenti à l'arrivée. « Non » : seulement le chrono.", "presentation_tele")
 		Screens._group(self, "Mises à jour")
 		var auto := yes_no("Chercher au lancement", "Le jeu regarde au démarrage si une version plus récente existe. Rien n'est installé sans ton accord.", "updates")
