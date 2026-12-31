@@ -18,6 +18,7 @@ var reste := 0.0             ## secondes avant le sol, estimées
 var sol := Vector3.UP        ## pente là où l'on va se poser
 var pres := 0.0              ## 1 juste avant de toucher
 var vrai := false            ## saut voulu (Espace) ou franc (tremplin, falaise)
+var garde_vitesse := false      ## en course chronométrée, W tenu garde la recherche de vitesse
 var actif := false           ## une figure est à annoncer
 var tourne := false          ## le joueur a lancé une rotation
 var tremplin := false
@@ -139,8 +140,8 @@ func tick(s: Skier, dt: float, c: Skier.Controls) -> void:
 	grab = "a" if c.grab_a else "b" if c.grab_b else ""
 	if grab:
 		_grabs[grab] += dt
-	# W tenu ne compte que si l'on a sauté ; S, A et D tenus comptent sur tout vrai saut.
-	var avant := c.tuck if (_saute if _tenu.tuck else true) else 0.0
+	# Une touche tenue depuis l'élan compte sur tout vrai saut (W sauf en course chronométrée).
+	var avant := c.tuck if (vrai and not garde_vitesse if _tenu.tuck else true) else 0.0
 	var arriere := c.brake if (vrai if _tenu.brake else true) else 0.0
 	var cote := c.steer if (vrai if _tenu.steer else vrai or reste > Tuning.FIG_TEMPS_LIBRE or tourne) else 0.0
 	_cote = absf(cote) > 0.15
