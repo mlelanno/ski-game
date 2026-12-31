@@ -204,13 +204,13 @@
 	],
 	"la_bresse": [
 		{
-			"cx": -0.9611,
-			"cz": 0.2761,
-			"long": 250.0,
-			"nom": "Snowpark Chaume",
+			"cx": -0.9758,
+			"cz": -0.2186,
+			"long": 160.0,
+			"nom": "Snowpark Mur",
 			"reel": false,
-			"x": 1571.1,
-			"z": 552.1
+			"x": -187.3,
+			"z": -475.9
 		}
 	],
 	"markstein": [
