@@ -373,17 +373,25 @@ class Live extends Control:
 		if _co.manquees > 0 and Courses.AMENDE.has(g):
 			low += "  + %d s" % int(_co.manquees * float(Courses.AMENDE[g]))
 		var pret := _co.phase == Courses.Phase.PRET
+		var elan := Depart.force(g) > 0.0 and _co.main.skier.engin == null
 		if pret:
 			top = str(clampi(ceili(_co.compte), 1, 9))
-			low = Courses.GENRES[g][1]
+			low = "%s au signal pour pousser" % UiKit.key_name("tuck", _co.main._pad) if elan else str(Courses.GENRES[g][1])
 		elif _co.temps < 0.9:
 			top = "Partez"
+			if _co.synchro:
+				low = "Départ parfait"
 		var w := maxf(f.get_string_size(top, HORIZONTAL_ALIGNMENT_LEFT, -1, 46).x, f.get_string_size(low, HORIZONTAL_ALIGNMENT_LEFT, -1, UiKit.T_SMALL).x) + 56
 		if pret or _co.temps < 0.9 or not Direct.actif(e):      # ensuite, le bandeau du direct prend la place
 			draw_rect(Rect2(mid - w * 0.5, 22, w, 92), UiKit.INK if pret else UiKit.PLATE)      # l'arche est juste derrière
 			draw_string(f, Vector2(mid - w * 0.5, 68), top, HORIZONTAL_ALIGNMENT_CENTER, w, 46, UiKit.SNOW)
 			draw_string(f, Vector2(mid - w * 0.5, 100), low, HORIZONTAL_ALIGNMENT_CENTER, w, UiKit.T_SMALL, UiKit.SNOW_SOFT)
 		if pret:
+			if elan and _co.compte < 1.0:      # deux traits se rejoignent au signal
+				var loin := _co.compte * (w * 0.5 - 12.0)
+				for k: float in [-1.0, 1.0]:
+					draw_rect(Rect2(mid + k * loin - 5.0, 108, 10, 6), UiKit.ACCENT)
+				draw_rect(Rect2(mid - 1.5, 105, 3, 9), UiKit.SNOW)
 			return
 		if g == "vol" and _co.main.skier.engin == null and _co.porte == 0:
 			_big(f, "%s : sortir la voile" % UiKit.key_name("glider" if InputMap.has_action("glider") else "machine", _co.main._pad), 156, 34)

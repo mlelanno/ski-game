@@ -15,6 +15,9 @@ const TEINTES := {
 const VESTES := ["d5402f", "2563b8", "f0b429", "1f8f6b", "e9ecf2", "7b3fa0", "ef7f2d", "27324f", "c43b78", "3fa9c9"]
 const PLANCHE := Vector2i(6, 7)
 const PORTEE := 420.0
+const RAMPE := Vector2(-2.2, 6.0)      ## de l'arrière au bas de la rampe de départ, en mètres devant le coureur
+const COULOIR := 1.2                  ## m entre deux places de la grille
+const COULOIR_DUEL := 5.0             ## même écart que Courses.COULOIR
 
 static var _personne: ArrayMesh
 static var _toile: ArrayMesh
@@ -32,7 +35,10 @@ var _joie := 0.12
 var _cible := 0.12
 var _public := ShaderMaterial.new()
 var _solides: Array[Solids.Solid] = []
-var _battants: Array[Node3D] = []
+var _battants: Array[Node3D] = []     ## barrette, ou volets de la grille
+var _couloirs: Array[float] = []      ## places de la grille, à droite de l'axe
+var _axe: Bout
+var _rampe := Vector2.ZERO            ## demi-largeur et hauteur de la rampe de départ
 var _ecran: Ecran
 var _vue: SubViewport
 var _ouvert := false
@@ -94,19 +100,30 @@ func acclamer(force: float) -> void:
 		Sfx.play("cloches", v * 0.8)
 
 
-## Le portillon s'ouvre.
+## La barrette cède sous les tibias, ou la grille tombe d'un coup.
 func ouvrir() -> void:
 	if _ouvert:
 		return
 	_ouvert = true
-	for i in _battants.size():
-		create_tween().tween_property(_battants[i], "rotation:y", (1.45 if i == 0 else -1.45), 0.16).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	if _battants.is_empty():
+		return
+	var une := _couloirs.is_empty()
+	Sfx.play("portillon", 0.8 if une else 1.0, 1.0 if une else 0.72)
+	for b in _battants:
+		var t := create_tween()
+		if une:                       # la barrette fouette, puis revient un peu
+			t.tween_property(b, "rotation:y", -1.75, 0.10).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+			t.tween_property(b, "rotation:y", -1.35, 0.35).set_trans(Tween.TRANS_SINE)
+		else:
+			t.tween_property(b, "rotation:x", -1.50, 0.13).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+			t.tween_property(b, "rotation:x", -1.38, 0.07)
+			t.tween_property(b, "rotation:x", -1.50, 0.07)
 
 
 func fermer() -> void:
 	_ouvert = false
 	for b in _battants:
-		b.rotation.y = 0.0
+		b.rotation = Vector3.ZERO
 
 
 ## Le texte des écrans géants : une ligne, un grand chiffre, quelques lignes.
@@ -122,6 +139,8 @@ func demonter() -> void:
 	for s in _solides:
 		main.world.solids.retire(s)
 	_solides.clear()
+	if main.world.props.rampe == epaisseur:
+		main.world.props.rampe = Callable()
 	set_process(false)
 	for n in find_children("*", "AudioStreamPlayer3D", true, false):
 		(n as AudioStreamPlayer3D).stop()
@@ -188,19 +207,13 @@ func _depart(b: Bout, titre: String, long: float) -> void:
 	_bouts.append(b.lieu(0, 0))
 	var w := demi_depart
 	var sauvage := genre in ["freeride", "vol"]
-	# Portillon : deux bornes et deux battants qui s'ouvrent.
-	if genre in ["descente", "slalom", "geant"]:
-		for k: float in [-1.0, 1.0]:
-			var p := b.lieu(k * 0.62, 1.5)
-			b.tas.boite(b.repere(p + Vector3(0, 0.45, 0)), Vector3(0.12, 1.3, 0.16), accent)
-			b.tas.boite(b.repere(p + Vector3(0, 1.12, 0)), Vector3(0.16, 0.08, 0.20), CLAIR)
-			var battant := Node3D.new()
-			battant.transform = b.repere(p + Vector3(0, 0.62, 0))
-			var tige := Tas.new()
-			tige.boite(Transform3D(Basis.IDENTITY, Vector3(-k * 0.28, 0, 0)), Vector3(0.52, 0.035, 0.035), CLAIR)
-			tige.poser(battant, _matiere(), true)
-			add_child(battant)
-			_battants.append(battant)
+	if genre in Depart.GRILLE:
+		_couloirs.assign([-COULOIR_DUEL, COULOIR_DUEL] if genre == "parallele" else range(8).map(func(i: int) -> float: return (i - 3.5) * COULOIR))
+		_elever(b)
+		_grille(b)
+	elif genre in Depart.PORTILLON:
+		_elever(b)
+		_portillon(b)
 	# Portique : deux mâts en treillis et une toile. On passe dessous.
 	var pw := minf(w - 0.8, 5.2) if genre != "parallele" else w - 0.6
 	_portique(b, 3.4, pw, 4.3, 1.15, "DÉPART", titre)
@@ -221,6 +234,98 @@ func _depart(b: Bout, titre: String, long: float) -> void:
 		_projecteur(b, w + 2.0, 6.0)
 	b.finir()
 	_son(b.lieu(0, 8), 0.55)
+
+
+## Petite rampe de neige sur une charpente : le skieur, ses rivaux et leurs bâtons la suivent (Props.rampe).
+func _elever(b: Bout) -> void:
+	_axe = b
+	var pente := (b.lieu(0, -1.5).y - b.lieu(0, 7.0).y) / 8.5
+	_rampe = Vector2(1.25 if _couloirs.is_empty() else absf(_couloirs[0]) + 0.95, 1.35 * clampf(1.0 - (pente - 0.25) * 1.6, 0.35, 1.0))
+	main.world.props.rampe = epaisseur
+	var w := _rampe.x
+	var n := 14
+	var m := maxi(roundi(w), 1)
+	for i in n:
+		var d0 := lerpf(RAMPE.x, RAMPE.y, float(i) / n)
+		var d1 := lerpf(RAMPE.x, RAMPE.y, float(i + 1) / n)
+		for j in m:
+			var x0 := lerpf(-w, w, float(j) / m)
+			var x1 := lerpf(-w, w, float(j + 1) / m)
+			b.tas.face(dessus(x0, d0), dessus(x0, d1), dessus(x1, d1), dessus(x1, d0), Color("eef3fa"))
+		for k: float in [-1.0, 1.0]:
+			_flanc(b, k, w, d0, d1, 0.0, 9.0, MARINE)
+			_flanc(b, k, w + 0.012, d0, d1, 0.0, 0.16, accent)
+	var bas := Vector3(0, 0.6, 0)
+	b.tas.face(b.lieu(-w, RAMPE.x) - bas, dessus(-w, RAMPE.x), dessus(w, RAMPE.x), b.lieu(w, RAMPE.x) - bas, MARINE)
+
+
+## Côté de la rampe, du dessus jusqu'à `haut` mètres plus bas, au plus loin sous la neige.
+func _flanc(b: Bout, k: float, w: float, d0: float, d1: float, de: float, haut: float, teinte: Color) -> void:
+	var a := dessus(k * w, d0) - Vector3(0, de, 0)
+	var z := dessus(k * w, d1) - Vector3(0, de, 0)
+	var a2 := Vector3(a.x, maxf(a.y - haut, b.lieu(k * w, d0).y - 0.3), a.z)
+	var z2 := Vector3(z.x, maxf(z.y - haut, b.lieu(k * w, d1).y - 0.3), z.z)
+	if k > 0.0:
+		b.tas.face(a, z, z2, a2, teinte)
+	else:
+		b.tas.face(z, a, a2, z2, teinte)
+
+
+## Hauteur de neige ajoutée par la rampe à `d` mètres devant le départ.
+func _profil(d: float) -> float:
+	return _rampe.y * pow(1.0 - clampf((d - RAMPE.x) / (RAMPE.y - RAMPE.x), 0.0, 1.0), 1.6)
+
+
+func epaisseur(x: float, z: float) -> float:
+	var q := Vector2(x, z) - _axe.c
+	var d := q.dot(_axe.f)
+	return _profil(d) if d > RAMPE.x and d < RAMPE.y and absf(q.dot(_axe.r)) < _rampe.x else 0.0
+
+
+func dessus(x: float, d: float) -> Vector3:
+	return _axe.lieu(x, d) + Vector3(0, _profil(d), 0)
+
+
+## Contre-la-montre : deux bornes à poignée et la barrette à hauteur de tibia.
+func _portillon(b: Bout) -> void:
+	for k: float in [-1.0, 1.0]:
+		var p := dessus(k * 0.66, 0.42)
+		b.tas.boite(b.repere(p + Vector3(0, 0.45, 0)), Vector3(0.12, 1.1, 0.16), accent)
+		b.tas.boite(b.repere(p + Vector3(0, 1.02, 0)), Vector3(0.18, 0.08, 0.24), CLAIR)
+	var battant := Node3D.new()
+	battant.transform = b.repere(dessus(0.60, 0.42) + Vector3(0, 0.46, 0))
+	var pivot := Node3D.new()
+	var tige := Tas.new()
+	tige.boite(Transform3D(Basis.IDENTITY, Vector3(-0.52, 0, 0)), Vector3(1.0, 0.045, 0.045), Color("ffd23c"))
+	tige.boite(Transform3D(Basis.IDENTITY, Vector3(-0.02, 0, 0)), Vector3(0.10, 0.12, 0.12), GRIS)
+	tige.poser(pivot, _matiere(), true)
+	battant.add_child(pivot)
+	add_child(battant)
+	_battants.append(pivot)
+
+
+## Course à plusieurs : un couloir et deux poignées chacun, un volet devant les spatules.
+func _grille(b: Bout) -> void:
+	var bornes := {}
+	for x in _couloirs:
+		for k: float in [-0.6, 0.6]:
+			bornes[snappedf(x + k, 0.1)] = true
+			b.tas.boite(b.repere(dessus(x + k * 0.85, 0.45) + Vector3(0, 0.97, 0)), Vector3(0.22, 0.05, 0.06), CLAIR)
+		var volet := Node3D.new()
+		var pente := atan2(dessus(x, 1.6).y - dessus(x, 0.9).y, 0.7)
+		volet.transform = b.repere(dessus(x, 1.22) + Vector3(0, 0.05, 0)) * Transform3D(Basis(Vector3.RIGHT, pente), Vector3.ZERO)
+		var pan := Tas.new()
+		pan.boite(Transform3D(Basis.IDENTITY, Vector3(0, 0.24, 0)), Vector3(COULOIR - 0.14, 0.46, 0.05), accent)
+		pan.boite(Transform3D(Basis.IDENTITY, Vector3(0, 0.40, 0)), Vector3(COULOIR - 0.12, 0.09, 0.07), CLAIR)
+		var pivot := Node3D.new()
+		pan.poser(pivot, _matiere(), true)
+		volet.add_child(pivot)
+		add_child(volet)
+		_battants.append(pivot)
+	for x: float in bornes:
+		b.tas.boite(b.repere(dessus(x, 0.45) + Vector3(0, 0.45, 0)), Vector3(0.10, 1.12, 0.12), MARINE)
+		b.tas.panneau(dessus(x, -0.9), dessus(x, 0.45), 0.0, 0.34, 0.06, MARINE)
+		b.tas.panneau(dessus(x, 0.45), dessus(x, 1.25), 0.0, 0.30, 0.06, MARINE)
 
 
 func _cabane(b: Bout, x: float, d: float) -> void:

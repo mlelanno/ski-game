@@ -95,6 +95,25 @@ def main() -> None:
         t = np.arange(int(d * SR)) / SR
         x = (np.sin(2 * np.pi * f * t) + 0.25 * np.sin(6 * np.pi * f * t)) * np.minimum(t / 0.004, 1) * np.minimum((d - t) / 0.03, 1)
         ecrit(nom, x[:, None], -25, True)
+    depart()
+
+
+def depart() -> None:
+    """La barrette ou la grille qui lâche, et le souffle du coureur qui pousse."""
+    for i in range(3):
+        t = np.arange(int(0.5 * SR)) / SR
+        x = sum(a * np.sin(2 * np.pi * f * rng.uniform(0.96, 1.04) * t) * np.exp(-t / d)
+                for f, a, d in ((310, 1.0, .05), (742, .7, .07), (1480, .5, .05), (2630, .3, .035)))
+        x += sosfilt(butter(2, [700, 6000], "bandpass", fs=SR, output="sos"), rng.standard_normal(len(t))) * np.exp(-t / 0.012) * 1.6
+        k = int(rng.uniform(0.07, 0.10) * SR)
+        x[k:] += 0.45 * x[:-k].copy()
+        ecrit(f"portillon_{i + 1}", x[:, None] * np.minimum(t / 0.001, 1)[:, None], -20, True)
+    for i in range(3):
+        t = np.arange(int(0.42 * SR)) / SR
+        x = sosfilt(butter(2, [380, 2600 + 300 * i], "bandpass", fs=SR, output="sos"), rng.standard_normal(len(t)))
+        x += 0.5 * voix(0.42, 118 + 9 * i, 0.2)[:len(t)] * x.std() * 3
+        env = np.minimum(t / 0.03, 1) * np.exp(-np.maximum(t - 0.09, 0) / 0.085)
+        ecrit(f"souffle_effort_{i + 1}", (x * env)[:, None], -26, True)
 
 
 if __name__ == "__main__":

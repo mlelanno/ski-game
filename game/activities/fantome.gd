@@ -142,7 +142,7 @@ func _poser(f: Dictionary, temps: float, delta: float) -> void:
 
 
 ## Passage calculé le long de `l` : `v` = vitesses tous les 5 m, étirées pour finir en `but` secondes.
-static func calculer(st: StationData, l: PackedVector2Array, v: PackedFloat32Array, total: float, but: float) -> PackedFloat32Array:
+static func calculer(st: StationData, l: PackedVector2Array, v: PackedFloat32Array, total: float, but: float, elan := 0.0) -> PackedFloat32Array:
 	var out := PackedFloat32Array()
 	var long := Sites.longueur(l)
 	if v.is_empty() or total <= 0.0:
@@ -151,10 +151,13 @@ static func calculer(st: StationData, l: PackedVector2Array, v: PackedFloat32Arr
 	var d := 0.0
 	var cap := (l[1] - l[0]).normalized()
 	var avant := l[0]
-	var allure := total / but
+	var allure := total / (but - elan)      # l'élan du départ lui coûte un peu, il le reprend en route
 	while d < long and out.size() < LONG * CHAMPS:
 		var k := _lisse(l, d)
 		var vite := maxf(v[mini(int(d / pas), v.size() - 1)], 1.0) * allure
+		var t := out.size() / CHAMPS * PAS
+		if t < Depart.DUREE:
+			vite = minf(vite, maxf(Depart.vitesse(t + PAS * 0.5), 0.5))
 		var vers := (_lisse(l, minf(d + 3.0, long)) - k)
 		if vers.length() > 0.1:
 			vers = vers.normalized()
@@ -165,7 +168,8 @@ static func calculer(st: StationData, l: PackedVector2Array, v: PackedFloat32Arr
 		out.append_array([k.x, st.height_at(k.x, k.y), k.y, atan2(-cap.x, -cap.y), clampf(atan(vite * tourne / 9.81), -0.85, 0.85), 0.75 if absf(tourne) < 0.15 and vite > 9.0 else 0.25])
 		avant = k
 		d += vite * PAS
-	return out
+	var retard := out.size() / CHAMPS * PAS - but
+	return calculer(st, l, v, total, but, retard) if elan == 0.0 and retard > PAS and retard < but * 0.2 else out
 
 
 static func _lisse(l: PackedVector2Array, d: float) -> Vector2:

@@ -43,6 +43,7 @@ var engins: Array = []                    ## ancien registre des engins et abris
 var poses: Array[Array] = []              ## [nom, repère] de chaque exemplaire fixe, pour les tests
 var panneaux: Array[Dictionary] = []     ## {nom, p} : pied de chaque panneau, pour les tests
 var _ponts: Array[Dictionary] = []
+var rampe := Callable()        ## rampe de départ du stade : épaisseur de neige en (x, z)
 var _planchers: Array[Dictionary] = []   ## volumes des terrasses, dont le dessus se foule
 var _cables := {}                         ## Vector2i(32 m) -> tronçons de remontée [a, b, au ras du sol]
 var _souples := {}                        ## Vector2i(8 m) -> balises : {mm, i, xf, t, axe}
@@ -892,6 +893,10 @@ func _neige_pont(p: Dictionary) -> void:
 
 ## Hauteur d'un tablier de pont ou d'une terrasse au-dessus du sol. Avec `y` (pieds du skieur), rien pour qui passe dessous.
 func ramp_height(x: float, z: float, y := INF) -> float:
+	if rampe.is_valid():
+		var h: float = rampe.call(x, z)
+		if h > 0.0:
+			return h
 	for v in _planchers:
 		var l := Vector2(x - float(v.x), z - float(v.z)).rotated(-float(v.angle)).abs()
 		if l.x < float(v.long) * 0.5 and l.y < float(v.large) * 0.5:
