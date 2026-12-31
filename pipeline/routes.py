@@ -1,4 +1,4 @@
-"""Routes, parkings, lampadaires, arrêts, cheminements et pistes éclairées -> game/data/stations/*/routes.json.
+"""Routes, parkings, lampadaires, arrêts, cheminements et pistes éclairées -> game/data/stations/*/routes.bin.
 
     python -m pipeline.routes [station ...]
     python -m pipeline.routes --arbres [station ...]   ne refait que la liste des arbres écartés, sans réseau
@@ -9,7 +9,6 @@ piste. Les chaussées sont coupées à leurs carrefours pour former un graphe qu
 """
 from __future__ import annotations
 
-import gzip
 import json
 import math
 import re
@@ -23,6 +22,7 @@ from shapely.ops import unary_union
 from shapely.strtree import STRtree
 
 from .config import OUTPUT, STATIONS, Station, load_station
+from .formats import ecrire_json, lire_arbres, lire_json
 from .osm import fetch
 
 LARGEUR = {"motorway": 11.0, "trunk": 8.0, "primary": 7.0, "secondary": 6.4, "tertiary": 5.8, "unclassified": 5.0,
@@ -119,10 +119,15 @@ def places(p: Polygon, gene: list[Voisins], r: np.random.Generator) -> list:
     return out
 
 
+def itineraires(doc: dict) -> list:
+    """Liaisons du jeu : un passage de 9 m sans arbre."""
+    return [LineString(l["line"]).buffer(4.5) for l in doc.get("liaisons", [])]
+
+
 def ecarter(st, vides: list) -> tuple[int, list]:
     """Nombre d'arbres de la station, et [numéro, x, z] de ceux qu'on pousse à la place libre la plus proche (au mètre, dans leur bloc de 256 m)."""
     nature = json.loads((OUTPUT / st.id / "nature.json").read_text(encoding="utf-8"))
-    brut = np.frombuffer(gzip.decompress((OUTPUT / st.id / "nature.bin").read_bytes()), np.uint8).reshape(-1, 4)
+    brut = lire_arbres(OUTPUT / st.id)
     taille = json.loads((OUTPUT / st.id / "station.json").read_text(encoding="utf-8"))["size"]    # celle du jeu, pas st.size_x : jusqu'à 5 m d'écart
     base = np.zeros((len(brut), 2))
     for bx, bz, d, n in nature["blocks"]:
@@ -160,6 +165,9 @@ def construire(st: Station) -> dict:
     village = lambda p, n=3, d=70.0: np.sort(np.hypot(*(lieux - p).T))[:n].max() < d
 
     elements = fetch(st, "routes")
+    acces = st.raw.get("acces", {})      # chemins agricoles ouverts à la voiture : au pas, sans circulation
+    for e in fetch(st, "acces") if acces else []:
+        elements.append({**e, "tags": {"highway": "service", "width": str(acces["chemins"][str(e["id"])]), "maxspeed": "10"}})
     usage: dict[tuple, int] = {}
     voies, pietons, parkings, lampes, arrets = [], [], [], [], []
     for e in elements:
@@ -270,6 +278,7 @@ def construire(st: Station) -> dict:
 
     # ---- voitures garées
     garees = [g for p in parkings for g in places(p, [chaussees, murs, zones], r)]
+    garees += [[*arrondi(st.to_xz(lon, lat)), cap] for lat, lon, cap in acces.get("voitures", [])]
 
     # ---- lampadaires : ceux de la carte, puis un tous les 34 m dans les villages où elle n'en montre pas
     posees: list[np.ndarray] = []
@@ -295,7 +304,7 @@ def construire(st: Station) -> dict:
             if 0.05 < np.hypot(*d) < troncons[i]["w"] / 2 + 0.6:
                 p = np.array((pied.x, pied.y)) - d / np.hypot(*d) * (troncons[i]["w"] / 2 + 0.8)
         lampe(p, d)
-    for q, w in [(f["p"], f["w"]) for f in troncons if not f.get("t") and f["g"] not in ("motorway", "trunk")] + [(q, 1.6) for q in chemins]:
+    for q, w in [(f["p"], f["w"]) for f in troncons if not f.get("t") and f["g"] not in ("motorway", "trunk") and f["v"] > 10] + [(q, 1.6) for q in chemins]:
         for n, i in enumerate(range(1, len(q) - 1, 6)):
             s = 1.0 if n % 2 else -1.0
             c = cote(q, i) * s
@@ -315,7 +324,7 @@ def construire(st: Station) -> dict:
                         projecteurs.append([*arrondi(a), round(math.atan2(-c[1], -c[0]), 2)])
 
     # ---- arbres plantés sur une chaussée ou un parking
-    vides = [l.buffer(f["w"] / 2 + 2.0) for l, f in zip(lignes, troncons) if not f.get("t")] + [p.buffer(1.0) for p in parkings]
+    vides = [l.buffer(f["w"] / 2 + 2.0) for l, f in zip(lignes, troncons) if not f.get("t")] + [p.buffer(1.0) for p in parkings] + itineraires(doc)
     total, ecartes = ecarter(st, vides)
 
     for f in troncons:
@@ -336,16 +345,16 @@ def main() -> None:
     noms = [a for a in sys.argv[1:] if a != "--arbres"] or [p.stem for p in sorted(STATIONS.glob("*.json"))]
     for nom in noms:
         st = load_station(nom)
-        fichier = OUTPUT / st.id / "routes.json"
+        fichier = OUTPUT / st.id / "routes.bin"
         if "--arbres" in sys.argv:
             if fichier.exists():
-                doc = json.loads(fichier.read_text(encoding="utf-8"))
+                doc = lire_json(fichier)
                 vides = [LineString(f["p"]).buffer(f["w"] / 2 + 2.0) for f in doc["troncons"] if not f.get("t") and len(f["p"]) > 1]
-                doc["arbres_total"], doc["arbres"] = ecarter(st, vides + [Polygon(a).buffer(1.0) for a in doc["aires"]])
-                fichier.write_text(json.dumps(doc, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
+                doc["arbres_total"], doc["arbres"] = ecarter(st, vides + [Polygon(a).buffer(1.0) for a in doc["aires"]] + itineraires(json.loads((OUTPUT / st.id / "station.json").read_text(encoding="utf-8"))))
+                ecrire_json(fichier, doc)
                 print(st.id, len(doc["arbres"]), "arbres écartés")
             continue
-        fichier.write_text(json.dumps(construire(st), ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
+        ecrire_json(fichier, construire(st))
 
 
 if __name__ == "__main__":

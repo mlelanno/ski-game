@@ -97,7 +97,7 @@ Portes de slalom, secrets, animaux et position de chaque arbre sont des élémen
 
 ## Eau
 
-`water.json` suit le contrat du chapitre 8 de DIRECTION.md. Hauteurs : altitude réelle moins `base_alt`.
+`water.bin` suit le contrat du chapitre 8 de DIRECTION.md. Hauteurs : altitude réelle moins `base_alt`.
 
 - Lac : niveau plat pris sur le relief. Une retenue basse le jour du relevé laser reste basse.
 - Cours d'eau : il descend toujours vers l'aval. Parties en tunnel ou sous buse retirées. Largeur souvent estimée (`width_estimated`).

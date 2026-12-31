@@ -1028,7 +1028,7 @@ func _hit_solids(from: Vector3) -> void:
 
 ## On rentre dans quelqu'un : assez vite, il tombe et l'on continue en perdant de l'élan. Vrai s'il ne barre plus la route.
 func _renverse(hit: Solids.Hit) -> bool:
-	if engin is Motoneige:
+	if engin is Motoneige or engin is Logan:
 		return engin.renverser(self, hit)
 	var autre: Pnj = hit.solid.qui
 	if autre.en_course and mode != Mode.MARCHE and fall_timer <= 0.0 and autre.s.fall_timer <= 0.0:
@@ -1068,7 +1068,7 @@ func _collide() -> void:
 
 
 func _bump(n: Vector3, much: float, reason: String) -> void:
-	if engin is Motoneige:
+	if engin is Motoneige or engin is Logan:
 		engin.choc(self, n, much, reason)
 		return
 	pos += n * (much + 0.02)
@@ -1133,6 +1133,8 @@ func _edges(dt: float, c: Controls) -> void:
 	edge_near = smoothstep(EDGE_FADE.x, EDGE_FADE.y, minf(gap.x, gap.y))
 	at_edge = edge_near > 0.8
 	if edge_near <= 0.0:
+		return
+	if engin is Logan and minf(gap.x, gap.y) >= EDGE_STOP:      # la route longe le bord : le vent ne pousse pas une voiture
 		return
 	var home := Vector3(-signf(pos.x) * smoothstep(EDGE_FADE.x, EDGE_FADE.y, gap.x), 0, -signf(pos.z) * smoothstep(EDGE_FADE.x, EDGE_FADE.y, gap.y)).normalized()
 	var out := -vel.dot(home)

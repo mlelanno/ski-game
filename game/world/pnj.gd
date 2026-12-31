@@ -282,6 +282,7 @@ func renverser(choc: Vector3, part: float, haut: float) -> bool:
 	_elan = Vector3(s.vel.x, 0, s.vel.z) * (1.0 - part) + plat * part
 	_vy = clampf(plat.length() * haut, 0.0, 3.2)
 	s.airborne = _vy > 0.6
+	_vy += _pente_elan()
 	s.air_time = 0.0
 	s.fall_impact = plat
 	s.fall_timer = 2.6 + Tuning.RISE_TIME
@@ -297,6 +298,19 @@ func renverser(choc: Vector3, part: float, haut: float) -> bool:
 	_tour = 0.0
 	releve = 0.0
 	return true
+
+
+## Vitesse verticale qui garde l'élan au ras de la pente.
+func _pente_elan() -> float:
+	var n := foule.station.normal_at(s.pos.x, s.pos.z)
+	return -(n.x * _elan.x + n.z * _elan.z) / maxf(n.y, 0.3)
+
+
+## À terre devant une voiture : sorti de `d`, il part avec l'élan qu'elle lui donne.
+func ecarter(d: Vector3, elan: Vector3) -> void:
+	s.pos += d
+	s.view_pos = s.pos
+	_elan = elan
 
 
 ## À terre : il glisse, s'arrête, puis se relève et reprend sa route où il est. Vrai tant que cela dure.
@@ -318,9 +332,9 @@ func _a_terre(dt: float) -> bool:
 		p.y = maxf(s.pos.y + _vy * dt, y)
 		s.airborne = p.y > y
 	else:
-		_vy = 0.0
 		p.y = y
 		_elan = _elan.move_toward(Vector3.ZERO, 6.0 * dt)
+		_vy = _pente_elan()
 	s.vel = _elan + Vector3.UP * _vy
 	s.normal = s.normal.lerp(foule.station.normal_at(p.x, p.z), 1.0 - exp(-8.0 * dt)).normalized()
 	s.pos = p

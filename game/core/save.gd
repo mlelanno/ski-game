@@ -15,7 +15,7 @@ const DEFAULTS := {
 }
 
 var settings: Dictionary = DEFAULTS.duplicate(true)
-var progress: Dictionary = {}
+var progress: Dictionary = {"la_bresse_v4": true}
 var path := "user://sauvegarde.json"
 var persistent := true  ## faux pendant les tests
 
@@ -48,6 +48,28 @@ func load_file() -> void:
 	settings.outfit = int(settings.outfit)
 	settings.hud_mode = int(settings.hud_mode)
 	progress = data.get("progress", {})
+	_recaler()
+
+
+## La carte de La Bresse a grandi : son centre a bougé. Les positions déjà notées suivent, une seule fois.
+const LA_BRESSE_V4 := Vector2(-447.44, -333.59)
+
+func _recaler() -> void:
+	if progress.has("la_bresse_v4"):
+		return
+	progress["la_bresse_v4"] = true
+	var ici: Dictionary = progress.get("la_bresse", {})
+	var points: Array = [ici.get("repere", {})]
+	var reprise: Variant = progress.get("reprise")
+	if reprise is Dictionary and reprise.get("station") == "la_bresse":
+		points.append(reprise)
+	for p: Dictionary in points:
+		if p.has("x") and p.has("z"):
+			p["x"] = float(p.x) + LA_BRESSE_V4.x
+			p["z"] = float(p.z) + LA_BRESSE_V4.y
+	for l: Array in ici.get("traces", []):
+		for i in l.size():
+			l[i] = roundi(float(l[i]) + LA_BRESSE_V4[i % 2])
 
 
 func store() -> void:
