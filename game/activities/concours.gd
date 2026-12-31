@@ -16,7 +16,7 @@ const CHUTE := 0.45                ## une chute garde moins de la moitié de la 
 const REDITE := 0.15               ## une figure déjà faite dans le passage
 const JUGES := ["Difficulté", "Hauteur et variété", "Réception"]
 ## Ce que montrent les rivaux, du premier au quatrième : flips, vrille en degrés, grab.
-const FIGURES := [[2.0, 720.0, "a"], [1.0, 720.0, "b"], [2.0, 0.0, "a"], [1.0, 360.0, ""]]
+const FIGURES := [[1.0, 720.0, "a"], [1.0, 360.0, "b"], [1.0, 0.0, "a"], [0.0, 360.0, ""]]
 
 var main: Main
 var e: Dictionary

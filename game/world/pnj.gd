@@ -76,7 +76,7 @@ var _bord := 1.0
 var _temps := 0.0
 var _vy := 0.0
 var _tour := 0.0               ## rotation en l'air
-var _vrille := false
+var _vrille := 0.0             ## durée du saut si les skis partent en travers
 var _figure := 9.0
 var _chute := 0.0              ## écart à la ligne de pente, > 0 à droite
 var _cherche := 0.0            ## temps laissé pour gagner le bord
@@ -439,14 +439,15 @@ func _hauteur(dt: float, y: float, pente: float) -> float:
 		_figure = randf_range(12.0, 30.0)
 		s.airborne = true
 		s.air_time = 0.0
-		_vy = randf_range(2.6, 4.2) - v * pente
-		_vrille = "freestyle" in style and randf() < 0.7
+		var elan := randf_range(2.6, 4.2)
+		_vy = elan - v * pente
+		_vrille = 2.0 * elan / G if "freestyle" in style and randf() < 0.7 else 0.0
 		return y
 	s.air_time += dt
 	_vy -= G * dt
 	var h := s.pos.y + _vy * dt
-	if _vrille:                                # un 360, terminé avant de toucher
-		_tour = TAU * smoothstep(0.05, 0.6, s.air_time)
+	if _vrille > 0.0:                          # trop court pour un tour : skis en travers, puis dans l'axe
+		_tour = 1.25 * sin(PI * smoothstep(0.0, 1.0, s.air_time / _vrille))
 	if h <= y:
 		s.airborne = false
 		_vy = 0.0

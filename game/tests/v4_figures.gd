@@ -55,14 +55,15 @@ func check(ok: bool, what: String) -> void:
 func _ready() -> void:
 	Save.persistent = false
 	GameInput.install()
-	await _simples()
-	await _tenues()
-	await _petits()
-	await _relaches()
+	_physique()
+	_ouvertures()
+	_petits()
+	_ligne()
+	await _clavier()
 	await _bosses()
-	await _receptions()
 	await _arriere()
-	await _hasard()
+	_animation(false)
+	_animation(true)
 	_chute_en_vol()
 	_rival()
 	_noms()
@@ -90,12 +91,11 @@ func _jouer(sol: StationData, v: float, plan: Array, module := false, duree := 7
 	s.place(0.0, 5.0, Vector3(0, 0, 1))
 	s.vel = (s.forward() - s.normal * s.forward().dot(s.normal)).normalized() * v
 	var c := Skier.Controls.new()
-	var out := {"figures": [], "chutes": [], "air": 0.0, "flip": 0.0, "vrille": 0.0, "vif": 0.0, "arriere": false, "cap": 0.0, "skieur": s}
+	var out := {"figures": [], "chutes": [], "air": 0.0, "flip": 0.0, "vrille": 0.0, "arriere": false, "cap": 0.0, "skieur": s}
 	s.figure.connect(func(f: Dictionary) -> void: out.figures.append(f))
 	s.crashed.connect(func(r: String) -> void: out.chutes.append(r))
 	var fait := {}
 	var pris := false
-	var corps := Basis.IDENTITY
 	var t := 0.0
 	while t < duree:
 		await get_tree().process_frame
@@ -110,10 +110,6 @@ func _jouer(sol: StationData, v: float, plan: Array, module := false, duree := 7
 		var vol := s.airborne
 		s.step(DT, c)
 		t += DT
-		var b := Basis(Vector3.UP, s.view_yaw) * s.figure_air.corps()
-		if s.fall_timer <= 0.0:
-			out.vif = maxf(out.vif, Quaternion(corps.orthonormalized()).angle_to(Quaternion(b.orthonormalized())) / DT) if t > DT * 2 else 0.0
-		corps = b
 		if s.airborne:
 			out.air = maxf(out.air, s.air_time)
 			out.flip = maxf(out.flip, absf(s.figure_air.flip))
@@ -145,83 +141,135 @@ func _voir(titre: String, o: Dictionary) -> String:
 	var l: Array[String] = []
 	for f: Dictionary in o.figures:
 		l.append("%s (%.2f s, %.1f m, %d pts, net %.2f%s)" % [f.nom, f.air, f.distance, f.points, f.proprete, "" if f.reussie else ", ratée"])
-	print("%s : %s %s, rotation max %.1f rad/s" % [titre, ", ".join(l), o.chutes, o.vif])
+	print("%s : %s %s" % [titre, ", ".join(l), o.chutes])
 	return o.figures[-1].nom if not o.figures.is_empty() and o.figures[-1].reussie else ""
 
 
-func _simples() -> void:
+## Un saut touches directes : [salto, vrille, début, fin] en secondes de vol, touche déjà tenue à la lèvre si début vaut 0.
+func _vol(haut: float, v: float, salto: float, cote: float, debut: float, fin: float, suivi := Callable()) -> Dictionary:
+	var s := Essai.new()
+	s.module = true
+	var neige: SnowField = SIM.Fixed.new("damée")
+	_keep.append(neige)
+	s.setup(Rampe.new(20.0, haut), neige)
+	s.place(0.0, 25.0, Vector3(0, 0, 1))
+	s.vel = (s.forward() - s.normal * s.forward().dot(s.normal)).normalized() * v
+	var c := Skier.Controls.new()
+	var o := {"nom": "", "etat": "", "penche": 0.0, "air": 0.0, "vite": 0.0, "accel": 0.0, "moment": 0.0, "gain": 0.0, "tour": 0.0, "flip": 0.0, "vrille": 0.0}
+	s.figure.connect(func(f: Dictionary) -> void: o.nom = f.nom)
+	var w := Vector3.ZERO
+	var l := 0.0
+	var e := INF
+	for i in 1200:
+		var la := s.pos.z > Rampe.LEVRE - 1.5
+		var t := s.air_time if s.airborne and la else -1.0
+		var tient := la and (t < 0.0 and debut == 0.0 or t >= debut and t < fin)
+		c.jump_held = s.pos.z > Rampe.LEVRE - 5.0
+		c.brake = float(tient and salto > 0.0)
+		c.tuck = float(tient and salto < 0.0)
+		c.steer = cote * float(tient)
+		s.step(1.0 / 120.0, c)
+		if suivi.is_valid():
+			suivi.call(s, c)
+		var a := s.figure_air
+		if s.airborne and la:
+			var en := 0.5 * s.vel.length_squared() + 9.81 * s.pos.y
+			if t > 0.02:
+				o.accel = maxf(o.accel, (a.vitesse - w).length() * 120.0)
+				o.gain = maxf(o.gain, en - e)
+			e = en
+			w = a.vitesse
+			o.vite = maxf(o.vite, w.length())
+			if t > maxf(debut, 0.0) + 1.1:      # l'élan est donné : plus rien ne doit le changer
+				o.moment = maxf(o.moment, absf(a.moment.length() / l - 1.0) if l > 0.0 else 0.0)
+				l = a.moment.length()
+			o.penche = a.penche()
+			o.air = s.air_time
+			o.flip = a.flip / TAU
+			o.vrille = rad_to_deg(a.vrille)
+			if o.tour == 0.0 and (absf(a.flip) >= TAU or absf(a.vrille) >= TAU):
+				o.tour = s.air_time
+		elif s.pos.z > Rampe.LEVRE + 2.0:
+			o.etat = "chute" if s.fall_timer > 0.0 else "main" if s.recu_main > 0.0 else "flexion" if s.recu.length() > Tuning.FIG_PROPRE else "propre"
+			if suivi.is_valid():
+				for k in 120:
+					s.step(1.0 / 120.0, c)
+					suivi.call(s, c)
+			break
+	return o
+
+
+## Rythme, moment cinétique et trajectoire.
+func _physique() -> void:
+	for cas: Array in [["backflip", 1.0, 0.0], ["frontflip", -1.0, 0.0], ["360", 0.0, 1.0], ["cork", 1.0, 1.0]]:
+		var o := _vol(2.2, 13.5, cas[1], cas[2], 0.0, 9.0)
+		print("%s tenu : %.2f s d'air, premier tour en %.2f s, %.1f rad/s, accélération %.0f rad/s²" % [cas[0], o.air, o.tour, o.vite, o.accel])
+		check(o.tour > 1.35 and o.tour < 1.65, "%s : un tour, élan compris, en %.2f s" % [cas[0], o.tour])
+		check(o.accel < (20.0 if cas[2] == 0.0 or cas[1] == 0.0 else 38.0), "%s sans à-coup : %.0f rad/s²" % [cas[0], o.accel])
+		check(o.moment < 0.001, "%s : moment cinétique conservé (%.4f)" % [cas[0], o.moment])
+		check(o.gain < 0.01, "%s : aucune énergie gagnée en l'air (%.3f)" % [cas[0], o.gain])
+	var groupe := _vol(2.2, 13.5, 1.0, 0.0, 0.0, 9.0)
+	var ouvert := _vol(2.2, 13.5, 1.0, 0.0, 0.0, 0.35)
+	check(absf(ouvert.flip) < absf(groupe.flip) * 0.75 and absf(ouvert.flip) > 0.5, "ouvert, ça ralentit sans s'arrêter : %.2f contre %.2f tour" % [ouvert.flip, groupe.flip])
+	var tard := _vol(2.2, 13.5, -1.0, 0.0, 0.3, 9.0)
+	var tot := _vol(2.2, 13.5, -1.0, 0.0, 0.0, 9.0)
+	print("W pressé en l'air : %.2f tour contre %.2f à la lèvre" % [tard.flip, tot.flip])
+	check(tard.vite < tot.vite * 0.95 and tard.flip < -0.9, "W pressé en l'air : frontflip plus lent (%.1f contre %.1f rad/s)" % [tard.vite, tot.vite])
+
+
+## Le joueur dose son ouverture : trop tôt et trop tard tombent, entre les deux il y a de la place.
+func _ouvertures() -> void:
+	for cas: Array in [["Backflip", 1.0, 0.0], ["Frontflip", -1.0, 0.0], ["Cork 360", 1.0, 1.0], ["360", 0.0, 1.0]]:
+		var vus := []
+		var bons := 0
+		var etats := {}
+		for i in 16:
+			var o := _vol(2.2, 13.5, cas[1], cas[2], 0.0, 0.3 + i * 0.1)
+			vus.append("%.1f %s" % [0.3 + i * 0.1, o.etat])
+			etats[o.etat] = true
+			bons += int(o.nom == cas[0] and o.etat in ["propre", "flexion"])
+		print("%s, ouverture : %s" % [cas[0], ", ".join(vus)])
+		check(bons >= 3, "%s : au moins 0,3 s pour bien ouvrir (%d)" % [cas[0], bons])
+		if cas[1] != 0.0:
+			check(etats.has("chute") and etats.has("propre"), "%s : on peut réussir et rater" % cas[0])
+
+
+## Trop court pour un salto : la touche ne lance rien, une vrille reste à plat.
+func _petits() -> void:
+	for cas: Array in [["S", 1.0, 0.0], ["W", -1.0, 0.0], ["S+D", 1.0, 1.0], ["W+A", -1.0, -1.0]]:
+		for haut: float in [0.5, 0.8]:
+			var o := _vol(haut, 9.0, cas[1], cas[2], 0.0, 0.3)
+			print("Petit %.1f, %s : %.2f s, %s, %s" % [haut, cas[0], o.air, o.nom, o.etat])
+			check(absf(o.flip) < 0.05 and o.etat != "chute", "petit saut, %s : pas de salto (%.2f), %s" % [cas[0], o.flip, o.etat])
+			if cas[2] != 0.0:
+				check(o.nom == "180", "petit saut, %s : %s" % [cas[0], o.nom])
+
+
+## Corriger sa ligne jusqu'à la lèvre ne lance rien.
+func _ligne() -> void:
+	for cas: Array in [[0.25, 9.0], [1.0, 0.03]]:
+		var o := _vol(2.2, 13.5, 0.0, cas[0], 0.0, cas[1])
+		check(absf(o.vrille) < 5.0 and o.etat == "propre", "ligne corrigée (%.2f, %.2f s) : %.0f°, %s" % [cas[0], cas[1], o.vrille, o.etat])
+
+
+func _clavier() -> void:
+	const E := [["avant", "E", true], [0.1, "E", false]]
 	for cas: Array in [
-			["Backflip", [[0.05, "S", true], [0.75, "S", false]]],
-			["Frontflip", [[0.05, "W", true], [0.75, "W", false]]],
-			["180", [[0.05, "D", true], [0.40, "D", false]]],
-			["360", [[0.05, "A", true], [0.85, "A", false]]],
-			["Cork 360", [[0.05, "S", true], [0.05, "D", true], [0.8, "S", false], [0.8, "D", false]]],
-			["Rodeo 180", [[0.05, "S", true], [0.05, "A", true], [0.4, "A", false], [0.8, "S", false]]],
-			["Misty 360", [[0.05, "W", true], [0.05, "D", true], [0.8, "W", false], [0.8, "D", false]]]]:
-		var o: Dictionary = await _jouer(Rampe.new(14.0, 1.7), 13.0, cas[1], true)
-		var nom := _voir("Moyen, %s" % cas[0], o)
-		check(nom == cas[0], "%s au clavier : %s %s" % [cas[0], nom, o.chutes])
-		check(o.figures.size() == 1, "une annonce par saut")
-		check(o.vif < 16.0, "%s sans à-coup : %.1f rad/s" % [cas[0], o.vif])
-		check(o.cap < 0.4 or cas[1][0][1] == "Z", "le cap reste stable : %.2f" % o.cap)
-
-
-func _tenues() -> void:
-	for cas: Array in [["D", "360"], ["A", "360"], ["S", "Backflip"]]:
-		var o: Dictionary = await _jouer(Rampe.new(14.0, 1.7), 14.0, [["bord", cas[0], true], [0.8, cas[0], false]], true)
-		check(_voir("Tenue avant le tremplin, %s" % cas[0], o) == cas[1], "%s tenue avant le saut" % cas[0])
-	var w: Dictionary = await _jouer(Rampe.new(14.0, 1.7), 13.0, [["avant", "W", true], [0.8, "W", false]], true)
-	check(_voir("W tenu depuis l'élan", w) == "Frontflip" and w.chutes.is_empty(), "W tenu depuis l'élan : frontflip")
+			["Backflip", [["bord", "S", true], [1.0, "S", false]]],
+			["Frontflip", [["bord", "W", true], [0.8, "W", false]]],
+			["Frontflip", [["avant", "W", true], [0.8, "W", false]]],
+			["360", [["bord", "A", true], [0.8, "A", false]]],
+			["Cork 360", [["bord", "S", true], ["bord", "D", true], [0.9, "S", false], [0.9, "D", false]]]]:
+		var o: Dictionary = await _jouer(Rampe.new(20.0, 2.0), 9.0, E + cas[1], true)
+		var nom := _voir("Clavier, %s" % cas[0], o)
+		check(nom == cas[0] and o.figures.size() == 1, "%s au clavier : %s %s" % [cas[0], nom, o.chutes])
+		check(o.cap < 0.5, "le cap reste stable : %.2f" % o.cap)
 	_course = true
-	w = await _jouer(Rampe.new(14.0, 1.7), 13.0, [["avant", "W", true]], true)
-	_voir("W tenu en course", w)
+	var w: Dictionary = await _jouer(Rampe.new(20.0, 2.0), 9.0, E + [["avant", "W", true]], true)
 	check(w.flip < 0.2 and w.chutes.is_empty(), "W tenu en course : pas de frontflip")
-	w = await _jouer(Rampe.new(14.0, 1.7), 13.0, [["avant", "W", true], [0.05, "W", false], [0.12, "W", true], [0.85, "W", false]], true)
+	w = await _jouer(Rampe.new(20.0, 2.0), 9.0, E + [["avant", "W", true], [0.05, "W", false], [0.12, "W", true], [1.0, "W", false]], true)
 	check(_voir("W repressé en course", w) == "Frontflip", "W pressé en l'air, en course : frontflip")
 	_course = false
-	w = await _jouer(Rampe.new(14.0, 1.7), 13.0, [["avant", "W", true], ["avant", "E", true], ["bord", "E", false], [0.8, "W", false]], true)
-	check(_voir("W tenu et Espace", w) == "Frontflip", "W tenu + Espace : frontflip")
-	w = await _jouer(Rampe.new(14.0, 1.7), 13.0, [["avant", "W", true], [0.05, "W", false], [0.12, "W", true], [0.85, "W", false]], true)
-	check(_voir("W repressé en l'air", w) == "Frontflip", "W pressé en l'air : frontflip")
-
-
-## Touches tenues du bord jusqu'au sol, du petit au moyen tremplin : jamais de chute. Trop court, la vrille reste à plat.
-func _petits() -> void:
-	for touches: String in ["S", "W", "D", "SD", "SA", "WD"]:
-		var vus := []
-		for haut: float in [0.6, 0.7, 0.8, 0.9, 1.0, 1.1, 1.2]:
-			for v: float in [9.0, 11.0, 13.0]:
-				var plan := []
-				for k in touches:
-					plan.append(["bord", k, true])
-				var o: Dictionary = await _jouer(Rampe.new(14.0, haut), v, plan, true)
-				var nom: String = o.figures[0].nom if not o.figures.is_empty() else "rien"
-				vus.append("%.2f %s" % [o.air, nom])
-				check(o.chutes.is_empty(), "%s tenus, %.2f s d'air : %s, %s" % [touches, o.air, nom, o.chutes])
-				if o.air < 0.69:
-					var attendu := "Saut" if touches in ["S", "W"] else "180"
-					check(nom == attendu, "%s tenus, %.2f s d'air : %s au lieu de %s" % [touches, o.air, nom, attendu])
-		print("Petits tremplins, %s tenus : %s" % [touches, ", ".join(vus)])
-
-
-## Salto lancé à temps puis relâché en plein vol : il se finit seul, ou revient debout. Jamais de chute.
-func _relaches() -> void:
-	for cas: Array in [[1.0, 9.0], [1.7, 14.0], [2.7, 15.5]]:
-		var vide: Dictionary = await _jouer(Rampe.new(14.0, cas[0]), cas[1], [], true)
-		for touches: String in ["S", "W", "SD", "WA"]:
-			var vus := []
-			for debut: Variant in ["bord", 0.05]:
-				for part: float in [0.4, 0.6, 0.8]:
-					var plan := []
-					for k in touches:
-						plan.append([debut, k, true])
-						plan.append([part * vide.air, k, false])
-					var o: Dictionary = await _jouer(Rampe.new(14.0, cas[0]), cas[1], plan, true)
-					var nom: String = o.figures[0].nom if not o.figures.is_empty() else "rien"
-					vus.append("%d %% %s" % [part * 100.0, nom])
-					check(o.chutes.is_empty(), "%s relâchés à %d %% de %.2f s (%s) : %s, %s" % [touches, part * 100.0, vide.air, debut, nom, o.chutes])
-			print("Relâchés, %.2f s d'air, %s : %s" % [vide.air, touches, ", ".join(vus)])
-
 
 func _bosses() -> void:
 	for touche: String in ["S", "W", "D"]:
@@ -234,19 +282,9 @@ func _bosses() -> void:
 		check(f.points == 0, "sauter sur place ne rapporte rien")
 
 
-func _receptions() -> void:
-	# Salto lancé trop tard sur un petit saut : raté.
-	var o: Dictionary = await _jouer(Rampe.new(14.0, 1.7), 13.0, [[0.38, "S", true]], true)
-	_voir("Backflip lancé tard et tenu", o)
-	var trop: Dictionary = await _jouer(Rampe.new(14.0, 2.6), 15.0, [[0.05, "S", true]], true)
-	_voir("S tenue jusqu'au sol, gros saut", trop)
-	var rate: Dictionary = await _jouer(Rampe.new(14.0, 1.7), 13.0, [[0.82, "S", true]], true)
-	_voir("Salto lancé trop tard", rate)
-	check(not rate.chutes.is_empty() and not rate.figures[-1].reussie and rate.figures[-1].points == 0, "réception ratée : chute, zéro point")
-
-
 func _arriere() -> void:
-	var o: Dictionary = await _jouer(Rampe.new(14.0, 1.7), 13.0, [[0.05, "D", true], [0.40, "D", false]], true)
+	var o: Dictionary = await _jouer(Rampe.new(14.0, 1.0), 11.0, [["bord", "D", true], [0.3, "D", false]], true)
+	_voir("180", o)
 	check(o.arriere, "180 : réception en marche arrière")
 	var s: Skier = o.skieur
 	var c := Skier.Controls.new()
@@ -267,28 +305,36 @@ func _arriere() -> void:
 	check(s.speed() < 1.0, "on s'arrête en marche arrière : %.1f" % s.speed())
 
 
-## Des relâchers au hasard : tolérant, mais on peut rater.
-func _hasard() -> void:
-	var rng := RandomNumberGenerator.new()
-	rng.seed = 4
-	var ok := 0
-	var n := 30
-	var pire := 0.0
-	for i in n:
-		var quoi: Array = [["S"], ["W"], ["D"], ["S", "D"], ["S", "A"], ["W", "A"]][i % 6]
-		var plan := []
-		for t: String in quoi:
-			var debut := rng.randf_range(0.02, 0.25)
-			plan.append([debut, t, true])
-			plan.append([debut + rng.randf_range(0.25, 1.0), t, false])
-		var o: Dictionary = await _jouer(Rampe.new(14.0, 1.7), rng.randf_range(12.0, 15.0), plan, true)
-		ok += int(o.chutes.is_empty())
-		pire = maxf(pire, o.vif)
-		if not o.chutes.is_empty():
-			_voir("  raté %s %s" % ["+".join(quoi), plan], o)
-	print("Au hasard : %d réceptions réussies sur %d, rotation max %.1f rad/s" % [ok, n, pire])
-	check(ok >= n * 0.6, "tolérant : %d sur %d" % [ok, n])
-
+## Aucun changement de pose sec : vitesse et à-coups des mains, de la tête et des skis, vus du bassin.
+func _animation(board: bool) -> void:
+	for cas: Array in [["backflip", 1.0, 0.0, 1.0], ["cork", 1.0, 1.0, 0.9], ["180", 0.0, 1.0, 0.1]]:
+		var m := SkierModel.new()
+		add_child(m)
+		m.dress(0, board)
+		var mem := {"n": 0, "v": 0.0, "p": {}, "os": "", "tour": 0.0, "quand": "", "b": Quaternion.IDENTITY}
+		_vol(2.2, 13.5, cas[1], cas[2], 0.0, cas[3], func(s: Skier, c: Skier.Controls) -> void:
+			s.board = board
+			mem.n += 1
+			if mem.n % 2:
+				return
+			m.pose_from(s, c, DT)
+			m._skeleton.force_update_transform()
+			var bassin: Transform3D = m._skeleton.get_bone_global_pose(m._bone["bassin"][0]).affine_inverse()
+			var q := (m._au_monde() * m._skeleton.transform * m._skeleton.get_bone_global_pose(m._bone["buste"][0])).basis.get_rotation_quaternion()
+			if mem.n > 40 and mem.b.angle_to(q) / DT > mem.tour:
+				mem.tour = mem.b.angle_to(q) / DT
+				mem.quand = "%.2f s, en l'air %s" % [s.air_time, s.airborne]
+			mem.b = q
+			for n: String in ["main_g", "main_d", "tete", "pied_g", "pied_d"]:
+				var ou: Vector3 = bassin * m._skeleton.get_bone_global_pose(m._bone[n][0]).origin
+				if mem.p.has(n) and mem.n > 40 and (ou - mem.p[n]).length() / DT > mem.v:
+					mem.v = (ou - mem.p[n]).length() / DT
+					mem.os = "%s à %.2f s" % [n, s.air_time]
+				mem.p[n] = ou)
+		print("Animation %s %s : au plus %.1f m/s (%s), buste %.1f rad/s (%s)" % ["snowboard" if board else "ski", cas[0], mem.v, mem.os, mem.tour, mem.quand])
+		check(mem.tour < 11.0, "buste sans à-coup, %s : %.1f rad/s (%s)" % [cas[0], mem.tour, mem.quand])
+		check(mem.v < 6.5, "pose sans à-coup, %s : %.1f m/s (%s)" % [cas[0], mem.v, mem.os])
+		m.free()
 
 func _noms() -> void:
 	var f := {"flips": 1.0, "vrilles": 0.0, "desaxe": false, "grab": "", "air": 1.1, "hauteur": 2.0, "distance": 15.0, "proprete": 1.0, "reussie": true}
