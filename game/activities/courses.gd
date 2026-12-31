@@ -40,7 +40,7 @@ const FAMILLES := [["descente", "geant", "slalom"], ["freeride", "sauts", "vol"]
 	["geant", "slalom", "descente"], ["flambeaux", "motoneige"]]
 const COULOIR := 5.0                  ## m entre l'axe et chaque tracé du parallèle
 const GRILLE := [Vector2(1.9, 0), Vector2(-1.9, 0), Vector2(3.8, 0), Vector2(-3.8, 0), Vector2(0.9, -2.8), Vector2(-1.1, -2.8), Vector2(2.9, -2.8)]
-const POINT_FIGURE := 0.1             ## points de freeride par point de figure
+const POINT_FIGURE := 0.03            ## points de freeride par point de figure
 const DIFFICULTES := ["Facile", "Normal", "Difficile"]
 const CLES := ["#facile", "", "#difficile"]       ## rangement des records ; les anciens comptent en Normal
 const TEMPS_VISES := [1.10, 1.0, 0.955]
@@ -490,7 +490,7 @@ func _moto(d: Dictionary) -> Dictionary:
 		portes.append(_porte(l, i, 12.0))
 	portes.append(_porte(l, l.size() - 1, 20.0))
 	var e := _fiche("motoneige", d, l, portes)
-	e.seuils = [roundf(e.long / 17.0 + 3.0), 0, 0]
+	e.seuils = [roundf(e.long / 18.5 + 3.0), 0, 0]
 	return e
 
 
@@ -564,7 +564,7 @@ func _sites_vol() -> Array:
 				var air := 0.0
 				for m in range(120, 1201, 120):
 					var q := o + dir * m
-					if not st.inside(q.x, q.y, 200.0):
+					if not st.inside(q.x, q.y, 200.0) or y - m / 7.0 - st.height_at(q.x, q.y) < minf(m * 0.12, 32.0) - 8.0:
 						air = 0.0
 						break
 					air += clampf(y - m / 8.0 - st.height_at(q.x, q.y), -60.0, 120.0)
@@ -763,6 +763,15 @@ func interdit(quoi: String) -> bool:
 		return false
 	main.hud.toast("Pas pendant l'épreuve", {"machine": "La motoneige attendra l'arrivée.", "voile": "Le parapente attendra l'arrivée."}.get(quoi, "Les remontées attendront l'arrivée."), UiKit.TEAL)
 	return true
+
+
+## La touche motoneige ou parapente est-elle refusée ? Un seul bouton de manette sert aux deux.
+func refuse(ev: InputEvent) -> bool:
+	var moto := ev.is_action_pressed("machine")
+	var voile := InputMap.has_action("glider") and ev.is_action_pressed("glider")
+	if not moto and not voile or phase == Phase.LIBRE:
+		return false
+	return interdit("voile" if voile and (not moto or epreuve.genre == "vol") else "machine")
 
 
 ## Touche « revenir sur la piste » en épreuve : une fois pour demander, deux fois pour recommencer.

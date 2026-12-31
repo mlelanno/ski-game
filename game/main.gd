@@ -566,9 +566,7 @@ func _unhandled_input(e: InputEvent) -> void:
 		var click := e as InputEventMouseButton
 		if skier.death_time > 0.5 and (go or (click and click.pressed and click.button_index == MOUSE_BUTTON_LEFT)):
 			skier.revive()
-	elif e.is_action_pressed("machine") and courses.interdit("machine"):
-		pass
-	elif InputMap.has_action("glider") and e.is_action_pressed("glider") and courses.interdit("voile"):
+	elif courses.refuse(e):
 		pass
 	elif e.is_action_pressed("interact"):
 		_interact()

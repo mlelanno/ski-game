@@ -117,7 +117,7 @@ func tailler(l: PackedVector2Array, reste := 0.55, long := INF) -> PackedVector2
 	var s := 0.0
 	while s <= minf(total * 0.3, 320.0):
 		var p := point(l, s)
-		var cap := (point(l, s + 40.0) - p).normalized()
+		var cap := (point(l, s + Activities.CHECK) - p).normalized()
 		essais.append([note_depart(p, cap) - s * 0.006, p, cap, s])
 		s += 10.0
 	var a := _meilleur(essais, gene_depart)
