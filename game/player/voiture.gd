@@ -36,6 +36,7 @@ var adherence := ROUTE
 var parking := Vector3(INF, 0, INF)  ## le déneigé de l'auberge
 var trafic: Node
 var traces: Tracks
+var foule: Foule
 
 var assiette := 0.0
 var roulis := 0.0
@@ -130,6 +131,7 @@ func tick(s: Skier, dt: float, c: Skier.Controls) -> void:
 		if appuie and bute > 2.5:
 			degager(s)
 	_heurts(s)
+	_ecarter_gens(s)
 	_saut_avant = c.jump_held
 	_frein_avant = c.brake > 0.5
 	nom = "Logan · R" if recule else "Logan · %d" % rapport
@@ -446,11 +448,32 @@ func choc(s: Skier, n: Vector3, much: float, _reason: String) -> void:
 func renverser(s: Skier, hit: Solids.Hit) -> bool:
 	var droite := s.forward().cross(Vector3.UP)
 	var cote := 1.0 if (hit.solid.qui.s.pos - s.pos).dot(droite) >= 0.0 else -1.0
-	if -s.vel.dot(hit.normal) < 1.5 or not hit.solid.qui.renverser(s.vel * 0.85 + droite * cote * s.speed() * 0.45, 0.8, 0.16):
+	if -s.vel.dot(hit.normal) < 1.5 or not hit.solid.qui.renverser(s.vel * 0.85 + droite * cote * s.speed() * 0.45, 0.8, 0.09):
 		return false
 	s.vel *= 0.80
 	Sfx.play("land_soft", 1.0, 0.8)
 	return true
+
+
+## Quelqu'un à terre devant ou contre la caisse est poussé, puis dégagé sur le côté : on ne lui roule pas dessus.
+func _ecarter_gens(s: Skier) -> void:
+	if foule == null or s.airborne:
+		return
+	var f := s.forward()
+	var droite := f.cross(Vector3.UP)
+	for q: Pnj in foule._tous():
+		if q.s.fall_timer <= 0.0 or q.assis or absf(q.s.pos.y - s.pos.y) > 2.0:
+			continue
+		var d := q.s.pos - s.pos
+		var x := d.dot(droite)
+		var z := d.dot(f)
+		if absf(x) > 1.45 or absf(z) > 2.75:
+			continue
+		var cote := 1.0 if x >= 0.0 else -1.0
+		var sort := droite * cote * (1.45 - absf(x))
+		if 2.75 - z < 1.45 - absf(x):
+			sort = f * (2.75 - z)
+		q.ecarter(sort.limit_length(0.25), f * maxf(s.vel.dot(f), 0.0) + droite * cote * maxf(3.0, s.speed() * 0.45))
 
 
 func _heurts(s: Skier) -> void:

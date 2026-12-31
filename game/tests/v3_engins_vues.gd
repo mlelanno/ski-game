@@ -67,6 +67,26 @@ func _v_moto() -> void:
 	await _still()
 
 
+func _v_recul() -> void:
+	var p := _piste()
+	_selle(p[0], p[1], 0.0)
+	_joue(0.2, 0, 0, 0)
+	_joue(1.6, 0, 1, 0.5)
+	await _still()
+
+
+func _v_figure() -> void:
+	var p := _piste()
+	_go(p[0], p[1], 14.0)
+	main.engins.quitter()
+	_joue(0.3, 1, 0, 0)
+	main.skier.pos.y += 1.0
+	main.skier.vel.y = 7.0
+	main.skier.airborne = true
+	_joue(1.0, 0, 0, 1)
+	await _still()
+
+
 func _v_moto_cote() -> void:
 	var p := _piste()
 	_selle(p[0], p[1], 40.0)

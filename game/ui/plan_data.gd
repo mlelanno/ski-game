@@ -151,6 +151,8 @@ func _finish(h: Image, s: Image, far: Image) -> void:
 		liaisons.append(pts)
 	for q: Dictionary in doc.poi:
 		places.append({"name": q.name, "kind": q.kind, "pos": Vector3(q.x, height(q.x, q.z) + 4.0, q.z), "alt": float(q.alt)})
+	for q: Dictionary in Parc.fiches(id):
+		places.append({"name": q.nom, "kind": "snowpark", "pos": Vector3(q.x, height(q.x, q.z) + 4.0, q.z), "alt": altitude(height(q.x, q.z)), "reel": q.reel, "cap": Vector3(q.cx, 0, q.cz)})
 	_read_water()
 
 

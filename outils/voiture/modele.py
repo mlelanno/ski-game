@@ -360,6 +360,11 @@ for droite in (True, False):
     for piece, forme, col, saillie in dessin_flanc(droite).couches:
         pieces[piece].pose(forme, flanc, n_flanc, col, saillie, miroir=not droite)
 
+# garnitures : derrière les joints et les baguettes, rien de l'habitacle ne se voit
+garniture = box(1.20, 0.26, 4.10, 1.012).intersection(contour).difference(unary_union([Point(c, ROUE).buffer(0.365, 32) for c in ESSIEUX]))
+for miroir in (False, True):
+    caisse.pose(garniture, flanc, n_flanc, (0.07, 0.07, 0.08, 0.5), -0.022, miroir=miroir, maille=0.12)
+
 # ------------------------------------------------------------------ avant, capot, toit, arrière
 
 bord = np.stack([S, XB], 1)[::3]

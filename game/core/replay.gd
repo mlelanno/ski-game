@@ -8,7 +8,7 @@ const DUREE := 90.0
 const PAS := 1.0 / 75.0          ## écart minimal entre deux images gardées
 const GENS := 4                  ## les skieurs proches sont relevés une image sur quatre
 const ETAT: Array[StringName] = [&"pos", &"vel", &"yaw", &"normal", &"airborne", &"fall_timer", &"edge", &"braking", &"load_", &"slip",
-	&"wind", &"depth", &"hardness", &"wet", &"sink", &"water_kind", &"view_pos", &"view_yaw", &"mode", &"engin", &"death_time", &"board"]
+	&"wind", &"depth", &"hardness", &"wet", &"sink", &"water_kind", &"view_pos", &"view_yaw", &"mode", &"engin", &"death_time", &"board", &"air_time", &"arriere"]
 const VUE := 16                  ## rang de view_pos dans ETAT
 const ENGIN := 19
 

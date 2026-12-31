@@ -1,7 +1,8 @@
 extends "res://tests/v3_glisse_vues.gd"
 ## La voiture de l'auberge : essais chiffrés et vues.
 ## godot res://tests/v4_voiture.tscn -- la_bresse <dossier> mesures   (sans écran possible)
-## Vues : parking, avant, profil, arriere, ombre, habitacle, conduite, glissade, nuit
+## Vues : parking, avant, profil, arriere, ombre, habitacle, conduite, glissade, nuit,
+##   gens (skieurs heurtés), tenues, decor (avec et sans la voiture), cadence (images par seconde)
 
 const DT := 1.0 / 60.0
 var _rate := 0
@@ -283,6 +284,140 @@ func _terrain() -> void:
 		if v.bute > 5.0 or not s.pos.is_finite():
 			bloque += 1
 	_voit("60 trajets au hasard", bloque == 0, "%d bloqués, %d sorties de voiture, %d tonneaux" % [bloque, ejecte, tonneaux])
+
+
+## Chocs avec de vrais skieurs, la foule en marche : hauteur du corps, et temps passé sous la caisse.
+func _v_gens() -> void:
+	_play()
+	main.set_process(false)
+	main.set_physics_process(false)
+	var s := main.skier
+	var foule := main.world.foule
+	var essais := 0
+	var ou: Array = _piste()
+	for kmh: float in [15.0, 30.0, 60.0, 90.0]:
+		for biais: float in [-0.7, 0.0, 0.7]:
+			_au_volant(ou[0], ou[1], 0.0)
+			for i in 240:
+				main.world.advance(DT, s.pos, null)
+			var q: Pnj = null
+			for o: Pnj in foule._pnjs:
+				if o.s.fall_timer <= 0.0 and not o.assis and (q == null or o.s.pos.distance_to(s.pos) < q.s.pos.distance_to(s.pos)):
+					q = o
+			if q == null:
+				continue
+			var cap: Vector3 = Vector3(q.s.vel.x, 0, q.s.vel.z).normalized() if q.s.speed() > 1.0 else ou[1]
+			_au_volant(q.s.pos - cap * 5.0 + cap.cross(Vector3.UP) * biais, cap, kmh + q.s.speed() * 3.6)
+			var haut := 0.0
+			var dessous := 0
+			var touche := false
+			var image := 0
+			for i in 240:
+				_pas(0.3, 0, 0)
+				main.world.advance(DT, s.pos, null)
+				if q.s.fall_timer > 0.0 and q.model and q.model._doll:
+					touche = true
+					image += 1
+					var c: Vector3 = (q.model._doll as SkierChute)._centre()
+					haut = maxf(haut, c.y - foule.sol(c.x, c.z))
+					var l := _logan().to_local(c)
+					dessous += int(absf(l.x) < 0.80 and absf(l.z) < 2.1 and l.y < 1.5)
+					if kmh == 30.0 and biais == 0.0 and image in [4, 14, 30, 60]:
+						for k in 4:
+							main.world.update_view(main.cam)
+							await get_tree().process_frame
+						await RenderingServer.frame_post_draw
+						if DisplayServer.get_name() != "headless":
+							get_viewport().get_texture().get_image().save_png("%s/%s_choc%d.png" % [out, id, image])
+			if touche:
+				essais += 1
+				_voit("skieur heurté, +%d km/h, décalé de %.1f m" % [kmh, biais], haut < 1.8 and dessous == 0, "bassin à %.2f m au plus, %d images sous la caisse" % [haut, dessous])
+			else:
+				print("  +%d km/h, %.1f m : pas de contact" % [kmh, biais])
+	_voit("assez de contacts", essais >= 6, str(essais))
+
+
+## Le conducteur ne doit pas traverser la caisse : même vue avec et sans lui, pour plusieurs tenues.
+func _v_tenues() -> void:
+	_devant_auberge()
+	for t in SkierModel.OUTFITS.size():
+		main.model.dress(t, false)
+		_joue(0.2, 0, 0, 0)
+		for cote: float in [-1.0, 1.0]:
+			await _cote(Vector3(4.2 * cote, 1.5, -0.6), 0.75, 40.0)
+			for avec: bool in [true, false]:
+				main.model.visible = avec
+				for i in 12:
+					await get_tree().process_frame
+				await RenderingServer.frame_post_draw
+				get_viewport().get_texture().get_image().save_png("%s/tenue_%d_%s_%d.png" % [out, t, "g" if cote < 0.0 else "d", int(avec)])
+			main.model.visible = true
+
+
+## Les mêmes cadrages sans voiture ni conducteur : ce qui reste appartient au décor.
+func _v_decor() -> void:
+	for v: Array in [["profil", Vector3(-7.0, 1.2, 0.0)], ["avant", Vector3(-3.0, 1.5, -5.0)], ["arriere", Vector3(2.8, 1.5, 5.2)]]:
+		_devant_auberge()
+		await _cote(v[1], 0.75 if v[0] == "avant" else 0.8)
+		for avec: bool in [true, false]:
+			_logan().visible = avec
+			main.model.visible = avec
+			for i in 6:
+				await get_tree().process_frame
+			await RenderingServer.frame_post_draw
+			get_viewport().get_texture().get_image().save_png("%s/decor_%s_%d.png" % [out, v[0], int(avec)])
+	_logan().visible = true
+	main.model.visible = true
+
+
+func _cadence(nom: String, au_volant: bool, roule: bool) -> void:
+	var total := {true: [], false: []}
+	var gpu := {true: 0.0, false: 0.0}
+	var ecran := get_viewport().get_viewport_rid()
+	RenderingServer.viewport_set_measure_render_time(ecran, true)
+	for tour in 6:
+		var avec := tour % 2 == 0
+		if roule:
+			var p := _piste()
+			_au_volant(p[0], p[1], 35.0)
+		else:
+			var p: Transform3D = main.engins._place_logan()
+			_au_volant(p.origin, -p.basis.z, 0.0)
+			if not au_volant:
+				main.engins.motoneige()
+		main.controls.tuck = 0.4 if roule else 0.0
+		main.controls.steer = 0.0
+		main.controls.brake = 0.0
+		main.controls.jump_held = false
+		_logan().visible = avec
+		if au_volant:
+			main.model.visible = avec
+		for i in 90:
+			await get_tree().process_frame
+		var debut := Time.get_ticks_usec()
+		var avant := debut
+		while avant - debut < 4_000_000:
+			await get_tree().process_frame
+			var t := Time.get_ticks_usec()
+			total[avec].append((t - avant) / 1000.0)
+			gpu[avec] += RenderingServer.viewport_get_measured_render_time_gpu(ecran)
+			avant = t
+	_logan().visible = true
+	main.model.visible = true
+	for avec: bool in [true, false]:
+		var l: Array = total[avec]
+		l.sort()
+		var somme: float = l.reduce(func(a: float, b: float) -> float: return a + b, 0.0)
+		print("  %s, %s : %.0f images/s, 1 %% lentes %.0f, carte graphique %.2f ms, %d images" % [nom, "avec voiture" if avec else "sans voiture", 1000.0 * l.size() / somme, 1000.0 / l[int(l.size() * 0.99)], gpu[avec] / l.size(), l.size()])
+
+
+func _v_cadence() -> void:
+	DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_DISABLED)
+	Engine.max_fps = 0
+	print("  fenêtre %s, qualité %s" % [get_viewport().get_visible_rect().size, Save.settings.quality])
+	await _cadence("à pied au parking", false, false)
+	await _cadence("au volant au parking", true, false)
+	await _cadence("au volant sur piste", true, true)
 
 
 # ---------------------------------------------------------------- vues

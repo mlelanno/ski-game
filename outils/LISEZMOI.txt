@@ -1,16 +1,17 @@
-GRAND DOMAINE 3.1
+GRAND DOMAINE {VERSION}
 
 INSTALLER
-1. Clic droit sur le zip, « Extraire tout ».
-2. Ouvrir le dossier GrandDomaine et double-cliquer sur Installer.bat.
-3. Choisir le dossier. Un raccourci « Grand Domaine » apparaît sur le bureau.
+Double-cliquer sur GrandDomaine-Installation.exe et suivre les étapes.
 Une version déjà installée est remplacée, la partie est gardée.
+Avec le zip : « Extraire tout », puis Installer.bat dans le dossier GrandDomaine.
 Windows peut afficher un avertissement, car le jeu n'est pas signé :
 « Informations complémentaires », puis « Exécuter quand même ».
 
 Sans installer : Jouer.bat lance le jeu directement depuis ce dossier.
 Les sauvegardes et les photos restent dans le dossier « sauvegarde » du jeu.
-Pour retirer le jeu : Desinstaller.bat (les sauvegardes restent).
+Pour retirer le jeu : Paramètres de Windows, Applications, « Grand Domaine »,
+ou Desinstaller.bat si le jeu vient du zip (les sauvegardes restent).
+Si le jeu annonce que la carte graphique ne répond pas, mettre son pilote à jour.
 
 JOUER
 Choisir une station sur la carte du monde, puis « Chausser les skis ».
@@ -29,7 +30,9 @@ F         peaux de phoque    M         carte et téléportation
 P         mode photo         R         revenir sur la piste
 C         changer de vue     J         carnet
 T         enlever les skis, marcher
-G         motoneige ou parapente
+G         motoneige          N         parapente
+Clics     attraper les skis en l'air (gauche, droit)
+          Motoneige : S freine, puis recule. Parapente : S monte, Z plonge.
 L         lampe frontale     H         revoir les conseils
 Échap     pause
 

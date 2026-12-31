@@ -224,6 +224,7 @@ func _logan_au_parking() -> void:
 		add_child(logan)
 	logan.trafic = main.world.trafic
 	logan.traces = main.world.tracks
+	logan.foule = main.world.foule
 	logan.parking = place.origin
 	_garer_logan(place.origin, atan2(place.basis.z.x, place.basis.z.z))
 
