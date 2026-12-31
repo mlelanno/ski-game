@@ -41,6 +41,7 @@ func _tirs(e: Dictionary) -> void:
 		var bloque := 0
 		var ejecte := 0
 		var chutes := 0
+		var bilan := {}
 		var passe := []
 		var liste: Array = par[nom]
 		for i in mini(liste.size(), 4):
@@ -81,12 +82,15 @@ func _tirs(e: Dictionary) -> void:
 							rate += 1
 							passe.append("%d km/h %d°" % [kmh, biais])
 						chutes += int(tombe)
+						var cas := "%d/%d" % [kmh, biais]
+						var b: Array = bilan.get(cas, [0, 0])
+						bilan[cas] = [b[0] + int(tombe), b[1] + 1]
 						s.fall_timer = 0.0
 						bloque += int(main.world.solids.touch(s.pos, 0.3, 1.0) != null)
 		if faits == 0:
 			print("  NON ESSAYÉ : %s, on passe au-dessus de partout" % nom)
 			continue
-		check(rate == 0 and bloque == 0 and ejecte == 0, "%s : %d tirs, %d traversées %s, %d coincés, %d éjections, %d chutes" % [nom, faits, rate, str(passe), bloque, ejecte, chutes])
+		check(rate == 0 and bloque == 0 and ejecte == 0, "%s : %d tirs, %d traversées %s, %d coincés, %d éjections, %d chutes %s" % [nom, faits, rate, str(passe), bloque, ejecte, chutes, str(bilan)])
 
 
 ## Le trajet entre deux images coupe-t-il le volume ?

@@ -1083,7 +1083,7 @@ func _bump(n: Vector3, much: float, reason: String) -> void:
 		return
 	if into > 0.0:
 		vel += n * into * 1.15
-		if into > Tuning.HIT_FALL:
+		if into > Tuning.HIT_FALL * (1.6 if reason in SOUPLES else 1.0):      # une barrière plie : en biais, on la longe
 			vel *= 0.5
 			_crash(reason, before)
 		else:
