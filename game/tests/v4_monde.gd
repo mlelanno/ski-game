@@ -243,3 +243,44 @@ func _v_liaison() -> void:
 	for i in 60:
 		w.advance(1.0 / 60.0, main.skier.pos)
 		await get_tree().process_frame
+
+
+## Les pieds sur la terrasse, puis un départ à ski depuis l'auberge.
+func _v_terrasse() -> void:
+	_play()
+	var w := main.world
+	var images := 0
+	while not w.pret() and images < 1200:
+		images += 1
+		await get_tree().process_frame
+	print("prêt après %d images, avancement %.2f, étape « %s »" % [images, World.avance, World.etape])
+	var mieux := 0.0
+	for k in 12:
+		main.place(w.station.ground(2541.0, 2016.0), Vector3.FORWARD.rotated(Vector3.UP, TAU * k / 12.0))
+		var d := main.skier.pos
+		for i in 2400:
+			main.controls.tuck = 1.0 if main.skier.speed() < 7.0 else 0.0
+			main.controls.steer = 0.0
+			main._glide_step(1.0 / 60.0)
+			w.advance(1.0 / 60.0, main.skier.pos)
+		if d.distance_to(main.skier.pos) > mieux:
+			mieux = d.distance_to(main.skier.pos)
+			print("départ cap %d : %.0f m en 40 s, %.0f m plus bas, à %.0f m/s" % [k * 30, mieux, d.y - main.skier.pos.y, main.skier.speed()])
+	# à pied, du parking à la terrasse par l'ouverture de la clôture
+	var k: Node3D = w.village.kastelberg
+	var de := k.transform * Vector3(13.0, 0, 9.3)
+	main.skier.place(de.x, de.z, k.transform.basis * Vector3.LEFT)
+	main.controls.steer = 0.0
+	main.controls.tuck = 0.0
+	main.toggle_walk()
+	main.controls.tuck = 1.0
+	for i in 420:
+		if (k.transform.affine_inverse() * main.skier.pos).x < 1.0:
+			main.controls.tuck = 0.0
+		main._glide_step(1.0 / 60.0)
+		w.advance(1.0 / 60.0, main.skier.pos)
+		if i % 60 == 59:
+			print("à pied : ", (k.transform.affine_inverse() * main.skier.pos).snappedf(0.01), "  (0 = dessus de la terrasse)")
+	for i in 60:
+		main.cam.follow(main.skier.pos, main.skier.yaw, 0.0, 1.0 / 60.0)
+		await get_tree().process_frame
