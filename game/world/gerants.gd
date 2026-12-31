@@ -22,7 +22,7 @@ const BUGGY: Array[float] = [50.1, -4.3, 62.9, -13.2, 72.7, -25.9, 81.2, -39.5, 
 const SKI: Array[float] = [49.3, 7.7, 63.8, 1.2, 75.6, -9.4, 76.4, -24.4, 64.1, -34.4, 64.3, -47.6, 73.2, -60.9, 81.1, -74.8, 86.1, -89.9,
 	74.8, -97.2, 59.3, -99.8, 44.4, -105.4, 30.1, -112.4, 19.9, -102.0, 8.9, -90.8, -5.9, -84.7, -21.4, -83.5, -25.9, -77.4, -14.8, -65.8,
 	-3.3, -54.7, 8.8, -44.2, 21.8, -34.9, 35.5, -26.7, 50.3, -20.5, 55.2, -9.3, 47.2, 4.5]
-const DESCENTE: Array[float] = [-44.0, -300.0, -24.0, -210.0, 12.0, -120.0, 46.0, -62.0, 60.0, -30.0, 60.0, 2.0]
+const DESCENTE: Array[float] = [-44.0, -300.0, -24.0, -210.0, 12.0, -120.0, 46.0, -62.0, 58.0, -30.0, 53.0, 8.0]
 
 ## Salut de la main : partagé par le conducteur et les deux autres.
 class Salut:
@@ -168,7 +168,7 @@ func _lever() -> void:
 	if buggy == null:
 		buggy = Buggy.new()
 		buggy.gerants = self
-		buggy.boucle = trace(BUGGY, true)
+		buggy.boucle = trace(BUGGY, true, 2.2)
 		add_child(buggy)
 		_michel = SkierModel.new()
 		_michel.wear(TENUES.Michel)
@@ -226,8 +226,8 @@ func _gerant(nom: String, points: Array[float], ferme: bool) -> Gerant:
 	return p
 
 
-## Ligne lissée, un point tous les 8 m environ.
-func trace(points: Array[float], ferme: bool) -> PackedVector2Array:
+## Ligne lissée, un point tous les 8 m environ, écartée des rochers et des troncs.
+func trace(points: Array[float], ferme: bool, marge := 1.4) -> PackedVector2Array:
 	var q := PackedVector2Array()
 	for i in points.size() / 2:
 		q.append(auberge + Vector2(points[i * 2], points[i * 2 + 1]))
@@ -242,6 +242,15 @@ func trace(points: Array[float], ferme: bool) -> PackedVector2Array:
 			r.append(q[i].cubic_interpolate(b, a, c, float(j) / pas))
 	if not ferme:
 		r.append(q[n - 1])
+	for tour in 4 if solids else 0:
+		for i in r.size():
+			var h := solids.touch(Vector3(r[i].x, foule.sol(r[i].x, r[i].y), r[i].y), marge, 1.8)
+			if h:
+				var ecart := Vector2(h.push.x, h.push.z) * 1.05
+				r[i] += ecart
+				if ferme or (i > 0 and i < r.size() - 1):
+					r[posmod(i - 1, r.size())] += ecart * 0.5
+					r[(i + 1) % r.size()] += ecart * 0.5
 	return r
 
 

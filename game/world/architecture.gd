@@ -147,7 +147,7 @@ func fiche(b: Array) -> Dictionary:
 	f.petit = l * w < 46.0 or usage == 3
 	f.grand = maxf(l, w) > 30.0 or l * w > 420.0
 	f.clocher = usage == 4
-	f.auberge = b.size() > 7  # marquée par Village : le feu y est toujours allumé
+	f.auberge = b.size() > 7  # marquée par Village : feu toujours allumé, façade simple sous l'enseigne
 	if r.randf() < float(style.enduit):
 		f.mur_haut = [r.randi_range(4, 6), 0]
 	if id == "niseko":  # maisons d'une seule matière
@@ -505,7 +505,7 @@ func _monter(lot: Modeles.Lot, f: Dictionary, v: Dictionary, rang: int, proche: 
 		var nom: StringName = &"technique" if genre == &"plat" and i % 2 == 0 else style.chem[r.randi() % style.chem.size()]
 		_pose(lot, f, nom, cx, tb if mb[0] > 3 and mb[1] == 0 else Modeles.teintes(4, f.volet))
 		_dur(f, cx, Vector3.ZERO, 3.2 if nom == &"technique" else 0.95, 2.6 if nom == &"technique" else 0.75, -0.6, 1.9, "Une cheminée")
-		var fume := (r.randf() < 0.45 or f.auberge) and nom != &"technique"
+		var fume: bool = (r.randf() < 0.45 or f.auberge) and nom != &"technique"
 		if not proche and fume:
 			_verrou.lock()
 			fumees.append(Vector4(cx.origin.x, cx.origin.y + 1.9, cx.origin.z, r.randf()))
@@ -688,7 +688,7 @@ func _facade(lot: Modeles.Lot, f: Dictionary, v: Dictionary, face: Transform3D, 
 			var avance := saillie if haut_ else 0.0
 			var fixe := face * Transform3D(Basis(), Vector3(x, y, avance))
 			var cache := i == travees or not seul and (_occupe(f, v, fixe * Vector3(0.35 - lt * 0.5, 0.5, 0.1), 0.1) or _occupe(f, v, fixe * Vector3(lt * 0.5 - 0.35, 0.5, 0.1), 0.1) or _occupe(f, v, fixe * Vector3(0, 0.5, 0.1), 0.1))
-			var balcon: bool = not cache and belle and e > 0 and i >= b0 and i <= b1 and maxf(maxf(bord[i], bord[i + 1]), maxf(pied[i], pied[i + 1])) < y - 0.35
+			var balcon: bool = not cache and not f.auberge and belle and e > 0 and i >= b0 and i <= b1 and maxf(maxf(bord[i], bord[i + 1]), maxf(pied[i], pied[i + 1])) < y - 0.35
 			if balcon and not seul:
 				for q: float in [-0.5, 0.0, 0.5]:
 					balcon = balcon and not _occupe(f, v, fixe * Vector3(q * lt, -0.5, 1.6), 0.15, 0.9) and not _occupe(f, v, fixe * Vector3(q * lt, -0.5, 0.8), 0.15)

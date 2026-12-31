@@ -90,6 +90,9 @@ func _auberges(lieux: Array, poses: Array) -> Array:
 				mieux = b
 		if not mieux.is_empty() and mieux.size() < 8:
 			mieux.append(true)
+			for b: Array in poses:  # une ferme et sa grange : un seul étage
+				if Vector2(b[0], b[1]).distance_to(Vector2(mieux[0], mieux[1])) < 32.0:
+					b[5] = minf(b[5], 6.8)
 			r.append([mieux, p.name])
 	return r
 

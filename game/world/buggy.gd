@@ -88,12 +88,11 @@ func avancer(dt: float, gens: Array[Vector3]) -> void:
 	var loin := (_point(place + 6.0) - _point(place + 3.0)).normalized()
 	var tourne := f.angle_to(loin)
 	var but := 0.0 if halte > 0.0 else minf(ALLURE, sqrt(2.6 / maxf(absf(tourne) / 4.5, 0.02)))
-	var ici := Vector2(position.x, position.z)
-	for g in gens:                 # il voit venir : jamais assez vite pour toucher quelqu'un devant lui
-		var v := Vector2(g.x, g.z) - ici
-		var devant := v.dot(f)
-		if absf(g.y - position.y) < 5.0 and devant > 0.0 and absf(v.dot(f.orthogonal())) < 2.3 + devant * 0.12:
-			but = minf(but, sqrt(maxf(devant - 4.2, 0.0) * 5.0))
+	for g in gens:                 # il voit venir : jamais assez vite pour toucher quelqu'un sur ses traces
+		for m in range(1, 15):
+			if absf(g.y - position.y) < 5.0 and _point(place + m).distance_to(Vector2(g.x, g.z)) < 2.2:
+				but = minf(but, sqrt(maxf(m - 3.0, 0.0) * 5.0))
+				break
 	vite = move_toward(vite, but, (7.0 if but < vite else 2.2) * dt)
 	place += vite * dt
 	if place >= _longueurs[-1]:
@@ -181,7 +180,13 @@ static func _carrosserie() -> ArrayMesh:
 		for r in 2:                # bras de suspension et ailes
 			var z := ROUES[r * 2].y
 			kit.box(MeshKit.between(Vector3(k * 0.42, 0.55, z * 0.92), Vector3(k * 0.70, RAYON, z), 0.08), Vector3.ONE, Palette.STEEL)
-			kit.at(Vector3(k * 0.84, 1.02, z), Vector3(0.36, 0.05, 0.78), peinture)
+			kit.at(Vector3(k * 0.57, 0.82, z), Vector3(0.06, 0.46, 0.62), peinture)
+			var arche := [Vector2(-0.64, 0.86), Vector2(-0.34, 1.07), Vector2(0.34, 1.07), Vector2(0.64, 0.86)]
+			for i in 3:
+				var a: Vector2 = arche[i]
+				var b: Vector2 = arche[i + 1]
+				kit.box(Transform3D(Basis(Vector3.RIGHT, atan2(a.y - b.y, b.x - a.x)), Vector3(k * 0.80, (a.y + b.y) * 0.5, z + (a.x + b.x) * 0.5)),
+						Vector3(0.52, 0.05, a.distance_to(b) + 0.03), peinture)
 		var toit := Vector3(k * 0.50, 1.86, -0.18)
 		var fond := Vector3(k * 0.50, 1.84, 0.86)
 		for barre: Array in [[Vector3(k * 0.58, 0.72, -0.72), toit], [toit, fond], [fond, Vector3(k * 0.56, 0.70, 1.38)],

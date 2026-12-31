@@ -45,6 +45,8 @@ func _suivre(qui: Callable, duree: float, ecart: Vector3) -> void:
 	for i in 40:
 		var xf: Transform3D = qui.call(g)
 		_libre_vue(xf * ecart, xf.origin + Vector3(0, 1.1, 0))
+		if i > 38:
+			print(xf.origin, " ", main.world.gerants._noms.values().map(func(l: Label3D) -> bool: return l.visible))
 		await get_tree().process_frame
 
 
@@ -52,12 +54,42 @@ func _skieur(g: Gerants, p: Pnj) -> Transform3D:
 	return Transform3D(Basis(Vector3.UP, p.s.view_yaw), p.s.pos)
 
 
+## Un tour complet de chacun : obstacles sur les boucles, corde, retour à l'auberge.
+func _v_tour() -> void:
+	await _ferme(Vector3(60, 6, 20), Vector3(50, 1, 0))
+	var g := main.world.gerants
+	var foule := main.world.foule
+	for q: Array in [["Michel", g.buggy.boucle, 1.6], ["Sabine", g.sabine.trace.pts, 0.5], ["Jérémie", g.jeremie.trace.pts, 0.5]]:
+		for p: Vector2 in q[1]:
+			var c := foule.solids.touch(Vector3(p.x, foule.sol(p.x, p.y), p.y), q[2])
+			if c and not c.solid.label.contains("buggy"):
+				print(q[0], " gêné à ", p - g.auberge, " par ", c.solid.label)
+	var avant := ""
+	for i in 30 * 420:
+		main.world.advance(1.0 / 30.0, Vector3(g.auberge.x + 60, main.cam.global_position.y, g.auberge.y + 25))
+		var etat := "corde %s, arrivé %s, sabine tombée %s, jérémie tombé %s" % [g.jeremie.tireur != null, g.jeremie.arrive, g.sabine.s.fall_timer > 0, g.jeremie.s.fall_timer > 0]
+		if etat != avant:
+			print("%4d s  buggy %d m  sabine %d  %s" % [i / 30, g.buggy.place, g.sabine.k, etat])
+			avant = etat
+
+
 func _v_michel() -> void:
 	await _suivre(func(g: Gerants) -> Transform3D: return g.buggy.transform, 12.0, Vector3(-3.6, 1.7, -4.8))
 
 
+func _v_prenom() -> void:
+	await _suivre(func(g: Gerants) -> Transform3D: return _skieur(g, g.sabine), 32.0, Vector3(-2.6, 1.6, -5.0))
+	var g := main.world.gerants
+	for i in 25:
+		g.sabine.salut.avancer(0.0, true)
+		var xf := _skieur(g, g.sabine)
+		_libre_vue(xf * Vector3(-1.6, 1.7, -4.4), xf.origin + Vector3(0, 1.3, 0))
+		main.world.advance(1.0 / 30.0, main.cam.global_position)
+		await get_tree().process_frame
+
+
 func _v_corde() -> void:
-	await _suivre(func(g: Gerants) -> Transform3D: return g.buggy.transform, 75.0, Vector3(-8.0, 2.2, 5.0))
+	await _suivre(func(g: Gerants) -> Transform3D: return g.buggy.transform, 190.0, Vector3(-8.0, 2.2, 5.0))
 	print("Jérémie tiré : ", main.world.gerants.jeremie.tireur != null, " place ", main.world.gerants.buggy.place)
 
 
