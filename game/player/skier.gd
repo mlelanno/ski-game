@@ -6,6 +6,7 @@ extends RefCounted
 ## Tous les réglages sont dans tuning.gd.
 
 signal landed(impact: float, air_time: float, spin: float)
+signal figure(f: Dictionary)      ## à chaque réception ou chute après 0,35 s en l'air : voir figures.gd
 signal crashed(reason: String)
 signal jumped
 signal rescued               ## reposé au sec après l'eau, ou en lieu sûr après la mort
@@ -27,6 +28,21 @@ class Controls:
 	var brake := 0.0
 	var jump_held := false
 	var jump_released := false
+	var grab_a := false
+	var grab_b := false
+
+	## Clavier, souris et manette.
+	func lire() -> void:
+		steer = Input.get_axis("steer_left", "steer_right")
+		tuck = Input.get_action_strength("tuck")
+		brake = Input.get_action_strength("brake")
+		jump_held = Input.is_action_pressed("jump")
+		jump_released = Input.is_action_just_released("jump")
+		grab_a = _appui("grab_a", MOUSE_BUTTON_LEFT)
+		grab_b = _appui("grab_b", MOUSE_BUTTON_RIGHT)
+
+	static func _appui(action: String, bouton: MouseButton) -> bool:
+		return Input.is_action_pressed(action) if InputMap.has_action(action) else Input.is_mouse_button_pressed(bouton)
 
 var station: StationData
 var snow: SnowField
@@ -54,6 +70,8 @@ var engin: Engin         ## motoneige ou parapente : il déplace le skieur à la
 var airborne := false
 var air_time := 0.0
 var spin := 0.0
+var figure_air := SkierAir.new()   ## le corps en l'air : saltos, vrilles, grabs
+var arriere := false     ## on glisse en marche arrière
 var fall_timer := 0.0
 var fall_age := 0.0
 var fall_side := 1.0
@@ -111,6 +129,10 @@ var _leg_v := 0.0
 var _sink_v := 0.0
 var _trace := 0.0
 var _on_ramp := 0.0
+var _rampe := -100000          ## dernier pas passé sur une rampe
+var _saut := -100000           ## dernier saut voulu
+var _trouble := 0.0            ## secondes de calme à attendre avant de patiner
+var _demi := false             ## on se remet dans le sens de la marche
 var _ramp_high := false       ## les ponts tiennent compte de la hauteur : on passe dessous
 var _has_relief := false
 var _tilt := Vector3.ZERO      ## pente des bosses et des rides
@@ -217,6 +239,11 @@ func place(x: float, z: float, heading: Vector3 = Vector3.ZERO) -> void:
 	airborne = false
 	fall_timer = 0.0
 	spin = 0.0
+	figure_air.reset()
+	arriere = false
+	_demi = false
+	_rampe = -100000
+	_saut = -100000
 	edge = 0.0
 	turn = 0.0
 	lean = 0.0
@@ -252,11 +279,13 @@ func step(delta: float, c: Controls) -> void:
 		_late -= Tuning.STEP
 		_before = pos
 		_before_yaw = yaw
+		figure_air.noter()
 		_tick(Tuning.STEP, c)
 		_released = false
 	var a := clampf(_late / Tuning.STEP, 0.0, 1.0)
 	view_pos = _before.lerp(pos, a)
 	view_yaw = lerp_angle(_before_yaw, yaw, a)
+	figure_air.voir(a)
 	gait.view(a)
 
 
@@ -491,6 +520,8 @@ func revive() -> void:
 func _die(cause: String) -> void:
 	if death_time >= 0.0:
 		return
+	if airborne:
+		_finir_figure(false)
 	if fall_timer <= 0.0:
 		_mishap = _ticks
 	death_time = 0.0
@@ -531,6 +562,8 @@ func _surface(p: Vector3) -> Vector3:
 	if props == null or (_ticks % 2 == 1 and _on_ramp == 0.0):
 		return n
 	_on_ramp = _ramp(p.x, p.z)
+	if _on_ramp > 0.0:
+		_rampe = _ticks
 	if _on_ramp > 0.0 and vel.length() > 0.5:
 		var d := Vector3(vel.x, 0, vel.z).normalized()
 		var rise := (_on_ramp - _ramp(p.x - d.x * 0.4, p.z - d.z * 0.4)) / 0.4
@@ -625,7 +658,7 @@ func _slide(dt: float, v: float, c: Controls) -> void:
 	yaw -= turn * dt
 	if v > 1.0:
 		var off := wrapf(atan2(-vel.x, -vel.z) - yaw, -PI, PI)
-		yaw += sin(off) * Tuning.REALIGN * minf(v / 6.0, 1.0) * (1.0 - 0.6 * c.brake) * (1.0 - 0.65 * skid) * dt
+		yaw += _realigner(off, v, c) * Tuning.REALIGN * minf(v / 6.0, 1.0) * (1.0 - 0.6 * c.brake) * (1.0 - 0.65 * skid) * dt
 
 	var f := forward()
 	f = (f - normal * f.dot(normal)).normalized()
@@ -643,7 +676,11 @@ func _slide(dt: float, v: float, c: Controls) -> void:
 	# Plus on va vite, plus il faut que ce soit plat : dans la pente, avancer veut dire chercher la vitesse.
 	var ends := Tuning.PUSH_BOARD if board else Tuning.PUSH_END.y - (0.0 if pushing > 0.0 else 0.8)
 	var drop := lerpf(1.6, 0.45, smoothstep(4.0, 9.0, v)) + 0.15 * float(pushing > 0.0)
-	pushing = move_toward(pushing, 1.0 if c.tuck > 0.1 and v < ends and along < drop and fall_timer <= 0.0 else 0.0, dt * 5.0)
+	# Lancé et sur la carre, on finit son virage avant de patiner.
+	if v > 4.5 and not board and (absf(edge) > 0.4 or absf(vs) > 0.9):
+		_trouble = 0.25
+	_trouble = maxf(_trouble - dt, 0.0)
+	pushing = move_toward(pushing, 1.0 if c.tuck > 0.1 and _trouble == 0.0 and v < ends and along < drop and fall_timer <= 0.0 else 0.0, dt * 5.0)
 	if pushing > 0.0:
 		var beat := Gait.skate_beat(push_phase)
 		var power := minf(Tuning.PUSH_FORCE, Tuning.PUSH_POWER * gear.poussee * (1.0 - 2.5 * clampf(f.y, 0.0, 0.4)) / maxf(v, 1.0)) * (1.0 - smoothstep(Tuning.PUSH_END.x, Tuning.PUSH_END.y, v))
@@ -754,7 +791,7 @@ func _jump(dt: float, c: Controls) -> bool:
 	if _released:
 		var kick := (Tuning.JUMP + charge * Tuning.JUMP_CHARGE + maxf(_leg_v, 0.0) * 0.5) * (1.0 - 0.25 * softness()) * gear.leger
 		vel += (normal * 0.65 + Vector3.UP * 0.35) * kick
-		_take_off(0.0)
+		_take_off(0.0, true)
 		jumped.emit()
 		return true
 	charge = minf(charge + dt * Tuning.CHARGE_RATE, 1.0) if c.jump_held else 0.0
@@ -798,7 +835,36 @@ func _stride(dt: float) -> void:
 
 # ---------------------------------------------------------------- en l'air
 
-func _take_off(up: float) -> void:
+## Sens dans lequel les skis reviennent vers la course : en avant, ou talons devant si l'on glisse en arrière.
+func _realigner(off: float, v: float, c: Controls) -> float:
+	if arriere:
+		if absf(off) < PI * 0.4:
+			arriere = false
+		elif v < 2.5 or _held > 1.1 or c.tuck > 0.5 and v < Tuning.PUSH_END.x:
+			arriere = false      # presque arrêté, virage insistant ou poussée : on se retourne
+			_demi = true
+	if _demi and absf(off) < PI * 0.5:
+		_demi = false
+	if _demi:
+		return signf(-edge if absf(edge) > 0.3 else off) * maxf(absf(sin(off)), 0.8)
+	return -sin(off) if arriere else sin(off)
+
+
+## Vrai juste après une rampe : modules du parc, tremplins et chantiers.
+func sur_tremplin() -> bool:
+	return _ticks - _rampe <= 30 or not _levre().is_empty()
+
+
+func _levre() -> Dictionary:
+	var parc: Variant = get("parc")
+	return parc.levre(pos) if parc and parc.has_method("levre") else {}
+
+
+func _take_off(up: float, saute := false) -> void:
+	if not saute and charge > 0.15 and sur_tremplin():      # touche saut gardée jusqu'au bout : on s'élance quand même
+		up += (Tuning.JUMP + charge * Tuning.JUMP_CHARGE) * 0.8 * gear.leger
+		saute = true
+		jumped.emit()
 	vel += normal * up
 	airborne = true
 	air_time = 0.0
@@ -808,7 +874,12 @@ func _take_off(up: float) -> void:
 	slip = 0.0
 	chatter = 0.0
 	pushing = 0.0
+	arriere = false
+	_demi = false
 	pos.y += 0.02
+	if saute:
+		_saut = _ticks
+	figure_air.partir(self, _ticks - _saut < 40)      # la lèvre peut retoucher les skis juste après le saut
 
 
 func _air(dt: float, c: Controls) -> void:
@@ -816,7 +887,10 @@ func _air(dt: float, c: Controls) -> void:
 	vel.y -= G * dt
 	var air := vel - wind
 	vel -= air * air.length() * lerpf(Tuning.AIR_STAND, Tuning.AIR_TUCK, c.tuck) * dt
-	turn = lerpf(turn, c.steer * Tuning.AIR_SPIN * gear.leger, minf(dt * 5.0, 1.0))
+	figure_air.tick(self, dt, c)
+	# Pendant une figure le cap ne bouge plus : seul le corps tourne.
+	var cap := c.steer * gear.leger * (Tuning.AIR_DRIFT if figure_air.actif else Tuning.AIR_SPIN)
+	turn = lerpf(turn, 0.0 if figure_air.pris() else cap, minf(dt * 5.0, 1.0))
 	edge = move_toward(edge, 0.0, dt * 2.5)
 	yaw -= turn * dt
 	spin += turn * dt
@@ -832,6 +906,10 @@ func _air(dt: float, c: Controls) -> void:
 func _land() -> void:
 	normal = _surface(pos)
 	airborne = false
+	var tour := figure_air.vrille
+	var penche := figure_air.penche()
+	yaw = wrapf(yaw - tour, -PI, PI)
+	_before_yaw = yaw
 	var impact := maxf(-vel.dot(normal), 0.0)
 	vel += normal * impact
 	# Une pente raide ou de la neige profonde adoucit la réception.
@@ -841,24 +919,43 @@ func _land() -> void:
 	_sink_v = felt * 0.35
 	var flat := Vector2(vel.x, vel.z)
 	var off := 0.0
-	if flat.length() > 5.0:
+	if flat.length() > 2.5:
 		off = absf(wrapf(yaw - atan2(-vel.x, -vel.z), -PI, PI))
+		arriere = off > PI * 0.5 and mode == Mode.GLISSE
 		if off > PI * 0.5:     # réception en arrière : les skis reviendront dans l'axe
 			off = PI - off
+		if flat.length() < 5.0:
+			off = 0.0
 	turn *= 0.3
 	if felt > Tuning.DEATH_LANDING and water_kind != Wet.OPEN:
 		_die("Une chute de trop haut")
 	elif fall_timer <= 0.0:
 		if felt > Tuning.FALL_LANDING * gear.choc:
 			_crash("Réception trop rude")
+		elif penche > Tuning.FIG_PENCHE:
+			_crash("Réception ratée")
 		elif off > Tuning.FALL_ANGLE:
 			_crash("Réception de travers")
 		else:
-			_wobble(maxf(felt - Tuning.HARD_LANDING * gear.choc, 0.0) * 0.16 + maxf(off - 0.5, 0.0) * 0.8)
+			_wobble(maxf(felt - Tuning.HARD_LANDING * gear.choc, 0.0) * 0.16 + maxf(off - 0.5, 0.0) * 0.8 + maxf(penche - 0.3, 0.0) * 1.6)
 	if water and water_kind != Wet.NONE:
 		water.call("touch", pos, vel, 1.0 + impact / 3.0)
-	landed.emit(impact, air_time, spin)
+	landed.emit(impact, air_time, spin + tour)
 	spin = 0.0
+	var net := 1.0 - 0.6 * penche / Tuning.FIG_PENCHE - 0.5 * off / Tuning.FALL_ANGLE - 0.05 * maxf(felt - 5.0, 0.0)
+	_finir_figure(fall_timer <= 0.0, clampf(net, 0.05, 1.0))
+
+
+## Annonce la figure, une seule fois par saut, et rend le corps à la glisse.
+func _finir_figure(reussie: bool, proprete := 0.0) -> void:
+	var a := figure_air
+	var f := a.bilan(self, reussie, proprete) if a.actif and air_time >= 0.35 else {}
+	if airborne:      # chute en plein vol
+		yaw = wrapf(yaw - a.vrille, -PI, PI)
+		_before_yaw = yaw
+	a.reset()
+	if f:
+		figure.emit(f)
 
 
 # ---------------------------------------------------------------- chocs et chutes
@@ -872,6 +969,9 @@ func _wobble(amount: float, reason := "Perte d'équilibre") -> void:
 func _crash(reason: String, before := Vector3.INF) -> void:
 	if fall_timer > 0.0:
 		return
+	if airborne:
+		_finir_figure(false)
+	arriere = false
 	_mishap = _ticks
 	fall_impact = vel if before == Vector3.INF else before
 	fall_timer = Tuning.FALL_TIME

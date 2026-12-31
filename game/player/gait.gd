@@ -13,6 +13,7 @@ enum Mark { STEP, SKI, LIFT, POLE }
 
 const CONTACT := 0.56          ## part du cycle où un ski de patineur est posé
 const POLES := 0.27            ## moment du cycle où les deux bâtons piquent
+const JAMBE := 0.62            ## un pied ne s'écarte pas plus du corps (m)
 const HIP := 0.09              ## demi-largeur du bassin (m)
 
 class Foot:
@@ -47,6 +48,7 @@ var planted := false
 var marks: Array = []          ## [Mark, pied, position, cap, carre] ; à vider par celui qui les lit
 var _frame := Basis.IDENTITY
 var _fresh := true
+var _neuf := true
 
 
 # ---------------------------------------------------------------- repères de la discipline
@@ -89,6 +91,10 @@ func advance(dt: float, at: Vector3, heading: float, v: float, up := Vector3.UP,
 		_settle(at, heading, up, what)
 	if what != kind:
 		_change(what)
+	var pas := at - place
+	pas -= Vector3(-sin(heading), 0, -cos(heading)) * pas.dot(Vector3(-sin(heading), 0, -cos(heading)))
+	var pivot := wrapf(heading - yaw, -PI, PI) if not _neuf else 0.0
+	_neuf = false
 	place = at
 	yaw = heading
 	normal = up
@@ -100,7 +106,7 @@ func advance(dt: float, at: Vector3, heading: float, v: float, up := Vector3.UP,
 		foot._was = foot.pose
 		foot._was_turn = foot.turn
 	match kind:
-		Kind.SKATE: _skate(dt, v)
+		Kind.SKATE: _skate(dt, v, Vector3(pas.x, 0, pas.z), pivot)
 		Kind.WALK: _walk(dt, v)
 		_: _stand(dt)
 	view(1.0)
@@ -178,7 +184,9 @@ func _change(what: Kind) -> void:
 		phase = 0.08
 
 
-func _skate(dt: float, v: float) -> void:
+## `derive` : glissement de côté du corps pendant ce pas ; `pivot` : changement de cap. Le ski posé les suit,
+## sinon la jambe s'étire et les skis se croisent en sortie de virage.
+func _skate(dt: float, v: float, derive: Vector3, pivot: float) -> void:
 	phase = fposmod(phase + skate_rate(speed) * dt, 1.0)
 	var quick := smoothstep(1.5, 5.5, speed)
 	var open := skate_angle(speed)
@@ -200,8 +208,10 @@ func _skate(dt: float, v: float) -> void:
 			var axis := Vector3(-sin(foot.heading), 0, -cos(foot.heading))
 			var gap := cos(wrapf(foot.heading - yaw, -PI, PI))
 			foot.at += axis * (v / maxf(gap, 0.6) - 0.26 * skate_rate(speed) / CONTACT * minf(speed, 1.0)) * dt
+			foot.at = place + (foot.at + derive - place).rotated(Vector3.UP, pivot)
+			foot.heading += pivot
 			foot.pose = local(foot.at)
-			foot.pose.y = 0.0
+			foot.pose = Vector3(clampf(foot.pose.x, -JAMBE, JAMBE), 0.0, clampf(foot.pose.z, -JAMBE, JAMBE))
 			foot.at = world(foot.pose)
 			foot.heading = lerp_angle(foot.heading, yaw - k * open, minf(dt * lerpf(5.0, 1.0, smoothstep(0.0, 0.7, foot.part)), 1.0))
 			foot.turn = wrapf(foot.heading - yaw, -PI, PI)
@@ -238,6 +248,10 @@ func _poles(dt: float) -> void:
 			for i in 2:
 				tips[i] = world(Vector3(-0.36 if i == 0 else 0.36, 0, -0.08))
 				marks.append([Mark.POLE, i, tips[i], yaw, 0.0])
+		for i in 2:      # le corps vire ou dérape : la pointe suit, elle ne passe pas sous les skis
+			var vu := local(tips[i])
+			var k := -1.0 if i == 0 else 1.0
+			tips[i] = world(Vector3(k * clampf(vu.x * k, 0.24, 0.60), vu.y, vu.z))
 		var q := p / hold
 		reach = smoothstep(0.0, 1.0, q) * far
 		pull = sin(q * PI)
