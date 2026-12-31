@@ -112,26 +112,8 @@ func _lumieres() -> void:
 
 
 func _particules() -> void:
-	var rond := GradientTexture2D.new()
-	rond.fill = GradientTexture2D.FILL_RADIAL
-	rond.fill_from = Vector2(0.5, 0.5)
-	rond.fill_to = Vector2(0.5, 0.02)
-	rond.width = 48
-	rond.height = 48
-	var g := Gradient.new()
-	g.set_color(0, Color.WHITE)
-	g.set_color(1, Color(1, 1, 1, 0))
-	rond.gradient = g
-	var m := StandardMaterial3D.new()
-	m.albedo_texture = rond
-	m.vertex_color_use_as_albedo = true
-	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	m.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
-	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	m.proximity_fade_enabled = true
-	m.proximity_fade_distance = 0.2
 	var carre := QuadMesh.new()
-	carre.material = m
+	carre.material = _matiere("res://shaders/voiture_bouffee.gdshader")
 	var gonfle := Curve.new()
 	gonfle.add_point(Vector2(0, 0.25))
 	gonfle.add_point(Vector2(1, 1))
@@ -155,8 +137,8 @@ func _particules() -> void:
 	_fumee.initial_velocity_min = 0.6
 	_fumee.initial_velocity_max = 1.2
 	_fumee.gravity = Vector3(0, 0.55, 0)
-	_fumee.scale_amount_min = 0.16
-	_fumee.scale_amount_max = 0.34
+	_fumee.scale_amount_min = 0.30
+	_fumee.scale_amount_max = 0.60
 	for i in 2:
 		var p := _gerbes[i]
 		p.position = Vector3(-0.78 + 1.56 * i, 0.08, -1.2)
@@ -166,7 +148,7 @@ func _particules() -> void:
 		p.spread = 22.0
 		p.gravity = Vector3(0, -7.0, 0)
 		p.scale_amount_min = 0.05
-		p.scale_amount_max = 0.20
+		p.scale_amount_max = 0.34
 
 
 # ---------------------------------------------------------------- vie
@@ -227,11 +209,11 @@ func animer(e: Dictionary, delta: float) -> void:
 	var souffle := clampf(1.0 - e.vite / 14.0, 0.0, 1.0)
 	_fumee.emitting = _marche and souffle > 0.05
 	var jour := 0.30 if nuit else 1.0
-	_fumee.color = Color(0.70 * jour, 0.80 * jour, jour, (0.05 + 0.09 * e.gaz) * souffle)
+	_fumee.color = Color(0.70 * jour, 0.80 * jour, jour, (0.11 + 0.14 * e.gaz) * souffle)
 	_fumee.speed_scale = 1.0 + 0.8 * e.gaz
 	for p in _gerbes:
 		p.emitting = e.neige > 0.06
-		p.color = Color(0.80 * jour, 0.89 * jour, jour, 0.6 * e.neige)
+		p.color = Color(0.80 * jour, 0.89 * jour, jour, 0.85 * e.neige)
 		p.initial_velocity_min = 0.8 + e.vite * 0.10
 		p.initial_velocity_max = 1.8 + e.vite * 0.22 + e.neige * 1.5
 
