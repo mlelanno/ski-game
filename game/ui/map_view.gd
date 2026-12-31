@@ -558,8 +558,10 @@ func _lift_card(l: Dictionary, end: int) -> void:
 
 
 func _place_card(p: Dictionary) -> void:
-	var kind: String = {"lac": "Lac"}.get(p.kind, Props.POI_ICON.get(p.kind, "Lieu"))
+	var kind: String = {"lac": "Lac", "snowpark": "Snowpark"}.get(p.kind, Props.POI_ICON.get(p.kind, "Lieu"))
 	_card_head(UiKit.Icon.new(p.kind, 40), p.name, "%s, %s d'altitude" % [kind, UiKit.metres(p.alt)])
+	if p.kind == "snowpark":
+		_card_box.add_child(UiKit.soft("Vraie zone de snowpark, modules du jeu." if p.reel else "Ajouté pour le jeu."))
 
 
 # ---------------------------------------------------------------- épreuves
