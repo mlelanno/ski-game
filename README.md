@@ -10,20 +10,20 @@ ouvertes.
 
 ## Jouer
 
-1. Télécharger `GrandDomaine-windows.zip` dans les
+1. Télécharger `GrandDomaine-Installation.exe` dans les
    [versions publiées](https://github.com/mlelanno/ski-game/releases/latest).
-2. Clic droit, « Extraire tout ».
-3. Double-cliquer sur `Installer.bat` : il choisit le dossier, vérifie les
-   fichiers et pose un raccourci sur le bureau. Relancé avec un zip plus récent,
-   il met le jeu à jour et garde la partie.
+2. Le lancer et choisir le disque et le dossier. Une version déjà installée est
+   mise à jour, la partie est gardée. Aucun droit administrateur n'est demandé.
 
-Sans installer, `Jouer.bat` lance le jeu depuis le dossier extrait. Sauvegardes,
-photos et cache restent dans le dossier du jeu. Lancer directement
-`GrandDomaine.exe` fonctionne aussi, mais Godot écrit alors son cache dans
-`AppData`, sur C.
+Le jeu se retire depuis les Paramètres de Windows, Applications : la partie est
+gardée ou effacée, au choix. Sauvegardes, photos et cache restent dans le dossier
+du jeu. `GrandDomaine-windows.zip` contient le même jeu sans installateur
+(`Installer.bat` ou `Jouer.bat`) et sert à la mise à jour en jeu : les deux
+fichiers se publient ensemble.
 
-Il faut une carte graphique compatible Vulkan. Le jeu n'est pas signé : Windows
-peut afficher un avertissement au premier lancement.
+Il faut une carte graphique compatible Vulkan. `GrandDomaine-Lanceur.exe` le
+vérifie avant le jeu et donne sinon les liens des pilotes. Le jeu n'est pas signé :
+Windows peut afficher un avertissement au premier lancement.
 
 | Clavier (AZERTY) | Manette | Action |
 |---|---|---|
@@ -36,7 +36,9 @@ peut afficher un avertissement au premier lancement.
 | M | Select | carte et téléportation |
 | J, P, C | croix, stick droit | journal, photo, caméra |
 | R | croix bas | revenir sur la piste |
-| G | | motoneige ou parapente |
+| G | | motoneige ; S freine, puis recule |
+| N | | parapente ; S monte, Z plonge |
+| Clics gauche, droit | | attraper les skis en l'air |
 | T | | enlever les skis, marcher |
 | Échap | Start | pause, heure, météo, tenue, réglages |
 
@@ -93,7 +95,7 @@ python -m pipeline.build markstein     # régénère une station
 python -m pipeline.validate            # compare aux chiffres officiels
 python -m pytest tests                 # tests des données
 godot --headless --path game res://tests/run_tests.tscn   # tests du jeu
-powershell -File outils/paquet.ps1 -Godot <godot>  # fabrique le zip Windows
+powershell -File outils/paquet.ps1 -Godot <godot>  # zip et installateur Windows (Inno Setup 7)
 ```
 
 Ajouter une station revient à ajouter un fichier dans `stations/`.
