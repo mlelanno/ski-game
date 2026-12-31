@@ -5,6 +5,7 @@ extends RefCounted
 
 const TABS := ["Image", "Son", "Commandes", "Confort", "Jeu"]
 const WIDTH := 920.0
+const NIVEAUX := ["Facile", "Normale", "Difficile"]
 
 ## Lignes de la page Image : clé, nom, choix ou plage, valeurs, explication.
 ## Clé de Graphics, ou de Save.settings pour les oui / non propres à l'interface.
@@ -246,6 +247,15 @@ class KeysPage extends Page:
 		dial("Vitesse de la caméra", "De combien la vue tourne quand tu bouges la souris ou le stick droit.", "sensitivity", Vector3(0.3, 2.5, 0.1), SettingsScreen._times)
 		yes_no("Inverser haut et bas", "Pousser la souris vers l'avant fait regarder vers le bas, comme dans un avion.", "invert_y")
 		yes_no("Vibrations de la manette", "La manette vibre sur la neige dure, dans les dérapages et aux réceptions.", "rumble")
+		Screens._group(self, "Engins et figures")
+		for l: Array in [["machine", "Appeler la motoneige, y monter ou en descendre"], ["glider", "Déployer ou replier le parapente"]]:
+			if InputMap.has_action(l[0]):
+				_aide([UiKit.key_name(l[0], false)], l[1])
+		_aide([UiKit.key_name("jump", false)], "Garder puis lâcher pour sauter. En l'air :")
+		_aide([UiKit.key_name("steer_left", false), UiKit.key_name("steer_right", false)], "Tourner à plat (360, 540…)")
+		_aide([UiKit.key_name("tuck", false), UiKit.key_name("brake", false)], "Saut périlleux avant, arrière")
+		_aide(["Clic gauche", "Clic droit"], "Attraper les skis ou la planche (grab)")
+		add_child(UiKit.wrapped("Repose-toi droit, dans la pente : une figure compte seulement si tu restes debout."))
 		Screens._group(self, "Touches")
 		add_child(UiKit.wrapped("Choisis une case puis appuie sur la nouvelle touche. Échap annule. Les flèches du clavier dirigent aussi le skieur, sauf celle à qui tu donnes un autre rôle."))
 		_line(UiKit.soft("Action"), UiKit.soft("Clavier"), UiKit.soft("Manette"), Control.new())
@@ -266,6 +276,17 @@ class KeysPage extends Page:
 			GameInput.reset_all()
 			_done("Toutes les touches sont revenues à l'origine.")))
 		_reread()
+
+	func _aide(touches: Array, quoi: String) -> void:
+		var h := UiKit.hbox(UiKit.S2)
+		for t: String in touches:
+			h.add_child(UiKit.KeyCap.new(t))
+		var mot := UiKit.text(quoi, UiKit.T_SMALL)
+		mot.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		h.add_child(mot)
+		var m := UiKit.margins(18, 0, 0, 0)
+		m.add_child(h)
+		add_child(m)
 
 	func _line(a: Control, b: Control, c: Control, d: Control) -> void:
 		var h := UiKit.hbox(UiKit.S2)
@@ -452,6 +473,8 @@ class ComfortPage extends Page:
 		dial("Taille des textes", "Agrandit ou réduit les textes, les menus et les informations affichées en skiant.", "ui_scale", Vector3(0.85, 1.5, 0.05))
 		choice("Informations en skiant", "Nom de la piste, heure et altitude. « Discrètes » : elles s'effacent quand tu prends de la vitesse. « Aucune » : même la vitesse et la petite carte disparaissent.",
 			"hud_mode", ["Discrètes", "Toujours", "Aucune"])
+		choice("Annonces sur le côté", "« Essentielles » : la sécurité, les épreuves et ce que tu viens de réussir. « Toutes » ajoute les découvertes et les petites aides.",
+			"notifications", ["Toutes", "Essentielles", "Aucune"])
 		var sample := RunSample.new()
 		var d := yes_no("Symboles sur le plan des pistes", "Ajoute un rond sur les vertes, un carré sur les bleues, un triangle sur les rouges et un losange sur les noires. Utile si tu distingues mal certaines couleurs.", "color_shapes")
 		d.changed.connect(func(_x: float) -> void: sample.queue_redraw())
@@ -472,6 +495,7 @@ class GamePage extends Page:
 		var real := choice("Météo", "« Réelle » suit le temps qu'il fait en ce moment dans la vraie station. Il faut une connexion à Internet.", "meteo_reelle", ["Du jeu", "Réelle"])
 		var clock := choice("Heure de la station", "« Réelle » suit l'heure locale de la vraie station. Agit seulement avec la météo réelle.", "heure_reelle", ["Du jeu", "Réelle"])
 		Screens._group(self, "Épreuves")
+		choice("Difficulté des courses", "Change le niveau de tes adversaires et les temps des médailles.", "difficulte_courses", NIVEAUX)
 		yes_no("Présentation télé", "Concurrents présentés avant le départ, bandeau de course et ralenti à l'arrivée. « Non » : seulement le chrono.", "presentation_tele")
 		Screens._group(self, "Mises à jour")
 		var auto := yes_no("Chercher au lancement", "Le jeu regarde au démarrage si une version plus récente existe. Rien n'est installé sans ton accord.", "updates")

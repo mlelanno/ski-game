@@ -9,7 +9,7 @@ class Faux extends Node:       ## tient la place de Main
 	var skier := Skier.new()
 	var hud := self
 	var dits: Array[String] = []
-	func toast(titre: String, texte: String, _c: Color) -> void:
+	func toast(titre: String, texte: String, _c: Color, _essentiel := true) -> void:
 		dits.append(titre + " | " + texte)
 
 var ok := 0

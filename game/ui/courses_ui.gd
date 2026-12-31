@@ -42,73 +42,8 @@ static func programme(main: Main) -> Control:
 	else:
 		_detail(right, main, next)
 		foot.add_child(UiKit.button("Partir tout de suite", func() -> void: co.lancer(chosen[0]), true))
-	foot.add_child(UiKit.button("Mon identité", func() -> void: main._push(identite(main))))
+	foot.add_child(UiKit.button("Mon identité", main.open_identite))
 	foot.add_child(UiKit.button("Fermer", main.back))
-	return m[0]
-
-
-## Nom, pays et dossard du joueur, tels qu'ils paraissent au classement.
-static func identite(main: Main) -> Control:
-	var j := Identites.joueur()
-	Save.settings.joueur = j
-	var m := Screens.sheet("Mon identité", 960, false)
-	var body: VBoxContainer = m[1]
-	var line := UiKit.hbox(UiKit.S5)
-	body.add_child(line)
-	var who := UiKit.vbox(UiKit.S1)
-	who.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	line.add_child(who)
-	who.add_child(UiKit.soft("Nom"))
-	var edit := LineEdit.new()
-	edit.text = j.nom
-	edit.max_length = 22
-	edit.custom_minimum_size.y = UiKit.TARGET
-	for s: String in ["normal", "focus"]:
-		var box := UiKit.flat(UiKit.WELL, 3, Vector2(16, 6))
-		if s == "focus":
-			box.border_color = UiKit.HERE
-			box.set_border_width_all(2)
-		edit.add_theme_stylebox_override(s, box)
-	edit.add_theme_color_override("font_color", UiKit.SNOW)
-	edit.add_theme_color_override("caret_color", UiKit.HERE)
-	edit.text_changed.connect(func(t: String) -> void: j.nom = t.strip_edges())
-	who.add_child(edit)
-	var bib := UiKit.vbox(UiKit.S1)
-	line.add_child(bib)
-	bib.add_child(UiKit.soft("Dossard"))
-	var num := UiKit.hbox(UiKit.S2)
-	bib.add_child(num)
-	var n := UiKit.text(str(j.dossard), UiKit.T_TITLE, 700)
-	n.custom_minimum_size.x = 64
-	n.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	var step := func(d: int) -> void:
-		j.dossard = posmod(int(j.dossard) - 1 + d, 99) + 1
-		n.text = str(j.dossard)
-	num.add_child(UiKit.button("-", step.bind(-1)))
-	num.add_child(n)
-	num.add_child(UiKit.button("+", step.bind(1)))
-	var land := UiKit.soft("")
-	var name_land := func() -> void:
-		for p: Array in Identites.pays():
-			if p[0] == j.pays:
-				land.text = "Pays : %s" % p[1]
-	name_land.call()
-	body.add_child(land)
-	var grid := GridContainer.new()
-	grid.columns = 3
-	grid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	body.add_child(Screens._scroller(grid))
-	for p: Array in Identites.pays():
-		var b := UiKit.button(p[1], func() -> void:
-			j.pays = p[0]
-			name_land.call())
-		b.icon = Drapeaux.texture(p[0])
-		b.add_theme_constant_override("icon_max_width", 32)
-		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		b.clip_text = true
-		grid.add_child(b)
-	(m[2] as HBoxContainer).add_child(UiKit.button("Valider", main.back, true))
-	(m[0] as Control).tree_exiting.connect(Save.store)
 	return m[0]
 
 

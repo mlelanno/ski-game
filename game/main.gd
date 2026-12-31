@@ -42,6 +42,8 @@ var _fps := UiKit.text("", UiKit.T_SMALL, 700)
 var _fps_time := 0.0
 var _fps_count := 0
 var _built_with := {}        ## réglages graphiques au début du chargement
+var _chauffe := -1.0         ## depuis combien de temps le monde posé finit de s'afficher ; négatif : c'est fini
+var _calme := 0.0
 
 
 func _ready() -> void:
@@ -82,6 +84,8 @@ func _ready() -> void:
 	skier.crashed.connect(_on_crashed)
 	skier.jumped.connect(func() -> void: Sfx.play("jump", 0.7))
 	skier.rescued.connect(_on_rescued)
+	if skier.has_signal("figure"):
+		skier.connect("figure", hud.figure)
 	skier.died.connect(_on_died)
 	menu.chosen.connect(request_station)
 	menu.play.connect(start)
@@ -118,7 +122,7 @@ func _poll_load() -> void:
 		_begin_load()
 		return
 	if built == null:
-		hud.toast("Station illisible", _loading, UiKit.ACCENT)
+		menu.panne()
 		return
 	if world:
 		world.queue_free()
@@ -152,11 +156,69 @@ func _poll_load() -> void:
 	map.travel.connect(_on_travel)
 	map.closed.connect(close_screen)
 	map.instant = scripted
-	menu.set_state(false, world.activities.percent())
+	if scripted:
+		menu.set_state(false, world.activities.percent())
+	else:
+		preparer(menu.reprise, menu.epreuve)
+
+
+## Le monde de la station choisie est là, même s'il finit encore de s'afficher.
+func pose() -> bool:
+	return world != null and _thread == null
 
 
 func loaded() -> bool:
-	return world != null and _thread == null
+	return pose() and _chauffe < 0.0
+
+
+## Place le joueur à son départ derrière l'écran de chargement, le temps que tout s'affiche sans à-coup.
+## Faux : rien à attendre (tests).
+func preparer(resume: bool, epreuve: Dictionary) -> bool:
+	if scripted:
+		return not loaded()
+	if pose():
+		_au_depart(resume, epreuve)
+		model.visible = true
+		_chauffe = 0.0
+		_calme = 0.0
+		regler_3d()
+	return true
+
+
+func _finir_affichage(delta: float) -> void:
+	world.advance(minf(delta, 0.1), skier.pos, null)
+	world.update_view(cam)
+	_chauffe += delta
+	var pret: bool = not world.has_method("pret") or world.call("pret")
+	_calme = _calme + delta if pret and delta < 0.07 else 0.0
+	if _calme < 0.35 and _chauffe < 12.0:
+		return
+	_chauffe = -1.0
+	model.visible = false
+	regler_3d()
+	menu.set_state(false, world.activities.percent())
+
+
+## Le menu cache la montagne : elle n'est dessinée que pour finir de se préparer.
+func regler_3d() -> void:
+	get_viewport().disable_3d = menu.visible and _chauffe < 0.0
+
+
+## Avancement réel du chargement, 0 à 1. `World.avance` et `World.etape` sont écrits pendant la construction.
+func avancement() -> float:
+	if _thread == null:
+		return 1.0 if _chauffe < 0.0 else 0.86 + 0.13 * (1.0 - exp(-_chauffe * 1.2))
+	var a: Variant = (load("res://world/world.gd") as Object).get("avance")
+	if a == null:
+		return 0.85 * minf(menu.depuis() / maxf(1500.0, float(Save.progress.get("chargement", 5000))), 1.0)
+	return 0.85 * float(a) if _loading == _wanted else 0.0
+
+
+func etape() -> String:
+	if _thread == null:
+		return "Le skieur rejoint le départ"
+	var e: Variant = (load("res://world/world.gd") as Object).get("etape")
+	return str(e) if e and _loading == _wanted else "On prépare les pistes"
 
 
 ## Voile clair qui se dissipe : cache les changements de lieu.
@@ -175,28 +237,38 @@ func _exit_tree() -> void:
 # ---------------------------------------------------------------- états
 
 ## `resume` : reprend là où le joueur s'était arrêté, sinon départ du village.
-func start(resume := false) -> void:
+## `epreuve` : va droit à son départ.
+func start(resume := false, epreuve := {}) -> void:
 	if not loaded():
 		return
-	var last := saved_place(world.station.id) if resume else {}
 	Save.progress["derniere"] = world.station.id
 	Save.store()
 	var from := menu.pose()
 	menu.visible = false
 	hud.visible = true
 	model.visible = true
-	if last.is_empty():
-		change_sky(Menu.HOURS[menu.hour][1], menu.weather - 1, 0.0)
-		place(world.spawn(), world.spawn_heading())
-	else:
-		change_sky(float(last.hour), int(last.weather), 0.0)
-		place(Vector3(last.x, 0.0, last.z), Vector3(last.fx, 0.0, last.fz))
+	_au_depart(resume, epreuve)
 	state = State.GLISSE
-	if from.is_empty():
+	if not epreuve.is_empty():
+		courses.lancer(epreuve)
+	elif from.is_empty():
 		_flash()
 	else:
 		map.descend_from(from, skier.pos, skier.yaw)
 	_mouse()
+
+
+func _au_depart(resume: bool, epreuve: Dictionary) -> void:
+	var last := saved_place(world.station.id) if resume else {}
+	if not last.is_empty():
+		change_sky(float(last.hour), int(last.weather), 0.0)
+		place(Vector3(last.x, 0.0, last.z), Vector3(last.fx, 0.0, last.fz))
+		return
+	change_sky(Menu.HOURS[menu.hour][1], menu.weather - 1, 0.0)
+	if epreuve.is_empty():
+		place(world.spawn(), world.spawn_heading())
+	else:
+		place(Vector3(epreuve.depart.x, 0.0, epreuve.depart.y), Vector3(epreuve.cap.x, 0.0, epreuve.cap.y))
 
 
 ## Endroit de la dernière partie, vide s'il n'y en a pas (ou pas dans cette station).
@@ -300,10 +372,12 @@ func _process(delta: float) -> void:
 	_poll_load()
 	if world == null:
 		return
+	if state == State.MENU:      # le menu montre le plan peint, le monde attend
+		if _chauffe >= 0.0 and _thread == null:
+			_finir_affichage(delta)
+		return
 	delta = minf(delta, 0.1)
-	if state == State.MENU:
-		return  # le menu montre le plan peint, le monde attend
-	elif state == State.PHOTO:
+	if state == State.PHOTO:
 		_photo_step(delta)
 	elif not ui_open():
 		if not scripted:
@@ -365,7 +439,7 @@ func _on_crashed(reason: String) -> void:
 	Sfx.play({"Un arbre": "tree", "Un mur": "wall"}.get(reason, "crash"))
 	spray.burst(skier, 0.9)
 	cam.shake(0.8)
-	hud.toast("Petite chute", reason, UiKit.ACCENT)
+	hud.toast("Petite chute", reason, UiKit.ACCENT, false)
 	engins.chute()
 
 
@@ -507,7 +581,7 @@ func _interact() -> void:
 	if near.is_empty():
 		return
 	if _needs_skis(near.lift):
-		hud.toast("Skis aux pieds", "Télésièges et téléskis se prennent chaussé. À pied : télécabine ou téléphérique.", UiKit.TEAL)
+		hud.toast("Skis aux pieds", "Télésièges et téléskis se prennent chaussé.", UiKit.TEAL)
 		return
 	if skier.speed() <= 9.0 and not skier.airborne:
 		board_lift(near.lift, near.end)
@@ -528,6 +602,9 @@ func _input(e: InputEvent) -> void:
 
 func _unhandled_input(e: InputEvent) -> void:
 	if world == null:
+		if not _stack.is_empty() and (e.is_action_pressed("pause") or e.is_action_pressed("ui_cancel")):
+			get_viewport().set_input_as_handled()
+			back()
 		return
 	if e.is_action_pressed("pause") or (e.is_action_pressed("ui_cancel") and ui_open()):
 		get_viewport().set_input_as_handled()
@@ -614,7 +691,7 @@ func toggle_walk() -> void:
 	Sfx.play("click")
 	if not walking and not _walked:
 		_walked = true
-		hud.toast("À pied", "Garde la touche de saut pour courir. Télécabines et téléphériques restent ouverts.", UiKit.TEAL)
+		hud.toast("À pied", "Garde la touche de saut pour courir.", UiKit.TEAL, false)
 
 
 ## Prendre ou quitter la motoneige, déployer ou replier le parapente.
@@ -692,6 +769,7 @@ func open_pause() -> void:
 	_push(Screens.pause(self))
 func open_settings() -> void: _push(SettingsScreen.build(self))
 func open_gear() -> void: _push(Wardrobe.new(self))
+func open_identite() -> void: _push(Identite.new(self))
 func open_credits() -> void: _push(Screens.credits(self))
 func open_replay() -> void:
 	if replay.duree() > 1.0:
@@ -704,7 +782,7 @@ func open_journal() -> void:
 
 
 func open_courses() -> void:
-	if loaded():
+	if pose():
 		_push(CoursesUi.programme(self))
 
 
@@ -759,6 +837,7 @@ func wear(family: String, article: String) -> void:
 
 func _wear_all() -> void:
 	model.wear(Wardrobe.look())
+	SkierGear.corps(model, Identites.joueur())
 	gear = GearStats.of(Wardrobe.look(), Save.settings.gear == "snowboard")
 	skier.gear = gear
 	model.tenue = gear.tenue
@@ -906,5 +985,5 @@ func take_photo() -> void:
 	Sfx.play("photo")
 	hud.visible = true
 	if world.activities.photo_taken(cam).is_empty():
-		hud.toast("Photo prise", "Rangée dans le dossier photos." if ok else "Non enregistrée.", UiKit.TEAL)
+		hud.toast("Photo prise", "Rangée dans le dossier photos." if ok else "Non enregistrée.", UiKit.TEAL, not ok)
 	get_tree().create_timer(2.5).timeout.connect(func() -> void: hud.visible = state != State.PHOTO and state != State.MENU)

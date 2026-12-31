@@ -525,7 +525,7 @@ func _resume() -> void:
 	var p := main.skier.pos
 	main.to_menu()
 	await wait(0.3)
-	check(main.menu._resume_box.visible and _focus() == main.menu._resume, "le menu propose « Continuer », déjà choisi (%s)" % main.menu._resume_text.text.strip_edges())
+	check(main.menu._home.reprise.is_visible_in_tree() and _focus() == main.menu._home.reprise, "le menu propose « Continuer », déjà choisi (%s)" % main.menu._home.reprise_texte.text.strip_edges())
 	var full := main.menu.size
 	main.menu.size = Vector2.ZERO             # menu pas encore mis en page, comme au rechargement d'une station
 	main.menu._frame_plan()
@@ -550,6 +550,8 @@ func _resume() -> void:
 	main.to_menu()
 	await wait(0.2)
 	main.menu.show_page("depart")
+	await key(KEY_ESCAPE)
+	check(main.menu._page == "jouer", "Échap revient au choix Libre ou Épreuves")
 	await key(KEY_ESCAPE)
 	check(main.menu._page == "accueil", "Échap revient à l'accueil du menu")
 	main.start()
@@ -591,7 +593,7 @@ func _captures(dir: String, wardrobe_only: bool) -> void:
 				continue
 			if main.state != Main.State.MENU:
 				main.to_menu()
-			for p: String in ["accueil", "depart", "stations"]:
+			for p: String in ["accueil", "jouer", "epreuves", "depart", "stations"]:
 				main.menu.show_page(p)
 				await wait(0.5)
 				await _save(dir, "%s_menu_%s" % [tag, p])

@@ -115,6 +115,14 @@ static func pause(main: Node) -> Control:
 	var m := sheet("Pause", 560)
 	var v: VBoxContainer = m[1]
 	v.add_child(UiKit.button("Reprendre", main.close_screen, true))
+	var co: Courses = main.courses
+	if co.phase != Courses.Phase.LIBRE:
+		var e := co.epreuve
+		v.add_child(UiKit.button("Recommencer l'épreuve", co.lancer.bind(e), false, "horloge"))
+		v.add_child(UiKit.button("Quitter l'épreuve", func() -> void:
+			co.arreter()
+			main.close_screen(), false, "quitter"))
+		v.add_child(UiKit.rule())
 	v.add_child(UiKit.button("Plan des pistes", main.open_map, false, "plan"))
 	v.add_child(UiKit.button("Carnet", main.open_journal, false, "carnet"))
 	v.add_child(UiKit.button("Revoir et filmer", main.open_replay, false, "reprendre"))
@@ -132,14 +140,11 @@ static func pause(main: Node) -> Control:
 	hours.changed.connect(func(x: float) -> void:
 		main.change_sky(Menu.HOURS[int(x)][1], -1 if sky.auto_weather else int(sky.weather)))
 	v.add_child(hours)
-	var w := UiKit.Dial.new("Météo", 0 if sky.auto_weather else int(sky.weather) + 1, ["Changeante"] + SkyCycle.WEATHER_NAMES)
+	var w := Menu.meteo_dial(main, 0 if sky.auto_weather else int(sky.weather) + 1)
 	w.changed.connect(func(x: float) -> void:
-		main.change_sky(-1.0, int(x) - 1))
-	if bool(Save.settings.meteo_reelle) and not bool(Save.settings.hors_connexion):   # le vrai temps commande
-		v.add_child(UiKit.wrapped("Météo réelle : elle suit le temps de la vraie station. À changer dans Réglages, Jeu."))
-		w.free()
-	else:
-		v.add_child(w)
+		if x <= SkyCycle.WEATHER_NAMES.size():
+			main.change_sky(-1.0, int(x) - 1))
+	v.add_child(w)
 	return m[0]
 
 

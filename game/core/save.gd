@@ -9,8 +9,11 @@ const DEFAULTS := {
 	"depth_of_field": false, "graphics": {}, "keys": {}, "pad": {}, "wear": {},
 	"show_fps": false, "rumble": true, "avalanches": true,
 	"meteo_reelle": false, "heure_reelle": false, "updates": true,
-	"presentation_tele": true, "joueur": {"nom": "Toi", "pays": "fr", "dossard": 7},   ## courses façon télé
+	"presentation_tele": true, "joueur": {"nom": "Toi", "pays": "fr", "dossard": 7, "silhouette": 1, "peau": 1, "cheveux": 1},   ## courses façon télé
 	"hors_connexion": false,   ## vrai : le jeu n'envoie aucune demande sur Internet
+	"notifications": 1,        ## 0 toutes, 1 essentielles, 2 aucune
+	"difficulte_courses": 1,   ## 0 facile, 1 normale, 2 difficile
+	"presets": {},             ## tenues du joueur : nom -> {outfit, gear, wear}
 }
 
 var settings: Dictionary = DEFAULTS.duplicate(true)
@@ -44,8 +47,8 @@ func load_file() -> void:
 		# copie : un dictionnaire pris dans la constante serait en lecture seule
 		settings[key] = (value as Dictionary).duplicate(true) if value is Dictionary else value
 	settings.quality = int(settings.quality)
-	settings.outfit = int(settings.outfit)
-	settings.hud_mode = int(settings.hud_mode)
+	for key: String in ["outfit", "hud_mode", "notifications", "difficulte_courses"]:
+		settings[key] = int(settings[key])
 	progress = data.get("progress", {})
 
 

@@ -588,3 +588,39 @@ func _purs() -> int:
 			var p := im.get_pixel(x, y)
 			n += int(maxf(p.r, maxf(p.g, p.b)) > 0.98 and minf(p.r, minf(p.g, p.b)) < 0.01)
 	return n
+
+
+## Image de la page d'accueil (assets/accueil/accueil.jpg) : le Cervin au-dessus du village (station zermatt).
+func _v_affiche() -> void:
+	var d := main.world.station
+	var cervin := Vector2((7.6586 - float(d.doc.lon)) * 111320.0 * cos(deg_to_rad(float(d.doc.lat))), -(45.9763 - float(d.doc.lat)) * 111320.0)
+	var choix := []
+	for r in main.world.activities.runs:
+		var pts: Array = r.points
+		for i in range(6, pts.size() - 6, 3):
+			var bas: Vector2 = (pts[i + 2] - pts[i]).normalized()
+			var vers: Vector2 = cervin - pts[i]
+			if d.height_at(pts[i + 2].x, pts[i + 2].y) > d.height_at(pts[i].x, pts[i].y) - 4.0 or vers.length() > 9000.0:
+				continue
+			choix.append([absf(bas.angle_to(vers)) + vers.length() / 20000.0, pts[i], bas, vers.normalized(), r.name])
+	choix.sort_custom(func(a: Array, b: Array) -> bool: return a[0] < b[0])
+	var vus := {}
+	for c: Array in choix:
+		if vus.has(c[4]) or vus.size() >= 5:
+			continue
+		vus[c[4]] = true
+		_play()
+		main._fade.visible = false
+		main._ui.visible = false
+		main.place(Vector3(c[1].x, 0, c[1].y), Vector3(c[2].x, 0, c[2].y))
+		if vus.size() < 5:
+			continue
+		var s := main.skier
+		var f := Vector3(c[3].x, 0, c[3].y)
+		var cote := f.cross(Vector3.UP).normalized()
+		main.cam.fov = 48.0
+		var de: Vector3 = s.pos - f * 9.0 - cote * 2.4 + Vector3(0, 3.4, 0)
+		await _look(de, de + f * 100.0 + Vector3(0, 6.0, 0), SkyCycle.Weather.CLAIR, 9.6)
+		await RenderingServer.frame_post_draw
+		get_viewport().get_texture().get_image().save_jpg("%s/accueil.jpg" % out, 0.92)
+		main._ui.visible = true

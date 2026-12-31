@@ -26,6 +26,7 @@ var _scroll: ScrollContainer
 var _tint: UiKit.Dial
 var _tint_box := UiKit.vbox(0)
 var _back: Button
+var _champ: LineEdit             ## nom de la tenue, dans « Mes tenues »
 var _stage: Stage
 var _booth := Booth.new()
 var _brand := UiKit.soft("", UiKit.T_BODY)
@@ -101,6 +102,7 @@ func _init(main: Main) -> void:
 func _ready() -> void:
 	UiKit.full(self)
 	_families = [{"id": "tenue", "nom": "Ensembles", "articles": _outfits()}]
+	_families.append({"id": "mes", "nom": "Mes tenues", "articles": []})
 	_families.append_array(stock().familles)
 
 	_stage = Stage.new()
@@ -132,7 +134,9 @@ func _ready() -> void:
 		b.focus_entered.connect(show_family.bind(f.id))
 		b.pressed.connect(func() -> void:
 			if _grid.get_child_count() > 0:
-				_worn_card().grab_focus())
+				_worn_card().grab_focus()
+			elif _champ:
+				_champ.grab_focus())
 		_rail[f.id] = b
 		rail.add_child(b)
 
@@ -150,6 +154,11 @@ func _ready() -> void:
 	all.add_child(foot)
 	_back = UiKit.button("Retour", _main.back, true)
 	foot.add_child(_back)
+	foot.add_child(UiKit.button("Mon skieur", _main.open_identite, false, "voyageur"))
+	visibility_changed.connect(func() -> void:       # retour de « Mon skieur »
+		if is_visible_in_tree():
+			get_tree().root.disable_3d = true
+			_stage.dress(_family))
 
 	_make_sheet()
 	resized.connect(_fit)
@@ -161,7 +170,7 @@ func _ready() -> void:
 
 func _exit_tree() -> void:
 	Booth.shots.clear()
-	get_tree().root.disable_3d = _main.menu.visible
+	_main.regler_3d()
 
 
 ## Fiche de la pièce, en bas à droite.
@@ -225,6 +234,10 @@ func show_family(id: String) -> void:
 	for c in _grid.get_children():
 		_grid.remove_child(c)
 		c.queue_free()
+	if id == "mes":
+		_montrer_tenues()
+		return
+	_champ = null
 	var worn := _choice(id).get_slice("/", 0)
 	for a: Dictionary in (_families.filter(func(f: Dictionary) -> bool: return f.id == id)[0] as Dictionary).articles:
 		var mine: bool = a.id == worn
@@ -245,10 +258,16 @@ func show_family(id: String) -> void:
 ## bord des vignettes sauterait dans une autre catégorie.
 func _link() -> void:
 	var n := _grid.get_child_count()
-	if n == 0:
+	if _family == "":
 		return
 	var rung: Rung = _rail[_family]
-	var below: Control = _tint if _tint else _back
+	var below: Control = _tint if _tint else (_champ if _champ else _back)
+	if _champ:
+		_aim(_champ, SIDE_TOP, _grid.get_child(n - 1) if n > 0 else rung)
+	if n == 0:
+		if _champ:
+			_aim(rung, SIDE_RIGHT, _champ)
+		return
 	_aim(rung, SIDE_RIGHT, _worn_card())
 	for i in n:
 		var c: Card = _grid.get_child(i)
@@ -282,13 +301,132 @@ func _worn_card() -> Card:
 func _put_on(card: Card) -> void:
 	if _family == "tenue":
 		_main.set_gear(Save.settings.gear, int(card.article.id))
+	elif _family == "mes":
+		_charger(card.choice)
 	else:
 		_store(card.choice)
 	for c: Card in _grid.get_children():
 		c.choose(c == card)
 	_stage.dress(_family)
+	if _family == "mes":
+		return
 	_refresh_alone()
 	_write_tints()
+
+
+# ---------------------------------------------------------------- mes tenues
+
+## Tenue portée, telle qu'elle est gardée.
+static func portee() -> Dictionary:
+	return {"outfit": int(Save.settings.outfit), "gear": Save.settings.gear, "wear": (Save.settings.wear as Dictionary).duplicate()}
+
+
+static func _pareilles(a: Dictionary, b: Dictionary) -> bool:
+	return int(a.outfit) == int(b.outfit) and a.gear == b.gear and a.wear == b.wear
+
+
+## Pièces d'une tenue gardée : son ensemble, puis ses écarts.
+static func pieces(p: Dictionary) -> Dictionary:
+	var out := look(int(p.outfit))
+	for f: String in p.wear:
+		if not article(f, p.wear[f]).is_empty():
+			out[f] = p.wear[f]
+	return out
+
+
+func _charger(nom: String) -> void:
+	var p: Dictionary = Save.settings.presets[nom]
+	_main.set_gear(p.gear, int(p.outfit))
+	Save.settings.wear = (p.wear as Dictionary).duplicate()
+	_main._wear_all()
+	Save.store()
+
+
+func _montrer_tenues(garde := "") -> void:
+	for c in _grid.get_children():
+		_grid.remove_child(c)
+		c.queue_free()
+	var noms: Array = Save.settings.presets.keys()
+	noms.sort_custom(func(a: String, b: String) -> bool: return a.naturalnocasecmp_to(b) < 0)
+	for nom: String in noms:
+		var p: Dictionary = Save.settings.presets[nom]
+		var porte := pieces(p)
+		var teintes := []
+		for f: String in ["casque", "veste", "pantalon"]:
+			teintes.append(colors(article(f, porte[f]), porte[f])[0])
+		var a := {"id": nom, "marque": "Snowboard" if p.gear == "snowboard" else "Skis", "modele": nom, "couleurs": teintes,
+			"detail": "%s, %s" % [label_of(article("veste", porte.veste)), label_of(article(p.gear, porte[p.gear]))]}
+		var c := Card.new("mes", a, nom, _pareilles(p, portee()))
+		c.key = "mes:%s:%d" % [nom, p.hash()]
+		c.focus_entered.connect(func() -> void:
+			_describe(a)
+			_champ.text = nom
+			_champ.text_changed.emit(nom))
+		c.pressed.connect(_put_on.bind(c))
+		_grid.add_child(c)
+		_booth.ask(c.key, "mes", nom)
+	_stage.dress("")
+	_stage.frame("tenue")
+	_alone = false
+	_stage.isolate("", "")
+
+	for c in _tint_box.get_children():
+		_tint_box.remove_child(c)
+		c.queue_free()
+	_tint = null
+	if noms.is_empty():
+		_tint_box.add_child(UiKit.wrapped("Garde ici la tenue que tu portes : écris son nom, puis « Enregistrer ». Tu la retrouveras d'un appui.", UiKit.T_BODY))
+	_tint_box.add_child(UiKit.rule())
+	var libre := 1
+	while Save.settings.presets.has("Tenue %d" % libre):
+		libre += 1
+	_champ = UiKit.champ(garde if garde != "" else "Tenue %d" % libre, "Nom de la tenue", 20)
+	_tint_box.add_child(_champ)
+	var h := HFlowContainer.new()
+	h.add_theme_constant_override("h_separation", UiKit.S2)
+	_tint_box.add_child(h)
+	var garder := UiKit.button("Enregistrer", func() -> void:
+		var nom := _champ.text.strip_edges()
+		if nom != "":
+			Save.settings.presets[nom] = portee()
+			Save.store()
+			_montrer_tenues(nom)
+			_champ.grab_focus())
+	var oter := UiKit.button("Supprimer", Callable())
+	var sur := [false]
+	for l in oter.pressed.get_connections():
+		oter.pressed.disconnect(l.callable)
+	oter.pressed.connect(func() -> void:
+		Sfx.play("click")
+		if not sur[0]:
+			sur[0] = true
+			oter.text = "Appuie encore pour supprimer"
+			return
+		Save.settings.presets.erase(_champ.text.strip_edges())
+		Save.store()
+		_montrer_tenues()
+		_champ.grab_focus())
+	h.add_child(garder)
+	h.add_child(oter)
+	var relire := func(t: String) -> void:
+		var existe: bool = Save.settings.presets.has(t.strip_edges())
+		garder.text = "Remplacer par la tenue portée" if existe else "Enregistrer"
+		garder.disabled = t.strip_edges() == ""
+		oter.visible = existe
+		oter.text = "Supprimer"
+		sur[0] = false
+	_champ.text_changed.connect(relire)
+	_champ.text_submitted.connect(func(_t: String) -> void: garder.grab_focus())
+	relire.call(_champ.text)
+	_aim(_champ, SIDE_BOTTOM, garder)
+	for b: Button in [garder, oter]:
+		_aim(b, SIDE_TOP, _champ)
+		_aim(b, SIDE_BOTTOM, _back)
+	if noms.is_empty():
+		_describe({"modele": "Mes tenues", "detail": "La tenue que tu portes en ce moment."})
+	else:
+		_describe(_worn_card().article)
+	_link()
 
 
 ## Barres des effets sur la glisse : la pièce regardée, un trait pour celle qu'on porte, et le vrai chiffre.
@@ -380,6 +518,10 @@ func _describe(a: Dictionary) -> void:
 		words.append(USAGES.get(a.usage, a.usage))
 	if a.has("detail"):
 		words.append(a.detail)
+	if _choice(_family).get_slice("/", 0) == a.get("id", "") and not a.is_empty():
+		for t: Dictionary in tints(a):
+			if t.get("jeu", false) and t.id == _choice(_family).get_slice("/", 1):
+				words.append("Couleur propre au jeu")
 	if a.has("annee"):
 		words.append("Collection %s" % a.annee)
 	_detail.text = ". ".join(words)
@@ -400,7 +542,7 @@ func _describe(a: Dictionary) -> void:
 # ---------------------------------------------------------------- pièce seule et commandes
 
 func _can_isolate() -> bool:
-	return _family != "tenue" and not (_worn().get("couleurs", []) as Array).is_empty()
+	return not _family in ["tenue", "mes"] and not (_worn().get("couleurs", []) as Array).is_empty()
 
 
 ## Fiche de la pièce portée dans la catégorie ouverte.
@@ -579,7 +721,13 @@ class Stage extends SubViewportContainer:
 	## Feuilleter les skis ou les snowboards les montre aux pieds, sans changer le matériel du joueur.
 	func dress(family := "") -> void:
 		model.dress(int(Save.settings.outfit), family == "snowboard" or (Save.settings.gear == "snowboard" and not family in ["ski", "fixation", "baton"]))
+		habiller()
+
+	func habiller() -> void:
+		if model._worn.is_empty():
+			model.dress(int(Save.settings.outfit), Save.settings.gear == "snowboard")
 		model.wear(Wardrobe.look())
+		SkierGear.corps(model, Identites.joueur())
 
 	func frame(family: String) -> void:
 		var v: Array = VIEWS.get(family, VIEWS.tenue)
@@ -684,13 +832,16 @@ class Booth extends SubViewport:
 	func _shoot(job: Array) -> void:
 		var n: Node3D
 		var angle := Vector3(0.55, 0.32, -1.0)
-		if job[1] == "tenue":
+		if job[1] in ["tenue", "mes"]:
+			if job[1] == "mes" and not Save.settings.presets.has(job[2]):      # supprimée entre-temps
+				return
+			var tenue: Dictionary = Save.settings.presets[job[2]] if job[1] == "mes" else {"outfit": int(job[2]), "wear": {}}
 			if _doll == null:
 				_doll = SkierModel.new()
 				add_child(_doll)
 			_doll.visible = true
-			_doll.dress(int(job[2]), false)
-			_doll.wear(Wardrobe.look(int(job[2])))
+			_doll.dress(int(tenue.outfit), false)
+			_doll.wear(Wardrobe.pieces(tenue))
 			_doll.pose_idle(0.02)
 			n = _doll
 			_aim(AABB(Vector3(-0.3, 0.82, -0.05), Vector3(0.6, 0.84, 0.1)), Vector3(0.5, 0.12, -1.0))
@@ -800,7 +951,7 @@ class Card extends Button:
 		if shot:
 			# Un ensemble remplit la vignette ; une pièce y tient entière.
 			var ratio := area.size / shot.get_size()
-			if _family == "tenue":
+			if _family in ["tenue", "mes"]:
 				var part := area.size / maxf(ratio.x, ratio.y)
 				draw_texture_rect_region(shot, area, Rect2((shot.get_size() - part) * 0.5, part))
 			else:

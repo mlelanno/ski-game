@@ -43,6 +43,12 @@ var _slalom := PanelContainer.new()
 var _slalom_text := UiKit.title("", 40)
 var _toasts := UiKit.vbox(UiKit.S2)
 var _toast_queue: Array[Array] = []
+var _dite := ""                ## dernière annonce, pour ne pas la répéter aussitôt
+var _dite_a := -1e9
+var _figure := VBoxContainer.new()
+var _figure_nom := UiKit.title("", 58)
+var _figure_points := UiKit.title("", 40, UiKit.HERE)
+var _figure_tw: Tween
 var _map := MiniMap.new()
 var _but := Buts.new()
 var _legende: Legendes
@@ -140,6 +146,21 @@ func _ready() -> void:
 	ph.add_child(_prompt_keys)
 	ph.add_child(_prompt_text)
 	_prompt.visible = false
+
+	_figure.add_theme_constant_override("separation", -10)
+	_figure.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_figure.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM)
+	_figure.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	_figure.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	_figure.offset_bottom = -110
+	_figure.offset_top = -110
+	for l: Label in [_figure_nom, _figure_points]:
+		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		l.add_theme_color_override("font_outline_color", UiKit.INK)
+		l.add_theme_constant_override("outline_size", 14)
+		_figure.add_child(l)
+	_figure.visible = false
+	layer.add_child(_figure)
 
 	_plate(_end, layer, Control.PRESET_CENTER)
 	_end.grow_horizontal = Control.GROW_DIRECTION_BOTH
@@ -408,12 +429,46 @@ func _show_prompt() -> void:
 	_prompt.reset_size()
 
 
-## Deux annonces à la fois au plus : les suivantes attendent leur tour.
-func toast(title: String, content: String, color: Color) -> void:
-	if _toasts.get_child_count() >= 2:
-		if _toast_queue.size() < 6:
-			_toast_queue.append([title, content, color])
+## Nom et points d'une figure, au bas de l'écran, le temps de les lire.
+func figure(f: Dictionary) -> void:
+	var nom := str(f.get("nom", ""))
+	if nom == "":
 		return
+	_figure_nom.text = nom
+	var points := int(f.get("points", 0))
+	_figure_points.text = "+ %s" % UiKit.number(points)
+	_figure_points.visible = points > 0 and bool(f.get("reussie", true))
+	if _figure_tw:
+		_figure_tw.kill()
+	_figure.visible = true
+	_figure.modulate.a = 1.0
+	_figure.reset_size()
+	_figure_tw = create_tween()
+	_figure_tw.tween_interval(1.7)
+	_figure_tw.tween_property(_figure, "modulate:a", 0.0, UiKit.time(UiKit.D_LONG))
+	_figure_tw.tween_callback(_figure.hide)
+
+
+## Une annonce à la fois. `essentiel` faux : une découverte ou une petite aide, montrée seulement si le joueur
+## a choisi « Toutes ». Au plus deux attendent ; une annonce déjà dite à l'instant ne revient pas.
+func toast(title: String, content: String, color: Color, essentiel := true) -> void:
+	var choix := int(Save.settings.notifications)
+	if choix == 2 or (choix == 1 and not essentiel):
+		return
+	var t := Time.get_ticks_msec() / 1000.0
+	if title + content == _dite and t - _dite_a < 8.0:
+		return
+	_dite = title + content
+	_dite_a = t
+	if _toasts.get_child_count() >= 1:
+		if _toast_queue.size() >= 2:
+			_toast_queue.pop_front()
+		_toast_queue.append([title, content, color])
+		return
+	_annoncer(title, content, color)
+
+
+func _annoncer(title: String, content: String, color: Color) -> void:
 	var p := PanelContainer.new()
 	p.tree_exited.connect(_next_toast, CONNECT_DEFERRED)
 	p.add_theme_stylebox_override("panel", UiKit.flat(UiKit.PLATE, UiKit.RADIUS, Vector2(UiKit.S4, UiKit.S3)))
@@ -429,17 +484,19 @@ func toast(title: String, content: String, color: Color) -> void:
 	var v := UiKit.vbox(-6)
 	h.add_child(v)
 	v.add_child(UiKit.title(title, 32))
-	v.add_child(UiKit.soft(content))
+	var mot := UiKit.wrapped(content)
+	mot.custom_minimum_size.x = minf(UiKit.font(600).get_string_size(content, HORIZONTAL_ALIGNMENT_LEFT, -1, UiKit.T_SMALL).x + 6.0, 380.0)
+	v.add_child(mot)
 	_toasts.add_child(p)
 	p.modulate.a = 0.0
 	var tw := p.create_tween()
 	tw.tween_property(p, "modulate:a", 1.0, UiKit.time(UiKit.D_SHORT))
-	tw.tween_interval(3.6 if _toast_queue.is_empty() else 2.4)
+	tw.tween_interval(2.6 if _toast_queue.is_empty() else 1.8)
 	tw.tween_property(p, "modulate:a", 0.0, UiKit.time(UiKit.D_LONG))
 	tw.tween_callback(p.queue_free)
 
 
 func _next_toast() -> void:
-	if is_inside_tree() and not _toast_queue.is_empty() and _toasts.get_child_count() < 2:
+	if is_inside_tree() and not _toast_queue.is_empty() and _toasts.get_child_count() < 1:
 		var t: Array = _toast_queue.pop_front()
-		toast(t[0], t[1], t[2])
+		_annoncer(t[0], t[1], t[2])

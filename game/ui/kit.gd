@@ -428,6 +428,27 @@ class Icon extends Control:
 		UiKit.draw_icon(self, kind, Vector2.ZERO, size.x, color)
 
 
+## Champ de saisie du jeu.
+static func champ(content: String, attente := "", longueur := 0) -> LineEdit:
+	var c := LineEdit.new()
+	c.text = content
+	c.placeholder_text = attente
+	c.max_length = longueur
+	c.custom_minimum_size.y = TARGET
+	c.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	for s: String in ["normal", "focus"]:
+		var box := flat(WELL, RADIUS, Vector2(18, 8))
+		if s == "focus":
+			box.bg_color = Color.TRANSPARENT
+			box.border_color = HERE
+			box.set_border_width_all(3)
+		c.add_theme_stylebox_override(s, box)
+	c.add_theme_color_override("font_color", SNOW)
+	c.add_theme_color_override("font_placeholder_color", SNOW_SOFT)
+	c.add_theme_color_override("caret_color", HERE)
+	return c
+
+
 # Traits : suites de x, y sur 24. "f" = plein.
 const ICONS := {
 	"telesiege": [[3, 4, 21, 2], [12, 3, 12, 9, 7, 9, 7, 17, 18, 17], [7, 13, 16, 13], [17, 17, 17, 21]],
@@ -449,6 +470,7 @@ const ICONS := {
 	"neige": [[12, 2, 12, 22], [3.3, 7, 20.7, 17], [20.7, 7, 3.3, 17], [9, 3.5, 12, 6.5, 15, 3.5], [9, 20.5, 12, 17.5, 15, 20.5]],
 	"brouillard": [[2, 7, 15, 7], [18, 7, 22, 7], [2, 12, 5, 12], [8, 12, 22, 12], [2, 17, 12, 17], [15, 17, 20, 17]],
 	"vent": [[2, 9, 15, 9, 18, 6, 15, 3, 12, 4.5], [2, 14, 19, 14, 22, 17, 19, 20.5, 16, 19]],
+	"voyageur": [[12, 2, 15.5, 4.5, 15.5, 8.5, 12, 11, 8.5, 8.5, 8.5, 4.5, 12, 2], [3, 22, 4.5, 16, 9, 13.5, 15, 13.5, 19.5, 16, 21, 22, 3, 22]],
 	"nuage": [[5, 19, 2, 15, 5, 11, 8, 11, 11, 6, 16, 6.5, 18.5, 11, 22, 14, 20, 19, 5, 19]],
 	"plan": [[2, 6, 9, 3, 15, 6, 22, 3, 22, 18, 15, 21, 9, 18, 2, 21, 2, 6], [9, 3, 9, 18], [15, 6, 15, 21]],
 	"carnet": [[5, 2, 19, 2, 19, 22, 5, 22, 5, 2], [9, 2, 9, 22], [12, 7, 16, 7], [12, 11, 16, 11]],
