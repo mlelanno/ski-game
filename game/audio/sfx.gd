@@ -23,6 +23,8 @@ const SHOTS := {
 	"pole": ["baton", 6, 0.6], "step": ["pas", 8, 0.8], "ice": ["glace", 6, 0.9], "water": ["eau", 6, 0.9],
 	"bird": ["mesange", 5, 0.6], "woodpecker": ["pic", 3, 0.5], "raven": ["corbeau", 3, 0.6], "pylon": ["pylone", 5, 0.6],
 	"voile_claque": ["voile_claque", 4, 0.9],
+	"clameur": ["clameur", 3, 1.0], "cloches": ["cloches", 3, 0.7], "bip": ["bip", 1, 0.7], "bip_long": ["bip_long", 1, 0.8],
+	"portillon": ["portillon", 3, 1.0], "souffle_effort": ["souffle_effort", 3, 0.8],
 }
 const MUSIC := ["musique_1", "musique_2"]
 const CLEAR := 20000.0         ## filtre ouvert (Hz)

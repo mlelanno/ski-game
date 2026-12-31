@@ -468,7 +468,7 @@ func _update_prompt() -> void:
 	if riding:
 		hud.prompt("interact", "Arriver tout de suite")
 		return
-	var geste := engins.invite()
+	var geste := engins.invite() if courses.phase == Courses.Phase.LIBRE or courses.epreuve.genre in ["vol", "motoneige"] else []
 	if not geste.is_empty():
 		hud.prompt(geste[0], geste[1])
 		return
@@ -480,7 +480,7 @@ func _update_prompt() -> void:
 		hud.prompt("interact", "S'inscrire et partir : %s" % ici.titre)
 		return
 	var near := world.lifts.nearest_station(skier.pos, skier.forward())
-	if near.is_empty() or skier.speed() > 9.0 or skier.airborne:
+	if near.is_empty() or skier.speed() > 9.0 or skier.airborne or courses.phase != Courses.Phase.LIBRE:
 		hud.prompt("", "")
 		return
 	var l: Lift = near.lift
@@ -495,6 +495,8 @@ func _needs_skis(l: Lift) -> bool:
 
 
 func _interact() -> void:
+	if courses.repondre():
+		return
 	if riding:
 		_flash(0.5)
 		_arrive(riding, ride_side)
@@ -507,7 +509,7 @@ func _interact() -> void:
 		courses.lancer(ici)
 		return
 	var near := world.lifts.nearest_station(skier.pos, skier.forward())
-	if near.is_empty():
+	if near.is_empty() or courses.interdit("remontee"):
 		return
 	if _needs_skis(near.lift):
 		hud.toast("Skis aux pieds", "Télésièges et téléskis se prennent chaussé. À pied : télécabine ou téléphérique.", UiKit.TEAL)
@@ -567,6 +569,8 @@ func _unhandled_input(e: InputEvent) -> void:
 		var click := e as InputEventMouseButton
 		if skier.death_time > 0.5 and (go or (click and click.pressed and click.button_index == MOUSE_BUTTON_LEFT)):
 			skier.revive()
+	elif courses.refuse(e):
+		pass
 	elif e.is_action_pressed("interact"):
 		_interact()
 	elif e.is_action_pressed("map"):
@@ -636,7 +640,7 @@ func toggle_lamp() -> void:
 
 
 func respawn() -> void:
-	if riding:
+	if riding or courses.demander():
 		return
 	var near := world.activities.nearest_run_point(skier.pos)
 	if near.is_empty():

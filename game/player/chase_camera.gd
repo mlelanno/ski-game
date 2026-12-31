@@ -24,6 +24,8 @@ var solids: Solids
 var skier: Skier               ## donne vitesse, virage et inclinaison ; facultatif
 var preset := 1
 var orbit := Vector2.ZERO      ## décalage lacet, tangage
+var pres := 0.0                ## 1 : basse et tout près, avant un départ
+var cote := 0.0                ## alors, décalée d'autant (rad)
 var fov_goal := Tuning.CAM_FOV
 
 var _focus := Vector3.ZERO
@@ -155,9 +157,10 @@ func follow(target: Vector3, yaw: float, speed: float, delta: float) -> void:
 	if riding:
 		_y = Vector2(target.y, 0.0)
 
-	_back = _spring(_back, float(view[0]) + Tuning.CAM_SPEED_BACK * smoothstep(Tuning.CAM_FAST.x, Tuning.CAM_FAST.y, speed) + (skier.engin.camera.x if skier.engin else AIR.x * figure), 3.0, delta)
-	_high = _spring(_high, float(view[1]) + (skier.engin.camera.y if skier.engin else AIR.y * figure), 3.0, delta)
-	var a := _yaw.x + orbit.x
+	var vif := 7.0 if pres > 0.0 else 3.0
+	_back = _spring(_back, lerpf(float(view[0]), 2.9, pres) + Tuning.CAM_SPEED_BACK * smoothstep(Tuning.CAM_FAST.x, Tuning.CAM_FAST.y, speed) + (skier.engin.camera.x if skier.engin else AIR.x * figure), vif, delta)
+	_high = _spring(_high, lerpf(float(view[1]), 0.85, pres) + (skier.engin.camera.y if skier.engin else AIR.y * figure), vif, delta)
+	var a := _yaw.x + orbit.x + cote * pres
 	var behind := Vector3(sin(a), 0, cos(a))
 	var hill := station.height_at(_focus.x + behind.x * _back.x, _focus.z + behind.z * _back.x) - station.height_at(_focus.x, _focus.z)
 	_rise = _spring(_rise, clampf(hill, -0.45 * _back.x, 0.9 * _back.x) * (0.85 if hill > 0.0 else 0.5) * (1.0 - libre), 4.0, delta)

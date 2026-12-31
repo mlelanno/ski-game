@@ -272,6 +272,7 @@ func _epreuves() -> void:
 	main.start()
 	main.world.sky.fade_to(11.0, 0, 0.0)           # temps clair : des mesures comparables d'un passage à l'autre
 	main.set_process(false)
+	toutes_les_epreuves()
 	var res := [{}]
 	co.finie.connect(func(r: Dictionary) -> void: res[0] = r)
 	var genres := {}
@@ -344,6 +345,7 @@ func _epreuves() -> void:
 func _images_jeu(dir: String, tag: String) -> void:
 	var co := main.courses
 	main.start()
+	toutes_les_epreuves()
 	Save.items("zermatt", "epreuves")[co.liste()[0].id] = {"valeur": 97.4, "medaille": 2, "essais": 3}
 	Save.settings.presentation_tele = false
 	main._push(CoursesUi.identite(main))
