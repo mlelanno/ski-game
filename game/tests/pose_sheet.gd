@@ -47,6 +47,7 @@ func _ready() -> void:
 			"repos": await _idle()
 			"cycles": await _cycles(maxi(outfit, 0), a.size() > 3)
 			"points": await _points()
+			"figures": await _figures(maxi(outfit, 0), a.size() > 3)
 			"mort": await _death(maxi(outfit, 0), a.size() > 3)
 		_stage.free()
 	get_tree().quit()
@@ -252,6 +253,60 @@ func _cycles(outfit: int, board: bool) -> void:
 		_cam.projection = Camera3D.PROJECTION_PERSPECTIVE
 		for m in all:
 			m.free()
+
+
+## Une ligne par figure, jouée par la vraie physique sur un tremplin moyen : du départ à la réception.
+func _figures(outfit: int, board: bool) -> void:
+	const COLS := 10
+	var saut := preload("res://tests/v4_figures.gd")
+	var cas := [["Backflip", 0.0, -1.0, ""], ["Frontflip", 0.0, 1.0, ""], ["360 droite", 1.0, 0.0, ""], ["Cork droite", 1.0, -1.0, ""], ["Misty gauche", -1.0, 1.0, ""], ["Grab A", 0.0, 0.0, "a"], ["Grab B", 0.0, 0.0, "b"], ["180 grab A", 0.5, 0.0, "a"]]
+	_cam.projection = Camera3D.PROJECTION_ORTHOGONAL
+	_cam.size = 10.4
+	for vue: Array in [["cote", Vector3(12, 1.5, 0)], ["dos", Vector3(0, 2.5, -12)]]:
+		var sheet := Image.create(160 * COLS, 225 * cas.size(), false, Image.FORMAT_RGB8)
+		for row in cas.size():
+			var s: Skier = saut.Essai.new()
+			s.module = true
+			s.board = board
+			var neige: SnowField = SIM.Fixed.new("damée")
+			_stage.add_child(neige)
+			s.setup(saut.Rampe.new(14.0, 1.7), neige)
+			s.place(0.0, 20.0, Vector3(0, 0, 1))
+			s.vel = (s.forward() - s.normal * s.forward().dot(s.normal)).normalized() * 13.0
+			var m := SkierModel.new()
+			_stage.add_child(m)
+			m.dress(outfit, board)
+			var c := Skier.Controls.new()
+			var n := 0
+			var t := -1.0
+			while n < COLS:
+				if s.airborne and s.pos.z > 39.0 or t >= 0.0:
+					t = maxf(t, 0.0) + 1.0 / 60.0
+				var tient := t > 0.03 and t < 0.80
+				c.steer = cas[row][1] * float(tient)
+				c.tuck = maxf(cas[row][2], 0.0) * float(tient)
+				c.brake = maxf(-cas[row][2], 0.0) * float(tient)
+				c.grab_a = cas[row][3] == "a" and tient
+				c.grab_b = cas[row][3] == "b" and tient
+				s.step(1.0 / 60.0, c)
+				m.pose_from(s, c, 1.0 / 60.0)
+				if t >= n * 0.15:
+					var vers := s.view_pos + Vector3(0, 0.9, 0)
+					_cam.position = vers + vue[1]
+					_cam.look_at(vers)
+					for i in 2:
+						await get_tree().process_frame
+					await RenderingServer.frame_post_draw
+					var img := get_viewport().get_texture().get_image()
+					img.convert(Image.FORMAT_RGB8)
+					var k := img.get_height() / 900.0
+					var bout := img.get_region(Rect2i(int(img.get_width() * 0.5 - 80 * k), int(338 * k), int(160 * k), int(225 * k)))
+					bout.resize(160, 225)
+					sheet.blit_rect(bout, Rect2i(0, 0, 160, 225), Vector2i(n * 160, row * 225))
+					n += 1
+			m.free()
+		sheet.save_png("%s_%s%s.png" % [_prefix, "planche_" if board else "ski_", vue[0]])
+	_cam.projection = Camera3D.PROJECTION_PERSPECTIVE
 
 
 func _slope(deg: float) -> Skier:
