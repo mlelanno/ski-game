@@ -4,13 +4,15 @@ extends RefCounted
 ## Les données viennent de `circuit` (activities/circuit.gd) ; ici, rien que l'affichage.
 
 const NOM := "Grand Circuit"
-const DISCIPLINES := {"skicross": "Skicross"}      ## genres absents du programme du jour
+const DISCIPLINES := {"skicross": "Skicross", "slopestyle": "Slopestyle", "big_air": "Big air"}      ## absents du programme du jour
 const TOURS := {"huitiemes": "Huitièmes de finale", "quarts": "Quarts de finale", "demies": "Demi-finales", "finales": "Finales"}
 
 static var circuit: Object            ## null : pas de compétition dans cette version
 
 
-static func discipline(genre: String) -> String:
+static func discipline(genre: String, format := "") -> String:
+	if DISCIPLINES.has(format):
+		return DISCIPLINES[format]
 	return Courses.GENRES[genre][0] if Courses.GENRES.has(genre) else DISCIPLINES.get(genre, genre.capitalize())
 
 
@@ -42,7 +44,7 @@ static func saison(main: Main) -> Control:
 		return m[0]
 	var suite: Dictionary = {} if s.finie or s.etape >= s.etapes.size() else s.etapes[s.etape]
 	if not suite.is_empty():
-		corps.add_child(UiKit.wrapped(Langue.t("Étape %d sur %d : %s, %s", [s.etape + 1, s.etapes.size(), _station(suite.station), Langue.t(discipline(suite.genre))]), UiKit.T_STRONG, UiKit.HERE))
+		corps.add_child(UiKit.wrapped(Langue.t("Étape %d sur %d : %s, %s", [s.etape + 1, s.etapes.size(), _station(suite.station), Langue.t(discipline(suite.genre, suite.get("format", "")))]), UiKit.T_STRONG, UiKit.HERE))
 	var cols := UiKit.hbox(UiKit.S6)
 	cols.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	corps.add_child(cols)
@@ -187,11 +189,15 @@ static func tableau(main: Main) -> Control:
 			mot = "%s : les deux premiers de ta série passent au tour suivant."
 		else:
 			mot = "Petite finale : pour les places 5 à 8." if mienne.petite else "Grande finale : pour la victoire."
-	var l := UiKit.wrapped(Langue.t(mot, [Langue.t(TOURS[tour.cle])]) if "%s" in mot else Langue.t(mot), UiKit.T_STRONG, UiKit.SNOW)
+	var fini: bool = tour.cle == "finales" and (tour.series as Array).all(func(s: Dictionary) -> bool: return s.finie)
+	var dit := Langue.t(mot, [Langue.t(TOURS[tour.cle])]) if "%s" in mot else Langue.t(mot)
+	if fini and not mienne.is_empty():
+		var moi: Dictionary = mienne.coureurs[(mienne.coureurs as Array).find_custom(func(c: Dictionary) -> bool: return c.get("moi", false))]
+		dit = Langue.t("Skicross terminé : place %d sur %d", [int(moi.rang) + (4 if mienne.petite else 0), 32])
+	var l := UiKit.wrapped(dit, UiKit.T_STRONG, UiKit.SNOW)
 	l.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
 	corps.add_child(l)
 	corps.add_child(Tableau.new(d))
-	var fini: bool = tour.cle == "finales" and (tour.series as Array).all(func(s: Dictionary) -> bool: return s.finie)
 	pied.add_child(UiKit.button("Continuer", _suite.bind(main, fini), true))
 	return racine
 
@@ -392,7 +398,7 @@ class Etapes extends Control:
 				Drapeaux.peindre(self, pays[0], Vector2(52, y + 14), 20.0)
 			CoursesUi.draw_kind(self, "course" if e.genre == "skicross" else e.genre, Vector2(size.x - 78, y + 33), 26.0, ink)
 			_mot(CircuitUi._station(e.station), Vector2(92, y + 3), size.x - 196.0, 700, UiKit.T_BODY, ink)
-			_mot(Langue.t(CircuitUi.discipline(e.genre)), Vector2(92, y + 34), size.x - 196.0, 600, UiKit.T_SMALL, Color(UiKit.INK, 0.8) if on else UiKit.SNOW_SOFT)
+			_mot(Langue.t(CircuitUi.discipline(e.genre, e.get("format", ""))), Vector2(92, y + 34), size.x - 196.0, 600, UiKit.T_SMALL, Color(UiKit.INK, 0.8) if on else UiKit.SNOW_SOFT)
 			if e.faite:
 				draw_string(UiKit.font(700), Vector2(size.x - 52, y + 41), str(e.place) if e.place > 0 else "-", HORIZONTAL_ALIGNMENT_CENTER, 44, UiKit.T_BODY, ink)
 			if not on:

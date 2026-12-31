@@ -72,6 +72,8 @@ func _vider() -> void:
 
 
 func _process(delta: float) -> void:
+	if size.y > get_combined_minimum_size().y + 1.0:      # les textes à la ligne se mesurent après coup
+		reset_size()
 	_tic -= delta
 	if _tic > 0.0 or not visible or _station == "":
 		return

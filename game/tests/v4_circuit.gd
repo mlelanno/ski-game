@@ -54,7 +54,7 @@ class Essai extends RefCounted:
 						c.append({})
 				series.append({"petite": t == 3 and s == 0, "finie": t < tour, "coureurs": c})
 			tours.append({"cle": ["huitiemes", "quarts", "demies", "finales"][t], "series": series})
-		return {"tour": tour, "serie": 0, "tours": tours}
+		return {"tour": mini(tour, 3), "serie": 0, "tours": tours}
 
 	func commencer() -> void:
 		en_cours = true
@@ -100,13 +100,16 @@ func _ready() -> void:
 			get_window().size = t
 			await wait(0.6)
 			await _vues(str(t.y))
+		await wait(0.1)
 		get_window().size = TAILLES[0]
+		await wait(0.2)
 		var l := Longue.new()
 		l.locale = "de"
 		TranslationServer.add_translation(l)
 		TranslationServer.set_locale("de")
 		Langue.actuelle = "de"
 		await wait(0.6)
+		check(tr("Continuer") != "Continuer", "les textes longs sont en place (%s)" % TranslationServer.get_locale())
 		await _vues("long")
 	else:
 		await _clics()
@@ -168,15 +171,15 @@ func _vues(tag: String) -> void:
 	essai.fin_etape = false
 	main.menu.show_page("epreuves")
 	await garde(tag + "_circuit_menu", main.menu, 0.5)
-	for v: Array in [["vide", false, false, false], ["calendrier", true, false, false], ["manche", true, false, false], ["manche_fin", true, true, false], ["tableau", true, false, false], ["globe", true, false, true]]:
+	for v: Array in [["vide", false, false, false], ["calendrier", true, false, false], ["manche", true, false, false], ["manche_fin", true, true, false], ["tableau", true, false, false], ["tableau_fin", true, false, false], ["globe", true, false, true]]:
 		essai.en_cours = v[1]
 		essai.fin_etape = v[2]
 		essai.finie = v[3]
-		essai.tour = 2 if tag == "1080" else 1
+		essai.tour = 4 if v[0] == "tableau_fin" else (2 if tag == "1080" else 1)
 		if v[0] in ["vide", "calendrier"]:
 			main.open_circuit()
 		else:
-			main.open_ecran_circuit({"manche_fin": "manche", "globe": "saison"}.get(v[0], v[0]))
+			main.open_ecran_circuit({"manche_fin": "manche", "tableau_fin": "tableau", "globe": "saison"}.get(v[0], v[0]))
 		await garde("%s_circuit_%s" % [tag, v[0]], main._stack[-1], 0.5)
 		main.close_screen()
 	if tag != "long":

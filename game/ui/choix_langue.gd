@@ -3,6 +3,7 @@ extends Control
 ## Premier lancement : chaque langue écrite dans sa langue. Tout l'écran change dès qu'on en vise une.
 
 signal fini
+var _choisi := false
 
 
 func _ready() -> void:
@@ -25,6 +26,8 @@ func _ready() -> void:
 		b.alignment = HORIZONTAL_ALIGNMENT_CENTER
 		b.add_theme_font_size_override("font_size", UiKit.T_STRONG)
 		b.focus_entered.connect(func() -> void:
+			if _choisi:
+				return
 			Langue.poser(code)
 			get_tree().root.propagate_call("queue_redraw"))
 		v.add_child(b)
@@ -37,6 +40,7 @@ func _ready() -> void:
 
 func _choisir(code: String) -> void:
 	Langue.poser(code)
+	_choisi = true
 	fini.emit()
 
 
