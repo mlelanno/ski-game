@@ -33,6 +33,7 @@ func setup(data: StationData) -> void:
 	var poses := _degager(data.doc, Lift.quais(data.doc), gares)
 	poses = _demeler(poses)
 	data.doc.buildings = gares + poses
+	var auberges := _auberges(data.doc.poi, poses)
 	_archi = Architecture.new(data)
 	var g := Architecture.gammes(data.id)
 	_pres = Modeles.matiere(g[0], g[1], Vector2(-1.0, FIN))
@@ -70,6 +71,56 @@ func setup(data: StationData) -> void:
 		for n: GeometryInstance3D in node.get_children():
 			n.visibility_range_end = 7000.0
 	_fumees()
+	for a: Array in auberges:
+		_enseigne(a[0], a[1])
+
+
+## Bâtiment de chaque auberge nommée, marqué pour que sa cheminée fume : [bâtiment, nom].
+func _auberges(lieux: Array, poses: Array) -> Array:
+	var r := []
+	for p: Dictionary in lieux:
+		if p.kind != "restaurant" or not String(p.name).containsn("auberge"):
+			continue
+		var mieux := []
+		var pres := 14.0
+		for b: Array in poses:
+			var d := Vector2(b[0], b[1]).distance_to(Vector2(p.x, p.z))
+			if d < pres and float(b[2]) * float(b[3]) > 60.0:
+				pres = d
+				mieux = b
+		if not mieux.is_empty() and mieux.size() < 8:
+			mieux.append(true)
+			for b: Array in poses:  # une ferme et sa grange : un seul étage
+				if Vector2(b[0], b[1]).distance_to(Vector2(mieux[0], mieux[1])) < 32.0:
+					b[5] = minf(b[5], 6.8)
+			r.append([mieux, p.name])
+	return r
+
+
+## Grande planche peinte au nom de l'auberge, sur la façade la plus au sud.
+func _enseigne(b: Array, nom: String) -> void:
+	var v: Dictionary = _archi.fiche(b).volumes[0]
+	var face := Transform3D()
+	for k in 4:
+		var tour := Basis(Vector3.UP, k * PI / 2)
+		var f: Transform3D = v.xf * Transform3D(tour, tour * Vector3(0, 0, (v.w if k % 2 == 0 else v.l) * 0.5))
+		if k == 0 or f.basis.z.z > face.basis.z.z:
+			face = f
+	var kit := MeshKit.new()
+	var large := 6.4
+	kit.at(Vector3.ZERO, Vector3(large, 0.95, 0.1), Palette.WOOD_NEW)
+	kit.at(Vector3(0, 0, 0.06), Vector3(large - 0.24, 0.71, 0.04), Palette.WOOD_OLD)
+	var n := MeshKit.instance(kit.mesh())
+	n.transform = face * Transform3D(Basis(), Vector3(0, Architecture.ETAGE + 0.05, 0.42))
+	n.visibility_range_end = 400.0
+	add_child(n)
+	var t := Label3D.new()
+	var font := UiKit.font(900)
+	var place := font.get_string_size(nom, HORIZONTAL_ALIGNMENT_CENTER, -1, 64)
+	Texte3D.regler(t, {text = nom, font = font, font_size = 64, outline_size = 0, modulate = Palette.PAPER, double_sided = false, shaded = true,
+		pixel_size = minf(0.62 / place.y, (large - 0.5) / place.x), texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC})
+	t.position.z = 0.09
+	n.add_child(t)
 
 
 ## Inscrit chaque volume visible (murs, toits, balcons, perrons, annexes, clochers) dans le registre commun.

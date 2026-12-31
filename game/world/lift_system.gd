@@ -122,9 +122,11 @@ func _teinte(l: Lift, mur := 0, motif := 0) -> float:
 ## Pose un modèle détaillé et, s'il existe, sa version lointaine.
 func _pose(pres: Modeles.Lot, loin: Modeles.Lot, nom: String, xf: Transform3D, graine: float, t: float, leger := true) -> void:
 	var c := Vector2(xf.origin.x, xf.origin.z)
-	pres.pose(nom, xf, c, graine, t)
+	# une gare agrandie grandit en bloc : ses pièces ne s'écartent pas les unes des autres
+	var bloc := "" if xf.basis.get_scale().is_equal_approx(Vector3.ONE) else "_bloc"
+	pres.pose(nom + bloc, xf, c, graine, t)
 	if leger:
-		loin.pose(nom + "_m", xf, c, graine, t)
+		loin.pose(nom + "_m" + bloc, xf, c, graine, t)
 
 
 # ---------------------------------------------------------------- ligne
@@ -547,7 +549,7 @@ func _gares(l: Lift, pres: Dictionary, loin: Dictionary) -> void:
 			"telecabine":
 				var double := lifts.any(func(m: Lift) -> bool: return m != l and m.kind == "telecabine" and minf(m.bottom.distance_to(sol), m.top.distance_to(sol)) < Lift.JUMELLES)
 				if nue:
-					var fixe := b.scaled_local(Vector3(l.side / 2.7, 1, 1))
+					var fixe := b.scaled_local(Vector3(l.side / 2.7, 1, l.side / 2.7))
 					_pose(lp, ll, "gare_fixe", Transform3D(fixe, p), g, _teinte(l, 1, 2))
 					_volumes("gare_fixe", Transform3D(fixe, p), sol.y)
 					_soubassement(lp, Transform3D(fixe, p), Vector3(0, -8.7, 0), Vector2(1.9, 1.9), g, l)
@@ -569,7 +571,7 @@ func _gares(l: Lift, pres: Dictionary, loin: Dictionary) -> void:
 					_nom(l, Transform3D(b, xg * Vector3(0, 2.75, -9.78)), 9.0, 0.9)
 				enseigne = Vector3(9.4 * ampleur, 0, -9.0)
 			"telepherique" when nue:
-				var fixe := b.scaled_local(Vector3(l.side / 2.7, 1, 1))
+				var fixe := b.scaled_local(Vector3(l.side / 2.7, 1, l.side / 2.7))
 				_pose(lp, ll, "gare_fixe", Transform3D(fixe, p), g, _teinte(l, 1, 2))
 				_volumes("gare_fixe", Transform3D(fixe, p), sol.y)
 				_soubassement(lp, Transform3D(fixe, p), Vector3(0, -8.7, 0), Vector2(1.9, 1.9), g, l)

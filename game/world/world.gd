@@ -16,45 +16,93 @@ var water := Water.new()
 var foule := Foule.new()
 var trafic := Trafic.new()
 var eclairage := Eclairage.new()
+var gerants := Gerants.new()
 var solids := Solids.new()     ## tout ce qui est dur ; chaque système y inscrit ses objets
 var _time := 0.0
+var _calme := 0                ## images de suite sans shader compilé ni quartier à poser
+var _compiles := -1
+
+static var avance := 0.0       ## chargement en cours, de 0 à 1 : écrit par build(), lu par l'écran de chargement
+static var etape := ""         ## ce qui se construit, en un mot
 
 
 static func build(id: String) -> World:
+	_noter(0.00, "Relief")
 	var data := StationData.load_station(id)
 	if data == null:
 		return null
 	var w := World.new()
 	w.station = data
-	for n: Object in [w.terrain, w.forest, w.lifts, w.village, w.props, w.activities, w.water, w.foule, w.trafic, w.eclairage]:
+	for n: Object in [w.terrain, w.forest, w.lifts, w.village, w.props, w.activities, w.water, w.foule, w.trafic, w.eclairage, w.gerants]:
 		if "solids" in n:         # à déclarer dans la classe : var solids: Solids
 			n.set("solids", w.solids)
+	_noter(0.10, "Relief")
 	w.terrain.setup(data)
+	_noter(0.20, "Forêts")
 	w.forest.setup(data, w.terrain.height_tex)
+	_noter(0.30, "Remontées")
 	w.lifts.setup(data)
+	_noter(0.40, "Village")
 	w.village.setup(data)
+	_noter(0.50, "Pistes")
 	w.props.setup(data)
 	w.village.add_solids(w.props.engins)
+	_noter(0.60, "Neige")
 	w.tracks.setup(data)
 	w.sky.setup(data)
 	w.snow.setup(data, w.sky)
 	w.snow.attach(w.terrain, w.tracks)
+	_noter(0.70, "Activités")
 	w.activities.sky = w.sky
 	w.activities.legendes.foule = w.foule
 	w.activities.setup(data, w.props)
+	_noter(0.75, "Eau")
 	w.water.setup(data, w.sky, w.snow, w.terrain)
+	_noter(0.80, "Routes")
 	w.foule.monde = w
 	w.trafic.monde = w
 	w.eclairage.monde = w
 	w.trafic.setup(data)
+	_noter(0.85, "Skieurs")
 	w.foule.setup(data)
+	_noter(0.90, "Lumières")
 	w.eclairage.setup(data)
-	for n: Node in [w.terrain, w.forest, w.lifts, w.village, w.props, w.tracks, w.sky, w.snow, w.activities, w.water, w.trafic, w.foule, w.eclairage]:
+	w.gerants.foule = w.foule
+	w.gerants.setup(data)
+	_noter(0.95, "Assemblage")
+	for n: Node in [w.terrain, w.forest, w.lifts, w.village, w.props, w.tracks, w.sky, w.snow, w.activities, w.water, w.trafic, w.foule, w.eclairage, w.gerants]:
 		w.add_child(n)
 	w.set_quality(Save.settings.quality)
 	w.activities.objets.setup(data)          # en dernier : les rochers viennent d'être inscrits
 	w.trafic.preparer(w.spawn())             # tous les murs sont posés
+	_noter(1.0, "")
 	return w
+
+
+static func _noter(part: float, nom: String) -> void:
+	print("ETAPE ", etape, " ", Time.get_ticks_msec())
+	avance = part
+	etape = nom
+
+
+func _pousse() -> bool:
+	var cam := get_viewport().get_camera_3d()
+	return cam == null or [forest.trees, forest.small, forest.large].all(func(s: Scatter) -> bool: return s.settled(cam.global_position))
+
+
+## Vrai quand tout est prêt à être montré : les quartiers proches sont posés et plus aucun shader ne se compile
+## depuis quelques images. À lire à chaque image, le monde étant animé derrière l'écran de chargement.
+func pret() -> bool:
+	if DisplayServer.get_name() == "headless":
+		return true
+	var n := 0
+	for i: int in [RenderingServer.RENDERING_INFO_PIPELINE_COMPILATIONS_CANVAS, RenderingServer.RENDERING_INFO_PIPELINE_COMPILATIONS_MESH,
+			RenderingServer.RENDERING_INFO_PIPELINE_COMPILATIONS_SURFACE, RenderingServer.RENDERING_INFO_PIPELINE_COMPILATIONS_DRAW,
+			RenderingServer.RENDERING_INFO_PIPELINE_COMPILATIONS_SPECIALIZATION]:
+		n += RenderingServer.get_rendering_info(i)
+	_calme = _calme + 1 if n == _compiles and village._taches.is_empty() and _pousse() else 0
+	_compiles = n
+	return _calme >= 6
 
 
 ## La station et son sous-bois se tiennent l'un l'autre : sans cette coupure, chaque station quittée
@@ -98,6 +146,7 @@ func advance(delta: float, focus: Vector3, ridden: Lift = null) -> void:
 	snow.advance(delta, focus)
 	water.advance(delta, focus)
 	trafic.advance(delta, focus)
+	gerants.advance(delta, focus)
 	foule.advance(delta, focus)
 	eclairage.advance(delta, focus, sky)
 	terrain.set_light(sky.light_dir)

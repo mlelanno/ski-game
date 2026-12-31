@@ -55,7 +55,8 @@ def fetch(st: Station, what: str) -> list[dict]:
     if not cached.exists():
         west, south, east, north = st.bounds_lonlat()
         box = f"({south:.5f},{west:.5f},{north:.5f},{east:.5f})"
-        data = overpass("[out:json][timeout:110];" + QUERIES[what].replace("{b}", box))
+        query = "way(id:%s);out tags geom;" % ",".join(st.raw["acces"]["chemins"]) if what == "acces" else QUERIES[what].replace("{b}", box)
+        data = overpass("[out:json][timeout:110];" + query)
         cached.parent.mkdir(parents=True, exist_ok=True)
         cached.write_text(json.dumps(data), encoding="utf-8")
         time.sleep(2)

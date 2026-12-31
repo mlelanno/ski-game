@@ -411,6 +411,7 @@ def build(station_id: str) -> dict:
         "spawn": [round(sx, 1), round(sz, 1), round(sa, 3)],
         "pistes": [{**{k: v for k, v in r.items() if k not in ("main", "lines")}, "lines": [pts(l) for l in r["lines"]]} for r in runs],
         "areas": [zone(a) for a in areas],
+        "liaisons": liaisons(st),
         "lifts": [{k: v for k, v in l.items() if k != "line"} for l in lifts],
         "buildings": buildings, "poi": poi, "slaloms": build_slaloms(st, runs), "kickers": [], "secrets": secrets, "fauna": fauna,
     }
@@ -420,6 +421,11 @@ def build(station_id: str) -> dict:
     print(f"   {len(runs)} pistes dont {sum(r['tracked'] for r in runs)} suivies, {len(lifts)} remontées, {len(water['lakes'])} plans d'eau, "
           f"{len(water['streams'])} cours d'eau, {len(buildings)} bâtiments, {len(poi)} lieux, {size:.1f} Mo, {time.time() - t0:.0f} s", flush=True)
     return doc
+
+
+def liaisons(st: Station) -> list[dict]:
+    """Itinéraires balisés propres au jeu, donnés en latitude et longitude : jamais mêlés aux pistes réelles."""
+    return [{"name": l["name"], "line": [[round(float(v), 1) for v in st.to_xz(lon, lat)] for lat, lon in l["latlon"]]} for l in st.raw.get("liaisons", [])]
 
 
 def write_json(path: Path, doc: dict) -> None:

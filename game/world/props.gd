@@ -83,6 +83,8 @@ func setup(data: StationData) -> void:
 	for p: Dictionary in data.doc.poi:
 		_lieu(p)
 	_departs()
+	for l: Dictionary in data.doc.get("liaisons", []):
+		_liaison(l)
 	for p: Dictionary in data.doc.pistes:
 		if p.tracked:
 			_piste(p)
@@ -446,6 +448,29 @@ func _piste(p: Dictionary) -> void:
 				reste += PAS_BALISE
 			reste -= long
 	_panneau(p, teinte, demi, ouest)
+
+
+## Itinéraire balisé propre au jeu : un jalon tous les 45 m, un panneau en haut qui dit où il mène.
+func _liaison(l: Dictionary) -> void:
+	var cote := 1.0
+	var reste := 45.0
+	for i in (l.line as Array).size() - 1:
+		var a := Vector2(l.line[i][0], l.line[i][1])
+		var b := Vector2(l.line[i + 1][0], l.line[i + 1][1])
+		var d := (b - a).normalized()
+		if i == 0:
+			var q := a + d * 14.0 + d.orthogonal() * 3.5
+			if _objet("poteau_lieu", _droit(q.x, q.y, -d, 1.15), JAUNE, "moyen"):
+				_texte(l.name, _fin.orthonormalized().translated_local(Vector3(0.66, 2.59, 0.157)), 1.22, 0.30, Palette.PAPER, 80.0)
+				panneaux.append({"nom": l.name, "p": q})
+		while reste < a.distance_to(b):
+			var q := a + d * reste + d.orthogonal() * cote * 4.0
+			cote = -cote
+			reste += 45.0
+			if _libre(q.x, q.y, 0.3, 0.6) and solids.touch(station.ground(q.x, q.y), 0.35) == null:
+				_prendre(q.x, q.y, 1.0)
+				_pose("jalon", _droit(q.x, q.y, -d), JAUNE)
+		reste -= a.distance_to(b)
 
 
 ## Vrai bord de la piste dans une direction : la largeur donnée, puis le bord peint sur la carte.

@@ -1,9 +1,10 @@
-"""Fabrique la carte du monde du menu : game/data/monde/ (moins de 6 Mo en tout).
+"""Fabrique la carte du monde du menu : game/data/monde/ (une dizaine de Mo en tout).
 
 Relief : ETOPO 2022 (NOAA, domaine public), 60 secondes d'arc pour le monde, 15 pour les massifs des stations.
 Côtes, lacs, fleuves, glaciers, frontières, noms : Natural Earth 1:10 000 000 (domaine public).
 Tout est peint ici, à la gouache du jeu, en projection de Mercator : les formes d'un massif restent justes.
-Les massifs détaillés suivent les stations de stations/*.json : relancer après un ajout lointain.
+Trois finesses : le monde, des régions autour des stations, puis un massif par groupe de stations.
+Massifs et régions suivent stations/*.json : relancer après chaque ajout (tests/test_monde.py le vérifie).
     python outils/monde.py            (demande pyshp ; télécharge ce qui manque dans D:/OpenSkiTour/cache-donnees/monde)
 """
 import io
@@ -152,8 +153,7 @@ def bruit(v, large, haut):
     return a / a.std()
 
 
-def peint(v, g):
-    fin = v.b[2] - v.b[0] < 60
+def peint(v, g, fin=False):
     z = relief(v, fin)
     terre = v.masque(couche("10m_physical", "ne_10m_land"))
     lacs = v.masque(couche("10m_physical", "ne_10m_lakes"))
@@ -196,16 +196,40 @@ def peint(v, g):
     return c.clip(0, 255).astype(np.uint8)
 
 
-def massifs():
-    """Un cadre par groupe de stations proches, avec de la marge autour."""
+def stations():
     pts = set()
     for f in sorted((ROOT / "stations").glob("*.json")):
         d = json.loads(f.read_text(encoding="utf-8"))
         if "bbox" in d:
             pts.add(((d["bbox"][1] + d["bbox"][3]) / 2, (d["bbox"][0] + d["bbox"][2]) / 2))
-    prevues = Path("D:/OpenSkiTour/venv-tmp/v31/stations_prevues.json")
-    if prevues.exists():
-        pts |= {(d["lon"], d["lat"]) for d in json.loads(prevues.read_text(encoding="utf-8-sig"))}
+    return pts
+
+
+def regions():
+    """Un grand cadre par coin du monde : le fond quand on s'approche sans être encore sur un massif."""
+    europe = [-14.0, 33.0, 50.0, 66.0]
+    groupes = []
+    for p in sorted(stations()):
+        if europe[0] + 3 < p[0] < europe[2] - 3 and europe[1] + 2 < p[1] < europe[3] - 2:
+            continue
+        for g in groupes:
+            if p[0] - min(q[0] for q in g) < 26 and max(abs(p[1] - q[1]) for q in g) < 14:
+                g.append(p)
+                break
+        else:
+            groupes.append([p])
+    return [europe] + [cadre(g, 15.0, 10.0) for g in groupes]
+
+
+def cadre(g, mx, my):
+    mx /= math.cos(math.radians(sum(q[1] for q in g) / len(g)))
+    return [max(-180.0, min(q[0] for q in g) - mx), max(MONDE[1], min(q[1] for q in g) - my),
+            min(180.0, max(q[0] for q in g) + mx), min(MONDE[3], max(q[1] for q in g) + my)]
+
+
+def massifs():
+    """Un cadre par groupe de stations proches, avec de la marge autour."""
+    pts = stations()
     # Les Alpes, les plus denses, ont un cadre fixe qui montre tout l'arc.
     alpes = [4.5, 43.4, 17.0, 48.6]
     cadres = [alpes]
@@ -220,11 +244,7 @@ def massifs():
                 break
         else:
             groupes.append([p])
-    for g in groupes:
-        lat = sum(q[1] for q in g) / len(g)
-        mx, my = 3.1 / math.cos(math.radians(lat)), 2.1
-        cadres.append([min(q[0] for q in g) - mx, min(q[1] for q in g) - my, max(q[0] for q in g) + mx, max(q[1] for q in g) + my])
-    return cadres
+    return cadres + [cadre(g, 3.1, 2.1) for g in groupes]
 
 
 def noms():
@@ -256,15 +276,18 @@ def range_image(c, nom, qualite, plume=0):
 
 if __name__ == "__main__":
     OUT.mkdir(parents=True, exist_ok=True)
-    for f in [*OUT.glob("monde.bin"), *OUT.glob("massif_*.bin")]:
+    for f in [*OUT.glob("monde.bin"), *OUT.glob("massif_*.bin"), *OUT.glob("region_*.bin")]:
         f.unlink()
-    carte = {"monde": {"fichier": "monde.bin", "cadre": MONDE}, "massifs": []}
+    carte = {"monde": {"fichier": "monde.bin", "cadre": MONDE, "large": LARGE}, "regions": [], "massifs": []}
     range_image(peint(Vue(MONDE, LARGE), 1.0), "monde.bin", 78)
-    for i, b in enumerate(massifs()):
-        b = [round(q, 2) for q in b]
-        nom = "massif_%02d.bin" % i
-        range_image(peint(Vue(b, 2560 if i == 0 else 1200), 1.25), nom, 72, 130 if i == 0 else 110)
-        carte["massifs"].append({"fichier": nom, "cadre": b})
+    # Pixels par degré : les régions suivent la finesse du relief à 60 secondes, les massifs celle à 15.
+    for genre, cadres, finesse in (("region", regions(), 64), ("massif", massifs(), 200)):
+        for i, b in enumerate(cadres):
+            b = [round(q, 2) for q in b]
+            nom = "%s_%02d.bin" % (genre, i)
+            w = min(4096, round((b[2] - b[0]) * finesse))
+            range_image(peint(Vue(b, w), 1.25, genre == "massif"), nom, 74, 120)
+            carte[genre + "s"].append({"fichier": nom, "cadre": b, "large": w})
     carte["noms"] = noms()
     (OUT / "carte.json").write_text(json.dumps(carte, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
     print("total %.2f Mo" % (sum(f.stat().st_size for f in OUT.iterdir()) / 1e6))
