@@ -17,6 +17,10 @@ func _au_volant(p: Vector3, cap: Vector3, kmh: float) -> void:
 	main.skier.fall_timer = 0.0
 	main.skier.death_time = -1.0
 	main.engins.quitter()
+	main.skier.vel = Vector3.ZERO
+	main.skier.airborne = false
+	main.skier.rescue = 0.0
+	main.skier.water_kind = Skier.Wet.NONE
 	main.engins._garer_logan(main.world.station.ground(p.x, p.z), atan2(-cap.x, -cap.z))
 	main.engins._prendre_logan()
 	var s := main.skier
@@ -216,7 +220,7 @@ func _terrain() -> void:
 	var p := _piste()
 	_au_volant(p[0], p[1], 0.0)
 	_joue(6.0, 1, 0, 0)
-	print("  piste, descente : %.0f km/h après 6 s, chute %.1f" % [s.speed() * 3.6, s.fall_timer])
+	print("  piste, descente : %.0f km/h après 6 s, chute %.1f, pente %.0f %%, glisse %.1f, bute %.1f" % [s.speed() * 3.6, s.fall_timer, 100.0 * tan(acos(s.normal.y)), s.slip, v.bute])
 	_au_volant(p[0], -p[1], 0.0)
 	_joue(6.0, 1, 0, 0)
 	print("  piste, montée (pente %.0f %%) : %.0f km/h, bute %.1f" % [100.0 * tan(acos(s.normal.y)), s.vel.dot(s.forward()) * 3.6, v.bute])
@@ -288,7 +292,7 @@ func _cote(d: Vector3, vise: float, angle := 40.0) -> void:
 
 
 func _devant_auberge() -> void:
-	main.world.sky.set_time(11.0) if main.world.sky.has_method("set_time") else null
+	main.world.sky.hour = 11.0
 	var p: Transform3D = main.engins._place_logan()
 	_au_volant(p.origin, -p.basis.z, 0.0)
 	_joue(1.0, 0, 0, 0)

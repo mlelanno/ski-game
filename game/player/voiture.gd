@@ -162,7 +162,7 @@ func _prise(s: Skier) -> float:
 	if _route_t < 0:
 		_route_t = 12
 		_sur_route = Vector2(s.pos.x - parking.x, s.pos.z - parking.z).length() < 16.0 \
-				or trafic != null and trafic.relief(s.pos.x, s.pos.z) > 0.09
+				or trafic != null and trafic.relief(s.pos.x, s.pos.z) > 0.05
 	var mu := ROUTE - 0.18 * clampf(s.wet, 0.0, 1.0) if _sur_route else lerpf(Tuning.by_hardness(NEIGE, s.hardness), 0.62, s.rock)
 	return lerpf(adherence, mu, 0.08)
 
@@ -268,16 +268,16 @@ func _rouler(s: Skier, dt: float, c: Skier.Controls) -> void:
 	# --- direction : la barre donne ce que l'adhérence permet, un peu plus sur la neige pour sentir l'arrière partir
 	var lat := adherence * G * _n.y * appui
 	var glissant := 1.0 - smoothstep(0.50, 0.75, adherence)
-	var angle := minf(BRAQUAGE, atan(EMPATTEMENT * lat * (1.12 + 0.10 * glissant) / maxf(vite * vite, 1.0)) + 0.012)
+	var angle := minf(BRAQUAGE, atan(EMPATTEMENT * lat * (1.12 + 0.28 * glissant) / maxf(vite * vite, 1.0)) + 0.012)
 	var demande := vf * tan(angle * barre) / EMPATTEMENT
 	var vs := s.vel.dot(r)
 	var derive := atan2(vs, maxf(vite, 2.0)) * signf(vf + 0.01)
-	var permis := lat * lerpf(1.02, 1.12, glissant) * (1.0 - 0.22 * patine) / maxf(vite, 1.5)
+	var permis := lat * lerpf(1.02, 1.30, glissant) * (1.0 - 0.22 * patine) / maxf(vite, 1.5)
 	if frein_main and vite > 3.0:
 		permis = maxf(permis * 1.9, 0.55)
 		lat *= 0.42
 	demande = clampf(demande, -permis, permis)
-	demande += clampf(derive * 1.7, -0.9, 0.9) * smoothstep(1.5, 5.0, vite) * (0.25 if frein_main else 1.0)
+	demande += clampf(derive * lerpf(1.7, 1.15, glissant), -0.9, 0.9) * smoothstep(1.5, 5.0, vite) * (0.25 if frein_main else 1.0)
 	demande += _coup
 	_coup = move_toward(_coup, 0.0, dt * 3.0)
 	s.turn = lerpf(s.turn, demande, minf(dt * 9.0, 1.0))

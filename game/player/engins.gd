@@ -225,7 +225,7 @@ func _logan_au_parking() -> void:
 	logan.trafic = main.world.trafic
 	logan.traces = main.world.tracks
 	logan.parking = place.origin
-	_garer_logan(main.world.station.ground(place.origin.x, place.origin.z), atan2(place.basis.z.x, place.basis.z.z))
+	_garer_logan(place.origin, atan2(place.basis.z.x, place.basis.z.z))
 
 
 func _place_logan() -> Transform3D:
@@ -257,7 +257,7 @@ func quitter() -> void:
 		return
 	var moteur := s.engin == moto
 	if s.engin == logan:
-		_garer_logan(main.world.station.ground(s.pos.x, s.pos.z), s.yaw)
+		_garer_logan(s.pos if not s.airborne else main.world.station.ground(s.pos.x, s.pos.z), s.yaw)
 	s.engin = null
 	main.model.libre()
 	if voile:
