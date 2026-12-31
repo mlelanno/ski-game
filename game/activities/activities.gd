@@ -11,6 +11,10 @@ const CATEGORIES := {
 	"pistes": "Pistes descendues", "remontees": "Remontées empruntées", "lieux": "Lieux découverts",
 	"bonshommes": "Bonshommes de neige", "slaloms": "Slaloms terminés", "photos": "Animaux photographiés",
 }
+const DECOUVERTES := {
+	"sommet": "Sommet découvert", "refuge": "Refuge découvert", "restaurant": "Restaurant découvert", "panorama": "Panorama découvert",
+	"cascade": "Cascade découverte", "glacier": "Glacier découvert", "chapelle": "Chapelle découverte",
+}
 
 var station: StationData
 var props: Props
@@ -165,8 +169,7 @@ func _check_places(s: Skier) -> void:
 	for p: Dictionary in station.doc.poi:
 		if absf(float(p.x) - s.pos.x) < 45.0 and absf(float(p.z) - s.pos.z) < 45.0:
 			if Save.complete(station.id, "lieux", "%s : %s" % [p.kind, p.name]):
-				var kind: String = Props.POI_ICON.get(p.kind, "Lieu")
-				toast.emit(kind + " découvert" + ("e" if p.kind in ["cascade", "chapelle"] else ""), "%s, %d m" % [p.name, int(p.alt)], Color("2e9e9b"))
+				toast.emit(DECOUVERTES.get(p.kind, "Lieu découvert"), "%s, %d m" % [p.name, int(p.alt)], Color("2e9e9b"))
 				Sfx.play("chime")
 				progressed.emit()
 
@@ -174,13 +177,13 @@ func _check_places(s: Skier) -> void:
 func _check_secrets(s: Skier) -> void:
 	var rare := objets.cherche(s.pos)
 	if not rare.is_empty():
-		toast.emit("Objet rare", "%s, %d sur %d ici" % [rare.nom, Objets.trouves(station.id), objets.poses.size()], UiKit.TEAL)
+		toast.emit("Objet rare", Langue.t("%s, %d sur %d ici", [Langue.t(rare.nom), Objets.trouves(station.id), objets.poses.size()]), UiKit.TEAL)
 		Sfx.play("secret")
 		progressed.emit()
 	for i in props.snowmen.size():
 		var n := props.snowmen[i]
 		if n.position.distance_squared_to(s.pos) < 16.0 and Save.complete(station.id, "bonshommes", str(i)):
-			toast.emit("Bonhomme de neige trouvé", "%d sur %d" % [count("bonshommes"), total("bonshommes")], Color("4aa8d8"))
+			toast.emit("Bonhomme de neige trouvé", Langue.t("%d sur %d", [count("bonshommes"), total("bonshommes")]), Color("4aa8d8"))
 			Sfx.play("secret")
 			var tw := n.create_tween()
 			tw.tween_property(n, "position:y", n.position.y + 1.2, 0.22).set_ease(Tween.EASE_OUT)
@@ -226,7 +229,7 @@ func _slalom_step(s: Skier) -> void:
 				Save.complete(station.id, "slaloms", str(slalom), maxi(best, slalom_ok))
 				Save.store()
 				progressed.emit()
-			toast.emit("Slalom parfait" if perfect else "Slalom terminé", "%d portes sur %d" % [slalom_ok, gates.size()], Color("ff8a4c"))
+			toast.emit("Slalom parfait" if perfect else "Slalom terminé", Langue.t("%d portes sur %d", [slalom_ok, gates.size()]), Color("ff8a4c"))
 			Sfx.play("chime")
 			_end_slalom()
 
@@ -251,7 +254,7 @@ func photo_taken(cam: Camera3D) -> Array[String]:
 			found.append(a.kind)
 	for k in found:
 		if Save.complete(station.id, "photos", k):
-			toast.emit("Belle rencontre", "Tu as photographié %s." % Props.FAUNA_LABELS[k], Color("8a6bbf"))
+			toast.emit("Belle rencontre", Langue.t("Tu as photographié %s.", Langue.t(Props.FAUNA_LABELS[k])), Color("8a6bbf"))
 			progressed.emit()
 	if legendes.dans_le_cadre(cam) and legendes.prendre():
 		found.append(str(legendes.fiche.id))
@@ -263,9 +266,7 @@ func landed(air: float, spin: float) -> void:
 		return
 	var turns := roundi(absf(spin) / PI) * 180
 	var best := float(Save.items(station.id, "records").get("saut", 0.0))
-	var text := ("%.1f s en l'air" % air).replace(".", ",")
-	if turns >= 180:
-		text += ", rotation %d°" % turns
+	var text := Langue.t("%.1f s en l'air, rotation %d°", [air, turns]) if turns >= 180 else Langue.t("%.1f s en l'air", air)
 	if air > best + 0.05:
 		Save.items(station.id, "records")["saut"] = snappedf(air, 0.01)
 		toast.emit("Plus long saut ici", text, Color("e84f7a"))

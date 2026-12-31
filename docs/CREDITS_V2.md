@@ -18,6 +18,7 @@ et les panaches sont dessinés par les shaders du projet.
 | Élément | Auteur | Licence | Source |
 | --- | --- | --- | --- |
 | Sofia Sans, Sofia Sans Italic, Sofia Sans Extra Condensed | Lettersoup | SIL OFL 1.1, jointe dans `game/fonts/OFL-SofiaSans.txt` | https://github.com/lettersoup/Sofia-Sans, fichiers de https://github.com/google/fonts/tree/main/ofl |
+| Noto Sans SC, graisses 500 et 800, réduite aux caractères du jeu | Google, Adobe | SIL OFL 1.1, jointe dans `game/fonts/OFL-NotoSansSC.txt` | https://github.com/google/fonts/tree/main/ofl/notosanssc |
 
 Icônes, signes de difficulté, plan peint, mise en page et shaders : dessinés pour le jeu, sans ressource externe.
 Le plan est calculé à partir des fichiers de chaque station : ses sources sont celles des données, affichées dans l'écran « Données et crédits ».

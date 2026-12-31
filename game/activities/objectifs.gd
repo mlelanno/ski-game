@@ -73,8 +73,8 @@ func avancee(o: Dictionary) -> String:
 		return ""
 	var v := minf(valeur(o), float(o.but))
 	if o.get("unite", "") == "s":
-		return ("%.1f sur %d s" % [v, int(o.but)]).replace(".", ",")
-	return "%s sur %s%s" % [UiKit.number(floorf(v)), UiKit.number(o.but), "\u00a0m" if o.get("unite", "") == "m" else ""]
+		return Langue.t("%.1f sur %d s", [v, int(o.but)])
+	return Langue.t("%s sur %s", [UiKit.number(floorf(v)), UiKit.metres(o.but) if o.get("unite", "") == "m" else UiKit.number(o.but)])
 
 
 ## Les trois objectifs affichés : ceux que le joueur a choisis, complétés par les premiers à faire.

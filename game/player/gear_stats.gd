@@ -55,18 +55,18 @@ static func effets(famille: String, a: Dictionary) -> Dictionary:
 			return {
 				"portance": [1.0 + 0.16 * large, _nombre(d.get("patin", 0), "mm")],
 				"carre": [1.0 - 0.13 * large, _nombre(d.get("patin", 0), "mm")],
-				"virage": [1.0 - 0.13 * _part(d, "rayon", 16.5, 4.0), "rayon " + _nombre(d.get("rayon", 0), "m")],
+				"virage": [1.0 - 0.13 * _part(d, "rayon", 16.5, 4.0), Langue.t("rayon %s", _nombre(d.get("rayon", 0), "m"))],
 				"calme": [1.0 + 0.10 * lourd + 0.03 * raide + 0.03 * _part(d, "longueur", 175.0, 8.0), masse],
 				"leger": [1.0 - 0.10 * lourd, masse],
 				"montee": [1.0 - 0.10 * lourd, masse],
 			}
 		"snowboard":
 			var raide := _part(a, "flexion", 6.0, 2.0)
-			var flex := "rigidité " + (_nombre(a.get("flexion", 0), "") + "/10" if a.has("flexion") else "non publiée")
+			var flex := Langue.t("rigidité %s/10", _nombre(a.get("flexion", 0), "")) if a.has("flexion") else Langue.t("rigidité non publiée")
 			return {
 				"portance": [1.0 + 0.08 * _part(d, "longueur", 157.0, 3.0), _nombre(d.get("longueur", 0), "cm")],
 				"carre": [1.0 - 0.10 * _part(d, "patin", 253.5, 3.0), _nombre(d.get("patin", 0), "mm")],
-				"virage": [1.0 - 0.10 * _part(d, "rayon", 7.8, 1.0), "rayon " + _nombre(d.get("rayon", 0), "m")],
+				"virage": [1.0 - 0.10 * _part(d, "rayon", 7.8, 1.0), Langue.t("rayon %s", _nombre(d.get("rayon", 0), "m"))],
 				"calme": [1.0 + 0.10 * raide, flex],
 				"leger": [1.0 - 0.07 * raide, flex],
 			}
@@ -75,7 +75,7 @@ static func effets(famille: String, a: Dictionary) -> Dictionary:
 			var genre: Array = {"alpin": [0.92, "alpine"], "hybride": [1.05, "hybride"], "rando": [1.10, "à inserts"]}.get(a.get("type", ""), [1.0, "non publié"])
 			var lourd := clampf((poids - 1000.0) / 400.0, -1.0, 1.0) if poids > 0.0 else 0.0
 			return {
-				"tenue": [1.0 + 0.15 * clampf((float(din[1]) - 12.5) / 2.5, -1.0, 1.0) if din[1] > 0 else 1.0, "DIN %d à %d" % din if din[1] > 0 else "non publié"],
+				"tenue": [1.0 + 0.15 * clampf((float(din[1]) - 12.5) / 2.5, -1.0, 1.0) if din[1] > 0 else 1.0, Langue.t("DIN %d à %d", din) if din[1] > 0 else Langue.t("non publié")],
 				"montee": genre,
 				"leger": [1.0 - 0.04 * lourd, masse],
 			}
@@ -94,5 +94,5 @@ static func _part(d: Dictionary, cle: String, milieu: float, ecart: float) -> fl
 
 static func _nombre(x: Variant, unite: String) -> String:
 	if float(x) <= 0.0:
-		return "non publié"
-	return (String.num(float(x), 1).trim_suffix(".0").replace(".", ",") + "\u00a0" + unite).strip_edges()
+		return Langue.t("non publié")
+	return (Langue.decimal(float(x)).trim_suffix(",0").trim_suffix(".0") + "\u00a0" + unite).strip_edges()

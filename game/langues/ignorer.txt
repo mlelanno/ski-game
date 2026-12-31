@@ -1,0 +1,222 @@
+# Noms techniques, marques et sigles : jamais traduits
+VesteSobre
+CasqueLisse
+PantalonSobre
+SacCourt
+SacEtroit
+SacGonflable
+TourDeCou
+ChaussuresSouple
+ChaussuresPiste
+GantsCourse
+GantsFin
+Baton
+Tete
+GeometryInstance3D
+MeshInstance3D
+Skeleton3D
+Node3D
+RIFF
+LIST
+AVI LIST
+MJPG
+vidsMJPG
+é
+è
+ê
+LB
+RB
+LT
+RT
+LB RB
+LT RT
+L3
+R3
+L1
+R1
+L2
+R2
+SofiaSans
+SofiaSans-Italic
+SofiaSansExtraCondensed
+NotoSansSC-500
+NotoSansSC-800
+Français
+English
+Español
+Deutsch
+Italiano
+Русский
+简体中文
+GrandDomaine-windows.zip
+Accept: application/vnd.github+json
+User-Agent: GrandDomaine
+-NoProfile
+-WindowStyle
+Hidden
+-ExecutionPolicy
+Bypass
+-File
+-Zip
+-Attendre
+Replay
+Safety
+Indy
+Mute
+Method
+Double 
+Triple 
+Quadruple 
+Backflip
+Frontflip
+Misty %d
+Rodeo %d
+Cork %d
+SUMMIT X
+SKI-DOO
+SKANDIC
+TT10
+TL8
+PistenBully 600
+CORBET'S\nCOULOIR
+Rossignol
+Norrøna
+Arc'teryx
+Picture
+Dynafit
+Smith
+Atomic
+Oakley
+Salomon
+Tecnica
+Deuter
+Leki
+Look
+Burton
+Jones
+Head
+Nordica
+Marker
+Scott
+Capita
+Nitro
+POC
+Giro
+Anon
+Julbo
+Lange
+Dalbello
+Hestra
+Reusch
+Ortovox
+Evoc
+Mammut
+Black Diamond
+Lib Tech
+Label
+PanelContainer
+Button
+Primary
+VScrollBar
+ScrollContainer
+àâäáãåă
+éèêëě
+îïíì
+ôöóòõø
+ùûüúů
+çčć
+ñń
+-–'’
+télési
+téléca
+télésk
+high speed
+écran d'occlusion
+végétation proche
+Grand Domaine
+ZQSD
+%d tronçons tracés, %d fermés, %d à une seule voie
+© swisstopo, swissALTI3D
+Accessoire
+TOI
+# Coloris, crédits et lieux qui gardent leur nom
+© ESA WorldCover project 2021 / Contains modified Copernicus Sentinel data (2021) processed by ESA WorldCover consortium, CC BY 4.0. esa-worldcover.org
+Produced using Copernicus WorldDEM-30 © DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018, provided under COPERNICUS by the European Union and ESA; all rights reserved.
+Regione Autonoma Valle d'Aosta, via Mapterhorn, CC BY 4.0
+© State of New South Wales (Spatial Services), NSW 5 m Elevation, CC BY 4.0
+Toitū Te Whenua LINZ, New Zealand LiDAR 1m DEM, via Mapterhorn, CC BY 4.0
+地理院タイル（標高タイル）を加工して作成 / Created by editing GSI Tiles (elevation tiles), PDL 1.0. maps.gsi.go.jp
+Sofia Sans, © The Sofia Sans Project Authors, SIL Open Font License 1.1
+Ski
+Aiguille Percée
+Piste Johan Clarey
+Piste Coombs
+Rendezvous Bowl
+Pepi's Run
+Corbet's Couloir
+Hörnlihütte
+Gornergrat
+Cody Peak
+Cabana Postăvaru
+1000m Hut
+Marksteinkopf
+Black
+Black / Red
+White
+Black / Silver
+Byzantium
+Fluo Yellow
+Mint Green
+Royal Navy / Wolf Gray
+Red Tension
+Hydrogen White
+Uranium Black
+Pargasite Green
+Matte Black
+Dark Maroon
+Light Grey
+Black, Everyday Green Mirror
+White Vapor, Rose Gold
+Black, Sunny Red
+White, Sunny Onyx
+Mineral Black, Solar Black
+Team White, Enhancer Teal
+Neon Red
+Gore-Tex Pro
+Brilliant Blue
+Gold Flame
+Gore-Tex
+Dark Jade
+Black / Vapor Grey
+Military Green
+Caviar Black
+Brilliant Blue / Dark Blue
+Tobacco
+Black Out
+Beeswax-Black
+Navy
+Red
+Burgundy
+Spiced Chai
+Summit Taupe
+Nightblue / Neptune
+Petrol Blue
+Black Steel
+Arctic Grey
+Dark Olive
+Sand
+Golden Lime / Black Out
+Storm Blue / Blueberry
+Zermatt
+Aerial Tram
+Jackson Hole
+Val d'Isère
+La Daille
+Sublette
+Ruia
+Poiana Brașov
+Le Markstein
+Perce-Neige
+Tignes
+Vieille
+géant

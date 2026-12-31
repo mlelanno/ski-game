@@ -572,19 +572,17 @@ func _panneau(site: Dictionary) -> void:
 	n.add_child(vue)
 	var niveau: String = {"bleue": "Petits tremplins", "rouge": "Tremplins moyens", "noire": "Grands tremplins"}[site.niveau]
 	_mot(n, site.nom, Vector3(0.2, 2.12, 0.06), 0.30, 1.9, Palette.PAPER)
-	_mot(n, niveau, Vector3(0, 1.76, 0.06), 0.20, 2.4, Palette.PAPER)
-	_mot(n, "Modules du jeu, vraie zone" if site.reel else "Ajouté pour le jeu", Vector3(0, 1.45, 0.06), 0.17, 2.4, Palette.SNOW_HALF)
+	_mot(n, func() -> String: return Langue.t(niveau), Vector3(0, 1.76, 0.06), 0.20, 2.4, Palette.PAPER)
+	_mot(n, func() -> String: return Langue.t("Modules du jeu, vraie zone" if site.reel else "Ajouté pour le jeu"), Vector3(0, 1.45, 0.06), 0.17, 2.4, Palette.SNOW_HALF)
 	if solids:
 		var a := atan2(-r.y, -r.x)
 		solids.add_box(p.x, p.z, 2.4, 0.2, a - 0.35, p.y - 0.5, p.y + 2.5, "Un panneau")
 
 
-static func _mot(parent: Node3D, texte: String, ou: Vector3, haut: float, large: float, c: Color) -> void:
+static func _mot(parent: Node3D, texte: Variant, ou: Vector3, haut: float, large: float, c: Color) -> void:
 	var l := Label3D.new()
-	var f := UiKit.font(700)
-	var taille := haut / 64.0
-	taille = minf(taille, large / f.get_string_size(texte, HORIZONTAL_ALIGNMENT_LEFT, -1, 64).x)
 	l.position = ou
 	l.visibility_range_end = 70.0
-	Texte3D.regler(l, {text = texte, font = f, font_size = 64, pixel_size = taille, modulate = c, outline_size = 0})
+	Texte3D.regler(l, {font = UiKit.font(700), font_size = 64, modulate = c, outline_size = 0})
+	Texte3D.ajuster(l, texte, 700, 64, haut, large)
 	parent.add_child(l)

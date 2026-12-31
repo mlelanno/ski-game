@@ -398,7 +398,7 @@ func pose(s: Skier, model: SkierModel, c: Skier.Controls, delta: float) -> void:
 	_affiche -= delta
 	if _affiche <= 0.0:
 		_affiche = 0.25
-		nom = "Parapente · %s m/s" % ("%+.1f" % vario).replace(".", ",") if s.airborne and gonfle > 0.5 else "Parapente"
+		nom = Langue.t("Parapente · %s m/s", ("+" if vario >= 0.0 else "") + Langue.decimal(vario)) if s.airborne and gonfle > 0.5 else "Parapente"
 	var vole := s.airborne and gonfle > 0.5
 	_vario(vole, delta)
 	# Assis dès qu'on est loin de la neige ; les jambes redescendent pour se poser.
