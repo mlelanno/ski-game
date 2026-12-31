@@ -31,7 +31,7 @@ GRIS = (0.120, 0.125, 0.140, 0.5)
 JOINT = (0.010, 0.014, 0.040, 0.5)
 ALU = (0.44, 0.46, 0.49, 0.75)
 VERRE = (0.10, 0.13, 0.15, 1.0)
-OPTIQUE = (0.50, 0.54, 0.59, 1.0)
+OPTIQUE = (0.34, 0.38, 0.43, 1.0)
 ROUGE = (0.62, 0.02, 0.03, 1.0)
 BLANC = (0.86, 0.86, 0.84, 0.75)
 ORANGE = (0.90, 0.42, 0.06, 1.0)
@@ -437,7 +437,7 @@ for sg in (-1, 1):
     for x, y, r in ((0.60, 0.690, 0.056), (0.725, 0.690, 0.046)):
         s = s_de_y(y)
         disque = Point(s, x * sg).buffer(r, 20)
-        pieces["phares"].pose(disque.intersection(bande), ceinture, n_ceinture, (0.78, 0.81, 0.85, 1.0), 0.010, maille=0.05)
+        pieces["phares"].pose(disque.intersection(bande), ceinture, n_ceinture, (0.56, 0.60, 0.65, 1.0), 0.010, maille=0.05)
         pieces["caisse"].pose(disque.buffer(0.009).difference(disque).intersection(bande), ceinture, n_ceinture, (0.33, 0.35, 0.38, 0.75), 0.009, maille=0.05)
     n0 = lambda a, b: n_flanc(a, b)
     caisse.pose(Polygon([(0.36, 0.640), (0.46, 0.685), (0.525, 0.785), (0.44, 0.785)]).intersection(contour), flanc, n0, ORANGE, 0.008, miroir=sg < 0)
@@ -493,10 +493,9 @@ for sg in (-1, 1):
         caisse.tri(np.vstack([arc + [sg * 0.50, 0, 0], [[sg * 0.50, ROUE, c - CENTRE]]]), np.tile([sg, 0, 0], (21, 1)), NOIR, [(i, i + 1, 20) for i in range(19)])
 
 # --- dessous, moteur masqué, échappement
-caisse.boite((0, 0.235, 0.0), (1.02, 0.05, 4.10), NOIR)
-caisse.boite((0, 0.235, 0.0), (1.60, 0.05, 2.12), NOIR)
-caisse.boite((0, 0.24, 4.18 - CENTRE), (1.45, 0.06, 0.30), NOIR)
-caisse.boite((0, 0.235, 0.27 - CENTRE), (1.15, 0.05, 0.22), NOIR)
+caisse.boite((0, 0.270, 0.0), (0.90, 0.05, 3.80), NOIR)
+caisse.boite((0, 0.270, 0.0), (1.60, 0.05, 2.12), NOIR)
+caisse.boite((0, 0.300, 4.10 - CENTRE), (1.20, 0.05, 0.30), NOIR)
 caisse.boite((0, 0.62, 1.12 - CENTRE), (1.30, 0.75, 0.04), NOIR)
 caisse.tube([(0.42, 0.235, 3.95 - CENTRE), (0.42, 0.225, 4.44 - CENTRE)], 0.024, ALU, 10)
 

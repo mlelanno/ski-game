@@ -1,7 +1,7 @@
 extends "res://tests/v3_glisse_vues.gd"
 ## La voiture de l'auberge : essais chiffrés et vues.
 ## godot res://tests/v4_voiture.tscn -- la_bresse <dossier> mesures   (sans écran possible)
-## Vues : parking, avant, profil, arriere, conduite, virage, nuit, habitacle, ombre
+## Vues : parking, avant, profil, arriere, ombre, habitacle, conduite, glissade, nuit
 
 const DT := 1.0 / 60.0
 var _rate := 0
@@ -147,6 +147,20 @@ func _v_mesures() -> void:
 	main.engins.quitter()
 	main.engins._logan_au_parking()
 	_voit("revient au parking", v.position.distance_to(depart) < 0.1 and absf(wrapf(v.rotation.y - cap0, -PI, PI)) < 0.1, str(v.position))
+	# --- une épreuve lancée au volant fait descendre, et la portière ne répond plus
+	main.engins._prendre_logan()
+	for e: Dictionary in main.courses.liste():
+		if e.genre != "motoneige":
+			main.courses.lancer(e)
+			break
+	var hors: bool = s.engin != v
+	s.engin = null
+	s.pos = v.to_global(Vector3(-1.7, 0, 0))
+	s.vel = Vector3.ZERO
+	s.airborne = false
+	_voit("interdite en épreuve", hors and main.courses.phase != Courses.Phase.LIBRE and not main.engins._logan_pres(), "descendu %s, phase %d" % [hors, main.courses.phase])
+	main.courses.arreter()
+	_voit("de nouveau permise après", main.engins._logan_pres(), "")
 	print("  %d essai(s) raté(s)" % _rate)
 
 
@@ -348,9 +362,9 @@ func _v_glissade() -> void:
 
 
 func _v_nuit() -> void:
-	main.world.sky.hour = 22.0
 	var p := _piste()
 	_au_volant(p[0], p[1], 20.0)
+	main.change_sky(22.0, 0, 0.0)
 	_joue(1.5, 0.3, 0, 0)
 	_joue(0.3, 0, 1, 0)
 	await _still()

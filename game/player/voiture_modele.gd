@@ -96,16 +96,16 @@ func _lettres() -> void:
 
 func _lumieres() -> void:
 	_phare.position = Vector3(0, 0.72, -2.2)
-	_phare.rotation.x = -0.09
+	_phare.rotation.x = -0.05
 	_phare.spot_range = 48.0
 	_phare.spot_angle = 34.0
 	_phare.spot_angle_attenuation = 0.7
-	_phare.light_energy = 7.0
+	_phare.light_energy = 13.0
 	_phare.light_color = Color("ffe9c4")
 	_phare.visible = false
 	corps.add_child(_phare)
 	_rouge.position = Vector3(0, 0.75, 2.55)
-	_rouge.omni_range = 4.5
+	_rouge.omni_range = 3.6
 	_rouge.light_color = Color("ff3020")
 	_rouge.visible = false
 	corps.add_child(_rouge)
@@ -160,14 +160,13 @@ func _particules() -> void:
 	for i in 2:
 		var p := _gerbes[i]
 		p.position = Vector3(-0.78 + 1.56 * i, 0.08, -1.2)
-		p.amount = 42
+		p.amount = 70
 		p.lifetime = 0.55
 		p.direction = Vector3(0.55 * (i * 2 - 1), 0.75, 1)
 		p.spread = 22.0
 		p.gravity = Vector3(0, -7.0, 0)
-		p.scale_amount_min = 0.12
-		p.scale_amount_max = 0.38
-		p.color = Color(0.93, 0.96, 1.0, 0.55)
+		p.scale_amount_min = 0.05
+		p.scale_amount_max = 0.20
 
 
 # ---------------------------------------------------------------- vie
@@ -223,15 +222,16 @@ func animer(e: Dictionary, delta: float) -> void:
 	_eclaire("compteurs", Vector3(0.9, 0.6, 0.3) if nuit else Vector3.ZERO)
 	_phare.visible = nuit
 	_rouge.visible = nuit
-	_rouge.light_energy = 0.35 + 1.4 * _stop
+	_rouge.light_energy = 0.10 + 0.35 * _stop
 	_rouge.light_color = Color("ff3020") if not e.recul else Color("fff2dc")
 	var souffle := clampf(1.0 - e.vite / 14.0, 0.0, 1.0)
 	_fumee.emitting = _marche and souffle > 0.05
-	_fumee.color = Color(0.86, 0.90, 0.98, (0.07 + 0.12 * e.gaz) * souffle)
+	var jour := 0.30 if nuit else 1.0
+	_fumee.color = Color(0.70 * jour, 0.80 * jour, jour, (0.05 + 0.09 * e.gaz) * souffle)
 	_fumee.speed_scale = 1.0 + 0.8 * e.gaz
 	for p in _gerbes:
 		p.emitting = e.neige > 0.06
-		p.color.a = 0.6 * e.neige
+		p.color = Color(0.80 * jour, 0.89 * jour, jour, 0.6 * e.neige)
 		p.initial_velocity_min = 0.8 + e.vite * 0.10
 		p.initial_velocity_max = 1.8 + e.vite * 0.22 + e.neige * 1.5
 
