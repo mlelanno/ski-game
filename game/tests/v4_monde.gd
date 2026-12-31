@@ -51,8 +51,9 @@ func _v_auberge_est() -> void:      # photo z00 : depuis le parking
 
 
 func _v_auberge_nuit() -> void:
-	main.world.sky.fade_to(20.5, 0, 0.0)
 	await _photo_reelle(Vector3(24, 2.6, 24), Vector3(1.0, 3.2, 2), 45.0)
+	main.world.sky.fade_to(20.5, 0, 0.0)
+	await get_tree().create_timer(1.0).timeout
 
 
 func _v_auberge_ouest() -> void:
