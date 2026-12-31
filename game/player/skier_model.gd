@@ -9,6 +9,8 @@ const SCENE := "res://assets/models/skieur/skieur.glb"
 const LEGER := "res://assets/models/skieur/skieur_leger.glb"
 const SOLE := 0.034            ## semelle de la chaussure au-dessus de la semelle du ski
 const PRISE := Vector3(0.016, 0.086, 0.0)   ## axe de la poignée dans la main ; comme dans skieur.py
+const TIGE := 7.0             ## un bâton ne tourne pas plus vite dans la main (rad/s)
+const TAILLE := 0.85          ## hauteur du centre de rotation des figures
 const POLE := 1.03             ## de la poignée à la pointe
 const TILT_MAX := 1.0          ## inclinaison du corps par rapport à la verticale (rad)
 const BONES := ["bassin", "taille", "buste", "cou", "tete",
@@ -43,6 +45,15 @@ var _skid := 0.0
 var _skid_side := 1.0
 var _plow := 0.0
 var _air := 0.0
+var _base := Basis.IDENTITY    ## corps sans la figure en cours
+var _socle := Vector3.ZERO     ## position sans le décalage de la figure
+var _decale := Vector3.ZERO
+var _vol := false
+var _montre := []              ## figure imposée par montrer_figure
+var _rond := 0.0               ## corps groupé dans un salto
+var _serre := 0.0              ## bras serrés dans une vrille
+var _grab_a := 0.0
+var _grab_b := 0.0
 var _push := 0.0
 var _leg := 0.0
 var _look := 0.0
@@ -71,6 +82,7 @@ var porte := true              ## à pied : skis sur l'épaule, sinon mains libr
 var droit := false             ## piéton en chaussures souples : la jambe d'appui se tend
 var _still := 1.0              ## 1 à l'arrêt, 0 lancé
 var _tips: Array[Vector3] = [Vector3.BACK, Vector3.BACK]      ## direction des bâtons
+var _tiges: Array[Vector3] = [Vector3.ZERO, Vector3.ZERO]      ## direction affichée, sans saut
 var _tips_v: Array[Vector3] = [Vector3.ZERO, Vector3.ZERO]
 var _ground := Callable()
 var _gait := Gait.new()        ## où sont les pieds quand on patine ou qu'on marche
@@ -319,22 +331,31 @@ func pose_from(s: Skier, c: Skier.Controls, delta: float) -> void:
 	_time += delta
 	_seat = 0.0
 	_tow = 0.0
-	var up := s.normal if not s.airborne else s.normal.slerp(Vector3.UP, clampf(s.air_time * 0.9, 0.0, 0.6))
+	var up := s.normal if not s.airborne else s.normal.slerp(Vector3.UP, clampf(s.air_time * 0.9, 0.0, 0.6)).slerp(s.figure_air.sol, s.figure_air.pres * 0.8)
 	var f := Vector3(-sin(s.view_yaw), 0, -cos(s.view_yaw))
 	f = (f - up * f.dot(up)).normalized()
 	var goal := Basis(f.cross(up).normalized(), up, -f).orthonormalized()
-	_root.basis = _root.basis.orthonormalized().slerp(goal, _ease(22.0 if not s.airborne else 9.0, delta))
-	position = s.view_pos - up * s.dip()
+	if not _vol or not s.airborne:
+		_base = _root.basis      # réception : on repart de ce qui est affiché
+	_base = _base.orthonormalized().slerp(goal, _ease(22.0 if not s.airborne else 9.0, delta))
+	_vol = s.airborne
+	_socle = s.view_pos - up * s.dip()
+	if not _montre.is_empty():
+		_tourner(_montre[0], s.airborne, delta)
+	else:
+		_tourner(s.figure_air.corps(), s.airborne, delta)
+	_acrobate(s, delta)
 
+	var dos := -1.0 if s.arriere else 1.0      # en marche arrière, l'intérieur du virage est de l'autre côté du corps
 	_fast = lerpf(_fast, clampf(v / 30.0, 0.0, 1.0), _ease(3.0, delta))
 	# À l'arrêt ou presque, en travers de la pente, on se tient d'aplomb et non d'équerre avec la neige.
-	_plumb = _root.basis.inverse() * Vector3.UP
+	_plumb = _base.inverse() * Vector3.UP
 	_still = (1.0 - smoothstep(0.0, Tuning.PLUMB_SPEED, v)) * float(not s.airborne)
-	_lean = lerpf(_lean, s.lean * 0.95, _ease(16.0, delta))
+	_lean = lerpf(_lean, s.lean * 0.95 * dos, _ease(16.0, delta))
 	_tuck = lerpf(_tuck, s.crouch if s.charge < 0.05 else 0.35 * s.charge, _ease(8.0, delta))
 	_air = lerpf(_air, float(s.airborne), _ease(9.0, delta))
 	_push = lerpf(_push, s.pushing if s.mode == Skier.Mode.GLISSE else _s(0.1, 1.0, v) * float(s.mode == Skier.Mode.PEAUX), _ease(8.0, delta))
-	_skate = lerpf(_skate, float(s.gait.kind == Gait.Kind.SKATE), _ease(9.0, delta))
+	_skate = lerpf(_skate, float(s.gait.kind == Gait.Kind.SKATE), _ease(6.5, delta))
 	_gait = s.gait
 	_walk = move_toward(_walk, float(s.mode == Skier.Mode.MARCHE), delta * 1.7)
 	_pace = lerpf(_pace, v if s.mode == Skier.Mode.MARCHE and not s.airborne else 0.0, _ease(10.0, delta))
@@ -346,17 +367,22 @@ func pose_from(s: Skier, c: Skier.Controls, delta: float) -> void:
 	_plow = lerpf(_plow, maxf(stop * _s(7.0, 3.5, v), s.plow * float(not down)), _ease(8.0, delta))
 	var drift := 0.0
 	if v > 3.0:
-		drift = clampf(wrapf(atan2(-s.vel.x, -s.vel.z) - s.view_yaw, -PI, PI), -1.2, 1.2)
-	_look = lerpf(_look, clampf(-c.steer * 0.55 - s.turn * 0.35 + drift * 0.6, -1.1, 1.1), _ease(10.0, delta))
-	_counter = lerpf(_counter, clampf(s.edge * 0.38 + drift * 0.55, -0.8, 0.8), _ease(6.0, delta))
+		drift = clampf(wrapf(atan2(-s.vel.x, -s.vel.z) - s.view_yaw + (PI if s.arriere else 0.0), -PI, PI), -1.2, 1.2)
+	var vers := drift * 0.6 - (c.steer * 0.55 + s.turn * 0.35) * float(not s.airborne)
+	if s.arriere:      # par-dessus l'épaule
+		vers = 1.1
+	elif s.airborne:
+		vers = -clampf(s.figure_air.v_vrille * 0.1, -0.7, 0.7)
+	_look = lerpf(_look, clampf(vers, -1.1, 1.1), _ease(10.0, delta))
+	_counter = lerpf(_counter, clampf(s.edge * 0.38 * dos + drift * 0.55 * float(not s.airborne), -0.8, 0.8), _ease(6.0, delta))
 	_wild = lerpf(_wild, clampf((1.0 - s.balance) * 1.6, 0.0, 1.0), _ease(12.0, delta))
-	_ground = s.ground if s.station else Callable()
+	_ground = s.ground if s.station and not s.airborne else Callable()
 	if (s.mode == Skier.Mode.PEAUX) != _skins:
 		_skins = s.mode == Skier.Mode.PEAUX
 		_mount()
 
 	# Planté de bâton au changement de carre.
-	if s.edge * _was_edge < 0.0 and absf(s.edge) > 0.02 and v > 3.5 and _tuck < 0.5 and not s.airborne and not down and not board:
+	if s.edge * _was_edge < 0.0 and absf(s.edge) > 0.02 and v > 3.5 and _tuck < 0.5 and not s.airborne and not s.arriere and not down and not board:
 		_plant = 1.0
 		_plant_side = 1 if s.edge > 0.0 else 0
 		var sx := 0.42 if s.edge > 0.0 else -0.42
@@ -398,6 +424,38 @@ func pose_from(s: Skier, c: Skier.Controls, delta: float) -> void:
 		m.set_shader_parameter("powder", _powder)
 
 
+## Le corps tourné autour de sa taille ; le décalage s'efface après la réception.
+func _tourner(corps: Basis, vol: bool, delta: float) -> void:
+	_root.basis = _base * corps
+	var c := Vector3(0, TAILLE, 0)
+	_decale = _base * c - _root.basis * c if vol else _decale * exp(-14.0 * delta) * float(_doll == null)
+	position = _socle + _decale
+
+
+## Corps groupé dans un salto, serré dans une vrille ; poids des deux grabs.
+func _acrobate(s: Skier, delta: float) -> void:
+	var a := s.figure_air
+	var g: String = _montre[1] if not _montre.is_empty() else a.grab
+	var salto: float = _montre[2] if not _montre.is_empty() else clampf(absf(a.v_flip) / Tuning.FIG_FLIP, 0.0, 1.0)
+	var tour: float = _montre[3] if not _montre.is_empty() else clampf(absf(a.v_vrille) / Tuning.FIG_VRILLE, 0.0, 1.0)
+	_montre = []
+	var vol := float(s.airborne)
+	_rond = lerpf(_rond, salto * vol, _ease(10.0, delta))
+	_serre = lerpf(_serre, tour * vol * (1.0 - 0.5 * salto), _ease(9.0, delta))
+	_grab_a = lerpf(_grab_a, vol * float(g == "a") * (1.0 - a.pres), _ease(12.0, delta))
+	_grab_b = lerpf(_grab_b, vol * float(g == "b") * (1.0 - a.pres), _ease(12.0, delta))
+
+
+## Figure d'un autre skieur : `flips` en tours (+ arrière), `vrille` en degrés (+ droite), `grab` "a", "b" ou rien.
+## À appeler à chaque image du saut, avant ou après pose_from.
+func montrer_figure(flips: float, vrille: float, grab: String) -> void:
+	var tour := deg_to_rad(vrille)
+	var axe := SkierAir.axe_voulu(flips, vrille) if absf(vrille) > 30.0 else 0.0
+	_montre = [SkierAir.rotation(flips * TAU, tour, axe), grab, float(absf(flips - roundf(flips)) > 0.03), float(absf(wrapf(tour, -PI * 0.5, PI * 0.5)) > 0.15)]
+	if _vol:
+		_tourner(_montre[0], true, 0.0)
+
+
 ## N'importe quel corps qui marche ou patine : passant, moniteur, autre skieur. `lean` : inclinaison en virage.
 func pose_gait(g: Gait, delta: float, lean := 0.0) -> void:
 	_time += delta
@@ -407,6 +465,8 @@ func pose_gait(g: Gait, delta: float, lean := 0.0) -> void:
 	_tow = 0.0
 	_gait = g
 	position = g.place
+	_vol = false
+	_decale = Vector3.ZERO
 	_root.basis = _root.basis.orthonormalized().slerp(g._frame, _ease(22.0, delta))
 	_plumb = _root.basis.inverse() * Vector3.UP
 	_still = 1.0 - smoothstep(0.0, Tuning.PLUMB_SPEED, g.speed)
@@ -765,6 +825,7 @@ func _solve(phase: float, climbing: bool, dt: float) -> void:
 	# Arrêté en travers de la pente, on pose les carres ; le corps, lui, reste d'aplomb (voir plus bas).
 	var hold := clampf(atan2(_plumb.x, _plumb.y), -0.3, 0.3) * _still * stand * (1.0 - _lie)
 	var heels: Array[float] = [0.0, 0.0]
+	var repli := maxf(_grab_a, _grab_b)
 	var width := 0.125 + 0.05 * amount + 0.03 * _air + 0.18 * _plow + 0.05 * absf(_skid) + 0.10 * _lie + 0.02 * _tuck
 	var soles: Array[Transform3D] = []
 	for i in 2:
@@ -792,6 +853,18 @@ func _solve(phase: float, climbing: bool, dt: float) -> void:
 				at.z += sin(turn_) * 0.05 * _push * (1.0 - _skate)
 		at.y += _air * (0.10 + 0.03 * k * wave.x * _air)
 		pitch += _air * (0.16 + 0.05 * k)
+		at.y += 0.06 * _rond
+		if repli > 0.01:      # genoux remontés, matériel ramené vers les mains
+			at.y += 0.20 * repli
+			if board:
+				at += Vector3(0.10 * _grab_a - 0.16 * _grab_b, 0.0, 0.0)
+				tilt += 0.55 * _grab_b - 0.30 * _grab_a
+				ski_yaw -= 0.45 * _grab_b
+			else:
+				at.x += 0.12 * _grab_a
+				ski_yaw += k * 0.42 * _grab_b      # skis croisés
+				at += Vector3(-k * 0.04, 0.05 * k + 0.02, 0.0) * _grab_b
+				tilt += 0.45 * _grab_a
 		if _lie > 0.0:
 			ski_yaw += _lie * (k * 0.55 + 0.25 * wave.x * _fast)
 			pitch += _lie * k * 0.35
@@ -828,7 +901,7 @@ func _solve(phase: float, climbing: bool, dt: float) -> void:
 		soles.append(sole)
 
 	# --- bassin : au-dessus des pieds, incliné vers l'intérieur du virage
-	var height := (0.885 if climbing else lerpf(0.835 + 0.040 * calm, 0.862 - 0.03 * run + (0.014 + 0.02 * run) * absf(sin((phase - 0.06) * TAU)) * _s(0.1, 1.0, _pace), walk)) + breath + clampf(_leg, -0.36, 0.13) * (0.4 if climbing else 1.0) + _skate * (0.015 - 0.05 * _bend()) - 0.27 * _tuck - 0.07 * amount - 0.12 * absf(_skid) - 0.08 * _plow - 0.10 * thrust * (1.0 - 0.8 * _skate) + 0.03 * recover - 0.13 * _air - 0.14 * _wild
+	var height := (0.885 if climbing else lerpf(0.835 + 0.040 * calm, 0.862 - 0.03 * run + (0.014 + 0.02 * run) * absf(sin((phase - 0.06) * TAU)) * _s(0.1, 1.0, _pace), walk)) + breath + clampf(_leg, -0.36, 0.13) * (0.4 if climbing else 1.0) + _skate * (0.015 - 0.05 * _bend()) - 0.27 * _tuck - 0.07 * amount - 0.12 * absf(_skid) - 0.08 * _plow - 0.10 * thrust * (1.0 - 0.8 * _skate) + 0.03 * recover - 0.13 * _air - 0.14 * _wild - 0.16 * _rond - 0.10 * repli
 	height = clampf(lerpf(height, 0.56, _lie), 0.40, 0.90)
 	var l1: float = (_j.hanche_g as Vector3).distance_to(_j.genou_g)
 	var l2: float = (_j.genou_g as Vector3).distance_to(_j.pied_g)
@@ -890,13 +963,13 @@ func _solve(phase: float, climbing: bool, dt: float) -> void:
 	var pelvis := _turned(hip, pelvis_b, mid)
 
 	# --- buste : contre-rotation, angulation, dos rond
-	var bow := lerpf(0.40 - 0.28 * calm, 0.12 + 0.08 * float(climbing) + 0.16 * run, upright) + 0.62 * _tuck + 0.62 * thrust * (1.0 - 0.6 * _skate) - 0.22 * recover * (1.0 - 0.6 * _skate) + 0.17 * _skate + 0.12 * absf(_skid) + 0.12 * amount - 0.12 * _air - 0.42 * _seat + 0.20 * _lie - 0.16 * _tow
+	var bow := lerpf(0.40 - 0.28 * calm, 0.12 + 0.08 * float(climbing) + 0.16 * run, upright) + 0.62 * _tuck + 0.62 * thrust * (1.0 - 0.6 * _skate) - 0.22 * recover * (1.0 - 0.6 * _skate) + 0.17 * _skate + 0.12 * absf(_skid) + 0.12 * amount - 0.12 * _air + 0.55 * _rond + 0.62 * repli - 0.42 * _seat + 0.20 * _lie - 0.16 * _tow
 	bow = clampf(bow + 0.14 * _fast + _wild * 0.35 * wave.z, 0.0, 1.32)
 	bow = _cale.get("buste", bow)
 	var chest_yaw := face * 0.72 + skid_yaw * 0.10 + _counter - swing_yaw * 0.6
 	var chest_b := plumb * Basis.from_euler(Vector3(-bow, chest_yaw, -lean * 0.24 + _wild * 0.35 * wave.x - float(_cale.get("penche", 0.0))))
 	if board and stand > 0.0 and walk < 0.5:
-		chest_b = plumb * Basis(Vector3.BACK, -lean * 0.30) * Basis(Vector3.UP, chest_yaw) * Basis(Vector3.RIGHT, -0.36 - 0.5 * _tuck)
+		chest_b = plumb * Basis(Vector3.BACK, -lean * 0.30) * Basis(Vector3.UP, chest_yaw) * Basis(Vector3.RIGHT, -0.36 - 0.5 * _tuck - 0.45 * _rond - 0.75 * _grab_a + 0.25 * _grab_b)
 	chest_b = _follow(1, Basis(Vector3.BACK, sway * 0.09) * chest_b, 14.0, dt)      # le buste accompagne le ski qui glisse
 	var waist := _turned(pelvis * (_j.taille as Vector3), pelvis_b.slerp(chest_b, 0.5), _j.taille)
 	var chest := _turned(waist * (_j.buste as Vector3), chest_b, _j.buste)
@@ -1008,6 +1081,11 @@ func _arms(chest: Transform3D, legs: Array, lean: float, phase: float, climbing:
 		if board and _seat == 0.0:
 			var loose := Vector3(k * lerpf(0.44, 0.30, calm), lerpf(-0.28, -0.44, calm) - 0.12 * absf(lean) * float(i == 0), -0.10)
 			goal = goal.lerp(heart + Basis(Vector3.UP, -0.95) * loose, 1.0 - maxf(_wild, _lie))
+		if _rond > 0.01:      # mains vers les genoux
+			goal = goal.lerp(heart + facing * Vector3(k * 0.25, -0.36, -0.30), _rond * 0.8)
+		if _serre > 0.01:      # bras près du corps
+			goal = goal.lerp(heart + facing * Vector3(k * 0.20, -0.28, -0.26), _serre * 0.7)
+		goal = _saisir(i, goal, heart, facing, k)
 		if walk > 0.0:
 			var free := Vector3(k * (0.27 - 0.03 * run), lerpf(-0.46, -0.30, run), -0.08 - 0.10 * run + (0.17 + 0.08 * run) * _s(0.1, 1.2, _pace) * cos(phase * TAU) * -k)      # à l'opposé de la jambe du même côté
 			var hold_ := Vector3(0.30, -0.52, -0.04) if board else Vector3(0.17, 0.045, -0.36)
@@ -1029,7 +1107,7 @@ func _arms(chest: Transform3D, legs: Array, lean: float, phase: float, climbing:
 			var left := minf(dt, 0.1)
 			while left > 0.0:
 				var h := minf(left, 1.0 / 120.0)
-				_hands_v[i] += ((goal - _hands[i]) * 420.0 - _hands_v[i] * 27.0) * h
+				_hands_v[i] += ((goal - _hands[i]) * 420.0 - _hands_v[i] * 34.0) * h
 				_hands[i] += _hands_v[i] * h
 				left -= h
 		var hand := shoulder + (_hands[i] - shoulder).limit_length(upper + fore - 0.015)
@@ -1041,6 +1119,25 @@ func _arms(chest: Transform3D, legs: Array, lean: float, phase: float, climbing:
 		_put("epaule" + s, _aim(shoulder, elbow, bend) * _aim(_j["epaule" + s], _j["coude" + s], rest_bend).affine_inverse())
 		_put("coude" + s, _aim(elbow, hand, bend) * _aim(_j["coude" + s], _j["main" + s], rest_bend).affine_inverse())
 		_grip(i, hand, (hand - elbow).normalized(), k, phase, climbing, legs, dt, calm, walk)
+
+
+## Grabs. Skis : Safety (main droite au ski droit) et Mute (main gauche au ski droit, skis croisés).
+## Planche : Indy (main arrière, côté pointes) et Method (main avant, côté talons). L'autre bras monte pour équilibrer.
+func _saisir(i: int, goal: Vector3, heart: Vector3, facing: Basis, k: float) -> Vector3:
+	for g: String in ["a", "b"]:
+		var w := _grab_a if g == "a" else _grab_b
+		if w < 0.01:
+			continue
+		var prend := i == (1 if g == "a" else 0)
+		var but := heart + facing * Vector3(k * 0.52, 0.22, 0.02)
+		if prend:
+			var m := (_plank if board else _skis[1]).transform
+			if board:
+				but = m * (Vector3(0.14, 0.05, 0.02) if g == "a" else Vector3(-0.14, 0.05, -0.05))
+			else:
+				but = m * (Vector3(0.07, 0.06, -0.12) if g == "a" else Vector3(-0.02, 0.07, -0.42))
+		goal = goal.lerp(but, w)
+	return goal
 
 
 ## Point de la perche à la hauteur `y`, dans le repère du corps.
@@ -1088,7 +1185,7 @@ func _grip(i: int, hand: Vector3, fore: Vector3, k: float, phase: float, climbin
 		var left := minf(dt, 0.1)
 		while left > 0.0:
 			var h := minf(left, 1.0 / 120.0)
-			_tips_v[i] += ((dir - _tips[i]) * 170.0 - _tips_v[i] * 17.0) * h
+			_tips_v[i] += ((dir - _tips[i]) * 170.0 - _tips_v[i] * 24.0) * h
 			_tips[i] += _tips_v[i] * h
 			left -= h
 	dir = _tips[i].normalized()
@@ -1133,6 +1230,16 @@ func _grip(i: int, hand: Vector3, fore: Vector3, k: float, phase: float, climbin
 		if n == 3 or free.is_equal_approx(dir):
 			break
 		dir = free
+	# Contourner une jambe peut changer la tige de côté d'un coup : elle y va, mais sans claquer.
+	if dt < 0.5 and _seat == 0.0 and _tiges[i] != Vector3.ZERO:
+		var angle := _tiges[i].angle_to(dir)
+		if angle > 0.001 and angle < 3.1:
+			dir = _tiges[i].slerp(dir, minf(_ease(30.0, dt), TIGE * dt / angle))
+			if not board and _lie < 0.5:
+				dir = _above(at, dir)
+			now = _aim(hand, hand + (fore - dir * fore.dot(dir)).normalized(), -dir)
+			at = now * Vector3(k * PRISE.x, PRISE.y, 0)
+	_tiges[i] = dir
 	_put("main" + s, now * rest.affine_inverse())
 	_poles[i].transform = Transform3D(Basis(dir.cross(now.basis.y).normalized(), -dir, -now.basis.y), at)
 
