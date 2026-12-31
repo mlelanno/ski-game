@@ -118,7 +118,10 @@ func update(delta: float, s: Skier, riding: bool) -> void:
 	if repere.follow(station, s.pos):
 		toast.emit("Repère atteint", "Pose le suivant sur le plan.", UiKit.ACCENT)
 		Sfx.play("chime")
-	if slalom >= 0:
+	var roule := s.engin is Logan            # en voiture, ni piste ni slalom ne comptent
+	if slalom >= 0 and roule:
+		_end_slalom()
+	elif slalom >= 0:
 		_slalom_step(s)
 	if _tick > 0.0:
 		return
@@ -127,7 +130,7 @@ func update(delta: float, s: Skier, riding: bool) -> void:
 	if not riding:
 		_check_runs(p, s)
 		_check_secrets(s)
-		if slalom < 0 and Time.get_ticks_msec() / 1000.0 - _last_slalom_exit > 4.0:
+		if slalom < 0 and not roule and Time.get_ticks_msec() / 1000.0 - _last_slalom_exit > 4.0:
 			_check_slalom_start(p, s)
 	_check_places(s)
 	legendes.suivre(_pas, s)
@@ -143,7 +146,7 @@ func _check_runs(p: Vector2, s: Skier) -> void:
 		for j in range(-1, 2):
 			for e: Array in _grid.get(cell + Vector2i(i, j), []):
 				var d := (e[2] as Vector2).distance_to(p)
-				if d < 32.0 and s.mode == Skier.Mode.GLISSE:
+				if d < 32.0 and s.mode == Skier.Mode.GLISSE and not s.engin is Logan:
 					var run: Dictionary = e[0]
 					if not run.seen.has(e[1]):
 						run.seen[e[1]] = true

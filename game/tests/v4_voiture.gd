@@ -1,7 +1,7 @@
 extends "res://tests/v3_glisse_vues.gd"
 ## La voiture de l'auberge : essais chiffrés et vues.
 ## godot res://tests/v4_voiture.tscn -- la_bresse <dossier> mesures   (sans écran possible)
-## Vues : parking, avant, profil, arriere, ombre, habitacle, conduite, glissade, nuit,
+## Vues : parking, avant, profil, arriere, ombre, habitacle, conduite, glissade, nuit, nuit_feux,
 ##   gens (skieurs heurtés), tenues, decor (avec et sans la voiture), cadence (images par seconde)
 
 const DT := 1.0 / 60.0
@@ -162,7 +162,50 @@ func _v_mesures() -> void:
 	_voit("interdite en épreuve", hors and main.courses.phase != Courses.Phase.LIBRE and not main.engins._logan_pres(), "descendu %s, phase %d" % [hors, main.courses.phase])
 	main.courses.arreter()
 	_voit("de nouveau permise après", main.engins._logan_pres(), "")
+	_objectifs(v)
 	print("  %d essai(s) raté(s)" % _rate)
+
+
+## Saut, piste et slalom : rien en voiture, tout à ski. Les compteurs sont remis comme avant.
+func _objectifs(v: Logan) -> void:
+	var s := main.skier
+	var a := main.world.activities
+	var garde := {}
+	for lot: Array in [[a.station.id, "records"], [a.station.id, "pistes"], [a.station.id, "compteurs"], [Objectifs.PARTOUT, "compteurs"]]:
+		garde[lot] = Save.items(lot[0], lot[1]).duplicate()
+	var run: Dictionary = a.runs[0]
+	var porte: Array = a.station.doc.slaloms[0].start if not (a.station.doc.slaloms as Array).is_empty() else []
+	for engin: Logan in [v, null]:
+		s.engin = engin
+		s.mode = Skier.Mode.GLISSE
+		s.fall_timer = 0.0
+		run.seen.clear()
+		a.slalom = -1
+		a._last_slalom_exit = -10.0
+		var avant := float(Save.items(a.station.id, "records").get("saut", 0.0))
+		s.landed.emit(0.0, avant + 1.0, 0.0)
+		var apres := float(Save.items(a.station.id, "records").get("saut", 0.0))
+		for q: Vector2 in run.points:
+			s.pos = a.station.ground(q.x, q.y)
+			a._tick = 0.0
+			a.update(DT, s, false)
+		var vus: int = run.seen.size()
+		a.slalom = -1
+		if porte:
+			s.pos = a.station.ground(porte[0], porte[1])
+			s.vel = Vector3.FORWARD * 5.0
+			a._last_slalom_exit = -10.0
+			a._tick = 0.0
+			a.update(DT, s, false)
+		var compte: bool = apres > avant and vus == run.points.size() and (porte.is_empty() or a.slalom >= 0)
+		var rien: bool = apres == avant and vus == 0 and a.slalom < 0
+		_voit("objectifs %s" % ("en voiture" if engin else "à ski"), rien if engin else compte, "saut %.2f -> %.2f, piste %d/%d, slalom %d" % [avant, apres, vus, run.points.size(), a.slalom])
+	a.slalom = -1
+	run.seen.clear()
+	for lot: Array in garde:
+		var d := Save.items(lot[0], lot[1])
+		d.clear()
+		d.merge(garde[lot])
 
 
 var _vraie: StationData
@@ -493,6 +536,14 @@ func _v_glissade() -> void:
 	for i in 50:
 		_pas(0.3, 0, 1, true)
 	_joue(0.3, 1, 0, 0.6)
+	await _still()
+
+
+func _v_nuit_feux() -> void:
+	var p := _piste()
+	_au_volant(p[0], p[1], 20.0)
+	main.change_sky(22.0, 0, 0.0)
+	_joue(1.8, 0.3, 0, 0)
 	await _still()
 
 

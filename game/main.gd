@@ -354,7 +354,7 @@ func _on_landed(impact: float, air: float, spin: float) -> void:
 	if impact > 2.0:
 		Sfx.play("land", clampf(impact / 10.0, 0.2, 1.0))
 		cam.shake(clampf(impact / 18.0, 0.0, 0.6))
-	if skier.fall_timer <= 0.0:
+	if skier.fall_timer <= 0.0 and not skier.engin is Logan:
 		world.activities.landed(air, spin)
 		courses.atterri(air, spin)
 
