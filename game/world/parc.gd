@@ -164,7 +164,7 @@ func _allures(o: Vector2, d: Vector2, long: float) -> PackedFloat32Array:
 		var acc := G * ((y - suite) - 0.026) - 0.005 * v * v
 		if v < 6.0:
 			acc = maxf(acc, 0.9)          # deux coups de bâton au départ
-		v = clampf(sqrt(maxf(v * v + 2.0 * acc, 1.0)), 1.0, 19.0)
+		v = clampf(sqrt(maxf(v * v + 2.0 * acc, 1.0)), 1.0, 24.0)
 		y = suite
 	return out
 
@@ -197,7 +197,7 @@ func _tremplin(o: Vector2, d: Vector2, s: float, t: String, v: PackedFloat32Arra
 		if y < station.height_at(q.x, q.y) + float(g.table) * 0.6:
 			break
 	var genou := levre + maxf(x * 0.70, FACE + 1.5)
-	var fin := maxf(levre + x * 1.35, genou + float(g.table) / tan(deg_to_rad(13.0)))
+	var fin := maxf(levre + x * 1.45, genou + float(g.table) / tan(deg_to_rad(13.0)))
 	return {"genre": "tremplin", "taille": t, "o": base, "cap": d, "large": float(g.large), "demi": float(g.large) + haut / FLANC,
 		"arc": arc, "rayon": float(g.rayon), "tan": tan(a), "bosse": float(g.rayon) * (1.0 - cos(a)), "levre": levre, "haut": haut,
 		"table": float(g.table), "genou": genou, "long": fin, "allure": allure, "portee": x, "air": temps}
@@ -471,9 +471,11 @@ func _batir(m: Dictionary) -> void:
 				var coul := neige
 				if peints.has(i - 1) and j > 0 and j < l.size() - 2:
 					coul = peints[i - 1]
-				elif m.genre == "pipe" and (j == 11 or j == l.size() - 13) and rangs[i] > PIPE_BOUT and rangs[i] < float(m.long) - PIPE_BOUT + 0.1:
+				elif m.genre == "tremplin" and rangs[i] < float(m.levre) and (j == 1 or j == 3):
+					coul = teinte      # les deux bords de la rampe
+				elif m.genre == "pipe" and (j == 13 or j == l.size() - 15) and rangs[i] > PIPE_BOUT and rangs[i] < float(m.long) - PIPE_BOUT + 0.1:
 					coul = Palette.RUNS.bleue
-				k.quad(avant[j], avant[j + 1], l[j + 1], l[j], coul)
+				k.quad(avant[j], l[j], l[j + 1], avant[j + 1], coul)
 		avant = l
 	if m.genre in ["rail", "box"]:
 		_barre(m, k, teinte)
@@ -504,7 +506,8 @@ static func _rangs(l: PackedFloat32Array, a: float, b: float, pas: float) -> voi
 func _coupe(m: Dictionary, s: float) -> Array[Vector3]:
 	var out: Array[Vector3] = []
 	if m.genre == "pipe":
-		var demi: Array[float] = [float(m.demi) + 0.3, PIPE_FOND + PIPE_RAYON * sin(PIPE_ANGLE) + PIPE_BORD]
+		var bord := PIPE_FOND + PIPE_RAYON * sin(PIPE_ANGLE) + PIPE_BORD
+		var demi: Array[float] = [float(m.demi) + 0.3, lerpf(bord, m.demi, 0.66), lerpf(bord, m.demi, 0.33), bord]
 		for i in range(10, -1, -1):
 			demi.append(PIPE_FOND + PIPE_RAYON * sin(PIPE_ANGLE * i / 10.0))
 		var tout: Array[float] = []
@@ -520,7 +523,7 @@ func _coupe(m: Dictionary, s: float) -> Array[Vector3]:
 	var h := _epaisseur(m, s, 0.0)
 	var w := float(m.large)
 	var e := w + (h + 0.2) / FLANC
-	for c: float in [-e, -w, -w / 3.0, w / 3.0, w, e]:
+	for c: float in [-e, -w, 0.22 - w, w - 0.22, w, e]:
 		out.append(_point(m, s, c, h if absf(c) < w + 0.01 else -0.2))
 	return out
 

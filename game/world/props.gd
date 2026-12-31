@@ -551,7 +551,7 @@ func _snowpark(zone: Dictionary) -> void:
 			while reste + 5.0 < long:
 				var p := a.lerp(b, reste / long)
 				var q := a.lerp(b, (reste + 5.0) / long)
-				if station.inside(p.x, p.y, 20.0) and _batiment(p.x, p.y, 6.0).is_empty():
+				if station.inside(p.x, p.y, 20.0) and _batiment(p.x, p.y, 6.0).is_empty() and _seul(p.x, p.y, 1.0) and _seul(q.x, q.y, 1.0):
 					_pose("fanions", _entre(p, q))
 				reste += 15.0
 			reste = maxf(reste - long, 0.0)
