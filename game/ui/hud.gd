@@ -18,7 +18,8 @@ const HINTS := [
 	["map", "Ouvrir le plan", 0.0, 99.0],
 	["skins", "Mettre les peaux pour remonter à pied", 0.0, 1.0],
 	["walk", "Enlever les skis pour marcher, puis rechausser", 0.0, 0.5],
-	["machine", "Appeler la motoneige, ou déployer la voile face à la pente", 0.0, 1.0],
+	["machine", "Appeler la motoneige", 0.0, 1.0],
+	["glider", "Sortir le parapente, face à la descente", 0.0, 1.0],
 	["camera", "Changer de vue", 3.0, 99.0],
 	["photo", "Prendre une photo", 0.0, 0.5],
 ]

@@ -247,8 +247,8 @@ class KeysPage extends Page:
 		yes_no("Inverser haut et bas", "Pousser la souris vers l'avant fait regarder vers le bas, comme dans un avion.", "invert_y")
 		yes_no("Vibrations de la manette", "La manette vibre sur la neige dure, dans les dérapages et aux réceptions.", "rumble")
 		Screens._group(self, "Touches")
-		add_child(UiKit.wrapped("Choisis une case puis appuie sur la nouvelle touche. Échap annule. Les flèches du clavier dirigent aussi le skieur, sauf celle à qui tu donnes un autre rôle."))
-		_line(UiKit.soft("Action"), UiKit.soft("Clavier"), UiKit.soft("Manette"), Control.new())
+		add_child(UiKit.wrapped("Choisis une case, puis appuie sur la nouvelle touche ou clique dans la case avec un bouton de la souris. Échap annule. Les flèches du clavier dirigent aussi le skieur, sauf celle à qui tu donnes un autre rôle."))
+		_line(UiKit.soft("Action"), UiKit.soft("Clavier, souris"), UiKit.soft("Manette"), Control.new())
 		for action: String in GameInput.ACTIONS:
 			var fixed := action == "pause"     # toujours Échap et Menu : on ne peut pas s'enfermer dehors
 			var pair: Array[KeySlot] = []
@@ -295,15 +295,15 @@ class KeysPage extends Page:
 	func _on_caught(slot: KeySlot, e: InputEvent) -> void:
 		var action := slot.action
 		var code := GameInput.code_of(e)
-		var other := GameInput.user_of_pad(code, action) if slot.pad else GameInput.user_of_key(e as InputEventKey, action)
-		var name_ := GameInput.pad_name(code) if slot.pad else GameInput.key_name(e as InputEventKey)
+		var other := GameInput.user_of_pad(code, action) if slot.pad else GameInput.user_of_key(e, action)
+		var name_ := GameInput.pad_name(code) if slot.pad else GameInput.key_name(e)
 		if other != "":
 			_conflict(slot, other, name_)
 			return
 		if slot.pad:
 			GameInput.set_pad(action, code)
 		else:
-			GameInput.set_key(action, e as InputEventKey)
+			GameInput.set_key(action, e)
 		_done("%s : %s." % [GameInput.ACTIONS[action], name_])
 
 	## La touche sert déjà : on le dit sous la ligne et on propose l'échange.
@@ -371,7 +371,7 @@ class KeySlot extends Button:
 		custom_minimum_size.y = UiKit.TARGET
 		clip_text = true
 		add_theme_font_size_override("font_size", UiKit.T_SMALL)
-		tooltip_text = "%s, %s" % [GameInput.ACTIONS[a], "manette" if p else "clavier"]
+		tooltip_text = "%s, %s" % [GameInput.ACTIONS[a], "manette" if p else "clavier ou souris"]
 		if fixed:
 			disabled = true
 			focus_mode = Control.FOCUS_NONE
@@ -426,8 +426,16 @@ class KeySlot extends Button:
 			return
 		var k := e as InputEventKey
 		var joy := e is InputEventJoypadButton or e is InputEventJoypadMotion
-		if e is InputEventMouseButton and e.is_pressed():
-			show_key()
+		var clic := e as InputEventMouseButton
+		if clic and clic.pressed:
+			# Un clic gauche ailleurs annule : le joueur voulait autre chose.
+			var ici := get_global_rect().has_point(clic.global_position)
+			if pad or not GameInput.MOUSE_NAMES.has(clic.button_index) or (clic.button_index == MOUSE_BUTTON_LEFT and not ici):
+				show_key()
+			else:
+				get_viewport().set_input_as_handled()
+				_left = 0.0
+				caught.emit(self, clic)
 		elif k and k.pressed and not k.echo:
 			get_viewport().set_input_as_handled()
 			if k.keycode == KEY_ESCAPE:

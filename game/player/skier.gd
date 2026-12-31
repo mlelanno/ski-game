@@ -53,6 +53,7 @@ var props: Props:
 	set(p):
 		props = p
 		_ramp_high = p != null and p.get_method_argument_count("ramp_height") > 2
+var parc: Parc           ## snowpark : sa neige façonnée porte le skieur (world/parc.gd)
 var solids: Solids       ## obstacles durs : voir world/solids.gd
 var water: Object        ## world.water s'il existe (contrat : DIRECTION.md, chapitre 8)
 
@@ -164,6 +165,10 @@ func ground(x: float, z: float) -> float:
 	var y := station.height_at(x, z)
 	if water_kind != Wet.NONE:
 		return water_y - wade * clampf(water_depth, 0.5, 1.0)
+	if parc:
+		var h := parc.hauteur(x, z, pos.y)
+		if h > 0.0:
+			return y + maxf(h, _relief(x, z))
 	return y + _relief(x, z) + (_ramp(x, z) if props else 0.0)
 
 
@@ -340,6 +345,9 @@ func _read_snow(k: float) -> void:
 		on_piste = station.piste_distance(pos.x, pos.z) > 0.0
 		depth = lerpf(depth, 0.0 if on_piste else 0.35, k)
 		hardness = lerpf(hardness, 0.55 if on_piste else 0.12, k)
+	if parc and parc.hauteur(pos.x, pos.z, pos.y) > 0.03:      # neige façonnée : damée, dure
+		depth = 0.0
+		hardness = 0.6
 	rock = lerpf(rock, _rock_here(), k)
 	if sky and sky.has_method("wind_at"):
 		wind = (sky.call("wind_at", pos) as Vector3) * Tuning.WIND_FEEL
@@ -540,6 +548,11 @@ func _sink_goal(v: float) -> float:
 func _surface(p: Vector3) -> Vector3:
 	if water_kind != Wet.NONE or _deck > -INF:
 		return Vector3.UP
+	if parc:
+		var pente := parc.normale(p)
+		if pente != Vector3.ZERO:
+			_on_ramp = 1.0
+			return pente
 	var n := station.normal_at(p.x, p.z)
 	if _has_relief:   # le ski, long de 1,70 m, lisse les petites rides
 		if _ticks % 3 == 0:
@@ -570,6 +583,8 @@ func _glide(dt: float, c: Controls) -> void:
 		return
 	if water_kind == Wet.OPEN:
 		_splash(dt, c)
+	elif parc and parc.rail(self, dt, c):
+		pass
 	elif mode == Mode.PEAUX and fall_timer <= 0.0:
 		_climb(dt, c)
 	elif mode == Mode.MARCHE and fall_timer <= 0.0:
@@ -580,7 +595,11 @@ func _glide(dt: float, c: Controls) -> void:
 	if _jump(dt, c):
 		return
 	_mark(dt, v)
+	var avant := pos
 	pos += vel * dt
+	if parc and fall_timer <= 0.0 and parc.saute(avant, self):
+		_take_off(0.0)
+		return
 	var g := _support()
 	if pos.y - g > (Tuning.WALK_STEP if mode == Mode.MARCHE else 0.22) and (v > 4.0 or mode == Mode.MARCHE):   # bout de tremplin, rebord franc
 		_take_off(0.0)

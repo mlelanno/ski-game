@@ -15,7 +15,7 @@ const TENUE := [0.86, 0.92, 0.26] ## tenue de côté (g)
 const TRAINEE := 0.54            ## ½ rho S Cx
 const ROULE := 250.0             ## frottement des glissières et des skis
 const FREIN := 0.78              ## (g)
-const RECUL := 4.0               ## marche arrière (m/s)
+const RECUL := 4.5               ## marche arrière (m/s)
 const EMPATTEMENT := 1.9         ## du milieu de la chenille aux skis
 const BRAQUAGE := 0.55
 const AVANT := 0.80              ## appuis du châssis, à partir du milieu (m)
@@ -40,7 +40,13 @@ var _pente := 0.0
 var _devers := 0.0
 var _n := Vector3.UP
 var _va := 0.0                   ## vitesse de tangage en l'air
+var recule := false              ## marche arrière enclenchée
+var bute := 0.0                  ## temps passé gaz ouverts contre un obstacle (s)
+
 var _arret := 0.0
+var _frein_avant := false
+var _bip := AudioStreamPlayer.new()
+var _bip_t := 0.0
 var _pilote := 0.0
 var _debout := 0.0
 var _carre := 0.0                ## machine couchée sur sa carre en poudreuse (rad)
@@ -92,6 +98,11 @@ func _init() -> void:
 	_phare.visible = false
 	_corps.add_child(_phare)
 	_enrouler()
+	_bip.stream = Parapente.note()
+	_bip.bus = "Effets"
+	_bip.volume_db = -20.0
+	_bip.pitch_scale = 1.5
+	add_child(_bip)
 
 
 ## Contour convexe de la chenille autour de ses roues : les mêmes que dans engins_conduits.py.
@@ -135,6 +146,8 @@ func prendre(s: Skier) -> void:
 	bascule = 0.0
 	_carre = 0.0
 	couchee = false
+	recule = false
+	bute = 0.0
 	_arret = 0.0
 	s.airborne = false
 	s.vel = Vector3.ZERO
@@ -162,6 +175,9 @@ func tick(s: Skier, dt: float, c: Skier.Controls) -> void:
 	_heurts(s)
 	_tour += bande * dt
 	_saut_avant = c.jump_held
+	_frein_avant = c.brake > 0.5
+	nom = "Marche arrière" if recule else "Motoneige"
+	camera = camera.lerp(Vector2(2.6, 1.3) if recule else Vector2(1.3, 0.35), minf(dt * 2.0, 1.0))
 
 
 ## Le châssis repose sur les skis et sur toute la longueur de la chenille.
@@ -210,19 +226,21 @@ func _rouler(s: Skier, dt: float, c: Skier.Controls) -> void:
 	# --- moteur, chenille, prise
 	var charge := MASSE * G * _n.y * appui
 	var mu := lerpf(Tuning.by_hardness(PRISE, s.hardness), 0.45, s.rock) * lerpf(1.0, 0.22, smoothstep(COINCEE * 0.5, COINCEE, trou))
-	var recule := false
-	if c.brake > 0.5 and vf < 0.6 and gaz < 0.1:
-		_arret += dt
-		recule = _arret > 0.3
-	elif c.brake < 0.2:
+	# Marche arrière : tout de suite si on appuie à l'arrêt ; au bout d'un freinage, un court temps d'arrêt la précède.
+	if c.brake < 0.5 or c.tuck > 0.1 or vf > 2.0:
+		recule = false
 		_arret = 0.0
+	elif not recule and vf < 0.8:
+		_arret += dt
+		recule = not _frein_avant or _arret > 0.2
+	bute = bute + dt if c.tuck > 0.5 and vite < 0.4 else maxf(bute - dt * 0.5, 0.0)
 	var moteur := gaz * minf(PUISSANCE / maxf(bande, 1.0), POUSSEE)
 	if gaz < 0.05 and bande > 3.0:
 		moteur = -minf(420.0, bande * 60.0)
 	var pousse := mu * charge * tanh(patine / 1.2)
 	bande += (moteur - pousse) / BANDE * dt
 	if recule:
-		bande = move_toward(bande, -RECUL, 7.0 * dt)
+		bande = move_toward(minf(bande, 0.0), -RECUL, 45.0 * dt)
 		trou = maxf(trou - 0.16 * dt, 0.0)
 	elif frein > 0.05:
 		bande = move_toward(bande, 0.0, frein * 70.0 * dt)
@@ -254,7 +272,7 @@ func _rouler(s: Skier, dt: float, c: Skier.Controls) -> void:
 	var permis := tenue * G * (1.0 - 0.32 * gaz * (1.0 - derape)) * (1.0 + 0.45 * derape * gaz) / maxf(vite, 1.5)
 	var demande := vf * tan(BRAQUAGE * lerpf(1.0, 0.35, smoothstep(5.0, 25.0, vite)) * barre) / EMPATTEMENT
 	# En poudreuse les skis ne mordent pas : c'est la machine, basculée par le pilote, qui tourne sur sa carre.
-	var porte := meuble * smoothstep(3.0, 8.0, vite) * appui
+	var porte := meuble * smoothstep(3.0, 8.0, vf) * appui
 	_carre = lerpf(_carre, barre * 0.60 * porte, minf(dt * 5.0, 1.0))
 	demande = lerpf(demande, G * tan(_carre * 1.7) / maxf(vf, 3.0), porte)
 	# Vers l'amont, la force du virage s'ajoute au dévers : l'avant se déleste avant qu'elle ne bascule.
@@ -474,3 +492,12 @@ func sons(s: Skier) -> void:
 	Sfx._goal.moteur_haut = haut * (0.42 + 0.45 * gaz)
 	Sfx._pitch.moteur_bas = 0.92 + 0.5 * force
 	Sfx._pitch.moteur_haut = 0.68 + 0.30 * regime + 0.16 * gaz + (0.10 if s.airborne else 0.0)
+	if not recule:
+		_bip_t = 0.0
+		return
+	Sfx._goal.moteur_bas = 0.6
+	Sfx._pitch.moteur_bas = 1.12
+	_bip_t -= get_process_delta_time()
+	if _bip_t <= 0.0:
+		_bip_t = 0.7
+		_bip.play()
