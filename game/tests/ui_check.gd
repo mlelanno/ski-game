@@ -253,3 +253,16 @@ func pad(b: JoyButton) -> void:
 		await get_tree().process_frame
 	await get_tree().process_frame
 	await get_tree().process_frame
+
+
+## Une épreuve de chaque genre, prise sur plusieurs jours de programme, pour tout essayer d'un coup.
+func toutes_les_epreuves() -> void:
+	var co := main.courses
+	var une := {}
+	for j in 6:
+		co.composer(j)
+		for e in co.liste():
+			if not une.has(e.genre):
+				une[e.genre] = e
+	co.composer(co.jour())
+	co._liste.assign(une.values())

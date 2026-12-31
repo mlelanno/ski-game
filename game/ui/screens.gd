@@ -56,6 +56,8 @@ static func sheet(title: String, width: float, scroll := true) -> Array:
 	side.set_anchors_and_offsets_preset(Control.PRESET_LEFT_WIDE)
 	side.custom_minimum_size.x = width
 	root.add_child(side)
+	# Un texte à la ligne se mesure en deux temps : le panneau grandit puis doit revenir à la hauteur de l'écran.
+	side.minimum_size_changed.connect(func() -> void: side.set_deferred("size", Vector2(side.size.x, root.size.y)))
 	var all := UiKit.vbox(UiKit.S4)
 	side.add_child(all)
 	all.add_child(UiKit.title(title, UiKit.T_SCREEN))

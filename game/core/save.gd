@@ -10,6 +10,7 @@ const DEFAULTS := {
 	"show_fps": false, "rumble": true, "avalanches": true,
 	"meteo_reelle": false, "heure_reelle": false, "updates": true,
 	"presentation_tele": true, "joueur": {"nom": "Toi", "pays": "fr", "dossard": 7, "silhouette": 1, "peau": 1, "cheveux": 1},   ## courses façon télé
+	"fantomes": 3,             ## épreuves : 0 aucun, 1 record, 2 meneur, 3 les deux
 	"hors_connexion": false,   ## vrai : le jeu n'envoie aucune demande sur Internet
 	"notifications": 1,        ## 0 toutes, 1 essentielles, 2 aucune
 	"difficulte_courses": 1,   ## 0 facile, 1 normale, 2 difficile

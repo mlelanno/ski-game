@@ -1,6 +1,6 @@
 extends "res://tests/v4_interface.gd"
 ## Écrans du Grand Circuit et du choix de langue, sur des données d'essai.
-## godot --headless --path game res://tests/v4_circuit.tscn -- <station> [<dossier de captures>]
+## godot --headless --path game res://tests/v4_circuit_ecrans.tscn -- <station> [<dossier de captures>]
 
 
 ## Ce que doit offrir activities/circuit.gd.
@@ -93,6 +93,8 @@ func _ready() -> void:
 	add_child(main)
 	while not main.loaded():
 		await get_tree().process_frame
+	CircuitUi.circuit = essai          # à la place de la vraie saison
+	essai.ecran.connect(main.open_ecran_circuit)
 	if a.size() > 1:
 		dossier = a[1]
 		DirAccess.make_dir_recursive_absolute(dossier)

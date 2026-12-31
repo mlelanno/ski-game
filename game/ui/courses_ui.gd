@@ -20,7 +20,10 @@ static func programme(main: Main) -> Control:
 	(m[1] as VBoxContainer).add_child(cols)
 	var list := UiKit.vbox(0)
 	list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	cols.add_child(Screens._scroller(list))
+	var gauche := UiKit.vbox(UiKit.S2)
+	gauche.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	cols.add_child(gauche)
+	gauche.add_child(Screens._scroller(list))
 	var right := UiKit.vbox(UiKit.S2)
 	right.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	var side := Screens._scroller(right)
@@ -36,6 +39,21 @@ static func programme(main: Main) -> Control:
 			_detail(right, main, e))
 		row.pressed.connect(co.lancer.bind(e))
 		list.add_child(row)
+	var rivaux := UiKit.Dial.new("Niveau des rivaux", Courses.niveau(), Courses.DIFFICULTES)
+	rivaux.changed.connect(func(v: float) -> void:
+		Save.settings.difficulte_courses = int(v)
+		co.liste()
+		for r in list.get_children():
+			if r is Row:
+				r._best = co.meilleur(r._e)
+				r.queue_redraw()
+		if chosen[0]:
+			_detail(right, main, chosen[0]))
+	gauche.add_child(rivaux)
+	var ombres := UiKit.Dial.new("Fantômes", int(Save.settings.get("fantomes", 3)), Fantome.CHOIX)
+	ombres.changed.connect(func(v: float) -> void: Save.settings.fantomes = int(v))
+	gauche.add_child(ombres)
+	(m[0] as Control).tree_exiting.connect(Save.store)
 	var foot: HBoxContainer = m[2]
 	if next.is_empty():
 		list.add_child(UiKit.wrapped("Aucune piste assez longue pour une épreuve ici.", UiKit.T_BODY))
@@ -71,12 +89,18 @@ static func draw_kind(c: CanvasItem, genre: String, at: Vector2, taille: float, 
 		c.draw_polyline(p, color, 2.2, true)
 
 
+## Difficulté de la piste et niveau des rivaux.
+static func niveaux(e: Dictionary) -> String:
+	return Langue.t("Piste %s, rivaux : %s", [Langue.bas(str(Courses.NIVEAUX.get(e.niveau, "Moyen"))), Langue.bas(str(Courses.DIFFICULTES[Courses.niveau()]))])
+
+
 static func _detail(v: VBoxContainer, main: Main, e: Dictionary) -> void:
 	for c in v.get_children():
 		v.remove_child(c)
 		c.queue_free()
 	v.add_child(UiKit.wrapped(e.titre, UiKit.T_STRONG, UiKit.SNOW))
-	v.add_child(UiKit.wrapped("%s, %s" % [e.lieu, Langue.bas(str(Courses.NIVEAUX.get(e.niveau, "Moyen")))], UiKit.T_BODY, UiKit.SNOW))
+	v.add_child(UiKit.wrapped(e.lieu, UiKit.T_BODY, UiKit.SNOW))
+	v.add_child(UiKit.wrapped(niveaux(e)))
 	v.add_child(UiKit.wrapped(Courses.GENRES[e.genre][1]))
 	v.add_child(UiKit.soft(Langue.t("%s, %d m de dénivelé", [UiKit.length_text(e.long), int(e.chute)])))
 	var non := main.courses.annulee(e)
@@ -111,6 +135,7 @@ static func resultat(main: Main, r: Dictionary) -> Control:
 	v.custom_minimum_size.x = 290
 	cols.add_child(v)
 	v.add_child(UiKit.wrapped("%s, %s" % [e.titre, e.lieu], UiKit.T_BODY))
+	v.add_child(UiKit.soft(niveaux(e)))
 	var h := UiKit.hbox(UiKit.S4)
 	if r.medaille > 0:
 		h.add_child(Medal.new(r.medaille, 64.0))
@@ -269,6 +294,9 @@ class Live extends Control:
 		var e := _co.epreuve
 		if e.is_empty():
 			return
+		_sortie()
+		if e.genre == "sauts":               # le concours a son propre affichage
+			return
 		var f := UiKit.font(700)
 		var mid := size.x * 0.5
 		var g: String = e.genre
@@ -279,32 +307,51 @@ class Live extends Control:
 		elif g in ["course", "parallele"]:
 			top = Courses.valeur_texte("course", _co.rang())
 			low += ",  " + Courses.chrono(_co.temps)
-		elif g == "sauts":
-			top = "%d points" % _co.points
-			low = "Encore %d s" % ceili(maxf(Courses.SAUTS - _co.temps, 0.0))
 		if _co.manquees > 0 and Courses.AMENDE.has(g):
 			low += "  + %d s" % int(_co.manquees * float(Courses.AMENDE[g]))
 		var pret := _co.phase == Courses.Phase.PRET
+		var elan := Depart.force(g) > 0.0 and _co.main.skier.engin == null
 		if pret:
-			top = str(clampi(ceili(_co.compte), 1, 9))
-			low = "%s, %s" % [e.titre, e.lieu]
-		elif _co.temps < 0.9:
+			top = str(clampi(ceili(_co.compte), 1, 9)) if not g in Depart.GRILLE else "Prêts" if _co.compte > _co._attention else "Attention"
+			low = "%s au signal pour pousser" % UiKit.key_name("tuck", _co.main._pad) if elan else str(Courses.GENRES[g][1])
+		elif _co.depuis < 0.9 or not _co._franchi:
 			top = "Partez"
+		if not pret and _co.mot != "" and _co.temps < 1.8:
+			low = _co.mot
 		var w := maxf(f.get_string_size(top, HORIZONTAL_ALIGNMENT_LEFT, -1, 46).x, f.get_string_size(low, HORIZONTAL_ALIGNMENT_LEFT, -1, UiKit.T_SMALL).x) + 56
-		if pret or _co.temps < 0.9 or not Direct.actif(e):      # ensuite, le bandeau du direct prend la place
-			draw_rect(Rect2(mid - w * 0.5, 22, w, 92), UiKit.PLATE)
+		if pret or _co.depuis < 1.8 or not _co._franchi or not Direct.actif(e):      # ensuite, le bandeau du direct prend la place
+			draw_rect(Rect2(mid - w * 0.5, 22, w, 92), UiKit.INK if pret else UiKit.PLATE)      # l'arche est juste derrière
 			draw_string(f, Vector2(mid - w * 0.5, 68), top, HORIZONTAL_ALIGNMENT_CENTER, w, 46, UiKit.SNOW)
 			draw_string(f, Vector2(mid - w * 0.5, 100), low, HORIZONTAL_ALIGNMENT_CENTER, w, UiKit.T_SMALL, UiKit.SNOW_SOFT)
 		if pret:
-			var aide: String = Courses.GENRES[g][1]
-			var large := minf(size.x - 760.0, 640.0)          # entre les objectifs et l'heure
-			draw_multiline_string_outline(f, Vector2(mid - large * 0.5, 146), aide, HORIZONTAL_ALIGNMENT_CENTER, large, UiKit.T_BODY, -1, 12, UiKit.INK)
-			draw_multiline_string(f, Vector2(mid - large * 0.5, 146), aide, HORIZONTAL_ALIGNMENT_CENTER, large, UiKit.T_BODY, -1, UiKit.SNOW)
+			if elan and _co.compte < 1.0 and not g in Depart.GRILLE:      # deux traits se rejoignent au signal
+				var loin := _co.compte * (w * 0.5 - 12.0)
+				for k: float in [-1.0, 1.0]:
+					draw_rect(Rect2(mid + k * loin - 5.0, 108, 10, 6), UiKit.ACCENT)
+				draw_rect(Rect2(mid - 1.5, 105, 3, 9), UiKit.SNOW)
 			return
 		if g == "vol" and _co.main.skier.engin == null and _co.porte == 0:
-			_big(f, "%s : sortir la voile" % UiKit.key_name("glider", _co.main._pad), 156, 34)
-		if g != "sauts" and _co.porte < e.portes.size():
+			_big(f, "%s : sortir la voile" % UiKit.key_name("glider" if InputMap.has_action("glider") else "machine", _co.main._pad), 156, 34)
+		if _co.porte < e.portes.size():
 			_next(f, e.portes[_co.porte])
+
+	## En bas : comment sortir de l'épreuve ; la question reste trois secondes.
+	func _sortie() -> void:
+		var pad: bool = _co.main._pad
+		var f := UiKit.font(600)
+		var r := UiKit.key_name("respawn", pad)
+		var ouvert := _co.question > 0.0
+		var mot := "%s : recommencer     %s : quitter" % [r, UiKit.key_name("interact", pad)] if ouvert else "%s : recommencer ou quitter" % r
+		if ouvert and _co.epreuve.has("circuit"):
+			mot = Langue.t("%s : refaire la manche, une fois par étape     %s : abandonner la manche", [r, UiKit.key_name("interact", pad)])
+		var taille := UiKit.T_BODY if ouvert else UiKit.T_SMALL
+		var w := f.get_string_size(mot, HORIZONTAL_ALIGNMENT_LEFT, -1, taille).x + 32.0
+		var h := 50.0 if ouvert else 34.0
+		var o := Vector2((size.x - w) * 0.5, size.y - 84.0 - h)              # au-dessus de l'invite des touches
+		draw_rect(Rect2(o, Vector2(w, h)), Color(UiKit.INK, 0.92 if ouvert else 0.55))
+		if ouvert:
+			draw_rect(Rect2(o + Vector2(0, h - 4.0), Vector2(w * _co.question / Courses.QUESTION, 4.0)), UiKit.HERE)
+		draw_string(f, o + Vector2(16.0, h * 0.5 + taille * 0.36), mot, HORIZONTAL_ALIGNMENT_LEFT, -1, taille, UiKit.SNOW)
 
 	func _big(f: Font, t: String, y: float, s: int) -> void:
 		while s > 18 and f.get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, s).x > size.x - 80:

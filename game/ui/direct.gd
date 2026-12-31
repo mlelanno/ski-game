@@ -19,10 +19,14 @@ var _ecrit: Array = []                 ## ce que dit le bandeau
 var _k := 0
 var _inter := []                      ## [texte, couleur, instant]
 var _place := 0
+var _manquees := 0
+
+
+const SERRE := 0.12                    ## s : arrivée jugée à la photo
 
 
 static func actif(e: Dictionary) -> bool:
-	return not e.is_empty() and bool(Save.settings.get("presentation_tele", true))
+	return not e.is_empty() and e.genre != "sauts" and bool(Save.settings.get("presentation_tele", true))
 
 
 func _init(co: Courses) -> void:
@@ -37,6 +41,7 @@ func _ouvrir(e: Dictionary) -> void:
 	_fin = {}
 	_inter = []
 	_place = 0
+	_manquees = 0
 	_k = 0
 	if actif(e):
 		var cle := "%s/%s" % [_co.main.world.station.id, e.id]
@@ -47,7 +52,7 @@ func _ouvrir(e: Dictionary) -> void:
 func _arrivee(r: Dictionary) -> void:
 	if actif(r.epreuve):
 		_fin = r
-		_reste = APRES
+		_reste = INF if r.epreuve.has("circuit") else APRES      # le circuit montre ses propres écrans
 
 
 func _process(delta: float) -> void:
@@ -69,6 +74,10 @@ func _process(delta: float) -> void:
 		return
 	if course:
 		_mesurer()
+		var amende: float = Courses.AMENDE.get(_co.epreuve.genre, 0.0)
+		if _co.manquees > _manquees and amende > 0.0:
+			_inter = ["Porte manquée : +%d s" % int((_co.manquees - _manquees) * amende), RETARD, _co.temps]
+		_manquees = _co.manquees
 	var l := _textes()
 	if l != _ecrit:                    # on ne redessine que si un chiffre a changé
 		_ecrit = l
@@ -78,7 +87,7 @@ func _process(delta: float) -> void:
 ## Temps intermédiaires au quart, à la moitié et aux trois quarts : écart avec le meilleur au même endroit.
 func _mesurer() -> void:
 	var e := _co.epreuve
-	if not e.genre in Courses.CHRONO or not e.has("adversaires"):
+	if not e.genre in Courses.CHRONO or (e.get("adversaires", []) as Array).is_empty():
 		return
 	var n := (e.portes as Array).size()
 	var i := int(_co.porte * 4 / maxi(n, 1))
@@ -95,14 +104,15 @@ static func comparer(e: Dictionary, x: float, t: float) -> Array:
 	var mieux := INF
 	var place := 1
 	for a: Dictionary in e.adversaires:
-		var u := float(a.v) * Identites.cumul(str(a.get("id", "")), x)
+		var avance := float(a.get("avance", 0.0))      # seconde manche : ce qu'il avait déjà perdu
+		var u := avance + (float(a.v) - avance) * Identites.cumul(str(a.get("id", "")), x)
 		mieux = minf(mieux, u)
 		place += int(u < t)
 	return [t - mieux, place]
 
 
 static func ecart(d: float) -> String:
-	return ("%s%.1f s" % ["+" if d >= 0.05 else ("−" if d <= -0.05 else ""), absf(d)]).replace(".", ",")
+	return ("%s%.2f s" % ["+" if d >= 0.005 else ("−" if d <= -0.005 else ""), absf(d)]).replace(".", ",")
 
 
 ## [grand texte, ligne du bas, place, intermédiaire ou rien]
@@ -112,6 +122,10 @@ func _textes() -> Array:
 		for l: Dictionary in _fin.tableau:
 			if l.moi:
 				bas = "Vainqueur" if l.place == 1 else "Arrivée, à %s du premier" % _valeur(_fin.epreuve.genre, float(l.ecart))
+				if Courses.moins_est_mieux(_fin.epreuve.genre):
+					for x: Dictionary in _fin.tableau:
+						if not x.moi and absf(float(x.v) - float(l.v)) < SERRE:
+							bas = "Photo-finish, %s sur %s" % [ecart(float(l.v) - float(x.v)), x.nom]
 				return [_valeur(_fin.epreuve.genre, float(l.v)), bas, rang(l.place), []]
 		return [Courses.valeur_texte(_fin.epreuve.genre, float(_fin.valeur)), bas, "", []]
 	var e := _co.epreuve
@@ -123,10 +137,6 @@ func _textes() -> Array:
 	match g:
 		"freeride":
 			bas = "Ligne libre jusqu'à l'arrivée"
-		"sauts":
-			haut = "%d points" % _co.points
-			bas = "Encore %d s" % ceili(maxf(Courses.SAUTS - _co.temps, 0.0))
-			place = rang(1 + (e.get("adversaires", []) as Array).filter(func(a: Dictionary) -> bool: return float(a.v) > _co.points).size())
 		"course", "parallele":
 			place = rang(_co.rang())
 			bas += _poursuite()
@@ -311,7 +321,13 @@ class Generique extends Film:
 		var c := main.cam
 		match v:
 			0:
-				c.tour(main.world.spawn(), 0.0 if UiKit.calm() else delta * 2.0)
+				var g := Vector3(e.cap.x, 0, e.cap.y).normalized()      # le stade de départ, vu d'en haut et de côté
+				var pied := main.skier.pos
+				var o := pied + g * (19.0 - u * 1.6) + g.cross(Vector3.UP) * (9.0 - u * 1.2)
+				o.y = maxf(pied.y + 5.0, c._floor(o.x, o.z) + 3.0)
+				c.global_position = o
+				c.look_at(pied + Vector3.UP * 1.6 - g * 2.0)
+				c.fov = 55.0
 			1:
 				var long := minf(float(e.long) * 0.3, 150.0)
 				var a := _point(u / VUES[1] * long)
@@ -362,13 +378,11 @@ class Generique extends Film:
 			1:
 				var k := _entree(_coupe + 0.1)
 				var titre: String = e.titre
-				var genre: String = Courses.GENRES[e.genre][0]
-				_plaque(Rect2(90, h - 232, 900, 146 if genre != titre else 124), k)
+				_plaque(Rect2(90, h - 232, 900, 146), k)
 				_dit(titre, Vector2(120, h - 176), UiKit.T_TITLE, UiKit.SNOW, 850)
 				_dit("%s, %s, %d m de dénivelé" % [e.lieu, UiKit.length_text(e.long), absi(int(e.chute))] if e.lieu != titre else "%s, %d m de dénivelé" % [UiKit.length_text(e.long), absi(int(e.chute))],
 					Vector2(120, h - 132), UiKit.T_BODY, UiKit.SNOW_SOFT, 850, 600)
-				if genre != titre:
-					_dit(genre, Vector2(120, h - 102), UiKit.T_SMALL, UiKit.HERE, 850)
+				_dit(CoursesUi.niveaux(e), Vector2(120, h - 102), UiKit.T_SMALL, UiKit.HERE, 850)
 				_depart()
 			2:
 				if _rival.is_empty():
@@ -540,7 +554,8 @@ class Arrivee extends Film:
 		if _trois.size() < 3:
 			_fermer.call_deferred()
 			return
-		main.courses.arreter()             # portique et rivaux ont fini leur journée
+		main.courses.arreter(true)         # les rivaux ont fini leur journée, le stade reste
+		main.courses._congedier()
 		_dresser()
 
 	## Trois marches de neige et de bois, au plus plat, près de l'arrivée, dos à la piste.
