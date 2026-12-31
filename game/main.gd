@@ -79,6 +79,7 @@ func _ready() -> void:
 	_wear_all()
 	skier.board = Save.settings.gear == "snowboard"
 	skier.landed.connect(_on_landed)
+	skier.figure.connect(_on_figure)
 	skier.crashed.connect(_on_crashed)
 	skier.jumped.connect(func() -> void: Sfx.play("jump", 0.7))
 	skier.rescued.connect(_on_rescued)
@@ -327,11 +328,7 @@ func _process(delta: float) -> void:
 
 
 func _read_controls() -> void:
-	controls.steer = Input.get_axis("steer_left", "steer_right")
-	controls.tuck = Input.get_action_strength("tuck")
-	controls.brake = Input.get_action_strength("brake")
-	controls.jump_held = Input.is_action_pressed("jump")
-	controls.jump_released = Input.is_action_just_released("jump")
+	controls.lire()
 	var stick := Input.get_vector("look_left", "look_right", "look_up", "look_down")
 	if stick.length() > 0.1:
 		cam.look(stick * get_process_delta_time() * 620.0)
@@ -359,6 +356,11 @@ func _on_landed(impact: float, air: float, spin: float) -> void:
 	if skier.fall_timer <= 0.0:
 		world.activities.landed(air, spin)
 		courses.atterri(air, spin)
+
+
+func _on_figure(f: Dictionary) -> void:
+	if f.reussie and f.points > 0 and f.nom != "Saut":
+		hud.toast(f.nom, "%d points" % f.points, UiKit.ACCENT, true)
 
 
 func _on_crashed(reason: String) -> void:

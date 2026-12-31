@@ -409,8 +409,9 @@ func _show_prompt() -> void:
 
 
 ## Deux annonces à la fois au plus : les suivantes attendent leur tour.
-func toast(title: String, content: String, color: Color) -> void:
-	if _toasts.get_child_count() >= 2:
+## `vite` : affiché tout de suite, même si d'autres messages attendent.
+func toast(title: String, content: String, color: Color, vite := false) -> void:
+	if _toasts.get_child_count() >= 2 and not vite:
 		if _toast_queue.size() < 6:
 			_toast_queue.append([title, content, color])
 		return
