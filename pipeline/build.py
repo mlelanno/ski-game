@@ -4,7 +4,6 @@ Usage : python -m pipeline.build [station ...]   (toutes par défaut)
 """
 from __future__ import annotations
 
-import gzip
 import json
 import math
 import sys
@@ -20,6 +19,7 @@ from shapely.ops import substring
 
 from . import landcover, nature, osm, relief
 from .config import OUTPUT, Station, all_ids, load_station, sample
+from .formats import ecrire_grille, ecrire_gz, ecrire_json
 from .network import build_lifts, build_runs, clean_name, densify
 from .rivers import carve, freedom
 from .water import build_water, carve_lakes, number, polygons, raster
@@ -296,10 +296,6 @@ def bounds(h: np.ndarray) -> np.ndarray:
     return out
 
 
-def gz(path: Path, data: bytes) -> None:
-    path.write_bytes(gzip.compress(data, 9, mtime=0))
-
-
 def u8(a: np.ndarray) -> np.ndarray:
     return np.clip(np.round(a * 255), 0, 255).astype(np.uint8)
 
@@ -374,8 +370,8 @@ def build(station_id: str) -> dict:
 
     out = OUTPUT / st.id
     out.mkdir(parents=True, exist_ok=True)
-    gz(out / "height.bin", game.astype("<f4").tobytes())
-    gz(out / "bounds.bin", bounds(game).astype("<f4").tobytes())
+    ecrire_grille(out / "height.bin", game.astype("<f4"))
+    ecrire_gz(out / "bounds.bin", bounds(game).astype("<f4").tobytes())
     built = np.zeros_like(real)
     if buildings:
         b = np.array(buildings)
@@ -385,12 +381,12 @@ def build(station_id: str) -> dict:
     surf = np.stack([u8(field.sdf / (2 * SDF_RANGE) + 0.5), u8(cover["forest"]), u8(cover["water"]), u8(cover["ice"])], -1)
     detail = np.stack([u8(np.cos(2 * field.angle) / 2 + 0.5), u8(np.sin(2 * field.angle) / 2 + 0.5), u8(built),
                        np.zeros_like(surf[..., 0])], -1)
-    gz(out / "surface.bin", surf.tobytes())
-    gz(out / "detail.bin", detail.tobytes())
+    ecrire_grille(out / "surface.bin", surf)
+    ecrire_grille(out / "detail.bin", detail)
     horizon = relief.fetch_horizon(st) - base
-    gz(out / "horizon.bin", (np.round(horizon * 4) / 4).astype("<f4").tobytes())
+    ecrire_grille(out / "horizon.bin", (np.round(horizon * 4) / 4).astype("<f4"))
     map_image(st, game, cover, field).save(out / "map.jpg", quality=86)
-    write_json(out / "water.json", water)
+    ecrire_json(out / "water.bin", water)
 
     def pts(line: LineString, tol: float = 0.4) -> list[list[float]]:
         return [[round(x, 1), round(z, 1)] for x, z in line.simplify(tol).coords]

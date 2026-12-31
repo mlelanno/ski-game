@@ -9,8 +9,8 @@ var _notes: Array = []
 func run(world: World, check: Callable) -> void:
 	var water := world.water
 	var id := world.station.id
-	if not FileAccess.file_exists("%s/%s/water.json" % [StationData.ROOT, id]):
-		check.call(water.lakes.is_empty() and water.surface_at(0, 0).kind == Water.Kind.NONE, "%s : sans water.json, le jeu continue sans eau" % id)
+	if not FileAccess.file_exists("%s/%s/water.bin" % [StationData.ROOT, id]):
+		check.call(water.lakes.is_empty() and water.surface_at(0, 0).kind == Water.Kind.NONE, "%s : sans water.bin, le jeu continue sans eau" % id)
 		return
 	var again := Water.new()
 	var t0 := Time.get_ticks_usec()

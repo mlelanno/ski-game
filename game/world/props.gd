@@ -44,6 +44,7 @@ var poses: Array[Array] = []              ## [nom, repère] de chaque exemplaire
 var panneaux: Array[Dictionary] = []     ## {nom, p} : pied de chaque panneau, pour les tests
 var parc: Parc                            ## sa place est gardée, et les passants montent sur ses modules
 var _ponts: Array[Dictionary] = []
+var kastelberg: Kastelberg   ## fournie par World, à La Bresse
 var _planchers: Array[Dictionary] = []   ## volumes des terrasses, dont le dessus se foule
 var _cables := {}                         ## Vector2i(32 m) -> tronçons de remontée [a, b, au ras du sol]
 var _souples := {}                        ## Vector2i(8 m) -> balises : {mm, i, xf, t, axe}
@@ -659,7 +660,10 @@ func _lieu(p: Dictionary) -> void:
 			_mobilier(ou, ["banc_b", "luge"])
 		"restaurant":
 			signal_ = JAUNE
-			_terrasse(ou)
+			if kastelberg and "Kastelberg" in p.name:
+				_terrasse_kastelberg()
+			else:
+				_terrasse(ou)
 		"panorama":
 			signal_ = BLEUE
 			var q := _place(p.x, p.z, 1.6, 0.0, 14.0)
@@ -711,6 +715,17 @@ func _mobilier(ou: Vector2, noms: Array) -> void:
 		var q := _place(ou.x, ou.y, 1.2, 3.5, 22.0)
 		if q != Vector2.INF:
 			_objet(nom, _droit(q.x, q.y, (q - ou).rotated(_r.randf_range(-0.5, 0.5))), VERMILLON)
+
+
+## Tables-bancs en rangs et parasols rouges de la ferme-auberge, sur sa terrasse à elle.
+func _terrasse_kastelberg() -> void:
+	_planchers.append(kastelberg.plancher)
+	for i in 12:
+		var o := Vector3(-6.6 + (i % 4) * 3.5, 0, 10.2 + (i / 4) * 2.7)
+		_objet("table_bancs", kastelberg.transform.translated_local(o).rotated_local(Vector3.UP, _r.randf_range(-0.06, 0.06)), 0, "moyen", false)
+		if i in [0, 5, 8]:
+			_objet("parasol_ouvert", kastelberg.transform.translated_local(o + Vector3(1.75, 0, 0)), VERMILLON, "moyen", false)
+	_objet("porte_skis", _au_pied(kastelberg.transform, Vector3(10.2, 0, 12.0)).rotated_local(Vector3.UP, PI * 0.5), VERMILLON)
 
 
 ## Terrasse vide contre le restaurant, du côté libre le plus au soleil.

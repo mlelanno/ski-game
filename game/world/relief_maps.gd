@@ -5,7 +5,7 @@ extends Node
 
 const SIZE := 1024
 const MASK_CELLS := 4         ## mailles du relief par maille de l'écran d'occlusion
-const SUN_STEP := 0.999995    ## cosinus : suit chaque pas de 0,2 degré du soleil
+const SUN_STEP := 0.1         ## degrés entre deux calculs de l'ombre des montagnes, aux bords très doux
 
 var forms: SubViewport
 var shade: SubViewport
@@ -86,7 +86,7 @@ func _view(data: StationData, height_tex: Texture2D, pass_: int) -> SubViewport:
 
 func update_light(to_light: Vector3) -> void:
 	ready_frames += 1
-	if _last.dot(to_light) > SUN_STEP:
+	if _last.distance_to(to_light) < deg_to_rad(SUN_STEP):
 		return
 	_last = to_light
 	((shade.get_child(0) as ColorRect).material as ShaderMaterial).set_shader_parameter("to_light", to_light)

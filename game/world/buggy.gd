@@ -160,7 +160,7 @@ static func _pneu() -> ArrayMesh:
 		var a := TAU * i / 14.0
 		kit.box(Transform3D(Basis(Vector3.UP, a), Vector3(sin(a), 0, cos(a)) * (RAYON - 0.04)), Vector3(0.09, 0.30, 0.09), GOMME.darkened(0.3))
 	var st := SurfaceTool.new()    # axe couché le long de x
-	st.append_from(kit.mesh(), 0, Transform3D(Basis(Vector3.BACK, PI / 2), Vector3.ZERO))
+	st.append_from(kit.mesh(true), 0, Transform3D(Basis(Vector3.BACK, PI / 2), Vector3.ZERO))
 	return st.commit()
 
 
@@ -203,4 +203,4 @@ static func _carrosserie() -> ArrayMesh:
 		var b := axe * Vector3(cos(TAU * (i + 1) / 8.0), 0, sin(TAU * (i + 1) / 8.0)) * 0.18
 		kit.box(MeshKit.between(VOLANT + a, VOLANT + b, 0.035), Vector3.ONE, GOMME)
 	kit.box(MeshKit.between(VOLANT, VOLANT + Vector3(0, -0.22, -0.34), 0.045), Vector3.ONE, TUBE)
-	return kit.mesh()
+	return kit.mesh(true)

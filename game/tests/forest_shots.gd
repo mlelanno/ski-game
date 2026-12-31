@@ -196,11 +196,11 @@ func _v_loin() -> void:
 func _v_berge() -> void:
 	_play()
 	var st := main.world.station
-	var path := "%s/%s/water.json" % [StationData.ROOT, id]
+	var path := "%s/%s/water.bin" % [StationData.ROOT, id]
 	if not FileAccess.file_exists(path):
 		print("berge : pas de cours d'eau dans ces données")
 		return
-	var doc: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(path))
+	var doc: Dictionary = StationData.document(path)
 	var best := []
 	var score := -1.0
 	for s: Dictionary in doc.streams:

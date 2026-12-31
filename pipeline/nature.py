@@ -6,7 +6,6 @@ Ne lit que les fichiers déjà exportés de la station (relief, surface, pistes,
 """
 from __future__ import annotations
 
-import gzip
 import json
 import math
 import sys
@@ -17,6 +16,8 @@ from pathlib import Path
 import numpy as np
 from scipy.ndimage import distance_transform_edt, gaussian_filter, map_coordinates
 from scipy.spatial import cKDTree
+
+from .formats import ecrire_arbres, ecrire_gz, lire, lire_json
 
 ROOT = Path(__file__).resolve().parent.parent
 STATIONS = ROOT / "game/data/stations"
@@ -75,7 +76,7 @@ DEFAULT_SHAPE = (.42, -.05, -.22)
 
 
 def read(folder: Path, name: str, dtype) -> np.ndarray:
-    return np.frombuffer(gzip.decompress((folder / name).read_bytes()), dtype)
+    return np.frombuffer(lire(folder / name), dtype)
 
 
 def fingerprint(folder: Path, doc: dict) -> int:
@@ -169,11 +170,11 @@ def dry_land(folder: Path, g: Grid, surface: np.ndarray, free: np.ndarray) -> np
     dry = np.ones(g.shape, bool)
     if lake.any():
         dry &= distance_transform_edt(~lake) * g.cell > 2 + g.cell / 2
-    path = folder / "water.json"
+    path = folder / "water.bin"
     if path.exists():
         gx, gz = g.points()
         by_width: dict[float, list[np.ndarray]] = {}
-        for s in json.loads(path.read_text(encoding="utf-8"))["streams"]:
+        for s in lire_json(path)["streams"]:
             if not s["intermittent"] and len(s["line"]) > 1:
                 by_width.setdefault(float(s["width"]), []).append(densify(np.array(s["line"], float)[:, [0, 2]], 2.0))
         for width, lines in by_width.items():
@@ -194,6 +195,16 @@ def shape_weights(names: list[str], edge: np.ndarray, high: np.ndarray) -> np.nd
 def pick(rng: np.random.Generator, w: np.ndarray, roll: np.ndarray | None = None) -> np.ndarray:
     c = np.cumsum(w, 1)
     return ((rng.random(len(w)) if roll is None else roll)[:, None] * c[:, -1:] > c).sum(1).clip(0, w.shape[1] - 1)
+
+
+def rangement(data: np.ndarray, blocs) -> np.ndarray:
+    """Ordre de rangement : par position dans le premier tiers de chaque bloc, puis dans le reste. Le fichier en est bien plus petit."""
+    ordre = []
+    for debut, n in blocs:
+        k = -(-n // 3)
+        for a, b in ((debut, debut + k), (debut + k, debut + n)):
+            ordre.append(a + np.lexsort((data[a:b, 0], data[a:b, 1])))
+    return np.concatenate(ordre) if ordre else np.arange(0)
 
 
 def write(folder: Path) -> None:
@@ -274,11 +285,12 @@ def write(folder: Path) -> None:
     data = np.stack([x + g.half[0] - bx * BLOCK, z + g.half[1] - bz * BLOCK, (size * 15).round() * 16 + rng.integers(0, 16, len(x)),
                      model * 8 + rng.integers(0, 8, len(x))], 1).clip(0, 255).astype(np.uint8)
     ids, first, count = np.unique(bz * width + bx, return_index=True, return_counts=True)
+    data = data[rangement(data, zip(first, count))]
     head = {"source": fingerprint(folder, doc), "block": BLOCK, "models": models, "trunk": [names_all[n]["trunk"] for n in models],
             "blocks": [[int(i % width), int(i // width), int(f), int(c)] for i, f, c in zip(ids, first, count)]}
     (folder / "nature.json").write_text(json.dumps(head, separators=(",", ":")), encoding="utf-8", newline="\n")
-    (folder / "nature.bin").write_bytes(gzip.compress(data.tobytes(), 9, mtime=0))
-    (folder / "libre.bin").write_bytes(gzip.compress((free / FREE_STEP).clip(0, 255).astype(np.uint8).tobytes(), 9, mtime=0))
+    ecrire_arbres(folder / "nature.bin", data)
+    ecrire_gz(folder / "libre.bin", (free / FREE_STEP).clip(0, 255).astype(np.uint8).tobytes())
     ha = float(solid.sum()) * g.cell ** 2 / 1e4
     print(f"   {doc['id']} : {len(x)} arbres, {len(x) / max(ha, 1):.0f} par hectare boisé, {lone.mean():.1%} isolés, "
           f"{(folder / 'nature.bin').stat().st_size / 1e6:.1f} Mo, {time.time() - t0:.0f} s", flush=True)

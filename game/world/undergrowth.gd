@@ -169,7 +169,7 @@ func setup(data: StationData) -> void:
 	_noise.seed = hash(data.id)
 	_noise.frequency = 1.0 / 26.0
 	_noise.fractal_octaves = 2
-	_read_streams("%s/%s/water.json" % [StationData.ROOT, data.id])
+	_read_streams("%s/%s/water.bin" % [StationData.ROOT, data.id])
 	for b: Array in data.doc.buildings:
 		var reach := Vector2.ONE * (Vector2(b[2], b[3]).length() * 0.5 + STREET)
 		var at := Vector2(b[0], b[1]) + data.half
@@ -184,10 +184,7 @@ func setup(data: StationData) -> void:
 
 
 func _read_streams(path: String) -> void:
-	if not FileAccess.file_exists(path):
-		return
-	var doc: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(path))
-	for s: Dictionary in doc.streams:
+	for s: Dictionary in StationData.document(path).get("streams", []):
 		var line: Array = s.line
 		for i in line.size() - 1:
 			var a := Vector2(line[i][0], line[i][2])
