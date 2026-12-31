@@ -910,7 +910,7 @@ func _solve(phase: float, climbing: bool, dt: float) -> void:
 	# --- bassin : au-dessus des pieds, incliné vers l'intérieur du virage
 	var height := (0.885 if climbing else lerpf(0.835 + 0.040 * calm, 0.862 - 0.03 * run + (0.014 + 0.02 * run) * absf(sin((phase - 0.06) * TAU)) * _s(0.1, 1.0, _pace), walk)) + breath + clampf(_leg, -0.36, 0.13) * (0.4 if climbing else 1.0) + _skate * (0.015 - 0.05 * _bend()) - 0.27 * _tuck - 0.07 * amount - 0.12 * absf(_skid) - 0.08 * _plow - 0.10 * thrust * (1.0 - 0.8 * _skate) + 0.03 * recover - 0.13 * _air - 0.14 * _wild - 0.16 * _rond - 0.10 * repli
 	var jet := sin(_tire * PI)      # au départ : bassin en arrière, puis tout le corps se jette devant
-	height -= _dep * (0.13 - 0.05 * jet + 0.05 * _tire)
+	height -= _dep * ((0.05 if poignees else 0.13) - 0.05 * jet + 0.05 * _tire)
 	height = clampf(lerpf(height, 0.56, _lie), 0.40, 0.90)
 	var l1: float = (_j.hanche_g as Vector3).distance_to(_j.genou_g)
 	var l2: float = (_j.genou_g as Vector3).distance_to(_j.pied_g)

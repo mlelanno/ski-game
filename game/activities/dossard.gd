@@ -128,4 +128,7 @@ class Planche extends Control:
 			if im:
 				draw_rect(Rect2(o + Vector2(56, 9), Vector2(80, 58)), Color.WHITE)
 				draw_texture_rect(im, Rect2(o + Vector2(59, 12), Vector2(74, 52)), false)
-			draw_string(UiKit.font(700), o + Vector2(0, 218), str(gens[i][0]), HORIZONTAL_ALIGNMENT_CENTER, CASE.x, 156, Color("101a30"))
+			var t2 := 156
+			while UiKit.font(700).get_string_size(str(gens[i][0]), HORIZONTAL_ALIGNMENT_LEFT, -1, t2).x > CASE.x - 14:
+				t2 -= 4
+			draw_string(UiKit.font(700), o + Vector2(0, 162 + t2 * 0.36), str(gens[i][0]), HORIZONTAL_ALIGNMENT_CENTER, CASE.x, t2, Color("101a30"))

@@ -5,10 +5,13 @@ extends RefCounted
 
 const TIRE := 0.42                     ## s que dure la poussée des bras
 const DUREE := 2.1                     ## s d'élan en tout
-const PROMPT := 1.09                   ## poussée bien synchronisée
-const TOT := 0.15                      ## s avant et après le signal pour être synchronisé
-const TARD := 0.25
-const SEUL := 0.35                     ## sans appui, il part de lui-même
+enum { RATE, TARDIF, BON, PARFAIT }
+const MOTS := ["Trop tôt", "Départ tardif", "Bon départ", "Départ parfait"]
+const POUSSEES := [0.82, 0.96, 1.0, 1.09]
+const TROP_TOT := 0.8                  ## s avant le signal : au-delà, l'appui ne compte pas encore
+const BUTE := 0.30                     ## s perdues contre la barrière
+const TENU := 0.22                     ## touche gardée enfoncée : il part après le signal, sans plus
+const REFLEXES := [Vector2(0.30, 0.50), Vector2(0.20, 0.38), Vector2(0.13, 0.27)]      ## rivaux, par difficulté
 const PORTILLON := ["descente", "slalom", "geant"]
 const GRILLE := ["course", "parallele"]
 const FORCES := {"freeride": 0.75, "flambeaux": 0.7}      ## élan sans portillon, plus léger
@@ -17,6 +20,26 @@ const FORCES := {"freeride": 0.75, "flambeaux": 0.7}      ## élan sans portillo
 ## Part de l'élan que donne l'épreuve ; 0 : on part comme on veut.
 static func force(genre: String) -> float:
 	return 1.0 if genre in PORTILLON or genre in GRILLE else float(FORCES.get(genre, 0.0))
+
+
+## Un départ se juge contre la montre et à plusieurs.
+static func juge(genre: String) -> bool:
+	return genre in PORTILLON or genre in GRILLE
+
+
+## Sans appui, il part de lui-même après ce délai : le portillon attend, le peloton non.
+static func seul(genre: String) -> float:
+	return 3.0 if genre in PORTILLON else 1.1 if genre in GRILLE else 0.35
+
+
+## Qualité d'un appui `t` secondes après le signal. Les bips réguliers s'anticipent, la barrière qui tombe surprend.
+static func juger(genre: String, t: float) -> int:
+	var une := genre in PORTILLON
+	if t < (-0.10 if une else 0.0):
+		return RATE
+	if t <= (0.12 if une else 0.25):
+		return PARFAIT
+	return BON if t <= (0.32 if une else 0.45) else TARDIF
 
 
 ## Vitesse atteinte `t` secondes après le début de la poussée.

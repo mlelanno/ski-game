@@ -35,6 +35,8 @@ var _joie := 0.12
 var _cible := 0.12
 var _public := ShaderMaterial.new()
 var _solides: Array[Solids.Solid] = []
+var _bornes: Array[Solids.Solid] = [] ## portillon, couloirs et rampe : durs une fois tout le monde parti
+var _apres: Array[Callable] = []      ## volumes posés une fois le stade fini, pour ne pas gêner sa mise en place
 var _battants: Array[Node3D] = []     ## barrette, ou volets de la grille
 var _couloirs: Array[float] = []      ## places de la grille, à droite de l'axe
 var _axe: Bout
@@ -45,16 +47,18 @@ var _ouvert := false
 var _bouts: Array[Vector3] = []
 var _hasard := RandomNumberGenerator.new()
 var _nuit := false
+var _traces: Array = []                ## là où l'on court : rien de dur à moins de 2 m
 var _cloches := 4.0
 
 
 ## Monte le stade. `pays` : codes des drapeaux à montrer ; `sortie` : sens de la glisse à l'arrivée ;
-## `large` : demi-largeur libre au départ (deux couloirs, par exemple).
+## `large` : demi-largeur libre au départ (deux couloirs, par exemple) ; `traces` : lignes de course à dégager.
 static func monter(m: Main, depart: Vector2, cap: Vector2, arrivee: Vector3, titre: String, sorte: String,
-		drapeaux: Array = [], sortie := Vector2.ZERO, large := 0.0) -> Stade:
+		drapeaux: Array = [], sortie := Vector2.ZERO, large := 0.0, traces: Array = []) -> Stade:
 	var s := Stade.new()
 	s.main = m
 	s.genre = sorte
+	s._traces = traces
 	s.name = "Stade"
 	m.world.add_child(s)
 	s._monter(depart, cap.normalized(), arrivee, titre, drapeaux, sortie.normalized(), large)
@@ -79,10 +83,14 @@ func _monter(depart: Vector2, cap: Vector2, arrivee: Vector3, titre: String, dra
 		var n := st.normal_at(bas.x, bas.y, 6.0)
 		sortie = ((bas - depart).normalized() * 0.4 + Vector2(n.x, n.z) * 3.0).normalized()
 	_ecran_neuf(titre)
-	demi_depart = maxf(_demi(depart, cap, 5.0, 8.0), large)
-	demi_arrivee = _demi(bas, sortie, 7.0, 12.0)
+	var saut := 12.6 if genre == "sauts" else 0.0      # tout l'élan et toute la réception restent libres
+	demi_depart = maxf(_demi(depart, cap, 5.0, 8.0), maxf(large, saut))
+	demi_arrivee = maxf(_demi(bas, sortie, 7.0, 12.0), saut)
 	_depart(Bout.new(self, depart, cap), titre, clampf(ecart * 0.35, 8.0, 27.0))
 	_arrivee(Bout.new(self, bas, sortie), clampf(ecart * 0.35, 6.0, 34.0))
+	for poser in _apres:
+		poser.call()
+	_apres.clear()
 	ecran(titre, "", ["Prêts au départ"])
 
 
@@ -122,6 +130,7 @@ func ouvrir() -> void:
 
 func fermer() -> void:
 	_ouvert = false
+	_retirer(_bornes)
 	for b in _battants:
 		b.rotation = Vector3.ZERO
 
@@ -136,9 +145,8 @@ func ecran(haut: String, grand: String, lignes: Array = []) -> void:
 func demonter() -> void:
 	if is_queued_for_deletion():
 		return
-	for s in _solides:
-		main.world.solids.retire(s)
-	_solides.clear()
+	_retirer(_solides)
+	_retirer(_bornes)
 	if main.world.props.rampe == epaisseur:
 		main.world.props.rampe = Callable()
 	set_process(false)
@@ -147,6 +155,35 @@ func demonter() -> void:
 	var t := create_tween()
 	t.tween_property(self, "position:y", -9.0, 0.9).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
 	t.tween_callback(queue_free)
+
+
+func _retirer(liste: Array[Solids.Solid]) -> void:
+	for s in liste:
+		main.world.solids.retire(s)
+	liste.clear()
+
+
+## Tout le monde est parti : portillon, couloirs et flancs de la rampe deviennent des obstacles comme les autres.
+func durcir() -> void:
+	if _axe == null or _bornes:
+		return
+	var xs: Array[float] = [-0.66, 0.66]
+	if _couloirs:
+		xs.clear()
+		for x in _couloirs:
+			for k: float in [-0.6, 0.6]:
+				if not xs.any(func(y: float) -> bool: return absf(y - x - k) < 0.1):
+					xs.append(x + k)
+	for x in xs:
+		if _couloirs:
+			_bornes.append(_mur(_axe.plan(x, -0.9), _axe.plan(x, 1.25), 0.14, dessus(x, 1.25).y - 1.0, dessus(x, 0.45).y + 1.0, "La grille de départ"))
+		else:
+			_bornes.append(_mur(_axe.plan(x, 0.32), _axe.plan(x, 0.52), 0.2, dessus(x, 0.42).y - 1.0, dessus(x, 0.42).y + 1.05, "Le portillon"))
+	var w := _rampe.x - 0.15
+	for k: float in [-1.0, 1.0]:
+		for d: float in [-2.0, -0.4, 1.2]:
+			_bornes.append(_mur(_axe.plan(k * w, d), _axe.plan(k * w, d + 1.6), 0.3, _axe.lieu(k * w, d + 1.6).y - 1.0, dessus(k * w, d + 1.6).y, "La rampe"))
+	_bornes.append(_mur(_axe.plan(-w, RAMPE.x + 0.15), _axe.plan(w, RAMPE.x + 0.15), 0.3, _axe.lieu(0, RAMPE.x).y - 1.5, minf(dessus(-w, RAMPE.x + 0.2).y, dessus(w, RAMPE.x + 0.2).y), "La rampe"))
 
 
 func _process(delta: float) -> void:
@@ -169,7 +206,15 @@ func sol(p: Vector2) -> Vector3:
 
 ## Ni arbre, ni mur, ni remontée, ni eau à moins de `r` mètres, jusqu'à `haut` mètres.
 func libre(p: Vector2, r: float, haut := 3.0) -> bool:
-	return degage(main.world, p, r, haut)
+	return _hors_trace(p, r + 2.2) and degage(main.world, p, r, haut)
+
+
+func _hors_trace(p: Vector2, r: float) -> bool:
+	for l: PackedVector2Array in _traces:
+		for i in l.size() - 1:
+			if Geometry2D.get_closest_point_to_segment(p, l[i], l[i + 1]).distance_to(p) < r:
+				return false
+	return true
 
 
 static func degage(w: World, p: Vector2, r: float, haut := 3.0) -> bool:
@@ -215,7 +260,7 @@ func _depart(b: Bout, titre: String, long: float) -> void:
 		_elever(b)
 		_portillon(b)
 	# Portique : deux mâts en treillis et une toile. On passe dessous.
-	var pw := minf(w - 0.8, 5.2) if genre != "parallele" else w - 0.6
+	var pw := minf(w - 0.8, 5.2) if not genre in ["parallele", "sauts"] else w - 0.6
 	_portique(b, 3.4, pw, 4.3, 1.15, "DÉPART", titre)
 	# Cabane du starter, du côté le plus libre.
 	var cote := -1.0
@@ -428,7 +473,7 @@ func _gradin(b: Bout, k: float, x: float, d: float) -> bool:
 	dos.y = base + 1.9
 	t.boite(b.repere(dos), Vector3(0.06, 1.1, 6.0), MARINE)
 	t.boite(b.repere(dos + Vector3(0, 0.6, 0)), Vector3(0.10, 0.12, 6.0), accent)
-	_dur(b, k * (x + 1.5), d, 4.0, 6.0, bas - 0.5, base + 0.2, "La tribune")
+	_dur(b, k * (x + 1.5), d, 4.0, 6.0, bas - 0.5, base + 1.9, "La tribune")
 	return true
 
 
@@ -495,6 +540,8 @@ func _barrieres(b: Bout, w: float, d0: float, d1: float, ouvre: float) -> void:
 			b.tas.motif(sol(pa), sol(pz), 0.16, 0.94, 0.034, [accent, CLAIR, CLAIR, MARINE][i % 4])
 			b.tas.panneau(sol(pa), sol(pz), 1.0, 1.07, 0.08, GRIS)
 			b.tas.boite(b.repere(sol(pa) + Vector3(0, 0.45, 0)), Vector3(0.09, 1.25, 0.09), GRIS)
+			var dehors := b.r * k * 0.12
+			_bande(pa + dehors, pz + dehors, 0.3, 1.1, "Une barrière")
 
 
 func _mats(b: Bout, w: float, d0: float, d1: float, pas: float) -> void:
@@ -513,6 +560,7 @@ func _mat(b: Bout, x: float, d: float, i: int, haut: float) -> void:
 	b.tas.boite(b.repere(p + Vector3(0, haut * 0.5 - 0.3, 0)), Vector3(0.07, haut + 0.6, 0.07), CLAIR)
 	b.tas.boite(b.repere(p + Vector3(0, haut + 0.04, 0)), Vector3(0.13, 0.13, 0.13), accent)
 	b.drapeau(p + Vector3(0, haut - 0.05, 0), pays[i % pays.size()], _hasard.randf())
+	_rond(p, 0.08, haut, "Un mât")
 
 
 ## Voiles d'oriflamme : couleurs de l'épreuve, dressées le long des barrières.
@@ -523,6 +571,7 @@ func _oriflammes(b: Bout, w: float, d0: float, d1: float) -> void:
 		for k: float in [-1.0, 1.0]:
 			if libre(b.plan(k * w, d + 2.0), 0.6, 4.0):
 				b.tas.voile(b.repere(b.lieu(k * w, d + 2.0)), 0.85, 3.7, accent if i % 2 == 0 else MARINE, CLAIR)
+				_rond(b.lieu(k * w, d + 2.0), 0.1, 3.7, "Une oriflamme")
 			i += 1
 		d += 7.8
 
@@ -565,6 +614,7 @@ func _projecteur(b: Bout, x: float, d: float) -> void:
 	var p := b.lieu(x, d)
 	b.tas.boite(b.repere(p + Vector3(0, 3.5, 0)), Vector3(0.14, 8.0, 0.14), GRIS)
 	b.tas.boite(b.repere(p + Vector3(0, 7.6, 0)), Vector3(1.1, 0.6, 0.3), CLAIR)
+	_rond(p, 0.12, 8.0, "Un projecteur")
 	var l := SpotLight3D.new()
 	l.light_color = Color("fff1da")
 	l.light_energy = 9.0
@@ -583,14 +633,20 @@ func _foule(b: Bout, w: float, d0: float, d1: float, rangs: int, part: float, ca
 
 
 func _foule_cote(b: Bout, k: float, w: float, d0: float, d1: float, rangs: int, part: float, cabane: float, ouvre: float) -> void:
+	var pris := {}                       # un volume tous les 3 m, là où il y a du monde
 	for rang in rangs:
 		var d := d0 + rang * 0.35
 		while d < d1:
 			var x := k * (w + rang * 0.75 + maxf(d, 0.0) * ouvre + _hasard.randf_range(-0.14, 0.14))
 			var vide := cabane != INF and signf(cabane) == k and d < 2.8
-			if not vide and _hasard.randf() < part and libre(b.plan(x, d), 0.35, 1.2):
+			if not vide and _hasard.randf() < part and _hors_trace(b.plan(x, d), 5.5) and libre(b.plan(x, d), 0.35, 1.2):
 				b.personne(b.lieu(x, d), Vector2(-k * b.r.x, -k * b.r.y) - b.f * _hasard.randf_range(0.0, 0.7), _hasard)
+				pris[floori(d / 3.0)] = true
 			d += _hasard.randf_range(0.6, 0.95)
+	for i: int in pris:
+		var a := i * 3.0
+		var x := w + (rangs - 1) * 0.375
+		_bande(b.plan(k * (x + maxf(a, 0.0) * ouvre), a), b.plan(k * (x + maxf(a + 3.0, 0.0) * ouvre), a + 3.0), (rangs - 1) * 0.75 + 0.6, 1.75, "Le public")
 
 
 func _son(p: Vector3, force: float) -> void:
@@ -606,6 +662,22 @@ func _son(p: Vector3, force: float) -> void:
 	s.position = p
 	if DisplayServer.get_name() != "headless":
 		s.play(_hasard.randf() * 12.0)
+
+
+## Volume droit de `a` à `z`, posé sur la neige.
+func _bande(a: Vector2, z: Vector2, large: float, haut: float, nom: String) -> void:
+	var y0 := sol(a).y
+	var y1 := sol(z).y
+	_apres.append(func() -> void: _solides.append(_mur(a, z, large, minf(y0, y1) - 0.6, maxf(y0, y1) + haut, nom)))
+
+
+func _mur(a: Vector2, z: Vector2, large: float, bas: float, haut: float, nom: String) -> Solids.Solid:
+	var c := (a + z) * 0.5
+	return main.world.solids.add_box(c.x, c.y, a.distance_to(z), large, (z - a).angle(), bas, haut, nom)
+
+
+func _rond(p: Vector3, r: float, haut: float, nom: String) -> void:
+	_apres.append(func() -> void: _solides.append(main.world.solids.add_round(p.x, p.z, r, p.y - 0.5, p.y + haut, nom)))
 
 
 func _dur(b: Bout, x: float, d: float, large: float, long: float, bas: float, haut: float, nom: String) -> void:

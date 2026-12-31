@@ -375,19 +375,19 @@ class Live extends Control:
 		var pret := _co.phase == Courses.Phase.PRET
 		var elan := Depart.force(g) > 0.0 and _co.main.skier.engin == null
 		if pret:
-			top = str(clampi(ceili(_co.compte), 1, 9))
+			top = str(clampi(ceili(_co.compte), 1, 9)) if not g in Depart.GRILLE else "Prêts" if _co.compte > _co._attention else "Attention"
 			low = "%s au signal pour pousser" % UiKit.key_name("tuck", _co.main._pad) if elan else str(Courses.GENRES[g][1])
-		elif _co.temps < 0.9:
+		elif _co.depuis < 0.9 or not _co._franchi:
 			top = "Partez"
-			if _co.synchro:
-				low = "Départ parfait"
+		if not pret and _co.mot != "" and _co.temps < 1.8:
+			low = _co.mot
 		var w := maxf(f.get_string_size(top, HORIZONTAL_ALIGNMENT_LEFT, -1, 46).x, f.get_string_size(low, HORIZONTAL_ALIGNMENT_LEFT, -1, UiKit.T_SMALL).x) + 56
-		if pret or _co.temps < 0.9 or not Direct.actif(e):      # ensuite, le bandeau du direct prend la place
+		if pret or _co.depuis < 1.8 or not _co._franchi or not Direct.actif(e):      # ensuite, le bandeau du direct prend la place
 			draw_rect(Rect2(mid - w * 0.5, 22, w, 92), UiKit.INK if pret else UiKit.PLATE)      # l'arche est juste derrière
 			draw_string(f, Vector2(mid - w * 0.5, 68), top, HORIZONTAL_ALIGNMENT_CENTER, w, 46, UiKit.SNOW)
 			draw_string(f, Vector2(mid - w * 0.5, 100), low, HORIZONTAL_ALIGNMENT_CENTER, w, UiKit.T_SMALL, UiKit.SNOW_SOFT)
 		if pret:
-			if elan and _co.compte < 1.0:      # deux traits se rejoignent au signal
+			if elan and _co.compte < 1.0 and not g in Depart.GRILLE:      # deux traits se rejoignent au signal
 				var loin := _co.compte * (w * 0.5 - 12.0)
 				for k: float in [-1.0, 1.0]:
 					draw_rect(Rect2(mid + k * loin - 5.0, 108, 10, 6), UiKit.ACCENT)

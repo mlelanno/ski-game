@@ -157,9 +157,9 @@ func follow(target: Vector3, yaw: float, speed: float, delta: float) -> void:
 	if riding:
 		_y = Vector2(target.y, 0.0)
 
-	var vif := 7.0 if pres > 0.0 else 3.0
-	_back = _spring(_back, lerpf(float(view[0]), 2.9, pres) + Tuning.CAM_SPEED_BACK * smoothstep(Tuning.CAM_FAST.x, Tuning.CAM_FAST.y, speed) + (skier.engin.camera.x if skier.engin else AIR.x * figure), vif, delta)
-	_high = _spring(_high, lerpf(float(view[1]), 0.85, pres) + (skier.engin.camera.y if skier.engin else AIR.y * figure), vif, delta)
+	var suit := 7.0 if pres > 0.0 else 3.0
+	_back = _spring(_back, lerpf(float(view[0]), 2.9, pres) + Tuning.CAM_SPEED_BACK * smoothstep(Tuning.CAM_FAST.x, Tuning.CAM_FAST.y, speed) + (skier.engin.camera.x if skier.engin else AIR.x * figure), suit, delta)
+	_high = _spring(_high, lerpf(float(view[1]), 0.85, pres) + (skier.engin.camera.y if skier.engin else AIR.y * figure), suit, delta)
 	var a := _yaw.x + orbit.x + cote * pres
 	var behind := Vector3(sin(a), 0, cos(a))
 	var hill := station.height_at(_focus.x + behind.x * _back.x, _focus.z + behind.z * _back.x) - station.height_at(_focus.x, _focus.z)

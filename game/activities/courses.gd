@@ -50,12 +50,14 @@ const CHUTES := [0.09, 0.05, 0.03]
 const SANS_FANTOME := ["motoneige", "vol", "sauts"]
 const QUESTION := 3.0                 ## s pour confirmer
 const DECOMPTE := 3.0
+const PRETS := 0.9                   ## s entre « Prêts » et « Attention » sur la grille
 
 var main: Main
 var phase := Phase.LIBRE
 var epreuve := {}
 var temps := 0.0
 var compte := 0.0              ## avant le départ
+var _attention := 0.0          ## à plusieurs, « Prêts » puis « Attention » quand il reste ce temps
 var porte := 0                 ## prochaine
 var manquees := 0
 var points := 0
@@ -74,7 +76,11 @@ var _mort := false
 var stade: Stade
 var concours: Node3D
 var fantome: Fantome
-var synchro := false           ## poussée partie pile au signal
+var depuis := 0.0              ## s depuis le signal ; le chrono, lui, part au portillon
+var qualite := -1              ## du départ (Depart.PARFAIT…), une fois jugé
+var mot := ""                  ## et ce qu'on en dit
+var _franchi := true           ## portillon passé : le chrono tourne
+var _bute := 0.0               ## s restantes à buter contre la barrière
 var _pousse := -1.0            ## s depuis la poussée du joueur
 var _appui := INF              ## moment de son appui par rapport au signal
 var _tenait := false
@@ -736,7 +742,8 @@ func lancer(e: Dictionary) -> void:
 	_k = 0
 	_fete = 0.0
 	_bas = e.arrivee
-	compte = DECOMPTE
+	compte = DECOMPTE if not e.genre in Depart.GRILLE else PRETS + randf_range(1.0, 2.5)      # la barrière surprend
+	_attention = compte - PRETS
 	phase = Phase.PRET
 	_planter(e)
 	if encore:
@@ -747,9 +754,11 @@ func lancer(e: Dictionary) -> void:
 		var axe: Vector2 = e.get("milieu", e.depart)
 		if e.genre == "course":                 # huit couloirs, le joueur dans un de ceux du milieu
 			axe += (e.cap as Vector2).orthogonal() * Stade.COULOIR * 0.5
-		stade = Stade.monter(main, axe, e.cap, e.arrivee, e.titre, e.genre, pays, sortie(e), {"parallele": COULOIR + 2.5, "course": 6.0}.get(e.genre, 0.0))
+		stade = Stade.monter(main, axe, e.cap, e.arrivee, e.titre, e.genre, pays, sortie(e), {"parallele": COULOIR + 4.0, "course": 6.0}.get(e.genre, 0.0), _traces(e))
 	_poster(e)
-	stade.ecran(e.titre, str(int(DECOMPTE)), [e.lieu])
+	stade.ecran(e.titre, str(int(DECOMPTE)) if not e.genre in Depart.GRILLE else "Prêts", [e.lieu])
+	if e.genre in Depart.GRILLE:
+		Sfx.play("bip")
 	_dossards = Dossard.new(self)
 	var j := Identites.joueur()
 	_dossards.mettre(main.model, int(j.dossard), str(j.pays))
@@ -762,6 +771,14 @@ func lancer(e: Dictionary) -> void:
 		fantome.preparer("%s/%s" % [main.world.station.id, cle(e)], e.depart, _meneur(e))
 	main._flash(0.5)
 	presente.emit(e)
+
+
+## Où l'on court : l'axe, les portes, et la voie du rival en parallèle.
+func _traces(e: Dictionary) -> Array:
+	var l := [e.ligne if e.genre != "parallele" else e.trace_rival]
+	if PAR_PORTES.has(e.genre):
+		l.append(_par_portes(e.depart, e.portes))
+	return l
 
 
 ## Le rythme de la médaille qui suit la tienne : [texte, passage calculé] ; rien quand l'épreuve ne se juge pas au temps.
@@ -803,6 +820,8 @@ func refuse(ev: InputEvent) -> bool:
 func demander() -> bool:
 	if phase == Phase.LIBRE:
 		return false
+	if concours and concours.has_method("refaire") and concours.call("refaire"):
+		return true
 	if question > 0.0:
 		lancer(epreuve)
 	else:
@@ -831,15 +850,19 @@ func retient(delta: float) -> bool:
 	_temps += delta
 	if concours:
 		return concours.call("retient", delta)
-	if phase == Phase.COURSE and temps < Depart.DUREE + 1.0:
+	if phase == Phase.COURSE and (depuis < Depart.DUREE + 1.0 or _pousse < Depart.DUREE or not _franchi):
+		depuis += delta
 		_guetter()
 		_lancer_joueur(delta)
 		_lancer_rivaux()
 	if phase != Phase.PRET:
 		return false
 	var avant := ceili(compte)
+	if epreuve.genre in Depart.GRILLE and compte > _attention and compte - delta <= _attention:
+		Sfx.play("bip")
+		stade.ecran(epreuve.titre, "Attention", [epreuve.lieu])
 	compte -= delta
-	if ceili(compte) != avant:
+	if compte <= 0.0 or ceili(compte) != avant and not epreuve.genre in Depart.GRILLE:
 		Sfx.play("bip_long" if compte <= 0.0 else "bip")
 		stade.ecran(epreuve.titre, str(ceili(compte)) if compte > 0.0 else "Partez", [epreuve.lieu])
 	_guetter()
@@ -863,7 +886,11 @@ func _poster(e: Dictionary) -> void:
 	_pousse = -1.0
 	_appui = INF
 	_tenait = true
-	synchro = false
+	depuis = 0.0
+	qualite = -1
+	mot = ""
+	_bute = 0.0
+	_franchi = not e.genre in Depart.PORTILLON or s.engin != null
 	_retenu = []
 	if s.engin or Depart.force(e.genre) == 0.0:
 		return
@@ -894,7 +921,12 @@ func _guetter() -> void:
 		_rendre()
 	var tient := c.tuck > 0.5 or c.jump_held
 	if tient and not _tenait and _appui == INF:
-		_appui = -compte if phase == Phase.PRET else temps
+		var quand := -compte if phase == Phase.PRET else depuis
+		if quand > -Depart.TROP_TOT:
+			_appui = quand
+			if Depart.juge(epreuve.genre) and Depart.juger(epreuve.genre, quand) == Depart.RATE:
+				_bute = Depart.BUTE
+				Sfx.play("portillon", 0.35, 1.5)
 	_tenait = tient
 	if phase == Phase.PRET or _pousse < Depart.TIRE:
 		_retenu = [c.tuck, c.jump_held]
@@ -916,38 +948,70 @@ func _lancer_joueur(delta: float) -> void:
 		return
 	if _pousse >= 0.0:
 		_pousse += delta
-	elif phase == Phase.COURSE and (_tenait or _appui < INF or temps >= Depart.SEUL):
+	elif phase == Phase.COURSE and _part():
 		_pousse = 0.0
-		synchro = _appui >= -Depart.TOT and _appui <= Depart.TARD
 		Sfx.play("souffle_effort", 0.9)
 		Sfx.play("pole", 0.8)
-		stade.acclamer(0.62 if synchro else 0.5)
+		stade.acclamer(0.62 if qualite == Depart.PARFAIT else 0.5)
 	main.cam.pres = move_toward(main.cam.pres, 0.0, delta / 0.7) if _pousse >= 0.0 else 1.0
 	Depart.poser(main.model, s, main.world.foule, _pousse, compte, _temps, _aux_poignees())
+	if _bute > 0.0:                         # il s'est jeté trop tôt : la barrière le renvoie
+		_bute -= delta
+		if _pousse < 0.0:
+			main.model.depart = 1.0 + 0.42 * sin(PI * clampf(_bute / Depart.BUTE, 0.0, 1.0))
 	if phase == Phase.PRET:
 		main.model.pose_from(s, Skier.Controls.new(), delta)
 		return
 	if _pousse < 0.0:
 		s.vel = Vector3.ZERO
 		return
+	if not _franchi and Vector2(s.pos.x, s.pos.z).distance_to(epreuve.depart) > 0.24:
+		_franchi = true
+		stade.ouvrir()
 	if _pousse > Depart.DUREE or s.airborne or s.fall_timer > 0.0 or main.controls.brake > 0.5:
 		return
 	var f := s.forward()
 	f = (f - s.normal * f.dot(s.normal)).normalized()
-	s.vel += f * maxf(Depart.vitesse(_pousse) * force * (Depart.PROMPT if synchro else 1.0) - s.vel.dot(f), 0.0)
-	if synchro and _pousse >= Depart.TIRE and _pousse < Depart.TIRE + 0.3:
+	s.vel += f * maxf(Depart.vitesse(_pousse) * force * float(Depart.POUSSEES[qualite]) - s.vel.dot(f), 0.0)
+	if qualite == Depart.PARFAIT and _pousse >= Depart.TIRE and _pousse < Depart.TIRE + 0.3:
 		s.vel += f * 2.2 * force * delta
 	if not s.board:
 		s.pushing = float(_pousse > Depart.TIRE * 0.9)
-	if epreuve.genre in Depart.PORTILLON and Vector2(s.pos.x, s.pos.z).distance_to(epreuve.depart) > 0.24:
-		stade.ouvrir()
+	if absf(main.controls.steer) < 0.1:     # l'élan garde l'axe malgré le dévers ; le joueur tourne quand il veut
+		var r := Vector3(-_cap.z, 0.0, _cap.x)
+		var k := 1.0 - exp(-5.0 * delta)
+		s.yaw = lerp_angle(s.yaw, atan2(-_cap.x, -_cap.z), k)
+		s.vel -= r * s.vel.dot(r) * k
+
+
+## Vrai quand le joueur se lance ; sa qualité est jugée à cet instant.
+func _part() -> bool:
+	var g: String = epreuve.genre
+	if _appui < INF:
+		qualite = Depart.juger(g, _appui) if Depart.juge(g) else Depart.BON
+		if qualite == Depart.RATE and depuis < Depart.BUTE:
+			return false
+		mot = "%s  %s%s s" % [Depart.MOTS[qualite], "+" if _appui >= 0.0 else "-", ("%.2f" % absf(_appui)).replace(".", ",")]
+	elif _tenait:
+		if depuis < (Depart.TENU if Depart.juge(g) else 0.0):
+			return false
+		qualite = Depart.BON
+		mot = "Départ normal"
+	elif depuis >= Depart.seul(g):
+		qualite = Depart.TARDIF
+		mot = Depart.MOTS[qualite]
+	else:
+		return false
+	if not Depart.juge(g):
+		mot = ""
+	return true
 
 
 ## Les rivaux font la même poussée, chacun avec son réflexe.
 func _lancer_rivaux() -> void:
 	for r in rivaux:
 		var p: Pnj = r.pnj
-		var t: float = temps - float(r.reflexe) if phase == Phase.COURSE else -1.0
+		var t: float = depuis - float(r.reflexe) if phase == Phase.COURSE else -1.0
 		if t < 0.0:
 			p.placer(r.pose, _cap)
 			p.v = 0.0
@@ -968,8 +1032,9 @@ func suivre(delta: float) -> void:
 		_attendre(delta)
 	if phase != Phase.COURSE:
 		return
-	temps += delta
-	fantome.suivre(temps, delta)
+	if _franchi:
+		temps += delta
+		fantome.suivre(temps, delta)
 	var p := main.skier.pos
 	if main.dead():                       # il repart du dernier endroit sûr, le chrono tourne
 		_mort = true
@@ -980,6 +1045,8 @@ func suivre(delta: float) -> void:
 	if not main.dead() and _mort:
 		_mort = false
 		_avant = p
+	if temps > 4.0 and Vector2(p.x, p.z).distance_to(epreuve.depart) > 7.0:
+		stade.durcir()
 	_mener_rivaux()
 	if epreuve.genre == "freeride":
 		_juger(delta, p)
@@ -1227,7 +1294,7 @@ func _inviter(e: Dictionary) -> void:
 			p.en_course = true
 			p.glisse = Tuning.by_hardness(Tuning.GLIDE, 0.55)
 		rivaux.append({"id": id, "qui": qui[i], "pnj": p, "pose": pose, "k": 0, "d": 0.0, "temps": 0.0, "vite": vite, "rang": i, "fige": 0.0, "voie": p.voie, "chute": chute,
-			"reflexe": randf_range(0.04, 0.20) + 0.01 * i, "force": randf_range(0.95, 1.04)})
+			"reflexe": randf_range(Depart.REFLEXES[niveau()].x, Depart.REFLEXES[niveau()].y), "force": randf_range(0.95, 1.04)})
 		p.geste = _geste.bind(rivaux[-1])
 		if e.genre == "flambeaux":
 			corps.add_child(_flambeau(Vector3(0.45, 1.5, 0.0)))
@@ -1283,8 +1350,8 @@ func _geste(_dt: float, r: Dictionary) -> void:
 		return
 	if phase == Phase.PRET:
 		Depart.poser(p.model, s, main.world.foule, -1.0, compte, t, epreuve.genre in Depart.GRILLE)
-	elif phase == Phase.COURSE and temps < 1.2:
-		Depart.poser(p.model, s, main.world.foule, temps - float(r.reflexe), 0.0, t, epreuve.genre in Depart.GRILLE)
+	elif phase == Phase.COURSE and depuis < 1.2:
+		Depart.poser(p.model, s, main.world.foule, depuis - float(r.reflexe), 0.0, t, epreuve.genre in Depart.GRILLE)
 	elif float(r.temps) > 0.0:
 		if p.v < 3.0:
 			_reagir(p, t, int(r.rang) % 3)

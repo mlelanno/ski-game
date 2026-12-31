@@ -2,10 +2,10 @@ extends "res://tests/ui_check.gd"
 ## Le départ des épreuves : poussée, synchronisation, rivaux, et planche vue de côté.
 ## godot --fixed-fps 60 --path game res://tests/v4_depart.tscn -- <station> <genre> [image.png]
 
-const INSTANTS := [-1.6, -0.25, 0.06, 0.18, 0.32, 0.46, 0.75, 1.1, 1.5, 2.0, 2.6, 3.4]
+const INSTANTS := [-1.6, -0.25, 0.10, 0.22, 0.34, 0.50, 0.75, 1.1, 1.5, 2.0, 2.6, 3.4]
 
 var _cote := false
-var _axe := Vector2.ZERO
+var _fixe: Array = []
 
 
 func _ready() -> void:
@@ -38,26 +38,36 @@ func _ready() -> void:
 	fil.wait_to_finish()
 	co.dresser()
 	check(co.liste().size() >= 3, "programme calculé dans un fil : %d épreuves" % co.liste().size())
-	var e := {}
-	for j in 10:
-		co.composer(co.jour() + j)
-		for q in co.liste():
-			if q.genre == a[1]:
-				e = q
-		if e:
-			break
-	co._jour = co.jour()
-	check(not e.is_empty(), "%s : une épreuve de %s" % [a[0], a[1]])
-	if e:
-		if a.size() > 2:
-			await _planche(e, a[2])
-		else:
-			await _mesurer(e)
+	await _essais(a)
 	print("DÉPART %s %s : %d échec(s)" % [a[0], a[1], bad])
 	get_tree().quit(1 if bad else 0)
 
 
+func _essais(a: PackedStringArray) -> void:
+	var e := _trouver(a[1])
+	check(not e.is_empty(), "%s : une épreuve de %s" % [a[0], a[1]])
+	if e.is_empty():
+		return
+	if a.size() > 2:
+		await _planche(e, a[2])
+	else:
+		await _mesurer(e)
+
+
+func _trouver(genre: String) -> Dictionary:
+	var co := main.courses
+	for j in 10:
+		co.composer(co.jour() + j)
+		for q in co.liste():
+			if q.genre == genre:
+				co._jour = co.jour()
+				return q
+	return {}
+
+
 func _process(_d: float) -> void:
+	if _fixe:
+		main.cam.look_at_from_position(_fixe[0], _fixe[1])
 	if not _cote:
 		return
 	var p := main.skier.view_pos
@@ -72,7 +82,7 @@ func _process(_d: float) -> void:
 ## Attend l'instant `t` par rapport au signal.
 func _jusqua(t: float) -> void:
 	var co := main.courses
-	while (co.temps if co.phase == Courses.Phase.COURSE else -co.compte) < t:
+	while (co.depuis if co.phase == Courses.Phase.COURSE else -co.compte) < t:
 		await get_tree().process_frame
 
 
@@ -95,24 +105,32 @@ func _partir(e: Dictionary, appui: float) -> Array:
 
 func _mesurer(e: Dictionary) -> void:
 	var co := main.courses
-	var essais := {}
-	for q: Array in [["tenue", -2.5], ["pile", 0.05], ["tard", 0.6], ["jamais", INF]]:
+	var une: bool = e.genre in Depart.PORTILLON
+	var d := {}
+	for q: Array in [["tenue", -2.5, Depart.BON], ["trop tôt", -0.4, Depart.RATE], ["parfait", 0.05 if une else 0.16, Depart.PARFAIT],
+			["bon", 0.24 if une else 0.36, Depart.BON], ["tardif", 0.7, Depart.TARDIF]]:
 		var v: Array = await _partir(e, q[1])
-		essais[q[0]] = v
-		print("      %s : %s, %.1f m en 3 s, synchro %s" % [q[0], ", ".join(v.slice(0, 5).map(func(x: float) -> String: return "%.1f" % x)), v[5], co.synchro])
-		check(v[0] == 0.0 and v[3] >= 5.0 and co.synchro == (q[0] == "pile"), "%s : %.1f m/s à 2 s" % [q[0], v[3]])
-	check(essais.pile[5] > essais.tenue[5] and essais.pile[5] < essais.tenue[5] + 3.0, "bien synchronisé : %.1f m de mieux en 3 s" % (essais.pile[5] - essais.tenue[5]))
+		d[q[0]] = v[5]
+		print("      %s : %s, %.1f m en 3 s, « %s », chrono %.2f" % [q[0], ", ".join(v.slice(0, 5).map(func(x: float) -> String: return "%.1f" % x)), v[5], co.mot, co.temps])
+		check(v[0] == 0.0 and v[3] >= 5.0 and co.qualite == q[2], "%s : %.1f m/s à 2 s" % [q[0], v[3]])
+		check(co.temps < co.depuis - 0.1 if une else absf(co.temps - co.depuis) < 0.05, "chrono lancé %s" % ("au portillon" if une else "au signal"))
+	check(d.parfait > d.bon and d.bon > d.tardif and d.parfait > d.tenue and d.parfait > d["trop tôt"], "le timing se sent")
+	check(d.parfait - d.tardif < 9.0, "sans décider seul : %.1f m entre parfait et tardif" % (d.parfait - d.tardif))
+	main.controls.tuck = 0.0
+	co.lancer(e)
+	await _jusqua(5.0)
+	check(co.qualite == Depart.TARDIF and main.skier.speed() > 4.0, "sans appui, il part quand même : %.1f m/s à 5 s" % main.skier.speed())
 	if co.rivaux:
 		main.controls.tuck = 0.0
 		co.lancer(e)
 		await _jusqua(-0.1)
 		var bouge := false
 		for r in co.rivaux:
-			bouge = bouge or r.pnj.v > 0.0
+			bouge = bouge or r.pnj.v > 0.3
 		check(not bouge, "les rivaux attendent le signal")
 		await _jusqua(0.6)
 		var l := co.rivaux.map(func(r: Dictionary) -> float: return snappedf(r.pnj.v, 0.1))
-		check(l.min() > 2.5, "rivaux à 0,6 s : %s" % str(l))
+		check(l.min() > 0.8, "rivaux à 0,6 s : %s" % str(l))
 		await _jusqua(2.0)
 		l = co.rivaux.map(func(r: Dictionary) -> float: return snappedf(r.pnj.v, 0.1))
 		check(l.min() > 4.5, "rivaux à 2 s : %s" % str(l))
