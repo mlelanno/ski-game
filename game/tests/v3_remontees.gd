@@ -511,6 +511,8 @@ func _mobiles(w: World) -> void:
 			if o.distance_to(l.at(2.0).origin) > 0.3:
 				_faute("mobile", "%s : place calculée à %.1f m de la vraie" % [l.title(), o.distance_to(l.at(2.0).origin)])
 			o.y -= Lift.DESSOUS[l.kind] + 0.4
+			s.solids.touch(o)   # fabrique le sous-bois de l'endroit : il ne vient pas du véhicule
+			avant = s.solids.count
 			s._durcir(o)
 			l.phase = phase
 			s._loops[l].e = Vector2(0.0, 1e9)
@@ -519,11 +521,9 @@ func _mobiles(w: World) -> void:
 			if not n.visible:
 				continue
 			o = n.position - Vector3(0, Lift.DESSOUS.telepherique + 0.4 if l.kind == "telepherique" else 0.0, 0)
+			s.solids.touch(o)   # fabrique le sous-bois de l'endroit : il ne vient pas du véhicule
+			avant = s.solids.count
 			s._durcir(o)
-		s._durcir(Vector3.INF)
-		s.solids.touch(o)   # fabrique le sous-bois de l'endroit : il ne vient pas du véhicule
-		avant = s.solids.count
-		s._durcir(o)
 		comptes["véhicules durs"] = int(comptes.get("véhicules durs", 0)) + 1
 		if not s._mobiles.any(func(v: Solids.Solid) -> bool: return Vector2(o.x, o.z).distance_to(v.center) < 0.5) or s.solids.touch(o) == null:
 			_faute("mobile", l.title() + " : on traverse le véhicule")
