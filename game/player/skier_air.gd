@@ -181,7 +181,7 @@ func _assez(s: Skier, tenu: bool) -> bool:
 	if not tenu:
 		return reste > Tuning.FIG_AIR_SALTO
 	var duree := 0.33 + TAU * Tuning.FIG_INERTIE.y / _plein.x
-	return s.air_time + reste > duree * 1.1
+	return s.air_time + reste > duree * 0.95
 
 
 ## Les touches donnent l'élan tant que les skis poussent, ou juste après. Plus tard, seuls les bras et
