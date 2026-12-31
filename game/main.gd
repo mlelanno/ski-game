@@ -51,7 +51,7 @@ func _ready() -> void:
 	add_child(engins)
 	add_child(courses)
 	courses.finie.connect(func(r: Dictionary) -> void:
-		if not Direct.actif(r.epreuve):
+		if not Direct.actif(r.epreuve) and not r.epreuve.has("circuit"):
 			_push(CoursesUi.resultat(self, r)))
 	add_child(replay)
 	add_child(meteo)

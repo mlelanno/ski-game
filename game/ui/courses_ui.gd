@@ -405,6 +405,8 @@ class Live extends Control:
 		var r := UiKit.key_name("respawn", pad)
 		var ouvert := _co.question > 0.0
 		var mot := "%s : recommencer     %s : quitter" % [r, UiKit.key_name("interact", pad)] if ouvert else "%s : recommencer ou quitter" % r
+		if ouvert and _co.epreuve.has("circuit"):
+			mot = Langue.t("%s : refaire la manche, une fois par étape     %s : abandonner la manche", [r, UiKit.key_name("interact", pad)])
 		var taille := UiKit.T_BODY if ouvert else UiKit.T_SMALL
 		var w := f.get_string_size(mot, HORIZONTAL_ALIGNMENT_LEFT, -1, taille).x + 32.0
 		var h := 50.0 if ouvert else 34.0

@@ -48,6 +48,7 @@ const NOTES_VISEES := [0.86, 1.0, 1.07]
 const RYTHMES := [0.90, 1.0, 1.04]                ## vitesse des rivaux en piste
 const CHUTES := [0.09, 0.05, 0.03]
 const SANS_FANTOME := ["motoneige", "vol", "sauts"]
+const ABRI := 0.35                    ## part de l'air épargnée derrière un autre coureur
 const QUESTION := 3.0                 ## s pour confirmer
 const DECOMPTE := 3.0
 const PRETS := 0.9                   ## s entre « Prêts » et « Attention » sur la grille
@@ -87,6 +88,10 @@ var _tenait := false
 var _retenu := []              ## touches mises de côté pendant la poussée des bras
 var question := 0.0            ## recommencer ou quitter ? temps restant pour répondre
 var sites: Sites
+var circuit: Circuit
+static var impose := -1        ## niveau tenu par la saison en cours ; -1 : celui des réglages
+var _court := 0.0              ## longueur voulue pendant le tracé d'une épreuve du circuit
+var _clameur := 0.75           ## le public monte d'un cran à cette part du parcours
 var _par := {}                 ## pistes de la station par difficulté, les meilleures d'abord
 var _faces: Array = []
 var _envols: Array = []
@@ -109,6 +114,8 @@ func _init(m: Main) -> void:
 	main = m
 	fantome = Fantome.new(m)
 	add_child(fantome)
+	circuit = Circuit.new(self)
+	add_child(circuit)
 
 
 ## Nouvelle station : programme et tableau d'affichage.
@@ -142,12 +149,15 @@ func liste() -> Array[Dictionary]:
 	if _niveau != niveau() and phase == Phase.LIBRE:
 		_niveau = niveau()
 		for e: Dictionary in _prets.values():
-			_doser(e)
+			if not e.has("circuit"):
+				_doser(e)
 	return _liste
 
 
 ## 0 facile, 1 normal, 2 difficile.
 static func niveau() -> int:
+	if impose >= 0:
+		return impose
 	return clampi(int(Save.settings.get("difficulte_courses", 1)), 0, 2)
 
 
@@ -266,9 +276,38 @@ func _choix(niveaux: Array, bonnes: bool) -> Array:
 	return l
 
 
+## Une épreuve du Grand Circuit : `piste` d'abord, sinon la meilleure ; parcours plus court qu'en libre.
+func pour_circuit(g: String, piste: String, format: String) -> Dictionary:
+	_court = {"slalom": 600.0, "geant": 700.0, "course": 900.0, "descente": 1500.0}.get(g, 0.0)
+	var l := _candidats(g)
+	if piste != "" and g != "slalom":
+		l = l.filter(func(d: Dictionary) -> bool: return d.nom == piste) + l
+	var e := {}
+	for ou: Variant in l.slice(0, 12):
+		e = _tracer(g, ou)
+		if e:
+			break
+	_court = 0.0
+	if e.is_empty():
+		return {}
+	e = e.duplicate()
+	e.seuils = (e.seuils as Array).duplicate()
+	e.heure = HEURES[g]
+	e.circuit = true
+	e.brut = e.adversaires[0].brut
+	if g == "course":
+		e.chrono = _allure(e.ligne, 0.9, 1.0).temps * PROPRE
+	if format != "":
+		e.format = format
+		e.id += "/" + format
+	return e
+
+
 ## L'épreuve complète, ou rien si le terrain ne s'y prête pas.
 func _tracer(g: String, ou: Variant) -> Dictionary:
 	var id := "%s/%s" % [g, ou.nom] if ou is Dictionary else "%s/%s" % [g, ou]
+	if _court > 0.0:
+		id += "#circuit"
 	if _prets.has(id):
 		return _prets[id]
 	var e := {}
@@ -287,6 +326,8 @@ func _tracer(g: String, ou: Variant) -> Dictionary:
 			for i in int(ou):
 				if main.world.station.doc.slaloms[i].name == e.lieu:
 					e.id += "+"
+		if _court > 0.0:
+			e.id += "#circuit"
 		e.arrivee = e.get("arrivee", (e.portes[-1] as Dictionary).p)
 		var metres := PackedFloat32Array([0.0])
 		for i in (e.ligne as PackedVector2Array).size() - 1:
@@ -369,10 +410,10 @@ func _doser(e: Dictionary) -> void:
 	var n := niveau()
 	for a: Dictionary in e.get("adversaires", []):
 		match e.genre:
-			"course": a.v = snappedf(a.brut / RYTHMES[n], 0.1)
+			"course": a.v = snappedf(a.brut / RYTHMES[n], 0.01)
 			"sauts", "freeride": a.v = minf(roundf(a.brut * NOTES_VISEES[n]), 98.0)
 			"vol": a.v = maxf(a.brut - 2.0 * float(n == 0), 0.0)
-			_: a.v = snappedf(a.brut * TEMPS_VISES[n], 0.1)
+			_: a.v = snappedf(a.brut * TEMPS_VISES[n], 0.01)
 	if e.has("adversaires") and e.genre != "course":
 		e.seuils = [e.adversaires[0].v, e.adversaires[1].v, e.adversaires[2].v]
 
@@ -436,7 +477,7 @@ func _allure(l: PackedVector2Array, posture: float, tenue: float, porte_v := 0.0
 
 
 func _piste(genre: String, d: Dictionary) -> Dictionary:
-	var l := sites.tailler(d.ligne)
+	var l := sites.tailler(d.ligne, 0.55, _court if _court > 0.0 else INF)
 	if l.size() < 6:
 		return {}
 	var portes: Array[Dictionary] = []
@@ -463,7 +504,7 @@ func _fiche(genre: String, d: Dictionary, l: PackedVector2Array, portes: Array) 
 ## Géant et parallèle : portes en quinconce autour de l'axe d'une vraie piste.
 func _portes_larges(genre: String, d: Dictionary) -> Dictionary:
 	var duel := genre == "parallele"
-	var l := sites.tailler(d.ligne, 0.55, 400.0 if duel else 1150.0)
+	var l := sites.tailler(d.ligne, 0.55, 400.0 if duel else (_court if _court > 0.0 else 1150.0))
 	if l.size() < 5:
 		return {}
 	var st := main.world.station
@@ -545,6 +586,8 @@ func _slalom(i: int) -> Dictionary:
 		portes.append({"p": st.ground(g[0], g[1]), "dir": Vector2.from_angle(g[2]), "demi": 3.4})
 		ligne.append(Vector2(g[0], g[1]))
 		long += ligne[-1].distance_to(ligne[-2])
+		if _court > 0.0 and long > _court:
+			break
 	if portes.is_empty() or st.height_at(ligne[0].x, ligne[0].y) - portes[-1].p.y < long * 0.18:
 		return {}                             # trop plat : on y pousserait sur les bâtons
 	var axe := PackedVector2Array([ligne[0]])
@@ -627,7 +670,7 @@ func _voler(choix: Dictionary) -> Dictionary:
 # ---------------------------------------------------------------- textes
 
 static func chrono(v: float) -> String:
-	return ("%d:%04.1f" % [int(v) / 60, fmod(v, 60.0)] if v >= 60.0 else "%.1f s" % v).replace(".", ",")
+	return ("%d:%05.2f" % [int(v) / 60, fmod(v, 60.0)] if v >= 60.0 else "%.2f s" % v).replace(".", ",")
 
 
 static func valeur_texte(genre: String, v: float) -> String:
@@ -698,12 +741,17 @@ func prochaine() -> Dictionary:
 # ---------------------------------------------------------------- déroulement
 
 func lancer(e: Dictionary) -> void:
-	var non := annulee(e)
+	if e.has("circuit") and circuit.en_piste:      # recommencer, c'est la seconde chance de l'étape
+		if not circuit.recommencer():
+			main.hud.toast("Pas de nouvel essai", "Cette étape n'en permet plus.", UiKit.TEAL)
+		return
+	var non := "" if e.has("circuit") else annulee(e)
 	if non != "":
 		main.hud.toast(e.titre, non, UiKit.ACCENT)
 		return
 	var encore: bool = stade != null and is_same(epreuve, e)      # recommencer : le stade est déjà là
 	arreter(encore)
+	impose = int(circuit.s.difficulte) if e.has("circuit") else -1
 	_ranger()
 	main.close_screen()
 	main._leave_lift()
@@ -714,7 +762,8 @@ func lancer(e: Dictionary) -> void:
 	_heure = main.world.sky.hour
 	main.skier.mode = Skier.Mode.GLISSE
 	epreuve = e
-	Identites.tirer(e)
+	if not e.has("circuit"):              # le circuit a déjà donné les siens
+		Identites.tirer(e)
 	_cap = Vector3(e.cap.x, 0.0, e.cap.y)
 	if e.genre == "sauts":
 		phase = Phase.COURSE
@@ -738,6 +787,7 @@ func lancer(e: Dictionary) -> void:
 	temps = 0.0
 	porte = 0
 	manquees = 0
+	_clameur = 0.75
 	points = 0
 	_k = 0
 	_fete = 0.0
@@ -761,7 +811,7 @@ func lancer(e: Dictionary) -> void:
 		Sfx.play("bip")
 	_dossards = Dossard.new(self)
 	var j := Identites.joueur()
-	_dossards.mettre(main.model, int(j.dossard), str(j.pays))
+	_dossards.mettre(main.model, int(j.dossard), str(j.pays), str(e.get("couleur", "")))
 	_eclairer(_avant)
 	if e.genre in ["course", "flambeaux", "parallele"]:
 		_inviter(e)
@@ -785,14 +835,17 @@ func _traces(e: Dictionary) -> Array:
 func _meneur(e: Dictionary) -> Array:
 	if not e.genre in ["descente", "slalom", "geant", "parallele", "course"]:
 		return []
-	var i := clampi(2 - int(meilleur(e).get("medaille", 0)), 0, 2)
+	if (e.adversaires as Array).is_empty():
+		return []
+	var i := 0 if e.has("circuit") else clampi(2 - int(meilleur(e).get("medaille", 0)), 0, 2)
 	var but: float = e.adversaires[i].v
 	var l: PackedVector2Array = _par_portes(e.depart, e.portes) if PAR_PORTES.has(e.genre) else e.ligne
 	var a := _allure(l, 0.8, 1.0, PAR_PORTES.get(e.genre, 0.0))
-	return ["Rythme " + str(["or", "argent", "bronze"][i]), Fantome.calculer(main.world.station, l, a.vitesses, a.temps, but)]
+	return ["Temps à battre" if e.has("circuit") else "Rythme " + str(["or", "argent", "bronze"][i]), Fantome.calculer(main.world.station, l, a.vitesses, a.temps, but)]
 
 
 func _concours_fini(r: Dictionary) -> void:
+	phase = Phase.LIBRE
 	arreter()
 	finie.emit(r)
 
@@ -1047,7 +1100,11 @@ func suivre(delta: float) -> void:
 		_avant = p
 	if temps > 4.0 and Vector2(p.x, p.z).distance_to(epreuve.depart) > 7.0:
 		stade.durcir()
-	_mener_rivaux()
+	_mener_rivaux(delta)
+	var fait := _fait(_k, p) / maxf(float(epreuve.long), 1.0)
+	if fait > _clameur and _clameur < 1.0:       # le public pousse sur la fin
+		stade.acclamer(0.3 + (_clameur - 0.75) * 2.0)
+		_clameur += 0.08
 	if epreuve.genre == "freeride":
 		_juger(delta, p)
 	_eclairer(p)
@@ -1072,8 +1129,13 @@ func _portes(a: Vector3, b: Vector3) -> bool:
 			continue
 		var ecart := absf(vb.dot((g.dir as Vector2).orthogonal()))
 		var bon := (ecart if epreuve.genre != "vol" else Vector2(ecart, b.y - g.p.y).length()) <= float(g.demi)
-		manquees += i - porte + int(not bon)
+		var ratees := i - porte + int(not bon)
+		manquees += ratees
 		porte = i + 1
+		if ratees > 0 and niveau() == 2 and epreuve.genre in Circuit.DEUX:
+			Sfx.play("miss")
+			_disqualifier.call_deferred()
+			return false
 		if epreuve.genre != "slalom":     # Activities sonne déjà ces portes
 			Sfx.play("gate" if bon else "miss")
 		if porte >= portes.size():
@@ -1081,6 +1143,18 @@ func _portes(a: Vector3, b: Vector3) -> bool:
 			return true
 		return false
 	return false
+
+
+## Au plus difficile, une porte manquée en slalom ou en géant élimine ; hors saison, on repart aussitôt.
+func _disqualifier() -> void:
+	if phase != Phase.COURSE:
+		return
+	var e := epreuve
+	main.hud.toast("Disqualifié", "Porte manquée.", UiKit.ACCENT)
+	if e.has("circuit"):
+		arreter(true)
+	else:
+		lancer(e)
 
 
 ## Ce que regarde le jury en freeride.
@@ -1102,9 +1176,9 @@ func _juger(delta: float, p: Vector3) -> void:
 func detail_note() -> Array:
 	var metres := maxf(note.metres, 1.0)
 	return [
-		["Ligne et pente", roundi(40.0 * clampf(note.pente / metres / 26.0, 0.0, 1.0) * (0.5 + 0.5 * note.hors / metres)), 40],
+		["Ligne et technique", roundi(40.0 * clampf(note.pente / metres / 26.0, 0.0, 1.0) * (0.5 + 0.5 * note.hors / metres)), 40],
 		["Fluidité", roundi(25.0 * clampf(note.fluide / maxf(temps, 1.0) * 1.1, 0.0, 1.0)), 25],
-		["Figures", mini(roundi(note.air * 6.0 + note.tours * 5.0 + note.figures * POINT_FIGURE), 20), 20],
+		["Sauts et style", mini(roundi(note.air * 6.0 + note.tours * 5.0 + note.figures * POINT_FIGURE), 20), 20],
 		["Contrôle", maxi(15 - 15 * int(note.chutes), -45), 15],
 	]
 
@@ -1161,8 +1235,8 @@ func _finir() -> void:
 	var e := epreuve
 	for r in rivaux:                     # encore en piste : au rythme qu'il tenait
 		if e.has("adversaires"):
-			r.qui.reel = snappedf(r.temps if float(r.temps) > 0.0 else temps + maxf(float(e.long) - float(r.d), 5.0) / float(r.vite), 0.1)
-	var v := snappedf(score(), 0.1)
+			r.qui.reel = snappedf(r.temps if float(r.temps) > 0.0 else temps + maxf(float(e.long) - float(r.d), 5.0) / float(r.vite), 0.01)
+	var v := snappedf(score(), 0.01)
 	var tableau: Array[Dictionary] = []
 	if e.has("adversaires"):
 		tableau = classement(e, v)
@@ -1174,8 +1248,11 @@ func _finir() -> void:
 				v = l.place
 	var vieux := meilleur(e)
 	var record := vieux.is_empty() or (v < float(vieux.valeur) if moins_est_mieux(e.genre) else v > float(vieux.valeur))
-	Save.items(main.world.station.id, "epreuves")[cle(e)] = {"valeur": v if record else vieux.valeur,
-		"medaille": maxi(m, int(vieux.get("medaille", 0))), "essais": int(vieux.get("essais", 0)) + 1}
+	if e.has("circuit"):                  # la saison a son propre classement
+		record = false
+	else:
+		Save.items(main.world.station.id, "epreuves")[cle(e)] = {"valeur": v if record else vieux.valeur,
+			"medaille": maxi(m, int(vieux.get("medaille", 0))), "essais": int(vieux.get("essais", 0)) + 1}
 	Identites.noter(tableau)
 	Save.store()
 	if record:
@@ -1190,16 +1267,19 @@ func _finir() -> void:
 		tableau.slice(0, 5).map(func(l: Dictionary) -> Array: return [l.pays, "%d  %s" % [l.place, l.nom], ""]))
 	var res := {"epreuve": e, "valeur": v, "medaille": m, "record": record, "avant": vieux.get("valeur", v), "manquees": manquees,
 		"tableau": tableau, "detail": detail_note() if e.genre == "freeride" else []}
-	if Direct.actif(e):                   # Direct montre l'arrivée, puis appelle arreter()
-		phase = Phase.LIBRE
-	else:
+	phase = Phase.LIBRE
+	if not Direct.actif(e):               # sinon Direct montre l'arrivée, puis appelle arreter()
 		arreter(true)
 	finie.emit(res)
 
 
 ## Fin de l'épreuve. `attarde` : le stade reste autour du joueur le temps qu'il s'éloigne.
 func arreter(attarde := false) -> void:
+	var quitte := phase != Phase.LIBRE and epreuve.has("circuit")
 	phase = Phase.LIBRE
+	impose = -1
+	if quitte:
+		circuit.sortir()
 	epreuve = {}
 	question = 0.0
 	fantome.vider()
@@ -1277,7 +1357,7 @@ func _inviter(e: Dictionary) -> void:
 			p.habiller(veste, Color("28303c"), veste, Color("e8e8e8"))
 		p.vetir(p.model)
 		if qui[i].has("dossard"):
-			_dossards.mettre(p.model, int(qui[i].dossard), str(qui[i].pays))
+			_dossards.mettre(p.model, int(qui[i].dossard), str(qui[i].pays), str(qui[i].get("couleur", "")))
 		var t := Pnj.Trace.new()
 		t.pts = pts
 		t.demi = 10.0 if e.genre != "parallele" else 2.0
@@ -1300,11 +1380,29 @@ func _inviter(e: Dictionary) -> void:
 			corps.add_child(_flambeau(Vector3(0.45, 1.5, 0.0)))
 
 
-func _mener_rivaux() -> void:
+## Aspiration : quelqu'un juste devant, dans l'axe. La même règle pour le joueur et pour les rivaux.
+func _abrite(p: Vector3, v: Vector3, sauf: Pnj) -> bool:
+	var f := Vector2(v.x, v.z)
+	if epreuve.genre != "course" or f.length() < 8.0:
+		return false
+	f = f.normalized()
+	var gens: Array = rivaux.filter(func(r: Dictionary) -> bool: return r.pnj != sauf).map(func(r: Dictionary) -> Vector3: return r.pnj.s.pos)
+	if sauf:
+		gens.append(main.skier.pos)
+	for q: Vector3 in gens:
+		var d := Vector2(q.x - p.x, q.z - p.z)
+		if d.dot(f) > 1.5 and d.dot(f) < 9.0 and absf(d.dot(f.orthogonal())) < 1.2:
+			return true
+	return false
+
+
+func _mener_rivaux(delta: float) -> void:
 	if not epreuve.has("bornes") and epreuve.has("adversaires"):
 		epreuve.bornes = _allure(_par_portes(epreuve.ligne[0], epreuve.portes) if epreuve.genre == "parallele" else epreuve.ligne, 0.9, 1.0, PAR_PORTES.get(epreuve.genre, 0.0)).bornes
-	var moi := _fait(_k, main.skier.pos)
 	var l: PackedVector2Array = epreuve.ligne
+	var moi := main.skier
+	if not moi.airborne and moi.fall_timer <= 0.0 and _abrite(moi.pos, moi.vel, null):
+		moi.vel += moi.vel * moi.vel.length() * Tuning.AIR_TUCK * ABRI * delta
 	for r in rivaux:
 		var p: Pnj = r.pnj
 		r.k = _avancee(Vector2(p.s.pos.x, p.s.pos.z), r.k)
@@ -1331,13 +1429,12 @@ func _mener_rivaux() -> void:
 		if r.qui.has("id"):               # la pente fait sa vitesse ; caractère, posture et courbes la modèrent
 			var part := clampf(float(r.d) / float(epreuve.long), 0.0, 1.0)
 			var b: PackedFloat32Array = epreuve.bornes
-			var retard := clampf((moi - float(r.d)) / 120.0, -1.0, 1.0)      # derrière, il se tasse ; devant, il se relève
 			var neige := main.world.snow.sample(p.s.pos.x, p.s.pos.z)           # la même neige que le joueur
 			if epreuve.genre == "course":     # de courbe en courbe, chacun sa trajectoire
 				p.voie = r.voie + 2.0 * sin(float(r.d) / 58.0 * TAU + r.rang * 1.7) * clampf(float(r.d) / 60.0, 0.0, 1.0)
 			p.glisse = Tuning.by_hardness(Tuning.GLIDE, neige.hardness) + Tuning.WET_GLIDE * float(neige.wet)
-			p.air = lerpf(Tuning.AIR_STAND, Tuning.AIR_TUCK, clampf(_posture(r.rang) + 0.3 * retard, 0.0, 1.0))
-			p.croisiere = b[clampi(int(part * b.size()) + int(p.v * 0.05), 0, b.size() - 1)] * RYTHMES[niveau()] * (0.98 - 0.012 * int(r.rang) + 0.05 * retard) * minf(Identites.rythme(r.qui.id, part), 1.03)
+			p.air = lerpf(Tuning.AIR_STAND, Tuning.AIR_TUCK, clampf(_posture(r.rang), 0.0, 1.0)) * (1.0 - ABRI * float(_abrite(p.s.pos, p.s.vel, p)))
+			p.croisiere = b[clampi(int(part * b.size()) + int(p.v * 0.05), 0, b.size() - 1)] * RYTHMES[niveau()] * float(r.qui.get("rythme", 0.98 - 0.012 * int(r.rang))) * minf(Identites.rythme(r.qui.id, part), 1.03)
 
 
 ## Le corps d'un coureur, juste avant sa pose : il s'échauffe au départ, se baisse dans le droit, réagit à l'arrivée.

@@ -19,6 +19,10 @@ var _ecrit: Array = []                 ## ce que dit le bandeau
 var _k := 0
 var _inter := []                      ## [texte, couleur, instant]
 var _place := 0
+var _manquees := 0
+
+
+const SERRE := 0.12                    ## s : arrivée jugée à la photo
 
 
 static func actif(e: Dictionary) -> bool:
@@ -37,6 +41,7 @@ func _ouvrir(e: Dictionary) -> void:
 	_fin = {}
 	_inter = []
 	_place = 0
+	_manquees = 0
 	_k = 0
 	if actif(e):
 		var cle := "%s/%s" % [_co.main.world.station.id, e.id]
@@ -47,7 +52,7 @@ func _ouvrir(e: Dictionary) -> void:
 func _arrivee(r: Dictionary) -> void:
 	if actif(r.epreuve):
 		_fin = r
-		_reste = APRES
+		_reste = INF if r.epreuve.has("circuit") else APRES      # le circuit montre ses propres écrans
 
 
 func _process(delta: float) -> void:
@@ -69,6 +74,10 @@ func _process(delta: float) -> void:
 		return
 	if course:
 		_mesurer()
+		var amende: float = Courses.AMENDE.get(_co.epreuve.genre, 0.0)
+		if _co.manquees > _manquees and amende > 0.0:
+			_inter = ["Porte manquée : +%d s" % int((_co.manquees - _manquees) * amende), RETARD, _co.temps]
+		_manquees = _co.manquees
 	var l := _textes()
 	if l != _ecrit:                    # on ne redessine que si un chiffre a changé
 		_ecrit = l
@@ -78,7 +87,7 @@ func _process(delta: float) -> void:
 ## Temps intermédiaires au quart, à la moitié et aux trois quarts : écart avec le meilleur au même endroit.
 func _mesurer() -> void:
 	var e := _co.epreuve
-	if not e.genre in Courses.CHRONO or not e.has("adversaires"):
+	if not e.genre in Courses.CHRONO or (e.get("adversaires", []) as Array).is_empty():
 		return
 	var n := (e.portes as Array).size()
 	var i := int(_co.porte * 4 / maxi(n, 1))
@@ -95,14 +104,15 @@ static func comparer(e: Dictionary, x: float, t: float) -> Array:
 	var mieux := INF
 	var place := 1
 	for a: Dictionary in e.adversaires:
-		var u := float(a.v) * Identites.cumul(str(a.get("id", "")), x)
+		var avance := float(a.get("avance", 0.0))      # seconde manche : ce qu'il avait déjà perdu
+		var u := avance + (float(a.v) - avance) * Identites.cumul(str(a.get("id", "")), x)
 		mieux = minf(mieux, u)
 		place += int(u < t)
 	return [t - mieux, place]
 
 
 static func ecart(d: float) -> String:
-	return ("%s%.1f s" % ["+" if d >= 0.05 else ("−" if d <= -0.05 else ""), absf(d)]).replace(".", ",")
+	return ("%s%.2f s" % ["+" if d >= 0.005 else ("−" if d <= -0.005 else ""), absf(d)]).replace(".", ",")
 
 
 ## [grand texte, ligne du bas, place, intermédiaire ou rien]
@@ -112,6 +122,10 @@ func _textes() -> Array:
 		for l: Dictionary in _fin.tableau:
 			if l.moi:
 				bas = "Vainqueur" if l.place == 1 else "Arrivée, à %s du premier" % _valeur(_fin.epreuve.genre, float(l.ecart))
+				if Courses.moins_est_mieux(_fin.epreuve.genre):
+					for x: Dictionary in _fin.tableau:
+						if not x.moi and absf(float(x.v) - float(l.v)) < SERRE:
+							bas = "Photo-finish, %s sur %s" % [ecart(float(l.v) - float(x.v)), x.nom]
 				return [_valeur(_fin.epreuve.genre, float(l.v)), bas, rang(l.place), []]
 		return [Courses.valeur_texte(_fin.epreuve.genre, float(_fin.valeur)), bas, "", []]
 	var e := _co.epreuve

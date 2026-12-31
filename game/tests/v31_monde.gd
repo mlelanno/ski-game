@@ -418,7 +418,7 @@ func _images_jeu(dir: String, tag: String) -> void:
 	var lib: Array = co.liste().filter(func(x: Dictionary) -> bool: return x.genre == "freeride")
 	if not lib.is_empty():
 		main._push(CoursesUi.resultat(main, {"epreuve": lib[0], "valeur": 66.0, "medaille": 1, "record": false, "avant": 71.0, "manquees": 0,
-			"detail": [["Ligne et pente", 31, 40], ["Fluidité", 22, 25], ["Sauts", 13, 20], ["Contrôle", 0, 15]], "tableau": co.classement(lib[0], 66.0)}))
+			"detail": [["Ligne et technique", 31, 40], ["Fluidité", 22, 25], ["Sauts", 13, 20], ["Contrôle", 0, 15]], "tableau": co.classement(lib[0], 66.0)}))
 		await wait(0.4)
 		_fits(tag + " résultat freeride", main._stack[-1])
 		await _garde(dir, tag + "_jeu_resultat_freeride")
