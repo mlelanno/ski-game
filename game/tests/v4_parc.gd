@@ -105,7 +105,9 @@ func _descente(site: Dictionary, pousse: bool) -> void:
 	var s := _skieur(site.depart, site.cap, 3.0)
 	var c := Skier.Controls.new()
 	var etat := {"chute": 0, "air": 0.0}
-	s.crashed.connect(func(_a = null, _b = null, _c = null) -> void: etat.chute += 1)
+	s.crashed.connect(func(r: String) -> void:
+		etat.chute += 1
+		print("    CHUTE : %s, à %.1f m du départ, axe %.1f, %.1f m/s, en l'air %s" % [r, (Vector2(s.pos.x, s.pos.z) - (site.depart as Vector2)).dot(site.cap), (site.cap as Vector2).cross(Vector2(s.pos.x, s.pos.z) - (site.depart as Vector2)), s.vel.length(), s.airborne]))
 	var faits := {}
 	var vol := {}
 	var t := 0.0
@@ -116,6 +118,11 @@ func _descente(site: Dictionary, pousse: bool) -> void:
 			break
 		c.tuck = 1.0 if pousse else 0.0
 		_tenir(s, c, site.depart, site.cap)
+		# Direction tenue sur la lèvre = vrille : on la lâche pour sauter droit.
+		for m: Dictionary in site.modules:
+			var d := (Vector2(s.pos.x, s.pos.z) - (m.o as Vector2)).dot(m.cap)
+			if m.genre == "tremplin" and (s.airborne or (d > -5.0 and d < 1.0)):
+				c.steer = 0.0
 		var au_sol: bool = not s.airborne
 		var vite := s.vel.length()
 		var avant := s.pos
