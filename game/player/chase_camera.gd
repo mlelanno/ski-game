@@ -10,7 +10,7 @@ const WAYS: Array[Vector2] = [Vector2(0, 0), Vector2(0, 0.24), Vector2(0, 0.48),
 		Vector2(1.2, 0.15), Vector2(-1.2, 0.15), Vector2(1.9, 0.15), Vector2(-1.9, 0.15), Vector2(0, 0.8)]
 const EAVES := 0.9      ## débord des toits au-delà des murs
 const CAM_KEEP := deg_to_rad(Tuning.CAM_KEEP)
-const AIR := Vector2(2.4, 0.9)   ## en l'air : recul et hauteur en plus, pour voir toute la figure
+const AIR := Vector2(3.2, 1.2)   ## en l'air : recul et hauteur en plus, pour voir toute la figure
 const AIR_T := Vector2(0.2, 0.8) ## après ce temps de vol (s) : une bosse ne fait pas reculer la caméra
 const PREVOIR := Vector2(0.28, 0.42)   ## secondes d'avance du regard, au pas puis à pleine vitesse
 const MOVING := ["Une cabine", "Un train"]   ## volumes mobiles : jamais retenus dans _clear
