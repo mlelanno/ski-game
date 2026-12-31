@@ -58,6 +58,7 @@ var _lampes: Array[OmniLight3D] = []
 var _k := 0
 var _annonce := ""
 var _mort := false
+var stade: Stade
 var _departs: Node3D
 var _public: Array[String] = []
 var _site := Vector3.INF
@@ -616,11 +617,19 @@ func lancer(e: Dictionary) -> void:
 	compte = DECOMPTE
 	phase = Phase.PRET
 	_planter(e)
+	if main.world.station.inside(e.arrivee.x, e.arrivee.z, 20.0):
+		var pays: Array = [Identites.joueur().pays] + e.get("adversaires", []).map(func(a: Dictionary) -> String: return str(a.pays))
+		stade = Stade.monter(main, e.depart, e.cap, e.arrivee, e.titre, e.genre, pays, sortie(e), 12.0 if e.genre == "parallele" else 0.0)
 	_eclairer(_avant)
 	if e.genre in ["course", "flambeaux", "parallele"]:
 		_inviter(e)
 	main._flash(0.5)
 	presente.emit(e)
+
+
+## Sens de la glisse au passage de l'arrivée.
+static func sortie(e: Dictionary) -> Vector2:
+	return e.portes[-1].dir
 
 
 ## Rien ne bouge avant le signal. Rend vrai tant que le joueur doit attendre.
@@ -794,6 +803,10 @@ func arreter() -> void:
 	if _decor:
 		_decor.queue_free()
 		_decor = null
+	if stade:
+		if is_instance_valid(stade):
+			stade.demonter()
+		stade = null
 
 
 # ---------------------------------------------------------------- adversaires
