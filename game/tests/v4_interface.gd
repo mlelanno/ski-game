@@ -82,11 +82,18 @@ func _chargement(vers: String) -> void:
 	print("    durée %.1f s, plus longue image pendant le chargement %.0f ms" % [(Time.get_ticks_msec() - t0) / 1000.0, fige])
 	var images: Array[float] = []
 	press_(KEY_UP, true)
+	var materiaux := func() -> Array:
+		return [Performance.PIPELINE_COMPILATIONS_CANVAS, Performance.PIPELINE_COMPILATIONS_MESH, Performance.PIPELINE_COMPILATIONS_SURFACE,
+			Performance.PIPELINE_COMPILATIONS_DRAW, Performance.PIPELINE_COMPILATIONS_SPECIALIZATION].map(Performance.get_monitor)
+	print("    matériaux au départ ", materiaux.call())
 	var debut := Time.get_ticks_msec()
 	while Time.get_ticks_msec() - debut < 5000:
 		var u := Time.get_ticks_usec()
 		await get_tree().process_frame
 		images.append((Time.get_ticks_usec() - u) / 1000.0)
+		if images[-1] > 40.0:
+			print("    longue image %d : %.0f ms, à %d ms, calcul du jeu %.0f ms, matériaux préparés %s, %.0f km/h, %s" % [images.size(), images[-1], Time.get_ticks_msec() - debut,
+				Performance.get_monitor(Performance.TIME_PROCESS) * 1000.0, materiaux.call().map(func(n: float) -> int: return int(n)), main.skier.speed() * 3.6, main.skier.pos])
 	press_(KEY_UP, false)
 	if vers != "":
 		await RenderingServer.frame_post_draw
@@ -263,7 +270,7 @@ func _images(tag: String) -> void:
 	await garde(tag + "_pause", main._stack[-1], 0.4)
 	main.courses.arreter()
 	main.close_screen()
-	for i in 4:
+	for i in SettingsScreen.TABS.size():
 		main.open_settings()
 		for c in main._stack[-1].find_children("*", "HBoxContainer", true, false):
 			if c is Screens.Tabs:

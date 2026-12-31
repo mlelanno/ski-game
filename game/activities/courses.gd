@@ -71,8 +71,17 @@ func _init(m: Main) -> void:
 ## Nouvelle station : programme et tableau d'affichage.
 func monde() -> void:
 	arreter()
+	calculer()
+	dresser()
+
+
+## Les calculs du programme, sans rien toucher de la scène : peut tourner dans un fil à part.
+func calculer() -> void:
 	_liste.clear()
 	_generer()
+
+
+func dresser() -> void:
 	_dresser_tableau()
 	_dresser_departs()
 	_congedier()

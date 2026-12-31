@@ -33,6 +33,8 @@ var _ui := CanvasLayer.new()
 var _fade := ColorRect.new()
 var _stack: Array[Control] = []
 var _thread: Thread
+var _calcul: Thread            ## épreuves de la station, calculées derrière l'écran de chargement
+var _calcul_debut := 0
 var _closing := false
 var _loading := ""
 var _wanted := ""
@@ -112,6 +114,13 @@ func _begin_load() -> void:
 
 
 func _poll_load() -> void:
+	if _calcul and not _closing:
+		if _calcul.is_alive():
+			return
+		_calcul.wait_to_finish()
+		_calcul = null
+		courses.call("dresser")
+		_ouvrir()
 	if _closing or _thread == null or _thread.is_alive():
 		return
 	var built: World = _thread.wait_to_finish()
@@ -145,7 +154,17 @@ func _poll_load() -> void:
 	cam.lifts = world.lifts
 	cam.solids = world.solids
 	cam.tour(world.spawn(), 0.0)
-	courses.monde()
+	if scripted or not courses.has_method("calculer"):
+		courses.monde()
+		_ouvrir()
+	else:
+		courses.arreter()
+		_calcul_debut = Time.get_ticks_msec()
+		_calcul = Thread.new()
+		_calcul.start(Callable(courses, "calculer"))
+
+
+func _ouvrir() -> void:
 	if map:
 		map.queue_free()
 	map = MapView.new()
@@ -158,13 +177,13 @@ func _poll_load() -> void:
 	map.instant = scripted
 	if scripted:
 		menu.set_state(false, world.activities.percent())
-	else:
+	elif _thread == null:      # sinon le joueur a déjà choisi une autre station
 		preparer(menu.reprise, menu.epreuve)
 
 
 ## Le monde de la station choisie est là, même s'il finit encore de s'afficher.
 func pose() -> bool:
-	return world != null and _thread == null
+	return world != null and _thread == null and _calcul == null
 
 
 func loaded() -> bool:
@@ -188,12 +207,15 @@ func preparer(resume: bool, epreuve: Dictionary) -> bool:
 func _finir_affichage(delta: float) -> void:
 	world.advance(minf(delta, 0.1), skier.pos, null)
 	world.update_view(cam)
+	hud.visible = true           # caché par la fiche : ses textes et sa carte se préparent aussi
+	hud.refresh(skier, world.activities, world.sky, world.station, null)
 	_chauffe += delta
 	var pret: bool = not world.has_method("pret") or world.call("pret")
 	_calme = _calme + delta if pret and delta < 0.07 else 0.0
 	if _calme < 0.35 and _chauffe < 12.0:
 		return
 	_chauffe = -1.0
+	hud.visible = false
 	model.visible = false
 	regler_3d()
 	menu.set_state(false, world.activities.percent())
@@ -206,15 +228,19 @@ func regler_3d() -> void:
 
 ## Avancement réel du chargement, 0 à 1. `World.avance` et `World.etape` sont écrits pendant la construction.
 func avancement() -> float:
+	if _thread == null and _calcul:
+		return 0.70 + 0.16 * (1.0 - exp((_calcul_debut - Time.get_ticks_msec()) / 3000.0))
 	if _thread == null:
 		return 1.0 if _chauffe < 0.0 else 0.86 + 0.13 * (1.0 - exp(-_chauffe * 1.2))
 	var a: Variant = (load("res://world/world.gd") as Object).get("avance")
 	if a == null:
-		return 0.85 * minf(menu.depuis() / maxf(1500.0, float(Save.progress.get("chargement", 5000))), 1.0)
-	return 0.85 * float(a) if _loading == _wanted else 0.0
+		return 0.70 * minf(menu.depuis() / maxf(1500.0, float(Save.progress.get("chargement", 5000))), 1.0)
+	return 0.70 * float(a) if _loading == _wanted else 0.0
 
 
 func etape() -> String:
+	if _thread == null and _calcul:
+		return "On trace les épreuves du jour"
 	if _thread == null:
 		return "Le skieur rejoint le départ"
 	var e: Variant = (load("res://world/world.gd") as Object).get("etape")
@@ -228,6 +254,8 @@ func _flash(duration := 0.6) -> void:
 
 
 func _exit_tree() -> void:
+	if _calcul:
+		_calcul.wait_to_finish()
 	if _thread:
 		var w: World = _thread.wait_to_finish()
 		if w:
@@ -338,10 +366,10 @@ func quit_game() -> void:
 		return
 	_closing = true
 	save_now()
-	if _thread:
+	if _thread or _calcul:
 		get_window().mode = Window.MODE_MINIMIZED
 		Sfx.quiet()
-		while _thread.is_alive():
+		while _thread and _thread.is_alive() or _calcul and _calcul.is_alive():
 			await get_tree().process_frame
 	get_tree().quit()
 
