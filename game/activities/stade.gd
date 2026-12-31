@@ -52,6 +52,8 @@ static func monter(m: Main, depart: Vector2, cap: Vector2, arrivee: Vector3, tit
 	s.name = "Stade"
 	m.world.add_child(s)
 	s._monter(depart, cap.normalized(), arrivee, titre, drapeaux, sortie.normalized(), large)
+	s.position.y = -7.0                 # il sort de la neige, sous le fondu
+	s.create_tween().tween_property(s, "position:y", 0.0, 0.6).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
 	return s
 
 
@@ -148,7 +150,11 @@ func sol(p: Vector2) -> Vector3:
 
 ## Ni arbre, ni mur, ni remontée, ni eau à moins de `r` mètres, jusqu'à `haut` mètres.
 func libre(p: Vector2, r: float, haut := 3.0) -> bool:
-	var st := main.world.station
+	return degage(main.world, p, r, haut)
+
+
+static func degage(w: World, p: Vector2, r: float, haut := 3.0) -> bool:
+	var st := w.station
 	if not st.inside(p.x, p.y, 12.0) or st.is_water(p.x, p.y):
 		return false
 	for a: Vector3 in st.solids_near(p.x, p.y):
@@ -158,7 +164,7 @@ func libre(p: Vector2, r: float, haut := 3.0) -> bool:
 	var h := 1.0
 	while h <= haut + 0.1:
 		var q := Vector3(p.x, y + h, p.y)
-		if main.world.solids.blocks(q, r) or main.world.village.blocks(q, r) or main.world.lifts.blocks(q, r):
+		if w.solids.blocks(q, r) or w.village.blocks(q, r) or w.lifts.blocks(q, r):
 			return false
 		h += 1.8
 	return true

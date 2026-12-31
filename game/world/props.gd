@@ -990,15 +990,6 @@ func _slalom(s: Dictionary) -> void:
 		n.set_meta("pose", n.transform)
 		portes.append(n)
 	gates.append(portes)
-	var xf := _pente(s.start[0], s.start[1], -Vector2.from_angle(s.start[2]), 5.0)
-	xf.basis.x = xf.basis.x * Vector3(1, 0, 1)  # le portique reste d'aplomb
-	var assise := _assise("depart", xf)
-	xf.origin.y += assise.x + assise.y  # au niveau du pied le plus haut : les caissons rattrapent la pente
-	_pose("depart", xf, VERMILLON, "grand")
-	_inscrire(Volumes.monde(&"depart", xf))
-	_tas("depart", xf)
-	_texte(s.name, xf.translated_local(Vector3(0, 3.72, 0.035)), 6.4, 0.72, Palette.PAPER, 260.0)
-	_texte(s.name, xf.translated_local(Vector3(0, 3.72, -0.035)).rotated_local(Vector3.UP, PI), 6.4, 0.72, Palette.PAPER, 260.0)
 
 
 func reset_gates(index: int) -> void:

@@ -40,10 +40,11 @@ void fragment() {
 	if (UV2.x > 2.5) {
 		c = bonnet;
 	} else if (UV2.x > 1.5) {
-		c = vec3(0.60, 0.33, 0.22);
+		c = vec3(0.80, 0.61, 0.51);
 	} else if (UV2.x > 0.5) {
 		c = bas;
 	}
+	c = mix(vec3(dot(c, vec3(0.3, 0.6, 0.1))), c, 0.78);
 	ALBEDO = c * c;
 	ROUGHNESS = 0.85;
 	SPECULAR = 0.2;

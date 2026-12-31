@@ -57,6 +57,7 @@ var teintes := Vector3.ZERO    ## couleurs codées pour les silhouettes
 var dette := 0.0               ## temps écoulé depuis la dernière pose, et place à ce moment
 var vu := Vector3.ZERO
 var retard := 0.0              ## temps écoulé depuis le dernier pas de calcul
+var geste := Callable()        ## épreuves : retouche la posture juste avant de la montrer
 var bloque := 0.0              ## temps passé à l'arrêt
 var v := 0.0
 var courbe := 0.0              ## courbure (1/m), > 0 à droite
@@ -568,6 +569,8 @@ func elan() -> float:
 func montrer(dt: float) -> void:
 	if model == null:
 		return
+	if geste.is_valid():
+		geste.call(dt)
 	if assis:
 		model.perche.assign(perche if tire else [])
 		model.pose_seated(siege, tire)

@@ -22,7 +22,7 @@ var _place := 0
 
 
 static func actif(e: Dictionary) -> bool:
-	return not e.is_empty() and bool(Save.settings.get("presentation_tele", true))
+	return not e.is_empty() and e.genre != "sauts" and bool(Save.settings.get("presentation_tele", true))
 
 
 func _init(co: Courses) -> void:
@@ -123,10 +123,6 @@ func _textes() -> Array:
 	match g:
 		"freeride":
 			bas = "Ligne libre jusqu'à l'arrivée"
-		"sauts":
-			haut = "%d points" % _co.points
-			bas = "Encore %d s" % ceili(maxf(Courses.SAUTS - _co.temps, 0.0))
-			place = rang(1 + (e.get("adversaires", []) as Array).filter(func(a: Dictionary) -> bool: return float(a.v) > _co.points).size())
 		"course", "parallele":
 			place = rang(_co.rang())
 			bas += _poursuite()
@@ -311,7 +307,13 @@ class Generique extends Film:
 		var c := main.cam
 		match v:
 			0:
-				c.tour(main.world.spawn(), 0.0 if UiKit.calm() else delta * 2.0)
+				var g := Vector3(e.cap.x, 0, e.cap.y).normalized()      # le stade de départ, vu d'en haut et de côté
+				var pied := main.skier.pos
+				var o := pied + g * (19.0 - u * 1.6) + g.cross(Vector3.UP) * (9.0 - u * 1.2)
+				o.y = maxf(pied.y + 5.0, c._floor(o.x, o.z) + 3.0)
+				c.global_position = o
+				c.look_at(pied + Vector3.UP * 1.6 - g * 2.0)
+				c.fov = 55.0
 			1:
 				var long := minf(float(e.long) * 0.3, 150.0)
 				var a := _point(u / VUES[1] * long)
@@ -362,13 +364,11 @@ class Generique extends Film:
 			1:
 				var k := _entree(_coupe + 0.1)
 				var titre: String = e.titre
-				var genre: String = Courses.GENRES[e.genre][0]
-				_plaque(Rect2(90, h - 232, 900, 146 if genre != titre else 124), k)
+				_plaque(Rect2(90, h - 232, 900, 146), k)
 				_dit(titre, Vector2(120, h - 176), UiKit.T_TITLE, UiKit.SNOW, 850)
 				_dit("%s, %s, %d m de dénivelé" % [e.lieu, UiKit.length_text(e.long), absi(int(e.chute))] if e.lieu != titre else "%s, %d m de dénivelé" % [UiKit.length_text(e.long), absi(int(e.chute))],
 					Vector2(120, h - 132), UiKit.T_BODY, UiKit.SNOW_SOFT, 850, 600)
-				if genre != titre:
-					_dit(genre, Vector2(120, h - 102), UiKit.T_SMALL, UiKit.HERE, 850)
+				_dit(CoursesUi.niveaux(e), Vector2(120, h - 102), UiKit.T_SMALL, UiKit.HERE, 850)
 				_depart()
 			2:
 				if _rival.is_empty():
@@ -540,7 +540,8 @@ class Arrivee extends Film:
 		if _trois.size() < 3:
 			_fermer.call_deferred()
 			return
-		main.courses.arreter()             # portique et rivaux ont fini leur journée
+		main.courses.arreter(true)         # les rivaux ont fini leur journée, le stade reste
+		main.courses._congedier()
 		_dresser()
 
 	## Trois marches de neige et de bois, au plus plat, près de l'arrivée, dos à la piste.
