@@ -15,6 +15,7 @@ const LECONS := {
 var main: Main
 var moto: Motoneige
 var voile: Parapente
+var logan: Logan
 
 var _solide: Solids.Solid
 var _elan := Vector3.ZERO        ## la machine sans pilote glisse encore
@@ -24,6 +25,9 @@ var _releve := 0.0
 var _cap := 0.0
 var _su := 0.0
 var _prevenu := false            ## « pas assez de pente » déjà dit pour cet élan
+var _logan_solide: Solids.Solid
+var _logan_mode := Skier.Mode.GLISSE
+var _clin := false
 
 
 func _init(m: Main) -> void:
@@ -33,6 +37,7 @@ func _init(m: Main) -> void:
 ## Nouvelle station : les engins de l'ancienne n'y sont plus.
 func monde() -> void:
 	_solide = null
+	_logan_solide = null
 	_posee = false
 	_elan = Vector3.ZERO
 	if moto:
@@ -40,6 +45,7 @@ func monde() -> void:
 	if voile:
 		voile.visible = false
 	main.skier.engin = null
+	_logan_au_parking()
 
 
 # ---------------------------------------------------------------- les touches
@@ -51,7 +57,7 @@ func _occupe() -> bool:
 ## Manette : un seul bouton, le contexte choisit.
 func bascule() -> void:
 	var s := main.skier
-	if s.engin == voile and voile or (s.engin == null and not _moto_pres() and (s.speed() > 4.0 or _face_pente())):
+	if s.engin == voile and voile or (s.engin == null and not _moto_pres() and not _logan_pres() and (s.speed() > 4.0 or _face_pente())):
 		parapente()
 	else:
 		motoneige()
@@ -68,7 +74,7 @@ func parapente() -> void:
 			_dire("Voile repliée", "Elle est dans ton sac.")
 			quitter()
 	elif s.engin:
-		_dire("Sur la motoneige", "Descends d'abord : touche %s." % UiKit.key_name("machine", main._pad))
+		_dire("Sur la motoneige" if s.engin == moto else "Au volant", "Descends d'abord : touche %s." % UiKit.key_name("machine", main._pad))
 	elif not s.airborne and s.water_kind != Skier.Wet.OPEN:
 		_deployer()
 
@@ -81,6 +87,8 @@ func motoneige() -> void:
 		_dire("Voile sortie", "Replie-la d'abord : touche %s." % UiKit.key_name("glider", main._pad) if not s.airborne else "Pose-toi d'abord.")
 	elif s.engin:
 		_descendre()
+	elif _logan_pres():
+		_prendre_logan()
 	elif s.airborne or s.water_kind == Skier.Wet.OPEN:
 		return
 	elif _moto_pres():
@@ -153,20 +161,91 @@ func _monter() -> void:
 func _descendre() -> void:
 	var s := main.skier
 	if s.airborne or s.speed() > 1.5:
-		_dire("Un peu vite", "Arrête la motoneige avant d'en descendre.")
+		_dire("Un peu vite", "Arrête-toi avant de descendre.")
 		return
 	var f := s.forward()
 	var r := Vector3(-f.z, 0, f.x)
-	for d: Vector3 in [-r * 1.4, r * 1.4, -f * 2.7, f * 2.2]:
+	var mode := _logan_mode if s.engin == logan else Skier.Mode.GLISSE
+	for d: Vector3 in [-r * 1.7 - f * 0.1, r * 1.7, -f * 3.2, f * 3.0] if s.engin == logan else [-r * 1.4, r * 1.4, -f * 2.7, f * 2.2]:
 		var p := main.world.station.ground(s.pos.x + d.x, s.pos.z + d.z)
 		if absf(p.y - s.pos.y) < 1.3 and main.world.solids.touch(p, 0.5) == null and _sans_arbre(p, 0.6) \
 				and int(main.world.water.surface_at(p.x, p.z).kind) != Skier.Wet.OPEN:
 			quitter()
 			s.place(p.x, p.z, f)
+			s.mode = mode
 			main.world.tracks.cut()
 			Sfx.play("click")
 			return
 	_dire("Pas ici", "Il n'y a pas la place de poser le pied.")
+
+
+# ---------------------------------------------------------------- la voiture de l'auberge
+
+func _logan_pres() -> bool:
+	var s := main.skier
+	if logan == null or not logan.visible or s.airborne or main.courses.phase != Courses.Phase.LIBRE:
+		return false
+	var p := logan.to_local(s.pos)
+	return Vector2(p.x + 1.1, p.z + 0.2).length() < 1.9
+
+
+func _prendre_logan() -> void:
+	var s := main.skier
+	if s.speed() > 4.0:
+		return
+	_logan_mode = s.mode
+	main.world.solids.retire(_logan_solide)
+	_logan_solide = null
+	main.world.tracks.cut()
+	logan.prendre(s)
+	s.engin = logan
+	Sfx.play("click")
+	if not _clin:
+		_clin = true
+		_dire("La clé était sur le contact", "Elle démarre au quart de tour, comme en 2009.")
+
+
+func _garer_logan(p: Vector3, cap: float) -> void:
+	if _logan_solide:
+		main.world.solids.retire(_logan_solide)
+	logan.garer(p, cap, main.world.station)
+	_logan_solide = main.world.solids.add_box(p.x, p.z, 4.4, 1.7, PI * 0.5 - cap, p.y - 0.5, p.y + 1.6, "Une voiture")
+
+
+## Sa place devant l'auberge du Kastelberg, et nulle part ailleurs.
+func _logan_au_parking() -> void:
+	var place := _place_logan()
+	if logan:
+		logan.visible = false
+	if place == Transform3D():
+		return
+	if logan == null:
+		logan = Logan.new()
+		add_child(logan)
+	logan.trafic = main.world.trafic
+	logan.traces = main.world.tracks
+	logan.parking = place.origin
+	_garer_logan(main.world.station.ground(place.origin.x, place.origin.z), atan2(place.basis.z.x, place.basis.z.z))
+
+
+func _place_logan() -> Transform3D:
+	var gerants: Variant = main.world.get("gerants")
+	var donnee: Variant = gerants.get("place_logan") if gerants else null
+	if donnee is Transform3D and donnee != Transform3D():
+		return donnee
+	if main.world.station.id != "la_bresse":
+		return Transform3D()
+	for q: Dictionary in main.world.station.doc.poi:
+		if q.name != "Kastelberg":
+			continue
+		var auberge := Vector2(q.x + 791.1, q.z + 727.6)      # d'après OpenStreetMap, comptée depuis le sommet
+		for d: float in range(12, 60, 3):
+			for i in 16:
+				var p := auberge + Vector2.from_angle(i * TAU / 16.0) * d
+				var au_sol := main.world.station.ground(p.x, p.y)
+				if main.world.station.normal_at(p.x, p.y, 3.0).y > 0.975 and main.world.solids.touch(au_sol, 4.0) == null and _sans_arbre(au_sol, 3.5):
+					return Transform3D(Basis(Vector3.UP, 0.8), au_sol)
+	return Transform3D()
 
 
 # ---------------------------------------------------------------- quitter, garer
@@ -177,6 +256,8 @@ func quitter() -> void:
 	if s.engin == null:
 		return
 	var moteur := s.engin == moto
+	if s.engin == logan:
+		_garer_logan(main.world.station.ground(s.pos.x, s.pos.z), s.yaw)
 	s.engin = null
 	main.model.libre()
 	if voile:
@@ -196,6 +277,11 @@ func chute() -> void:
 	if s.engin == voile:
 		Sfx.play("voile_claque")
 		quitter()
+		return
+	if s.engin == logan:
+		quitter()
+		if int(main.world.water.surface_at(s.pos.x, s.pos.z).kind) == Skier.Wet.OPEN:
+			_logan_au_parking()
 		return
 	s.engin = null
 	main.model.libre()
@@ -288,7 +374,8 @@ func suivre(delta: float) -> void:
 			_dire("Beau vol", "%d min %02d s en l'air. Voile repliée." % [int(voile.duree / 60.0), int(voile.duree) % 60])
 			quitter()
 	if s.engin:
-		_lecon(delta)
+		if s.engin != logan:
+			_lecon(delta)
 		return
 	if _releve > 0.0:            # on la redresse à la main
 		_releve -= delta
@@ -316,7 +403,15 @@ func suivre(delta: float) -> void:
 ## [geste, texte] à montrer, vide sinon.
 func invite() -> Array:
 	var s := main.skier
+	if s.engin == logan and logan:
+		if logan.renversee > 0.8:
+			return ["jump", "Remettre sur ses roues"]
+		if logan.bute > 2.5:
+			return ["jump", "Dégager la voiture"]
+		return ["brake", "Marche arrière"] if logan.bute > 0.8 and not logan.recule else []
 	if s.engin == null:
+		if _logan_pres() and s.speed() < 4.0:
+			return ["machine", "Prendre le volant"]
 		if _moto_pres() and s.speed() < 4.0:
 			return ["machine", "Relever la motoneige" if moto.couchee else "Prendre la motoneige"]
 		return []

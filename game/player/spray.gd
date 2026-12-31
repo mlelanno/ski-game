@@ -85,7 +85,7 @@ func stop() -> void:
 ## Réglages communs aux deux gerbes : d'où elles partent et vers où.
 func _place(e: GPUParticles3D, s: Skier, along: Vector3, out: Vector3, travel: Vector3, wind: Vector3) -> void:
 	e.position = s.view_pos
-	_tune(e, {"seat": s.view_pos + s.normal * 0.02 - s.forward() * (2.2 if s.engin is Motoneige else 0.0), "up": s.normal, "along": along, "out_dir": out, "travel": travel, "air": wind})
+	_tune(e, {"seat": s.view_pos + s.normal * 0.02 - s.forward() * (2.2 if s.engin and not s.engin is Parapente else 0.0), "up": s.normal, "along": along, "out_dir": out, "travel": travel, "air": wind})
 
 
 func drive(s: Skier, active: bool) -> void:
@@ -132,7 +132,7 @@ func drive(s: Skier, active: bool) -> void:
 	elif s.water_kind != Skier.Wet.NONE:
 		tint = Color("cfe6f2")
 		cloud *= 0.3                     # la glace d'un lac éclate, elle ne poudre pas
-	if s.engin is Motoneige:
+	if s.engin and not s.engin is Parapente:
 		# Vu de derrière, un nuage haut et dense cacherait le pilote.
 		cloud *= 0.5
 		rise *= 0.35
@@ -145,7 +145,7 @@ func drive(s: Skier, active: bool) -> void:
 	_place(_blocks, s, along, out, travel, s.wind)
 	_place(_powder, s, along, out, travel, s.wind)
 	# Le nuage naît aux talons : les jambes restent lisibles.
-	_tune(_powder, {"seat": s.view_pos + s.normal * 0.02 - s.forward() * (2.2 if s.engin is Motoneige else 0.0) - s.forward() * 0.65 * (1.0 - s.braking)})
+	_tune(_powder, {"seat": s.view_pos + s.normal * 0.02 - s.forward() * (2.2 if s.engin and not s.engin is Parapente else 0.0) - s.forward() * 0.65 * (1.0 - s.braking)})
 	_tune(_blocks, {"both": both, "size": size, "carry": s.vel * (0.42 + 0.35 * s.braking), "drag": 0.9 + soft,
 		"throw_out": Vector2(0.3 + push * 0.25, 0.8 + push), "throw_up": Vector2(0.3, 0.8 + rise * 1.5), "bounce": 0.12 + 0.4 * ice,
 		"half_len": 0.85 if not falling else 0.5, "width": 0.22 if not falling else 0.5})
@@ -153,7 +153,7 @@ func drive(s: Skier, active: bool) -> void:
 		"throw_out": Vector2(0.2 + soft * 0.9, 0.5 + soft * 0.8 + push * 0.8), "throw_up": Vector2(0.2, 0.4 + rise * 0.8), "half_len": 0.4, "width": 0.25 + 0.12 * soft})
 	(_blocks.material_override as ShaderMaterial).set_shader_parameter("tint", tint)
 	(_powder.material_override as ShaderMaterial).set_shader_parameter("tint", tint.lerp(Color.WHITE, 0.6))
-	(_powder.material_override as ShaderMaterial).set_shader_parameter("density", (0.16 + 0.08 * soft) * (0.45 if s.engin is Motoneige else 1.0))
+	(_powder.material_override as ShaderMaterial).set_shader_parameter("density", (0.16 + 0.08 * soft) * (0.45 if s.engin and not s.engin is Parapente else 1.0))
 
 
 ## Gerbe d'un coup : réception, chute, choc. `power` 0..1.

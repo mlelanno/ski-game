@@ -149,7 +149,7 @@ func suivre(s: Skier, monte: bool, nuit: bool) -> void:
 		if s.engin.nom.to_lower().contains("para"):
 			if s.airborne:
 				ajoute("vol", plat)
-		elif plat > 0.02:
+		elif plat > 0.02 and s.engin is Motoneige:
 			ajoute("moto", plat)
 	elif s.mode == Skier.Mode.GLISSE:
 		if haut < 0.0:
