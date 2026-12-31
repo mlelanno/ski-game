@@ -6,10 +6,10 @@ extends Node3D
 const PRES := 3.2                ## portée pour monter sur la motoneige (m)
 const LOIN := 300.0              ## au-delà, elle va attendre à la gare la plus proche
 const LECONS := {
-	"motoneige": [["tuck", "Gaz"], ["steer_left", "Tourner et pencher le corps"], ["brake", "Freiner, puis reculer si on garde"],
+	"motoneige": [["tuck", "Gaz"], ["steer_left", "Tourner et pencher le corps"], ["brake", "Freiner ; à l'arrêt, marche arrière"],
 		["jump", "Secouer la machine enlisée"], ["machine", "À l'arrêt, descendre"]],
-	"parapente": [["tuck", "Prendre de l'élan, puis accélérer en vol"], ["steer_left", "Virer ; tourne dans les paillettes pour monter"],
-		["brake", "Ralentir ; à fond juste avant de toucher"], ["glider", "Au sol, replier la voile"]],
+	"parapente": [["tuck", "Glisser dans la pente : la voile décolle seule"], ["steer_left", "Tourner"],
+		["brake", "Monter : ça coûte de la vitesse"], ["tuck", "Piquer : ça en redonne"], ["glider", "Une fois posé, replier la voile"]],
 }
 
 var main: Main
@@ -117,7 +117,9 @@ func _deployer() -> void:
 		voile = Parapente.new()
 		add_child(voile)
 	voile.deployer()
-	_prevenu = false
+	_prevenu = not _face_pente() and s.speed() < 4.0
+	if _prevenu:
+		_dire("Voile étalée", "Tourne-toi vers la descente et prends de l'élan.")
 	s.engin = voile
 	Sfx.play("voile_claque", 0.8)
 
@@ -275,21 +277,15 @@ func suivre(delta: float) -> void:
 	var s := main.skier
 	var vole: bool = voile and s.engin == voile and s.airborne
 	main.hud._mode.modulate = Color(0.35, 1.0, 0.55) if vole and voile.vario > 0.2 else Color.WHITE      # vario vert : ça monte
-	if vole and voile.monte > 1.0 and voile.vario > 0.3 and not Save.settings.hints.has("colonne"):
-		Save.settings.hints["colonne"] = 1
-		_dire("Ça monte", "Tourne pour rester dedans.")
 	if s.engin == voile and voile:
 		if voile.plat > 8.0 and not _prevenu:
 			_prevenu = true
-			if voile.allege > 0.36 and s.normal.dot(s.forward()) > 0.05:
-				_dire("Presque", "Freine un peu pour décoller.")
-			else:
-				_dire("Pas assez de pente", "Cherche plus raide pour décoller.")
+			_dire("Pas assez de pente", "Tourne-toi vers la descente et prends de l'élan.")
 		_prevenu = _prevenu and not s.airborne
 		if s.fall_timer > 0.0 and not s.airborne:
 			chute()
 		elif voile.a_vole and not s.airborne and s.speed() < 0.6 and voile.gonfle < 0.05:
-			_dire("Beau vol", "%d min %02d s, %d m gagnés." % [int(voile.duree / 60.0), int(voile.duree) % 60, int(voile.gain)] if voile.gain > 15.0 else "Voile repliée.")
+			_dire("Beau vol", "%d min %02d s en l'air. Voile repliée." % [int(voile.duree / 60.0), int(voile.duree) % 60])
 			quitter()
 	if s.engin:
 		_lecon(delta)
@@ -326,8 +322,8 @@ func invite() -> Array:
 		return []
 	if s.engin == moto and moto.trou > 0.27:
 		return ["brake", "Enlisée : recule, ou secoue avec le saut"]
-	if s.engin == voile and voile.decroche > 0.7:
-		return ["brake", "Décrochage : relâche les freins"]
+	if s.engin == moto and moto.bute > 0.6:
+		return ["brake", "Marche arrière"]
 	var su: Dictionary = Save.settings.hints
 	var cle := "motoneige" if s.engin == moto else "parapente"
 	var i := int(su.get(cle, 0))

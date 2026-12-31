@@ -9,7 +9,8 @@ func _ready() -> void:
 	_grimpe()
 	_devers()
 	_guidon()
-	_polaire()
+	_recul()
+	_vol_simple()
 	_pose()
 	_touches()
 	var a := OS.get_cmdline_user_args()
@@ -121,6 +122,32 @@ func _guidon() -> void:
 
 # ---------------------------------------------------------------- voile
 
+## Marche arrière : immédiate à l'arrêt, seule après un freinage, braquage d'une voiture.
+func _recul() -> void:
+	for neige: String in ["damée", "plume"]:
+		var s := _moto(0.0, neige)
+		_dure(s, 0.5, _touche())
+		var o := s.pos
+		var avant := s.forward()
+		_dure(s, 0.25, _touche(false, true))
+		var tot := -s.vel.dot(avant)
+		_dure(s, 1.75, _touche(false, true))
+		print("  marche arrière, %s : %.1f m/s après 0,25 s, %.1f m en 2 s, %s" % [neige, tot, (o - s.pos).dot(avant), s.engin.nom])
+		check(tot > 0.4 and (o - s.pos).dot(avant) > 4.0 and s.engin.recule, "elle recule tout de suite (%s)" % neige)
+		var cap := s.yaw
+		_dure(s, 1.5, _touche(false, true, 1.0))
+		check(wrapf(s.yaw - cap, -PI, PI) > 0.3, "à droite en reculant : l'arrière part à droite (%.0f°)" % rad_to_deg(wrapf(s.yaw - cap, -PI, PI)))
+		_dure(s, 0.8, _touche(true))
+		check(s.vel.dot(s.forward()) > 1.0 and not s.engin.recule, "les gaz la font repartir devant")
+	var s := _moto(0.0, "damée", 40.0)
+	_dure(s, 3.5, _touche(false, true))
+	check(s.vel.dot(s.forward()) < -1.0, "frein gardé : elle s'arrête puis recule")
+	s = _moto(15.0, "damée")
+	_dure(s, 2.0, _touche(false, true))
+	print("  recul en montée de 15° : %.1f m/s" % -s.vel.dot(s.forward()))
+	check(s.vel.dot(s.forward()) < -1.0, "elle recule aussi vers l'amont")
+
+
 func _vol(haut: float, frein_garde := 0.0) -> Skier:
 	var s := _on(0.0, "damée", 10.4)
 	s.station.doc = {"exaggeration": 1.0, "base_alt": 0.0}
@@ -135,35 +162,36 @@ func _vol(haut: float, frein_garde := 0.0) -> Skier:
 	return s
 
 
-## Appuie et relâche la touche frein pour tenir la voile autour d'un réglage, comme au clavier.
-func _tenir(s: Skier, secondes: float, but: float, avance: bool) -> Vector2:
-	var somme := Vector2.ZERO
-	var n := 0
-	for i in int(secondes * 120.0):
-		s.step(1.0 / 120.0, _touche(avance, s.engin.frein < but))
-		if i > int(secondes * 60.0):
-			somme += Vector2(Vector2(s.vel.x, s.vel.z).length(), -s.vel.y)
-			n += 1
-	return somme / n
-
-
-func _polaire() -> void:
-	# réglage, barreau, vitesse (km/h) et chute (m/s) attendues, au niveau de la mer
-	for cas: Array in [[0.0, false, 35.0, 39.5, 1.0, 1.3], [0.25, false, 31.0, 35.5, 0.95, 1.3], [0.80, false, 22.0, 28.0, 1.1, 1.8], [0.0, true, 47.0, 55.0, 1.8, 2.5]]:
-		var s := _vol(400.0)
-		var corr := sqrt(1.225 / s.engin._rho(s))
-		var m := _tenir(s, 24.0, cas[0], cas[1])
-		m /= corr
-		var kmh := m.length() * 3.6
-		print("  voile, frein %.0f %%%s : %.1f km/h, -%.2f m/s, finesse %.1f, gîte %.2f" % [cas[0] * 100.0, ", accélérée" if cas[1] else "", kmh, m.y, m.x / m.y, s.engin.gite])
-		check(kmh > cas[2] and kmh < cas[3] and m.y > cas[4] and m.y < cas[5], "polaire, frein %.0f %%, barreau %s" % [cas[0] * 100.0, cas[1]])
-	var s := _vol(400.0)
+## Planer, piquer, freiner : chaque touche fait ce qu'elle annonce, et la hauteur se paie toujours.
+func _vol_simple() -> void:
+	var s := _vol(600.0)
+	_dure(s, 15.0, _touche())
+	var plane := Vector2(s.speed() * 3.6, s.vel.y)
+	print("  voile, mains hautes : %.0f km/h, %.2f m/s, finesse %.1f" % [plane.x, plane.y, s.engin.finesse])
+	check(plane.x > 38.0 and plane.x < 48.0 and s.engin.finesse > 7.0 and s.engin.finesse < 11.0, "elle plane droit, seule")
+	_dure(s, 8.0, _touche(true))
+	print("  avancer tenu : %.0f km/h, %.1f m/s" % [s.speed() * 3.6, s.vel.y])
+	check(s.speed() * 3.6 > plane.x + 20.0 and s.vel.y < -4.0, "avancer : elle pique et prend de la vitesse")
+	# Frein après le piqué : la ressource, puis le retour à une descente lente, jamais de décrochage.
+	var y := s.pos.y
+	var haut := y
+	var pire := 0.0
+	for i in 60:
+		_dure(s, 0.5, _touche(false, true))
+		haut = maxf(haut, s.pos.y)
+		pire = minf(pire, s.vel.y)
+	print("  frein gardé 30 s : %.0f m regagnés, puis %.2f m/s à %.0f km/h, pire chute %.1f m/s" % [haut - y, s.vel.y, s.speed() * 3.6, pire])
+	check(haut - y > 8.0 and haut - y < 35.0, "freiner : elle monte, payé en vitesse")
+	check(pire > -3.0 and s.vel.y < -0.7 and s.speed() > 5.0 and s.fall_timer <= 0.0, "frein gardé : pas de décrochage, elle redescend doucement")
+	# Piquer et freiner en boucle ne fait jamais gagner de hauteur.
+	s = _vol(600.0)
 	_dure(s, 5.0, _touche())
-	_dure(s, 5.0, _touche(false, true))
-	var chute: float = -s.vel.y
-	check(s.engin.decroche >= 1.0 and chute > 3.0, "freins gardés à fond : elle décroche (-%.1f m/s)" % chute)
-	_dure(s, 7.0, _touche())
-	check(s.vel.y > -2.5 and s.speed() > 7.0 and s.fall_timer <= 0.0, "freins relâchés : elle revole (%.1f m/s, %.0f km/h)" % [s.vel.y, s.speed() * 3.6])
+	y = s.pos.y
+	for i in 6:
+		_dure(s, 3.0, _touche(true))
+		_dure(s, 3.0, _touche(false, true))
+	print("  six montagnes russes : %.0f m perdus en 36 s" % (y - s.pos.y))
+	check(y - s.pos.y > 25.0, "on ne remonte pas à l'infini")
 	s = _vol(400.0)
 	_dure(s, 5.0, _touche())
 	var cap := s.yaw
@@ -174,14 +202,13 @@ func _polaire() -> void:
 		_dure(s, 0.1, _touche(false, false, 1.0))
 		tour += absf(wrapf(s.yaw - cap, -PI, PI))
 		cap = s.yaw
-	print("  virage tenu 4 s : %.0f°, gîte %.0f°, -%.1f m/s ; gîte %.0f° après 0,25 s" % [rad_to_deg(tour), rad_to_deg(s.engin.gite), -s.vel.y, rad_to_deg(tot)])
-	check(tour > 1.0 and absf(tot) > 0.15 and -s.vel.y > 1.3, "virage : la gîte vient tout de suite, puis plus de chute")
+	print("  virage tenu 4 s : %.0f°, gîte %.0f°, %.1f m/s ; gîte %.0f° après 0,25 s" % [rad_to_deg(tour), rad_to_deg(s.engin.gite), s.vel.y, rad_to_deg(tot)])
+	check(tour > 1.5 and absf(tot) > 0.15, "virage : la gîte vient tout de suite")
 
 
-## Arrondi : les deux freins d'un coup à hauteur de taille, contre une arrivée bras hauts.
+## Se poser sans rien faire, au frein, ou touche avancer enfoncée : toujours debout.
 func _pose() -> void:
-	var touche := {}
-	for arrondi: bool in [false, true]:
+	for geste: String in ["mains hautes", "frein", "avancer"]:
 		var s := _vol(12.0)
 		var tombe := [0]
 		s.crashed.connect(func(_r: String) -> void: tombe[0] += 1)
@@ -192,11 +219,9 @@ func _pose() -> void:
 				break
 			chute = -s.vel.y
 			vite = s.speed()
-			s.step(1.0 / 120.0, _touche(false, arrondi and s.pos.y - s.ground(s.pos.x, s.pos.z) < 1.3))
-		touche[arrondi] = chute
-		print("  posé %s : -%.2f m/s à %.0f km/h" % ["avec arrondi" if arrondi else "bras hauts", chute, vite * 3.6])
-		check(not s.airborne and tombe[0] == 0, "atterrissage sans chute (%s)" % ("arrondi" if arrondi else "bras hauts"))
-	check(touche[true] < touche[false] * 0.8, "l'arrondi échange la vitesse contre de la hauteur")
+			s.step(1.0 / 120.0, _touche(geste == "avancer", geste == "frein"))
+		print("  posé %s : -%.2f m/s à %.0f km/h" % [geste, chute, vite * 3.6])
+		check(not s.airborne and tombe[0] == 0 and chute < 2.5, "atterrissage doux (%s)" % geste)
 	# Décollage : skis dans la pente, une seule touche.
 	var s := _on(18.0, "damée", 4.5)
 	s.station.doc = {"exaggeration": 1.0, "base_alt": 0.0}
