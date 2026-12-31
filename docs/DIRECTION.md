@@ -109,7 +109,7 @@ Limite : eux inventent leurs montagnes ; nous gardons la géographie réelle (ch
 
 ## 8. Contrat de l'eau
 
-Données : `game/data/<station>/water.json` (ou à côté des données de la station si elles
+Données : `game/data/<station>/water.bin` (ou à côté des données de la station si elles
 sont rangées à plat), en mètres de jeu, écrit par `pipeline/` :
 
 - `lakes` : `name`, `kind` (`lake`, `reservoir`, `pond`), `level` (y), `rings` (anneau

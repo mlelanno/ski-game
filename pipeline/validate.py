@@ -15,6 +15,7 @@ from shapely.ops import unary_union
 
 from . import osm, relief
 from .config import OUTPUT, ROOT, Station, all_ids, load_station, sample
+from .formats import lire
 from .network import LIFT, clean_name, gone_reason
 
 REFERENCE = ROOT / "tests" / "reference"
@@ -55,7 +56,7 @@ def load(station_id: str) -> dict:
 
 
 def heights(doc: dict) -> np.ndarray:
-    raw = gzip.decompress((OUTPUT / doc["id"] / "height.bin").read_bytes())
+    raw = lire(OUTPUT / doc["id"] / "height.bin")
     return np.frombuffer(raw, "<f4").reshape(doc["rows"], doc["cols"]) + doc["base_alt"]
 
 

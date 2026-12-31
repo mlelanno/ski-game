@@ -1,6 +1,6 @@
 class_name Water
 extends Node3D
-## Lacs, torrents et cascades réels (water.json). Contrat : docs/DIRECTION.md, chapitre 8.
+## Lacs, torrents et cascades réels (water.bin). Contrat : docs/DIRECTION.md, chapitre 8.
 ## Sans fichier, le jeu continue sans eau.
 
 ## `kind` : Kind. `strength` : 0..1. `pos` : point touché.
@@ -69,9 +69,8 @@ func setup(data: StationData, cycle: SkyCycle, field: SnowField, terrain: Terrai
 	sky = cycle
 	snow = field
 	_materials(terrain)
-	var path := "%s/%s/water.json" % [StationData.ROOT, data.id]
-	var doc: Variant = JSON.parse_string(FileAccess.get_file_as_string(path)) if FileAccess.file_exists(path) else null
-	if doc is Dictionary:
+	var doc := StationData.document("%s/%s/water.bin" % [StationData.ROOT, data.id])
+	if not doc.is_empty():
 		var pistes := _piste_cells()
 		var lake_docs: Array = doc.get("lakes", [])
 		var streams: Array = doc.get("streams", [])

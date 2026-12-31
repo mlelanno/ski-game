@@ -126,7 +126,7 @@ static func from_station(s: StationData) -> PlanData:
 
 
 static func _gz(station_id: String, file: String) -> PackedByteArray:
-	return FileAccess.get_file_as_bytes("%s/%s/%s" % [StationData.ROOT, station_id, file]).decompress_dynamic(-1, FileAccess.COMPRESSION_GZIP)
+	return StationData.octets("%s/%s/%s" % [StationData.ROOT, station_id, file])
 
 
 func _finish(h: Image, s: Image, far: Image) -> void:
@@ -156,12 +156,7 @@ func _finish(h: Image, s: Image, far: Image) -> void:
 
 ## Lacs et torrents réels. Fichier absent ou vide : le plan se contente de la couche satellite.
 func _read_water() -> void:
-	var path := "%s/%s/water.json" % [StationData.ROOT, id]
-	if not FileAccess.file_exists(path):
-		return
-	var w: Variant = JSON.parse_string(FileAccess.get_file_as_string(path))
-	if not w is Dictionary:
-		return
+	var w := StationData.document("%s/%s/water.bin" % [StationData.ROOT, id])
 	var lakes: Array = w.get("lakes", [])
 	if not lakes.is_empty():
 		var mask := PackedByteArray()
