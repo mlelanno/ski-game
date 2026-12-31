@@ -329,7 +329,7 @@ func _epreuves() -> void:
 			var ecart := wrapf(s.yaw - atan2(-(g.p.x - s.pos.x), -(g.p.z - s.pos.z)), -PI, PI)
 			main.controls.steer = clampf(ecart * 1.2, -0.6, 0.6)
 			main.controls.tuck = 1.0 if not s.airborne else 0.0
-			var h := s.pos.y - g.p.y - Vector2(g.p.x - s.pos.x, g.p.z - s.pos.z).length() / 9.0
+			var h: float = s.pos.y - g.p.y - Vector2(g.p.x - s.pos.x, g.p.z - s.pos.z).length() / 9.0
 			main.controls.brake = float(s.airborne and h < -3.0)
 			main.controls.tuck = maxf(main.controls.tuck, float(h > 6.0))
 			main._process(1.0 / 60.0)

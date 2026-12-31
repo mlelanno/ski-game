@@ -46,6 +46,15 @@ func _saut(nom: String, steer: float, brake: float, tuck: float, grab: bool, fin
 	planche.save_png("%s/%s_%s.png" % [out, id, nom])
 	print("%s : %s" % [nom, dites])
 	dit(dites.size() == 1 and dites[0].reussie, "%s annoncé et posé" % nom)
+	var lus := []
+	for l: Label in main.hud._toasts.find_children("*", "Label", true, false):
+		lus.append(l.text)
+	print("messages : %s" % [lus])
+	dit(dites.size() == 1 and dites[0].nom in lus, "%s : message à l'écran" % nom)
+	main.world.update_view(main.cam)
+	await get_tree().create_timer(0.5).timeout
+	await RenderingServer.frame_post_draw
+	get_viewport().get_texture().get_image().save_png("%s/%s_%s_message.png" % [out, id, nom])
 	dit(pire < 1.6 and roulis < 0.2, "%s : la caméra ne tourne pas avec le corps (%.2f rad/s, roulis %.2f)" % [nom, pire, roulis])
 
 

@@ -158,7 +158,7 @@ func _settle(at: Vector3, heading: float, up: Vector3, what: Kind) -> void:
 
 ## Les deux pieds reviennent côte à côte sous le corps, sans saut.
 func _stand(dt: float) -> void:
-	var a := 1.0 - exp(-9.0 * dt)
+	var a := 1.0 - exp(-6.0 * dt)
 	for i in 2:
 		var foot := feet[i]
 		foot.down = true

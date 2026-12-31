@@ -269,8 +269,6 @@ func landed(air: float, spin: float) -> void:
 	if air > best + 0.05:
 		Save.items(station.id, "records")["saut"] = snappedf(air, 0.01)
 		toast.emit("Plus long saut ici", text, Color("e84f7a"))
-	elif turns >= 180:
-		toast.emit("Joli saut", text, Color("e84f7a"))
 
 
 ## Point de piste le plus proche : {pos, heading, run}. Sert au bouton « revenir sur la piste ».

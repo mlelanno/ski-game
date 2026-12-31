@@ -361,7 +361,7 @@ func _on_landed(impact: float, air: float, spin: float) -> void:
 
 func _on_figure(f: Dictionary) -> void:
 	if f.reussie and f.points > 0 and f.nom != "Saut":
-		hud.toast(f.nom, "%d points" % f.points, UiKit.ACCENT)
+		hud.toast(f.nom, "%d points" % f.points, UiKit.ACCENT, true)
 
 
 func _on_crashed(reason: String) -> void:

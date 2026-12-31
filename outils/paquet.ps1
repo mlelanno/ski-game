@@ -1,17 +1,24 @@
-﻿# Fabrique le jeu Windows (dossier prêt à jouer + zip) puis vérifie que le zip s'ouvre.
+﻿# Fabrique le jeu Windows (dossier prêt à jouer, zip et installateur) puis vérifie que le zip s'ouvre.
+# Le zip sert à la mise à jour en jeu : les deux fichiers se publient ensemble.
 # Usage : powershell -ExecutionPolicy Bypass -File outils\paquet.ps1 -Godot <godot_console.exe>
-param([Parameter(Mandatory = $true)][string]$Godot)
+param([Parameter(Mandatory = $true)][string]$Godot, [string]$Iscc = 'D:\OpenSkiTour\outils\innosetup\ISCC.exe')
 $ErrorActionPreference = 'Stop'
 $racine = Split-Path -Parent $PSScriptRoot
 $build = Join-Path $racine 'build'
 $sortie = Join-Path $build 'GrandDomaine'
 $zip = Join-Path $build 'GrandDomaine-windows.zip'
 $essai = Join-Path $build 'essai'
+$version = [regex]::Match([IO.File]::ReadAllText("$racine\game\project.godot"), 'config/version="([\d.]+)"').Groups[1].Value
+if (-not (Test-Path $Iscc)) { throw "Inno Setup introuvable : $Iscc (https://jrsoftware.org/isdl.php)" }
 
 foreach ($chemin in $sortie, $zip, $essai) {
     if (Test-Path $chemin) { Remove-Item -Recurse -Force $chemin }
 }
 New-Item -ItemType Directory -Force "$sortie\licences" | Out-Null
+
+# Lanceur : contrôle Vulkan puis jeu, compilé par le C# fourni avec Windows.
+& "$env:SystemRoot\Microsoft.NET\Framework64\v4.0.30319\csc.exe" /nologo /target:winexe /platform:x64 /optimize+ /codepage:65001 /r:System.Management.dll "/win32icon:$racine\game\icon.ico" "/out:$sortie\GrandDomaine-Lanceur.exe" "$racine\outils\installateur\Lanceur.cs"
+if ($LASTEXITCODE -ne 0) { throw 'Le lanceur ne se compile pas' }
 
 function Lancer([string[]]$arguments) {
     # Godot écrit ses avertissements sur la sortie d'erreur : seul le code de retour compte.
@@ -26,10 +33,10 @@ Lancer '--headless', '--path', "$racine\game", '-s', "$racine\outils\licences.gd
 Get-ChildItem "$racine\game\fonts" -Filter '*OFL*.txt' | Copy-Item -Destination "$sortie\licences"
 $utf8 = New-Object System.Text.UTF8Encoding $false
 foreach ($nom in 'Jouer.bat', 'Installer.bat', 'Desinstaller.bat', 'LISEZMOI.txt') {
-    $texte = [IO.File]::ReadAllText("$racine\outils\$nom", $utf8) -replace "`r?`n", "`r`n"
+    $texte = [IO.File]::ReadAllText("$racine\outils\$nom", $utf8).Replace('{VERSION}', $version) -replace "`r?`n", "`r`n"
     [IO.File]::WriteAllText("$sortie\$nom", $texte, $utf8)
 }
-foreach ($nom in 'GrandDomaine.exe', 'GrandDomaine.pck', 'Jouer.bat') {
+foreach ($nom in 'GrandDomaine.exe', 'GrandDomaine.pck', 'GrandDomaine-Lanceur.exe', 'Jouer.bat') {
     if (-not (Test-Path "$sortie\$nom")) { throw "Fichier manquant : $nom" }
 }
 
@@ -71,4 +78,8 @@ if ([IO.File]::ReadAllText("$jeu\sauvegarde\sauvegarde.json") -ne 'partie') { th
 if (Test-Path -LiteralPath "$jeu\GrandDomaine.exe") { throw 'Désinstallation incomplète' }
 Remove-Item -Recurse -Force $essai
 $taille = [math]::Round((Get-Item $zip).Length / 1MB, 1)
+
+& $Iscc /Q "/DVersion=$version" "/DJeu=$sortie" "/DSortie=$build" "/DIcone=$racine\game\icon.ico" "$racine\outils\installateur\installateur.iss"
+if ($LASTEXITCODE -ne 0) { throw 'Installateur impossible à fabriquer' }
+"INSTALLATEUR OK : $([math]::Round((Get-Item "$build\GrandDomaine-Installation.exe").Length / 1MB, 1)) Mo"
 "ZIP OK : $($originaux.Count) fichiers, $taille Mo, SHA-256 $((Get-FileHash $zip).Hash)"

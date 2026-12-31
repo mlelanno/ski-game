@@ -726,6 +726,8 @@ func _goal() -> Dictionary:
 	if _picked.kind == "pin":
 		return {"mark": _plan.pin, "pos": _plan.pin, "heading": Vector3.ZERO}
 	var at: Vector3 = _picked.place.pos
+	if _picked.place.kind == "snowpark":      # face au premier module
+		return {"mark": at, "pos": at - _picked.place.cap * 8.0, "heading": _picked.place.cap}
 	var beside := Vector3(6, 0, 6)
 	if _picked.place.kind == "lac":
 		beside = _shore(at) - at
