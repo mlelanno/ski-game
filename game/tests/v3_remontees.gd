@@ -87,7 +87,7 @@ func _faute(genre: String, texte: String) -> void:
 func _mesurer(nom: StringName) -> void:
 	if _bas.has(nom):
 		return
-	var m := Modeles.mesh(nom)
+	var m := Modeles.bloc(StringName(nom.trim_suffix("_bloc"))) if nom.ends_with("_bloc") else Modeles.mesh(nom)
 	var a := m.surface_get_arrays(0)
 	var v: PackedVector3Array = a[Mesh.ARRAY_VERTEX]
 	var u: PackedVector2Array = a[Mesh.ARRAY_TEX_UV]
@@ -304,7 +304,7 @@ func _batiment(w: World, q: Vector3, marge: float) -> Array:
 ## Gares, cabanes, panneaux et pylônes ne se plantent pas dans un bâtiment.
 func _bati(w: World) -> void:
 	for p: Array in _poses_faites:
-		var nom := String(p[0])
+		var nom := String(p[0]).trim_suffix("_bloc")
 		if not (nom.begins_with("fut_") or nom.begins_with("gare_") or nom.begins_with("retour_") or nom in ["cabane", "panneau_gare", "portillons"]):
 			continue
 		var xf: Transform3D = p[1]
@@ -320,7 +320,7 @@ func _bati(w: World) -> void:
 func _abords(w: World) -> void:
 	var plans := []
 	for p: Array in _poses_faites:
-		var nom := String(p[0])
+		var nom := String(p[0]).trim_suffix("_bloc")
 		if not (nom.begins_with("gare_") or nom.begins_with("retour_") or nom.begins_with("fut_") or nom in ["cabane", "panneau_gare", "portillons", "tapis_bout"]):
 			continue
 		var t := (_tour[p[0]] as Rect2).grow(-0.1)
@@ -520,6 +520,10 @@ func _mobiles(w: World) -> void:
 				continue
 			o = n.position - Vector3(0, Lift.DESSOUS.telepherique + 0.4 if l.kind == "telepherique" else 0.0, 0)
 			s._durcir(o)
+		s._durcir(Vector3.INF)
+		s.solids.touch(o)   # fabrique le sous-bois de l'endroit : il ne vient pas du véhicule
+		avant = s.solids.count
+		s._durcir(o)
 		comptes["véhicules durs"] = int(comptes.get("véhicules durs", 0)) + 1
 		if not s._mobiles.any(func(v: Solids.Solid) -> bool: return Vector2(o.x, o.z).distance_to(v.center) < 0.5) or s.solids.touch(o) == null:
 			_faute("mobile", l.title() + " : on traverse le véhicule")

@@ -15,6 +15,7 @@ from shapely.ops import substring
 
 from pipeline.build import GROOM_MAX_M, along, passes_under, pick_run
 from pipeline.config import OUTPUT, STATIONS, Station, all_ids, load_station, sample
+from pipeline.formats import lire, lire_arbres, lire_json
 from pipeline.nature import densify, fingerprint
 from pipeline.network import GONE_NAME, clean_name, difficulty, gone_reason, run_names, supports
 from pipeline.validate import MAX_SLOPE, REFERENCE, check, gap, heights, lift_shape, load, piste_shape, smooth_ground
@@ -32,6 +33,10 @@ STEEP = {("tignes_val_disere", "Couloir de petite balme"), ("tignes_val_disere",
 # "bord" : une gare à moins de 95 m du bord de la carte, donc hors d'atteinte. "tapis" : tapis de moins de 20 m.
 ABSENT_EDGE_M, SHORT_M = 95.0, 20.0
 ABSENTES = {
+    "la_bresse": {
+        38073447: ("Schlucht", "bord"),
+        205001708: ("Montabeu", "bord"),
+    },
     "chamonix": {
         4821009: ("TPH Plan de l'Aiguille", "bord"),
         231454630: ("Ligne de service Aiguille du Midi 1", "bord"),
@@ -121,11 +126,11 @@ def witness(doc):
 
 @pytest.fixture(scope="module")
 def water(doc):
-    return json.loads((OUTPUT / doc["id"] / "water.json").read_text(encoding="utf-8"))
+    return lire_json(OUTPUT / doc["id"] / "water.bin")
 
 
 def raw(doc, name):
-    return gzip.decompress((OUTPUT / doc["id"] / name).read_bytes())
+    return lire(OUTPUT / doc["id"] / name)
 
 
 # --- fidélité au réel --------------------------------------------------------
@@ -265,7 +270,7 @@ def test_grids_have_the_announced_size(doc):
 def forest(doc):
     """Positions (x, z) de tous les arbres et en-tête de nature.json."""
     head = json.loads((OUTPUT / doc["id"] / "nature.json").read_text(encoding="utf-8"))
-    d = np.frombuffer(raw(doc, "nature.bin"), np.uint8).reshape(-1, 4)
+    d = lire_arbres(OUTPUT / doc["id"])
     end, places = 0, []
     for bx, bz, start, count in head["blocks"]:
         assert start == end and count > 0

@@ -38,8 +38,14 @@ func montrer(id: String, mode: String) -> void:
 	if mode != "detail" or _mode != "detail":
 		_fait = ""
 	_mode = mode
+	_meteo.visible = mode != "detail"
 	_tic = 0.0
 	_process(0.0)
+
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_TRANSLATION_CHANGED and _station != "":
+		_titre.text = Langue.t("Aujourd'hui sur %s", [PlanData.brief(_station).short_name])
 
 
 ## Fiche d'une épreuve, sur la page des épreuves.
@@ -47,6 +53,7 @@ func detail(e: Dictionary) -> void:
 	_mode = "detail"
 	_vider()
 	_fait = "detail"
+	_meteo.hide()                # la place va à l'épreuve
 	_corps.add_child(UiKit.rule())
 	var v := UiKit.vbox(UiKit.S1)
 	_corps.add_child(v)

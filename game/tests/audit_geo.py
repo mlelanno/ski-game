@@ -1,15 +1,18 @@
 """Géométrie commune des audits : lecture des .glb et des exports, échantillonnage, contacts, terrain."""
 from __future__ import annotations
 
-import gzip
 import json
 import struct
+import sys
 from pathlib import Path
 
 import numpy as np
 from numba import njit
 from scipy.sparse import coo_matrix
 from scipy.sparse.csgraph import connected_components
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
+from pipeline.formats import lire  # noqa: E402
 
 JEU = Path(__file__).resolve().parents[1]
 
@@ -95,8 +98,8 @@ class Terrain:
         self.doc = json.loads((d / "station.json").read_text(encoding="utf-8"))
         self.c, self.r, self.pas = int(self.doc["cols"]), int(self.doc["rows"]), float(self.doc["cell"])
         self.demi = np.array(self.doc["size"], float) / 2
-        self.h = np.frombuffer(gzip.decompress((d / "height.bin").read_bytes()), np.float32).astype(np.float64)
-        self.surface = np.frombuffer(gzip.decompress((d / "surface.bin").read_bytes()), np.uint8).reshape(self.r, self.c, 4)
+        self.h = np.frombuffer(lire(d / "height.bin"), np.float32).astype(np.float64)
+        self.surface = np.frombuffer(lire(d / "surface.bin"), np.uint8).reshape(self.r, self.c, 4)
 
     def sol(self, x, z) -> np.ndarray:
         return _sol(np.asarray(x, float).ravel(), np.asarray(z, float).ravel(), self.h, self.c, self.r, self.pas, self.demi[0], self.demi[1])

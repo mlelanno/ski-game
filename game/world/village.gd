@@ -13,6 +13,7 @@ const BOUFFEES := 7
 const PASSAGE := 3.0        ## place laissée de chaque côté de l'axe d'une piste
 
 var solids: Solids   ## volumes durs de la station, fournis par World
+var kastelberg: Kastelberg   ## la ferme-auberge, seulement à La Bresse
 
 var _station: StationData
 var _cells := {}      ## Vector2i(64 m) -> bâtiments, pour les collisions
@@ -33,6 +34,9 @@ func setup(data: StationData) -> void:
 	var poses := _degager(data.doc, Lift.quais(data.doc), gares)
 	poses = _demeler(poses)
 	data.doc.buildings = gares + poses
+	var ferme := poses.any(func(b: Array) -> bool: return Kastelberg.couvre(data.id, b))
+	if ferme:
+		poses = poses.filter(func(b: Array) -> bool: return not Kastelberg.couvre(data.id, b))
 	_archi = Architecture.new(data)
 	var g := Architecture.gammes(data.id)
 	_pres = Modeles.matiere(g[0], g[1], Vector2(-1.0, FIN))
@@ -69,6 +73,11 @@ func setup(data: StationData) -> void:
 		lot.noeuds(node, ombre, 40.0, GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY)
 		for n: GeometryInstance3D in node.get_children():
 			n.visibility_range_end = 7000.0
+	if ferme:
+		kastelberg = Kastelberg.new()
+		kastelberg.setup(data, solids)
+		add_child(kastelberg)
+		_archi.fumees.append(Vector4(kastelberg.fumee.x, kastelberg.fumee.y, kastelberg.fumee.z, 0.3))
 	_fumees()
 
 

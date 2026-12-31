@@ -13,6 +13,13 @@ const LEGER := ["VesteSobre", "PantalonSobre", "CasqueLisse", "Bonnet", "Tete", 
 static var _pres: Array[ArrayMesh] = []
 static var _loin: Array[ArrayMesh] = []
 static var _lock := Mutex.new()
+static var _tache := -1
+
+
+## Lance la cuisson à part, dès le début du chargement : elle prend trois secondes la première fois.
+static func preparer() -> void:
+	if _pres.is_empty() and _tache < 0:
+		_tache = WorkerThreadPool.add_task(maillage.bind(0), false, "silhouettes")
 
 
 ## Maillage d'une allure ; `leger` : sans mains, bâtons ni masque, pour le lointain et les ombres.

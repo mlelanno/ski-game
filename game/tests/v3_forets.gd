@@ -32,7 +32,7 @@ func _note(kind: String, where: String) -> void:
 
 ## Chaque case de l'atlas lointain garde une marge vide : sinon un tiret du voisin flotte au-dessus des cimes.
 func _margins() -> void:
-	var im: Image = (load(Models.FOLDER + "atlas_teinte.png") as Texture2D).get_image()
+	var im: Image = (load(Models.FOLDER + "atlas_teinte.res") as Texture2D).get_image()
 	im.clear_mipmaps()
 	im.decompress()
 	var trees := Models.catalogue()

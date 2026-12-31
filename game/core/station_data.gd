@@ -4,6 +4,7 @@ extends RefCounted
 ## Repère : x = est, z = sud, y = altitude au-dessus de base_alt, échelle 1. Origine au centre.
 
 const ROOT := "res://data/stations"
+const FICHIERS: Array[String] = ["height", "surface", "detail", "nature", "libre", "horizon", "bounds"]   ## lus ensemble, les plus gros d'abord
 const DIFF_COLORS := {
 	"verte": Color("3aa66a"), "bleue": Color("3b7fd9"), "rouge": Color("e0503f"),
 	"noire": Color("2b2f3a"), "itineraire": Color("f2963a"), "liaison": Color("9aa7b8"),
@@ -77,34 +78,50 @@ static func load_station(station_id: String) -> StationData:
 	s.rows = int(s.doc.rows)
 	s.cell = s.doc.cell
 	s.half = Vector2(s.doc.size[0], s.doc.size[1]) * 0.5
-	var raw := s._gz("height.bin")
-	s.heights = raw.to_float32_array()
-	s.surface = s._gz("surface.bin")
+	var lus := {}
+	for f in FICHIERS:
+		lus[f] = PackedByteArray()
+	var groupe := WorkerThreadPool.add_group_task(func(i: int) -> void: lus[FICHIERS[i]] = octets("%s/%s/%s.bin" % [ROOT, station_id, FICHIERS[i]]), FICHIERS.size(), -1, true, "Lecture de la station")
+	s.nature = JSON.parse_string(FileAccess.get_file_as_string("%s/%s/nature.json" % [ROOT, station_id]))
+	WorkerThreadPool.wait_for_group_task_completion(groupe)
+	s.heights = lus.height.to_float32_array()
+	s.surface = lus.surface
 	s.surface_image = Image.create_from_data(s.cols, s.rows, false, Image.FORMAT_RGBA8, s.surface)
 	s.surface_image.generate_mipmaps()
-	var detail := s._gz("detail.bin")
-	s.block_bounds = s._gz("bounds.bin").to_float32_array()
+	var detail: PackedByteArray = lus.detail
+	s.block_bounds = lus.bounds.to_float32_array()
 	Terrassement.gares(s)   # avant l'image : le relief affiché est celui qu'on touche
 	s.height_image = Image.create_from_data(s.cols, s.rows, false, Image.FORMAT_RF, s.heights.to_byte_array())
-	s.nature = JSON.parse_string(FileAccess.get_file_as_string("%s/%s/nature.json" % [ROOT, station_id]))
-	s.trees = s._gz("nature.bin")
-	s.free = s._gz("libre.bin")
+	s.trees = lus.nature
+	s.free = lus.libre
 	Trafic.marquer(s, detail)   # routes damées, arbres écartés
 	s.detail_image = Image.create_from_data(s.cols, s.rows, false, Image.FORMAT_RGBA8, detail)
 	var width := 2048
-	var lines := maxi(1, ceili(s.trees.size() / 4.0 / width))
-	var padded := s.trees.duplicate()
-	padded.resize(width * lines * 4)
-	s.tree_image = Image.create_from_data(width, lines, false, Image.FORMAT_RGBA8, padded)
+	s.tree_image = Image.create_from_data(width, s.trees.size() / 4 / width, false, Image.FORMAT_RGBA8, s.trees)
 	var n := int(s.doc.horizon.n)
-	s.horizon_image = Image.create_from_data(n, n, false, Image.FORMAT_RF, s._gz("horizon.bin"))
+	s.horizon_image = Image.create_from_data(n, n, false, Image.FORMAT_RF, lus.horizon)
 	for c: Array in s.nature.blocks:
 		s._tree_blocks[Vector2i(int(c[0]), int(c[1]))] = [int(c[2]), int(c[3])]
 	return s
 
 
-func _gz(file: String) -> PackedByteArray:
-	return FileAccess.get_file_as_bytes("%s/%s/%s" % [ROOT, id, file]).decompress_dynamic(-1, FileAccess.COMPRESSION_GZIP)
+## Contenu d'un fichier de données : image WebP sans perte (4 octets par case) ou gzip. Écrits par pipeline/formats.py.
+static func octets(chemin: String) -> PackedByteArray:
+	var brut := FileAccess.get_file_as_bytes(chemin)
+	if brut.size() > 4 and brut.decode_u32(0) == 0x46464952:   # RIFF
+		var im := Image.new()
+		im.load_webp_from_buffer(brut)
+		im.convert(Image.FORMAT_RGBA8)
+		return im.get_data()
+	return brut.decompress_dynamic(-1, FileAccess.COMPRESSION_GZIP)
+
+
+## Document JSON compressé (eau, routes) ; vide si le fichier manque.
+static func document(chemin: String) -> Dictionary:
+	if not FileAccess.file_exists(chemin):
+		return {}
+	var d: Variant = JSON.parse_string(octets(chemin).get_string_from_utf8())
+	return d if d is Dictionary else {}
 
 
 ## Hauteur lissée (B-spline cubique), identique à celle du shader de terrain.

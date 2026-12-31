@@ -485,6 +485,8 @@ func _paint_ink() -> void:
 				c.draw_polyline(p, UiKit.HERE, w + 7.0, true)
 				_stroke(c, p, r.difficulty, w + 1.0, 1.0)
 				_arrows(c, p)
+	for line: PackedVector3Array in data.liaisons:    # itinéraires du jeu, jamais confondus avec une vraie piste
+		_dashes(c, _flat(line), Color(UiKit.INK, 0.75), maxf(1.8, w * 0.45), 3.0, 5.0)
 	for line in trail:
 		var p := _flat(line)
 		if p.size() > 1:

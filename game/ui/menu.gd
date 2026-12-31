@@ -314,6 +314,7 @@ func _ranger() -> void:
 ## Après un écran : ce qui a pu y changer.
 func _relire() -> void:
 	_first["accueil"] = _home.ecrire()
+	_write_state()
 	var n := _skies.names.size() - 1
 	_skies.value = float(n if bool(Save.settings.meteo_reelle) and not bool(Save.settings.hors_connexion) else weather)
 	_skies.queue_redraw()

@@ -27,6 +27,32 @@ static func mesh(nom: StringName) -> Mesh:
 	return _meshes.get(nom)
 
 
+## Même modèle, mais dont toute la pièce suit l'échelle de la pose. Les pièces ordinaires gardent leur
+## épaisseur quand on les étire ; une gare agrandie, elle, doit grandir en bloc, sinon ses murs se détachent.
+static func bloc(nom: StringName) -> Mesh:
+	var cle := StringName(nom + "_bloc")
+	var origine := mesh(nom)
+	if origine == null or _meshes.has(cle):
+		return _meshes.get(cle)
+	var a := origine.surface_get_arrays(0)
+	var pts: PackedVector3Array = a[Mesh.ARRAY_VERTEX]
+	var uv: PackedVector2Array = a[Mesh.ARRAY_TEX_UV]
+	var uv2: PackedVector2Array = a[Mesh.ARRAY_TEX_UV2]
+	for i in pts.size():
+		pts[i] += Vector3(uv[i].x, uv[i].y, uv2[i].x)
+		uv[i] = Vector2.ZERO
+		uv2[i].x = 0.0
+	a[Mesh.ARRAY_VERTEX] = pts
+	a[Mesh.ARRAY_TEX_UV] = uv
+	a[Mesh.ARRAY_TEX_UV2] = uv2
+	var m := ArrayMesh.new()
+	m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a)
+	_lock.lock()
+	_meshes[cle] = m
+	_lock.unlock()
+	return m
+
+
 static func noms() -> Array:
 	mesh(&"corps")
 	return _meshes.keys()
@@ -85,7 +111,7 @@ class Lot:
 	## `ombre` : pour tous ; `portent` (préfixes ou suffixes) : seules ces pièces projettent leur ombre, en version allégée.
 	func noeuds(parent: Node3D, mat: Material, marge := 20.0, ombre := GeometryInstance3D.SHADOW_CASTING_SETTING_ON, portent := []) -> void:
 		for nom: StringName in pieces:
-			var m := Modeles.mesh(nom)
+			var m := Modeles.bloc(StringName(nom.trim_suffix("_bloc"))) if nom.ends_with("_bloc") else Modeles.mesh(nom)
 			if m == null:
 				push_error("Modèle absent : %s" % nom)
 				continue

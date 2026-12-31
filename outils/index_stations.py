@@ -4,13 +4,16 @@ Lire trente fiches de 400 Ko au lancement prendrait une seconde ; ce résumé ti
 Chaque entrée retient la taille de la fiche : si elle a changé depuis, le jeu relit la fiche elle-même.
 Relancer après toute station ajoutée ou refaite : python outils/index_stations.py
 """
-import gzip
 import io
 import json
+import sys
 from pathlib import Path
 
 import numpy as np
 from PIL import Image, ImageDraw
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from pipeline.formats import lire  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[1]
 DATA = ROOT / "game" / "data"
@@ -38,7 +41,7 @@ def chiffres(d):
 
 
 def silhouette(d, dossier):
-    h = np.frombuffer(gzip.decompress((dossier / "height.bin").read_bytes()), np.float32).reshape(int(d["rows"]), int(d["cols"]))
+    h = np.frombuffer(lire(dossier / "height.bin"), np.float32).reshape(int(d["rows"]), int(d["cols"]))
     c = h.shape[1]
     return [round(float(h[::10, k * c // SKYLINE:(k + 1) * c // SKYLINE:4].max()), 1) for k in range(SKYLINE)]
 

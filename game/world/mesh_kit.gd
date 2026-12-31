@@ -86,7 +86,11 @@ func blob(center: Vector3, scale_: Vector3, color: Color, top := Color.TRANSPARE
 		tri_out(center + a * scale_, center + c * scale_, center + b * scale_, center, top if top.a > 0.0 and up > 0.35 else color)
 
 
-func mesh() -> ArrayMesh:
+## `franches` : couleurs de la palette rendues telles quelles ; sinon la matière commune les pâlit.
+func mesh(franches := false) -> ArrayMesh:
+	if franches:
+		for i in cols.size():
+			cols[i] = cols[i].srgb_to_linear()
 	var arrays := []
 	arrays.resize(Mesh.ARRAY_MAX)
 	arrays[Mesh.ARRAY_VERTEX] = verts

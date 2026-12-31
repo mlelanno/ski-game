@@ -31,6 +31,9 @@ static func saison(main: Main) -> Control:
 	var pied: HBoxContainer = m[2]
 	if not s.en_cours:
 		corps.add_child(UiKit.wrapped("Une saison entière, de station en station. Chaque épreuve donne des points, sur le même barème pour toutes. Le meilleur total gagne le globe.", UiKit.T_BODY, UiKit.SNOW))
+		if not s.etapes.is_empty():
+			corps.add_child(UiKit.rule())
+			corps.add_child(Screens._scroller(Etapes.new(s.etapes.map(func(e: Dictionary) -> Dictionary: return e.merged({"faite": false}, true)), -1)))
 		pied.add_child(UiKit.button("Commencer la saison", func() -> void:
 			circuit.commencer()
 			main.back()

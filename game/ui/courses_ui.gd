@@ -76,9 +76,9 @@ static func _detail(v: VBoxContainer, main: Main, e: Dictionary) -> void:
 		v.remove_child(c)
 		c.queue_free()
 	v.add_child(UiKit.wrapped(e.titre, UiKit.T_STRONG, UiKit.SNOW))
-	v.add_child(UiKit.wrapped("%s, %s" % [e.lieu, str(Courses.NIVEAUX.get(e.niveau, "Moyen")).to_lower()], UiKit.T_BODY, UiKit.SNOW))
+	v.add_child(UiKit.wrapped("%s, %s" % [e.lieu, Langue.bas(str(Courses.NIVEAUX.get(e.niveau, "Moyen")))], UiKit.T_BODY, UiKit.SNOW))
 	v.add_child(UiKit.wrapped(Courses.GENRES[e.genre][1]))
-	v.add_child(UiKit.soft("%s, %d m de dénivelé" % [UiKit.length_text(e.long), int(e.chute)]))
+	v.add_child(UiKit.soft(Langue.t("%s, %d m de dénivelé", [UiKit.length_text(e.long), int(e.chute)])))
 	var non := main.courses.annulee(e)
 	if non != "":
 		v.add_child(UiKit.wrapped(non, UiKit.T_BODY, UiKit.HERE))
@@ -86,8 +86,8 @@ static func _detail(v: VBoxContainer, main: Main, e: Dictionary) -> void:
 	_medals(v, e)
 	v.add_child(UiKit.rule())
 	var best := main.courses.meilleur(e)
-	v.add_child(UiKit.wrapped("Pas encore courue." if best.is_empty() else "Ton meilleur : %s, en %d essai%s" % [
-		Courses.valeur_texte(e.genre, best.valeur), int(best.essais), "s" if int(best.essais) > 1 else ""], UiKit.T_BODY, UiKit.SNOW))
+	v.add_child(UiKit.wrapped("Pas encore courue." if best.is_empty() else Langue.n("Ton meilleur : %s, en %d essai", "Ton meilleur : %s, en %d essais", int(best.essais),
+		[Courses.valeur_texte(e.genre, best.valeur), int(best.essais)]), UiKit.T_BODY, UiKit.SNOW))
 
 
 static func _medals(v: VBoxContainer, e: Dictionary) -> void:

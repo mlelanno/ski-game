@@ -96,7 +96,18 @@ static func marquer(data: StationData, detail: PackedByteArray) -> void:
 	var doc := Routes.lire(data.id)
 	if doc.is_empty():
 		return
-	for t: Dictionary in doc.troncons:
+	var voies: Array = doc.troncons.duplicate()
+	for l: Dictionary in data.doc.get("liaisons", []):     # l'itinéraire balisé du jeu se skie : ni rocher ni congère
+		var pas := []
+		for i: int in l.line.size() - 1:
+			var a := Vector2(l.line[i][0], l.line[i][1])
+			var b := Vector2(l.line[i + 1][0], l.line[i + 1][1])
+			var n := ceili(a.distance_to(b) / data.cell)
+			for k in n:
+				var q := a.lerp(b, float(k) / n)
+				pas.append([q.x, q.y])
+		voies.append({"p": pas, "w": 9.0})
+	for t: Dictionary in voies:
 		if t.get("t"):
 			continue
 		var r: float = t.w * 0.5 + 0.4
@@ -120,7 +131,7 @@ static func marquer(data: StationData, detail: PackedByteArray) -> void:
 			for i in range(maxi(c - 1, 0), mini(c + 3, data.cols)):
 				var d := Vector2(i * data.cell - data.half.x - g[0], j * data.cell - data.half.y - g[1]).length() - 2.5 - data.cell * 0.7
 				data.free[j * data.cols + i] = mini(data.free[j * data.cols + i], int(maxf(d, 0.0) * 4.0))
-	if int(doc.get("arbres_total", -1)) * 4 == data.trees.size():
+	if doc.get("arbres_total", -1) == data.nature.blocks.reduce(func(n: float, b: Array) -> float: return n + b[3], 0.0):
 		for a: Array in doc.arbres:
 			data.trees[int(a[0]) * 4] = int(a[1])
 			data.trees[int(a[0]) * 4 + 1] = int(a[2])
