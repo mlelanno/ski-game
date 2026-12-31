@@ -640,6 +640,18 @@ func invite(id: String, fiche: Dictionary, at: Vector3, heading: Vector3) -> Nod
 	return p.model
 
 
+## Quelqu'un qui mène sa propre vie (les gérants de l'auberge) : la foule ne s'occupe que de son corps.
+func ajouter_invite(id: String, p: Pnj) -> void:
+	p.vu = p.s.pos
+	_invites[id] = p
+
+
+func retirer_invite(id: String) -> void:
+	if _invites.has(id):
+		sillons.lacher(_invites[id])
+		_invites.erase(id)
+
+
 func congedie(id: String) -> void:
 	if _invites.has(id):
 		(_invites[id] as Pnj).model.queue_free()

@@ -147,6 +147,7 @@ func fiche(b: Array) -> Dictionary:
 	f.petit = l * w < 46.0 or usage == 3
 	f.grand = maxf(l, w) > 30.0 or l * w > 420.0
 	f.clocher = usage == 4
+	f.auberge = b.size() > 7  # marquée par Village : le feu y est toujours allumé
 	if r.randf() < float(style.enduit):
 		f.mur_haut = [r.randi_range(4, 6), 0]
 	if id == "niseko":  # maisons d'une seule matière
@@ -504,7 +505,7 @@ func _monter(lot: Modeles.Lot, f: Dictionary, v: Dictionary, rang: int, proche: 
 		var nom: StringName = &"technique" if genre == &"plat" and i % 2 == 0 else style.chem[r.randi() % style.chem.size()]
 		_pose(lot, f, nom, cx, tb if mb[0] > 3 and mb[1] == 0 else Modeles.teintes(4, f.volet))
 		_dur(f, cx, Vector3.ZERO, 3.2 if nom == &"technique" else 0.95, 2.6 if nom == &"technique" else 0.75, -0.6, 1.9, "Une cheminée")
-		var fume := r.randf() < 0.45 and nom != &"technique"
+		var fume := (r.randf() < 0.45 or f.auberge) and nom != &"technique"
 		if not proche and fume:
 			_verrou.lock()
 			fumees.append(Vector4(cx.origin.x, cx.origin.y + 1.9, cx.origin.z, r.randf()))

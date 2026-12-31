@@ -9,8 +9,9 @@ signal picked(id: String)
 const DIR := "res://data/monde/"
 const NEAR := 46.0                    ## deux épingles plus proches que ça, en pixels, se regroupent
 const PIN := 13.0
-const MAX_ZOOM := 360.0 * 320.0       ## pixels pour un tour du monde
-const TILES := 4                      ## massifs détaillés gardés en mémoire vidéo
+const MAX_ZOOM := 360.0 * 280.0       ## pixels pour un tour du monde
+const GROSSIT := 1.7                  ## un fond n'est jamais agrandi davantage : au-delà il devient flou
+const TILES := 8                      ## fonds détaillés gardés en mémoire vidéo
 const REGIONS := ["Monde", "Alpes", "Europe", "Amérique du Nord", "Amérique du Sud", "Asie", "Afrique", "Océanie"]
 const ALPS := Rect2(5.0, 43.6, 11.5, 4.7)    ## degrés : ouest, sud, étendue
 const SEA := Color("9db3e2")
@@ -27,7 +28,7 @@ var _top := 0.0                       ## Mercator du bord haut
 var _tall := 0.66
 var _map := {}
 var _world: Texture2D
-var _tiles: Array[Dictionary] = []    ## {file, box, tex, used}
+var _tiles: Array[Dictionary] = []    ## {file, box, from, fine, tex, used} : `fine` = pixels du fond pour un tour du monde
 var _loader: Thread
 var _wanted := -2                     ## -1 = le monde, sinon le numéro du massif
 var _fly := {}
@@ -77,8 +78,11 @@ func _init() -> void:
 	var frame: Array = _map.monde.cadre
 	_top = _merc(frame[3])
 	_tall = (_top - _merc(frame[1])) / TAU
-	for m: Dictionary in _map.massifs:
-		_tiles.append({"file": m.fichier, "box": _box(m.cadre), "tex": null, "used": 0})
+	for kind: String in ["regions", "massifs"]:      # les plus fins se peignent par-dessus
+		for m: Dictionary in _map[kind]:
+			var box := _box(m.cadre)
+			_tiles.append({"file": m.fichier, "box": box, "from": 360.0 * (12.0 if kind == "regions" else 44.0),
+				"fine": float(m.large) / box.size.x, "tex": null, "used": 0})
 	for kind: String in ["massifs", "pays"]:
 		for n: Array in _map.noms[kind]:
 			_names.append({"text": n[0] if kind == "massifs" else (n[0] as String).to_upper(), "at": _unit(n[1], n[2]),
@@ -168,11 +172,9 @@ func _feed() -> void:
 	if _world == null:
 		_ask(-1)
 		return
-	if _zoom < 360.0 * 9.0:
-		return
 	var view := Rect2(_unit_at(free.position), free.size / _zoom)
 	for i in _tiles.size():
-		if _tiles[i].tex == null and _wrapped(_tiles[i].box, view):
+		if _zoom > _tiles[i].from and _tiles[i].tex == null and _wrapped(_tiles[i].box, view):
 			_ask(i)
 			return
 
@@ -201,8 +203,17 @@ func _least() -> float:
 	return maxf(free.size.x, free.size.y / _tall)
 
 
+## Zoom permis à cet endroit : celui du fond le plus fin qui s'y trouve.
+func _most(u: Vector2) -> float:
+	var fine: float = _map.monde.large
+	for t in _tiles:
+		if _wrapped((t.box as Rect2).grow((t.box as Rect2).size.y * -0.08), Rect2(u, Vector2.ZERO)):
+			fine = maxf(fine, t.fine)
+	return clampf(fine * GROSSIT, _least(), MAX_ZOOM)
+
+
 func _settle() -> void:
-	_zoom = clampf(_zoom, _least(), MAX_ZOOM)
+	_zoom = clampf(_zoom, _least(), MAX_ZOOM if not _fly.is_empty() else _most(_center))
 	var half := free.size.y * 0.5 / _zoom
 	_center = Vector2(fposmod(_center.x, 1.0), clampf(_center.y, half, maxf(half, _tall - half)))
 	_dirty = true
@@ -223,7 +234,7 @@ func put_free(r: Rect2) -> void:
 func zoom_by(at: Vector2, factor: float) -> void:
 	_fly = {}
 	var u := _unit_at(at)
-	_zoom = clampf(_zoom * factor, _least(), MAX_ZOOM)
+	_zoom = clampf(_zoom * factor, _least(), _most(u) if factor > 1.0 else MAX_ZOOM)
 	_center += u - _unit_at(at)
 	_settle()
 
@@ -416,12 +427,10 @@ func _paint_sheet() -> void:
 		var r := Rect2(a, Vector2(_zoom, _zoom * _tall))
 		if r.end.x > 0.0 and r.position.x < size.x:
 			_sheet.draw_texture_rect(_world, r, false)
-	var show_ := smoothstep(360.0 * 9.0, 360.0 * 16.0, _zoom)
-	if show_ <= 0.0:
-		return
 	for t in _tiles:
-		if t.tex == null:
+		if t.tex == null or _zoom <= t.from:
 			continue
+		var show_ := smoothstep(t.from, t.from * 1.4, _zoom)
 		var box: Rect2 = t.box
 		var mid := _px(box.get_center())
 		var r := Rect2(mid - box.size * _zoom * 0.5, box.size * _zoom)
