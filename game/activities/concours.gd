@@ -14,9 +14,9 @@ const NOTES := 6.0
 const LIMITE := 75.0               ## durée maximale d'un passage (s)
 const CHUTE := 0.45                ## une chute garde moins de la moitié de la note
 const REDITE := 0.15               ## une figure déjà faite dans le passage
-const JUGES := ["Difficulté", "Hauteur et variété", "Réception"]
+const JUGES := ["Difficulté", "Hauteur et style", "Propreté, compte double"]
 ## Ce que montrent les rivaux, du premier au quatrième : flips, vrille en degrés, grab.
-const FIGURES := [[1.0, 720.0, "a"], [1.0, 360.0, "b"], [1.0, 0.0, "a"], [0.0, 360.0, ""]]
+const FIGURES := [[1.0, 720.0, "a"], [1.0, 360.0, "b"], [0.0, 720.0, "a"], [1.0, 0.0, "b"]]
 
 var main: Main
 var e: Dictionary
@@ -156,7 +156,7 @@ func _glisser(delta: float) -> void:
 
 ## Une figure vient de finir. Elle ne compte que si elle partait d'une lèvre du parc.
 func noter(f: Dictionary) -> void:
-	if phase != Phase.PASSAGE or absf(_temps - float(f.air) - _elan) > 0.4 or not f.reussie:
+	if phase != Phase.PASSAGE or absf(_temps - float(f.air) - _elan) > 0.4 or float(f.distance) < Figures.SUR_PLACE or not f.reussie:
 		return
 	f = f.duplicate()
 	f.dur = _dur(f)
@@ -173,16 +173,18 @@ func _tombe(_raison: String) -> void:
 		_carte.queue_redraw()
 
 
+## Le premier tour vaut l'essentiel : en ajouter rapporte peu.
 static func _dur(f: Dictionary) -> float:
 	var n := absf(roundf(f.flips))
 	var demis := absf(roundf(float(f.vrilles) / 180.0))
-	var d := 30.0 * n + 14.0 * maxf(n - 1.0, 0.0) + 9.0 * demis
+	var d := 30.0 * minf(n, 1.0) + 10.0 * maxf(n - 1.0, 0.0) + 10.0 * minf(demis, 2.0) + 4.0 * maxf(demis - 2.0, 0.0)
 	if f.get("desaxe", false) and n > 0.0 and demis > 0.0:
 		d *= 1.15
 	return d + (8.0 if f.get("grab", "") else 0.0) + 2.0
 
 
-## Les trois notes sur 100 d'un passage. `sauts` : nombre de tremplins de la ligne.
+## Les trois notes sur 100 d'un passage : bien poser une figure simple vaut mieux que mal finir un tour de plus.
+## `sauts` : nombre de tremplins de la ligne.
 static func juger(l: Array[Dictionary], nb_chutes: int, sauts: int) -> Array[int]:
 	var out: Array[int] = [0, 0, 0]
 	if l.is_empty():
@@ -190,26 +192,28 @@ static func juger(l: Array[Dictionary], nb_chutes: int, sauts: int) -> Array[int
 	var dur := 0.0
 	var haut := 0.0
 	var propre := 0.0
+	var style := 0.0
 	var noms := {}
 	for f in l:
 		dur += float(f.dur) * (REDITE if f.redite else 1.0)
-		haut += clampf(float(f.hauteur) / 5.0, 0.0, 1.0)
+		haut += clampf(float(f.hauteur) / 2.2, 0.0, 1.0)
 		propre += clampf(f.proprete, 0.0, 1.0)
+		style += 1.0 if f.get("grab", "") or f.get("desaxe", false) else 0.0
 		if float(f.dur) > 5.0:
 			noms[f.nom] = true
 	var n := float(l.size())
 	var tous := minf(n / maxf(sauts, 1.0), 1.0)
 	var garde := pow(CHUTE, nb_chutes)
-	out[0] = roundi(100.0 * (1.0 - exp(-dur / 70.0)) * garde)
-	out[1] = roundi((55.0 * haut / n * (1.0 if noms.size() > 0 else 0.35) + 15.0 * minf(noms.size(), 3.0)) * lerpf(0.5, 1.0, tous) * garde)
-	out[2] = roundi(100.0 * propre / n * tous * clampf(0.2 + dur / 60.0, 0.0, 1.0) * garde)
+	out[0] = roundi(100.0 * (1.0 - exp(-dur / 60.0)) * garde)
+	out[1] = roundi((45.0 * haut / n * (1.0 if noms.size() > 0 else 0.35) + 25.0 * style / n + 10.0 * minf(noms.size(), 3.0)) * lerpf(0.5, 1.0, tous) * garde)
+	out[2] = roundi(100.0 * propre / n * tous * clampf(dur / 30.0, 0.0, 1.0) * garde)
 	return out
 
 
 func _juger() -> void:
 	var sauts := (main.world.parc.sites()[0].modules as Array).filter(func(m: Dictionary) -> bool: return m.genre == "tremplin").size()
 	notes = juger(figures, chutes, sauts)
-	var total := roundi((notes[0] + notes[1] + notes[2]) / 3.0)
+	var total := roundi((notes[0] + notes[1] + 2 * notes[2]) / 4.0)
 	totaux.append(total)
 	phase = Phase.NOTES
 	_compte = NOTES
@@ -276,9 +280,9 @@ func _inviter() -> void:
 	_habiller(str(qui.pays))
 	var r := Vector2(-cap.y, cap.x)
 	var milieu: Vector2 = _saut.o + cap * (float(_saut.levre) + float(_saut.portee) * 0.55)
-	var cote := milieu + r * 13.0
+	var cote := milieu + r * 11.0
 	if main.world.solids.blocks(main.world.station.ground(cote.x, cote.y), 2.0) or not main.world.station.solids_near(cote.x, cote.y).is_empty():
-		cote = milieu - r * 13.0
+		cote = milieu - r * 11.0
 	_vue = main.world.station.ground(cote.x, cote.y) + Vector3(0.0, 2.6, 0.0)
 	_regard = _skieur.pos + Vector3.UP
 	main._flash(0.3)
@@ -310,6 +314,7 @@ func _montrer(delta: float) -> void:
 	elif _pose > 0.0:
 		_pose += delta
 	_regard = _regard.lerp(_skieur.pos + Vector3.UP, 1.0 - exp(-9.0 * delta))
+	main.cam.fov = 46.0                    # la caméra du joueur reprend le sien au retour
 	main.cam.global_transform = Transform3D(Basis.IDENTITY, _vue).looking_at(_regard)
 	if _passer():
 		_congedier()

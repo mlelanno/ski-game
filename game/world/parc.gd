@@ -7,15 +7,17 @@ extends Node3D
 
 const FICHIER := "res://data/parcs.json"
 const LARGE := 7.5                 ## demi-largeur du couloir de la ligne (m)
-const VOIE := 5.0                  ## écart des rails et des bosses à l'axe des tremplins
+const VOIE := 6.5                  ## écart des rails et des bosses à l'axe des tremplins
 const FLANC := 0.9                 ## pente des côtés
 const PORTEE := 480.0              ## rien n'est dessiné au-delà
 const G := 9.81
+## `vol` : durée de vol voulue (s). L'angle de la lèvre monte de `angle` à `raide` jusqu'à l'obtenir.
 const TAILLES := {
-	"petit": {"angle": 17.0, "rayon": 13.0, "large": 2.0, "table": 0.55, "mini": 6.5, "teinte": "bleue"},
-	"moyen": {"angle": 23.0, "rayon": 17.0, "large": 2.6, "table": 1.4, "mini": 10.0, "teinte": "rouge"},
-	"grand": {"angle": 28.0, "rayon": 22.0, "large": 3.4, "table": 2.6, "mini": 13.5, "teinte": "noire"},
+	"petit": {"angle": 15.0, "raide": 26.0, "rayon": 12.0, "large": 2.0, "vol": 0.8, "mini": 6.5, "teinte": "bleue"},
+	"moyen": {"angle": 20.0, "raide": 34.0, "rayon": 15.0, "large": 2.6, "vol": 1.5, "mini": 10.5, "teinte": "rouge"},
+	"grand": {"angle": 25.0, "raide": 38.0, "rayon": 19.0, "large": 3.4, "vol": 2.15, "mini": 13.5, "teinte": "noire"},
 }
+const TABLE := 0.92                ## hauteur du plat et de la réception, en part de celle de la lèvre
 const DROIT := 1.2                 ## bout droit avant la lèvre (m)
 const FACE := 0.7                  ## face avant de la lèvre
 const RAIL_HAUT := 0.45
@@ -92,7 +94,7 @@ func sur_ligne(ligne: PackedVector2Array) -> bool:
 	return false
 
 
-## Disques à laisser libres autour des modules : (x, z, rayon).
+## Disques à laisser libres : les modules, l'élan, les réceptions même trop longues ou de travers, la sortie. (x, z, rayon)
 func reserve() -> Array[Vector3]:
 	var out: Array[Vector3] = []
 	for m in modules:
@@ -100,6 +102,11 @@ func reserve() -> Array[Vector3]:
 		for i in n + 1:
 			var q: Vector2 = m.o + m.cap * (float(m.long) * i / n)
 			out.append(Vector3(q.x, q.y, float(m.demi) + 2.5))
+	for site in _sites:
+		var n := ceili((float(site.long) + 30.0) / 6.0)
+		for i in n + 1:
+			var q: Vector2 = site.depart + site.cap * (i * 6.0 - 5.0)
+			out.append(Vector3(q.x, q.y, LARGE + 1.5))
 	return out
 
 
@@ -169,13 +176,23 @@ func _allures(o: Vector2, d: Vector2, long: float) -> PackedFloat32Array:
 	return out
 
 
-## Un tremplin réglé pour l'allure `v` : on simule le vol, puis on pose la réception sous la retombée.
+## Le tremplin de cette taille le moins raide qui donne le vol voulu à l'allure `v`.
 func _tremplin(o: Vector2, d: Vector2, s: float, t: String, v: PackedFloat32Array) -> Dictionary:
+	var m := {}
+	for degres in range(int(TAILLES[t].angle), int(TAILLES[t].raide) + 1):
+		m = _rampe(o, d, s, t, v, deg_to_rad(degres))
+		if float(m.air) >= float(TAILLES[t].vol):
+			break
+	return m
+
+
+## Une rampe d'angle `a` : on simule le vol, puis on pose la réception sous la retombée.
+func _rampe(o: Vector2, d: Vector2, s: float, t: String, v: PackedFloat32Array, a: float) -> Dictionary:
 	var g: Dictionary = TAILLES[t]
-	var a := deg_to_rad(float(g.angle))
 	var arc := float(g.rayon) * sin(a)
 	var levre := arc + DROIT
 	var haut := float(g.rayon) * (1.0 - cos(a)) + DROIT * tan(a)
+	var table := haut * TABLE
 	var base := o + d * s
 	var b := base + d * levre
 	var avant := b - d * 1.0
@@ -194,13 +211,13 @@ func _tremplin(o: Vector2, d: Vector2, s: float, t: String, v: PackedFloat32Arra
 		y += vy * 0.02
 		temps += 0.02
 		var q := b + d * x
-		if y < station.height_at(q.x, q.y) + float(g.table) * 0.6:
+		if y < station.height_at(q.x, q.y) + table * 0.6:
 			break
-	var genou := levre + maxf(x * 0.70, FACE + 1.5)
-	var fin := maxf(levre + x * 1.45, genou + float(g.table) / tan(deg_to_rad(13.0)))
+	var genou := levre + maxf(x * 0.73, FACE + 1.5)
+	var fin := maxf(levre + x * 1.2, genou + table / tan(deg_to_rad(17.0)))
 	return {"genre": "tremplin", "taille": t, "o": base, "cap": d, "large": float(g.large), "demi": float(g.large) + haut / FLANC,
 		"arc": arc, "rayon": float(g.rayon), "tan": tan(a), "bosse": float(g.rayon) * (1.0 - cos(a)), "levre": levre, "haut": haut,
-		"table": float(g.table), "genou": genou, "long": fin, "allure": allure, "portee": x, "air": temps}
+		"table": table, "genou": genou, "long": fin, "allure": allure, "portee": x, "air": temps}
 
 
 ## Rail, box ou bosses à côté de la ligne, au premier endroit libre.
@@ -473,7 +490,7 @@ func _batir(m: Dictionary) -> void:
 					coul = peints[i - 1]
 				elif m.genre == "tremplin" and rangs[i] < float(m.levre) and (j == 1 or j == 3):
 					coul = teinte      # les deux bords de la rampe
-				elif m.genre == "pipe" and (j == 11 or j == l.size() - 13) and rangs[i] > PIPE_BOUT and rangs[i] < float(m.long) - PIPE_BOUT + 0.1:
+				elif m.genre == "pipe" and (j == 13 or j == l.size() - 15) and rangs[i] > PIPE_BOUT and rangs[i] < float(m.long) - PIPE_BOUT + 0.1:
 					coul = Palette.RUNS.bleue
 				k.quad(avant[j], l[j], l[j + 1], avant[j + 1], coul)
 		avant = l
@@ -506,7 +523,8 @@ static func _rangs(l: PackedFloat32Array, a: float, b: float, pas: float) -> voi
 func _coupe(m: Dictionary, s: float) -> Array[Vector3]:
 	var out: Array[Vector3] = []
 	if m.genre == "pipe":
-		var demi: Array[float] = [float(m.demi) + 0.3, PIPE_FOND + PIPE_RAYON * sin(PIPE_ANGLE) + PIPE_BORD]
+		var bord := PIPE_FOND + PIPE_RAYON * sin(PIPE_ANGLE) + PIPE_BORD
+		var demi: Array[float] = [float(m.demi) + 0.3, lerpf(bord, m.demi, 0.66), lerpf(bord, m.demi, 0.33), bord]
 		for i in range(10, -1, -1):
 			demi.append(PIPE_FOND + PIPE_RAYON * sin(PIPE_ANGLE * i / 10.0))
 		var tout: Array[float] = []
