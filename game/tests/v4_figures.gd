@@ -41,6 +41,7 @@ class Essai extends Skier:
 var passed := 0
 var failed := 0
 var _keep: Array[Node] = []
+var _course := false             ## prochain essai en course chronométrée
 
 
 func check(ok: bool, what: String) -> void:
@@ -56,6 +57,8 @@ func _ready() -> void:
 	GameInput.install()
 	await _simples()
 	await _tenues()
+	await _petits()
+	await _relaches()
 	await _bosses()
 	await _receptions()
 	await _arriere()
@@ -80,6 +83,7 @@ func _touche(nom: String, bas: bool) -> void:
 func _jouer(sol: StationData, v: float, plan: Array, module := false, duree := 7.0) -> Dictionary:
 	var s := Essai.new()
 	s.module = module
+	s.figure_air.garde_vitesse = _course
 	var neige: SnowField = SIM.Fixed.new("damée")
 	_keep.append(neige)
 	s.setup(sol, neige)
@@ -166,13 +170,57 @@ func _tenues() -> void:
 	for cas: Array in [["D", "360"], ["A", "360"], ["S", "Backflip"]]:
 		var o: Dictionary = await _jouer(Rampe.new(14.0, 1.7), 14.0, [["bord", cas[0], true], [0.8, cas[0], false]], true)
 		check(_voir("Tenue avant le tremplin, %s" % cas[0], o) == cas[1], "%s tenue avant le saut" % cas[0])
-	var w: Dictionary = await _jouer(Rampe.new(14.0, 1.7), 13.0, [["avant", "W", true]], true)
-	_voir("W tenu sans sauter", w)
-	check(w.flip < 0.2 and w.chutes.is_empty(), "W tenu sur le tremplin : pas de frontflip")
+	var w: Dictionary = await _jouer(Rampe.new(14.0, 1.7), 13.0, [["avant", "W", true], [0.8, "W", false]], true)
+	check(_voir("W tenu depuis l'élan", w) == "Frontflip" and w.chutes.is_empty(), "W tenu depuis l'élan : frontflip")
+	_course = true
+	w = await _jouer(Rampe.new(14.0, 1.7), 13.0, [["avant", "W", true]], true)
+	_voir("W tenu en course", w)
+	check(w.flip < 0.2 and w.chutes.is_empty(), "W tenu en course : pas de frontflip")
+	w = await _jouer(Rampe.new(14.0, 1.7), 13.0, [["avant", "W", true], [0.05, "W", false], [0.12, "W", true], [0.85, "W", false]], true)
+	check(_voir("W repressé en course", w) == "Frontflip", "W pressé en l'air, en course : frontflip")
+	_course = false
 	w = await _jouer(Rampe.new(14.0, 1.7), 13.0, [["avant", "W", true], ["avant", "E", true], ["bord", "E", false], [0.8, "W", false]], true)
 	check(_voir("W tenu et Espace", w) == "Frontflip", "W tenu + Espace : frontflip")
 	w = await _jouer(Rampe.new(14.0, 1.7), 13.0, [["avant", "W", true], [0.05, "W", false], [0.12, "W", true], [0.85, "W", false]], true)
 	check(_voir("W repressé en l'air", w) == "Frontflip", "W pressé en l'air : frontflip")
+
+
+## Touches tenues du bord jusqu'au sol, du petit au moyen tremplin : jamais de chute. Trop court, la vrille reste à plat.
+func _petits() -> void:
+	for touches: String in ["S", "W", "D", "SD", "SA", "WD"]:
+		var vus := []
+		for haut: float in [0.6, 0.7, 0.8, 0.9, 1.0, 1.1, 1.2]:
+			for v: float in [9.0, 11.0, 13.0]:
+				var plan := []
+				for k in touches:
+					plan.append(["bord", k, true])
+				var o: Dictionary = await _jouer(Rampe.new(14.0, haut), v, plan, true)
+				var nom: String = o.figures[0].nom if not o.figures.is_empty() else "rien"
+				vus.append("%.2f %s" % [o.air, nom])
+				check(o.chutes.is_empty(), "%s tenus, %.2f s d'air : %s, %s" % [touches, o.air, nom, o.chutes])
+				if o.air < 0.69:
+					var attendu := "Saut" if touches in ["S", "W"] else "180"
+					check(nom == attendu, "%s tenus, %.2f s d'air : %s au lieu de %s" % [touches, o.air, nom, attendu])
+		print("Petits tremplins, %s tenus : %s" % [touches, ", ".join(vus)])
+
+
+## Salto lancé à temps puis relâché en plein vol : il se finit seul, ou revient debout. Jamais de chute.
+func _relaches() -> void:
+	for cas: Array in [[1.0, 9.0], [1.7, 14.0], [2.7, 15.5]]:
+		var vide: Dictionary = await _jouer(Rampe.new(14.0, cas[0]), cas[1], [], true)
+		for touches: String in ["S", "W", "SD", "WA"]:
+			var vus := []
+			for debut: Variant in ["bord", 0.05]:
+				for part: float in [0.4, 0.6, 0.8]:
+					var plan := []
+					for k in touches:
+						plan.append([debut, k, true])
+						plan.append([part * vide.air, k, false])
+					var o: Dictionary = await _jouer(Rampe.new(14.0, cas[0]), cas[1], plan, true)
+					var nom: String = o.figures[0].nom if not o.figures.is_empty() else "rien"
+					vus.append("%d %% %s" % [part * 100.0, nom])
+					check(o.chutes.is_empty(), "%s relâchés à %d %% de %.2f s (%s) : %s, %s" % [touches, part * 100.0, vide.air, debut, nom, o.chutes])
+			print("Relâchés, %.2f s d'air, %s : %s" % [vide.air, touches, ", ".join(vus)])
 
 
 func _bosses() -> void:
@@ -192,8 +240,8 @@ func _receptions() -> void:
 	_voir("Backflip lancé tard et tenu", o)
 	var trop: Dictionary = await _jouer(Rampe.new(14.0, 2.6), 15.0, [[0.05, "S", true]], true)
 	_voir("S tenue jusqu'au sol, gros saut", trop)
-	var rate: Dictionary = await _jouer(Rampe.new(14.0, 1.7), 13.0, [[0.05, "S", true], [0.40, "S", false], [0.45, "W", true]], true)
-	_voir("Salto contrarié", rate)
+	var rate: Dictionary = await _jouer(Rampe.new(14.0, 1.7), 13.0, [[0.82, "S", true]], true)
+	_voir("Salto lancé trop tard", rate)
 	check(not rate.chutes.is_empty() and not rate.figures[-1].reussie and rate.figures[-1].points == 0, "réception ratée : chute, zéro point")
 
 
