@@ -542,6 +542,17 @@ func _panneau(p: Dictionary, teinte: int, demi: float, ouest: bool) -> void:
 
 
 ## Limite d'un snowpark réel. Ses modules sont dans world/parc.gd.
+## Vrai si ce segment barre l'axe d'une piste : la limite du parc y reste ouverte.
+func _coupe_piste(a: Vector2, b: Vector2) -> bool:
+	var large := (b - a) * 0.6
+	for p: Dictionary in station.doc.pistes:
+		for l: Array in p.lines:
+			for i in l.size() - 1:
+				if Geometry2D.segment_intersects_segment(a - large, b + large, Vector2(l[i][0], l[i][1]), Vector2(l[i + 1][0], l[i + 1][1])) != null:
+					return true
+	return false
+
+
 func _snowpark(zone: Dictionary) -> void:
 	for anneau: Array in zone.rings:
 		var reste := 0.0
@@ -552,8 +563,11 @@ func _snowpark(zone: Dictionary) -> void:
 			while reste + 5.0 < long:
 				var p := a.lerp(b, reste / long)
 				var q := a.lerp(b, (reste + 5.0) / long)
-				if station.inside(p.x, p.y, 20.0) and _batiment(p.x, p.y, 6.0).is_empty():
-					_pose("fanions", _entre(p, q))
+				if station.inside(p.x, p.y, 20.0) and _batiment(p.x, p.y, 6.0).is_empty() and _seul(p.x, p.y, 1.0) and _seul(q.x, q.y, 1.0) and not _coupe_piste(p, q):
+					var xf := _entre(p, q)
+					_pose("fanions", xf)
+					if solids:
+						solids.add_box(xf.origin.x, xf.origin.z, 5.0, 0.12, (q - p).angle(), xf.origin.y - 0.4, xf.origin.y + 1.0, "Des fanions")
 				reste += 15.0
 			reste = maxf(reste - long, 0.0)
 

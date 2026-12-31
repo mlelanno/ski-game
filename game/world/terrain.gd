@@ -224,6 +224,9 @@ func _mark_ungroomed(data: StationData) -> void:
 				for line: Array in p.lines:
 					for i in range(1, line.size()):
 						_stamp(data, Vector2(line[i - 1][0], line[i - 1][1]), Vector2(line[i][0], line[i][1]), groomed)
+	for f: Dictionary in Parc.fiches(data.id):       # le snowpark est damé d'un bout à l'autre
+		for c: Dictionary in ([f, f.pipe] if f.has("pipe") else [f]):
+			_stamp(data, Vector2(c.x, c.z), Vector2(c.x, c.z) + Vector2(c.cx, c.cz) * (float(c.long) + 15.0), true)
 
 
 func _stamp(data: StationData, a: Vector2, b: Vector2, erase: bool) -> void:
