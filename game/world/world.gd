@@ -45,6 +45,7 @@ static func build(id: String) -> World:
 	_noter(0.40, "Village")
 	w.village.setup(data)
 	_noter(0.50, "Pistes")
+	w.props.kastelberg = w.village.kastelberg
 	w.props.setup(data)
 	w.village.add_solids(w.props.engins)
 	_noter(0.60, "Neige")

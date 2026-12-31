@@ -27,12 +27,36 @@ func _ferme(ecart: Vector3, vise: Vector3) -> void:
 		await get_tree().process_frame
 
 
-func _v_auberge() -> void:
+## Points de vue des photos réelles, dans le repère de l'auberge.
+func _photo_reelle(de: Vector3, vers: Vector3, champ: float) -> void:
+	var k := main.world.village.kastelberg
 	await _ferme(Vector3(38, 9, 30), Vector3(5, 3, 0))
+	main.cam.global_position = k.transform * de
+	main.cam.look_at(k.transform * vers)
+	main.cam.fov = champ
+	for i in 60:
+		await get_tree().process_frame
+
+
+func _v_auberge() -> void:      # photo z19 : depuis le pré, sous la terrasse
+	await _photo_reelle(Vector3(6.5, 1.2, 37), Vector3(0.5, 3.4, 7), 40.0)
+
+
+func _v_auberge_est() -> void:      # photo z00 : depuis le parking
+	await _photo_reelle(Vector3(29, 2.2, 25), Vector3(3.0, 3.6, 2), 34.0)
+
+
+func _v_auberge_nuit() -> void:
+	main.world.sky.hour = 20.5
+	await _photo_reelle(Vector3(24, 2.6, 24), Vector3(1.0, 3.2, 2), 45.0)
+
+
+func _v_auberge_ouest() -> void:
+	await _photo_reelle(Vector3(-34, 8, -4), Vector3(-4, 1, -12), 60.0)
 
 
 func _v_auberge_nord() -> void:
-	await _ferme(Vector3(20, 14, -60), Vector3(0, 2, 0))
+	await _photo_reelle(Vector3(26, 9, -48), Vector3(0, 2, -14), 60.0)
 
 
 func _v_parking() -> void:
@@ -84,7 +108,7 @@ func _v_tour() -> void:
 	for i in 30 * 420:
 		main.world.advance(1.0 / 30.0, Vector3(g.auberge.x + 60, main.cam.global_position.y, g.auberge.y + 25))
 		var etat := "corde %s, arrivé %s, sabine tombée %s, jérémie tombé %s" % [g.jeremie.tireur != null, g.jeremie.arrive, g.sabine.s.fall_timer > 0, g.jeremie.s.fall_timer > 0]
-		if etat != avant:
+		if etat != avant or i % 900 == 0:
 			print("%4d s  buggy %d m  sabine %d  %s" % [i / 30, g.buggy.place, g.sabine.k, etat])
 			avant = etat
 

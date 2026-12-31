@@ -21,7 +21,7 @@ const BUGGY: Array[float] = [50.1, -4.3, 62.9, -13.2, 72.7, -25.9, 81.2, -39.5, 
 	-23.2, -170.2, -12.0, -158.9, -1.5, -146.8, 1.4, -132.0, -12.2, -124.7, -28.0, -122.5, -31.2, -108.9, -25.2, -94.1, -16.9, -80.5, -6.6, -68.2,
 	3.8, -56.1, 14.1, -43.8, 23.2, -30.7, 32.8, -17.9, 44.2, -6.7]
 const SKI: Array[float] = [49.3, 7.7, 63.8, 1.2, 75.6, -9.4, 76.4, -24.4, 64.1, -34.4, 64.3, -47.6, 73.2, -60.9, 81.1, -74.8, 86.1, -89.9,
-	74.8, -97.2, 59.3, -99.8, 44.4, -105.4, 30.1, -112.4, 19.9, -102.0, 8.9, -90.8, -5.9, -84.7, -21.4, -83.5, -25.9, -77.4, -14.8, -65.8,
+	74.8, -97.2, 59.3, -99.8, 44.4, -105.4, 30.1, -112.4, 22.0, -97.0, 12.0, -83.0, -4.0, -74.0, -21.0, -74.0, -27.0, -69.0, -15.0, -61.0,
 	-3.3, -54.7, 8.8, -44.2, 21.8, -34.9, 35.5, -26.7, 50.3, -20.5, 55.2, -9.3, 47.2, 4.5]
 const DESCENTE: Array[float] = [-44.0, -300.0, -24.0, -210.0, 12.0, -120.0, 46.0, -62.0, 58.0, -30.0, 53.0, 8.0]
 
@@ -45,6 +45,7 @@ class Gerant extends Pnj:
 	var salut := Salut.new()
 	var tour_ := 0             ## points de la boucle fermée ; 0 : une descente simple
 	var tireur: Buggy
+	var _plante := 0.0         ## s sans avancer
 
 	func avancer(dt: float, joueur: Vector3) -> void:
 		if tireur:
@@ -54,8 +55,13 @@ class Gerant extends Pnj:
 				_suivre(dt)
 				return
 		super(dt, joueur)
-		if tour_ > 0 and k >= tour_:
-			k -= tour_
+		if tour_ > 0:
+			if k >= tour_:
+				k -= tour_
+			_plante = _plante + dt if v < 0.3 and s.fall_timer <= 0.0 else 0.0
+			if _plante > 8.0 and s.pos.distance_to(joueur) > 40.0:      # coincée sans témoin : elle repart plus loin
+				_plante = 0.0
+				poser(trace, (k + 3) % tour_, false)
 
 	func _enchainer(_ici: Vector2) -> void:
 		arret = Arret.FREINE
