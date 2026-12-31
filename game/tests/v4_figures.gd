@@ -54,16 +54,14 @@ func check(ok: bool, what: String) -> void:
 func _ready() -> void:
 	Save.persistent = false
 	GameInput.install()
-	if OS.has_environment("SUIVI"):
-		await _jouer(Rampe.new(14.0, 1.7), 13.0, [["avant", "W", true]], true)
-		get_tree().quit()
-		return
 	await _simples()
 	await _tenues()
 	await _bosses()
 	await _receptions()
 	await _arriere()
 	await _hasard()
+	_chute_en_vol()
+	_rival()
 	_noms()
 	print("Figures : %d réussis, %d échecs" % [passed, failed])
 	get_tree().quit(1 if failed else 0)
@@ -112,8 +110,6 @@ func _jouer(sol: StationData, v: float, plan: Array, module := false, duree := 7
 		if s.fall_timer <= 0.0:
 			out.vif = maxf(out.vif, Quaternion(corps.orthonormalized()).angle_to(Quaternion(b.orthonormalized())) / DT) if t > DT * 2 else 0.0
 		corps = b
-		if OS.has_environment("SUIVI") and s.pos.z > 30.0 and s.pos.z < 60.0:
-			print("%.1f %.2f sol %.2f air %s v %.1f reste %.2f flip %.2f %s" % [s.pos.z, s.pos.y, s.ground(0, s.pos.z), s.airborne, s.speed(), s.figure_air.reste, s.figure_air.flip, s.figure_air.vrai])
 		if s.airborne:
 			out.air = maxf(out.air, s.air_time)
 			out.flip = maxf(out.flip, absf(s.figure_air.flip))
@@ -123,7 +119,7 @@ func _jouer(sol: StationData, v: float, plan: Array, module := false, duree := 7
 		elif vol:
 			out.arriere = s.arriere
 			if s.pos.z > Rampe.LEVRE + 1.0:
-				break_after_landing(out)
+				_finir_apres(out)
 		if out.has("fin"):
 			out.fin -= 1
 			if out.fin == 60:
@@ -136,7 +132,7 @@ func _jouer(sol: StationData, v: float, plan: Array, module := false, duree := 7
 	return out
 
 
-func break_after_landing(out: Dictionary) -> void:
+func _finir_apres(out: Dictionary) -> void:
 	if not out.has("fin"):
 		out["fin"] = 61
 
@@ -259,3 +255,66 @@ func _noms() -> void:
 	check(Figures.nom(f) == "720 Mute", Figures.nom(f))
 	f.distance = 1.0
 	check(Figures.points(f, []) == 0, "sur place : 0")
+
+
+func _en_vol() -> Skier:
+	var s := Skier.new()
+	var neige: SnowField = SIM.Fixed.new("damée")
+	_keep.append(neige)
+	s.setup(SIM.Slope.new(12.0, 0.0), neige)
+	s.place(0.0, 5.0, Vector3(0, 0, 1))
+	s.vel = s.forward() * 14.0 + Vector3.UP * 8.0
+	s._take_off(0.0, true)
+	return s
+
+
+## Un arbre en plein flip : une seule figure, ratée, sans point.
+func _chute_en_vol() -> void:
+	var s := _en_vol()
+	var dites := []
+	s.figure.connect(func(f: Dictionary) -> void: dites.append(f))
+	var c := Skier.Controls.new()
+	c.brake = 1.0
+	for i in 40:
+		s.step(DT, c)
+	s._crash("Un arbre")
+	for i in 240:
+		s.step(DT, c)
+	check(dites.size() == 1 and not dites[0].reussie and dites[0].points == 0, "chute en vol : %s" % [dites])
+
+
+## La figure imposée d'un rival tourne le corps, avant ou après pose_from, puis s'efface au sol.
+func _rival() -> void:
+	for apres in [false, true]:
+		var s := _en_vol()
+		var m := SkierModel.new()
+		add_child(m)
+		m.dress(0, false)
+		var c := Skier.Controls.new()
+		var envers := 1.0
+		var saut := 0.0
+		var vu := Basis.IDENTITY
+		for i in 60:
+			s.step(DT, c)
+			if not s.airborne:
+				break
+			if not apres:
+				m.montrer_figure(i / 60.0, 0.0, "a")
+			m.pose_from(s, c, DT)
+			if apres:
+				m.montrer_figure(i / 60.0, 0.0, "a")
+			var b := m._root.global_basis.orthonormalized()
+			if i > 15:      # le modèle neuf rejoint d'abord le cap du skieur
+				saut = maxf(saut, Quaternion(b).angle_to(Quaternion(vu)))
+			vu = b
+			envers = minf(envers, b.y.y)
+		check(envers < -0.9 and saut < 0.25 and m._grab_a > 0.5, "rival (%s) : envers %.2f, saut %.2f, grab %.2f" % [apres, envers, saut, m._grab_a])
+		var t := 0
+		while s.airborne and t < 300:
+			s.step(DT, c)
+			t += 1
+		for i in 60:
+			s.step(DT, c)
+			m.pose_from(s, c, DT)
+		check(m._root.global_basis.y.normalized().y > 0.8, "rival debout après le saut")
+		m.free()
