@@ -57,6 +57,14 @@ func _test_save() -> void:
 	Save.load_file()
 	check(FileAccess.file_exists(Save.path + ".abime"), "un fichier abîmé est mis de côté")
 	DirAccess.remove_absolute(Save.path + ".abime")
+	Save.progress = {"reprise": {"station": "la_bresse", "x": 1000.0, "z": 500.0}, "la_bresse": {"repere": {"x": 10.0, "z": 20.0}, "traces": [[0, 0, 12, 4]], "records": {"saut": 1.2}}}
+	Save.store()
+	Save.load_file()
+	Save.store()
+	Save.load_file()   # la deuxième lecture ne décale plus rien
+	check(absf(Save.progress.reprise.x - 552.56) < 0.01 and absf(Save.progress.reprise.z - 166.41) < 0.01, "la reprise suit la carte agrandie de La Bresse, une seule fois")
+	check(Save.progress.la_bresse.traces[0].map(func(v: float) -> int: return int(v)) == [-447, -334, -435, -330] and absf(Save.progress.la_bresse.repere.x + 437.44) < 0.01, "traces et repère aussi")
+	check(is_equal_approx(Save.progress.la_bresse.records.saut, 1.2), "les records restent")
 	Save.persistent = false
 	Save.path = keep
 	Save.progress = {}

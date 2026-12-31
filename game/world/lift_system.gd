@@ -123,7 +123,7 @@ func _teinte(l: Lift, mur := 0, motif := 0) -> float:
 func _pose(pres: Modeles.Lot, loin: Modeles.Lot, nom: String, xf: Transform3D, graine: float, t: float, leger := true) -> void:
 	var c := Vector2(xf.origin.x, xf.origin.z)
 	# une gare agrandie grandit en bloc : ses pièces ne s'écartent pas les unes des autres
-	var bloc := "" if xf.basis.get_scale().is_equal_approx(Vector3.ONE) else "_bloc"
+	var bloc := "_bloc" if nom.begins_with("gare_") and not xf.basis.get_scale().is_equal_approx(Vector3.ONE) else ""
 	pres.pose(nom + bloc, xf, c, graine, t)
 	if leger:
 		loin.pose(nom + "_m" + bloc, xf, c, graine, t)

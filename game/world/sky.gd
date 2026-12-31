@@ -7,7 +7,7 @@ enum Weather { CLAIR, NEIGE, BROUILLARD, VOILE, TEMPETE, MER_DE_NUAGES, VENT }
 const WEATHER_NAMES := ["Grand beau", "Neige", "Brouillard", "Voile", "Tempête", "Mer de nuages", "Vent fort"]
 const DAY_SECONDS := 1500.0   ## durée d'un cycle de 24 h à vitesse 1 (la nuit passe plus vite)
 ## Le soleil avance par petits pas : chaque mouvement redessine toute la carte d'ombre et fait trembler ses bords.
-const SUN_STEP := 0.2         ## degrés, soit un petit pas par seconde environ
+const SUN_STEP := 0.05        ## degrés : cinq petits pas par seconde, grille d'ombre tenue en place (GrilleOmbre)
 const LOWEST_LIGHT := 0.18    ## le soleil éclaire au moins de ce biais : ombres longues, jamais infinies
 
 enum { COVER, SNOW, HAZE, WIND, GUST, SEA, WARMTH, VEIL }
@@ -92,6 +92,7 @@ var _sky_mat := ShaderMaterial.new()
 var _sun := DirectionalLight3D.new()
 var _sun_shown := Vector3.ZERO
 var sun_step := SUN_STEP
+var _atlas := 4096
 var exposure := 0.95
 var shadow_softness := 1.3       ## flou du bord d'ombre, en points de la carte d'ombre
 var _volumetric := 0
@@ -201,7 +202,8 @@ func set_quality(q: int) -> void:
 func apply_graphics(g: Dictionary) -> void:
 	_flakes.apply_graphics(g)
 	var s := clampi(int(g.shadows), 0, 3)
-	RenderingServer.directional_shadow_atlas_set_size([2048, 4096, 4096, 8192][s], true)
+	_atlas = [2048, 4096, 4096, 8192][s]
+	RenderingServer.directional_shadow_atlas_set_size(_atlas, true)
 	RenderingServer.directional_soft_shadow_filter_set_quality([2, 3, 4, 5][s])
 	# Découpage en mètres et non en parts : le premier plan reste aussi fin quand la portée augmente.
 	var reach := maxf(float(g.shadow_distance), 80.0)
@@ -463,9 +465,9 @@ func apply() -> void:
 	if light_dir.y < LOWEST_LIGHT:
 		var flat := Vector2(light_dir.x, light_dir.z).normalized() * sqrt(1.0 - LOWEST_LIGHT * LOWEST_LIGHT)
 		light_dir = Vector3(flat.x, LOWEST_LIGHT, flat.y)
-	if _sun_shown.dot(light_dir) < cos(deg_to_rad(sun_step)) or sun_step <= 0.0:
+	if _sun_shown.distance_to(light_dir) >= deg_to_rad(sun_step):
 		_sun_shown = light_dir
-		_sun.look_at_from_position(Vector3.ZERO, -light_dir, Vector3.UP)
+		_sun.basis = GrilleOmbre.tourner(_sun.basis, light_dir, get_viewport().get_camera_3d() if is_inside_tree() else null, _sun, _atlas)
 	_sun.light_color = sun
 	_sun.light_energy = sun_e * lerpf(1.0, 0.24, thick)
 	# Le passage du soleil à la lune change la lumière de côté : elle s'éteint avant, se rallume après.

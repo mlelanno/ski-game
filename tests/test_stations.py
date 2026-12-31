@@ -32,6 +32,10 @@ STEEP = {("tignes_val_disere", "Couloir de petite balme"), ("tignes_val_disere",
 # "bord" : une gare à moins de 95 m du bord de la carte, donc hors d'atteinte. "tapis" : tapis de moins de 20 m.
 ABSENT_EDGE_M, SHORT_M = 95.0, 20.0
 ABSENTES = {
+    "la_bresse": {
+        38073447: ("Schlucht", "bord"),
+        205001708: ("Montabeu", "bord"),
+    },
     "chamonix": {
         4821009: ("TPH Plan de l'Aiguille", "bord"),
         231454630: ("Ligne de service Aiguille du Midi 1", "bord"),

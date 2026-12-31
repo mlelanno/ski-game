@@ -47,7 +47,7 @@ func _v_auberge_est() -> void:      # photo z00 : depuis le parking
 
 
 func _v_auberge_nuit() -> void:
-	main.world.sky.hour = 20.5
+	main.world.sky.fade_to(20.5, 0, 0.0)
 	await _photo_reelle(Vector3(24, 2.6, 24), Vector3(1.0, 3.2, 2), 45.0)
 
 
@@ -149,6 +149,7 @@ func _v_gare() -> void:
 	var o := l.bottom
 	var d := (l.top - l.bottom) * Vector3(1, 0, 1)
 	d = d.normalized()
+	print("gare : ", l.name, " ", l.info.get("seats"), " places")
 	_libre_vue(o - d * 26.0 + d.cross(Vector3.UP) * 12.0 + Vector3.UP * 3.0, o + Vector3.UP * 4.0)
 	for i in 40:
 		await get_tree().process_frame
