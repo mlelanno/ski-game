@@ -108,9 +108,9 @@ func _planches(dossier: String, board: bool) -> void:
 			if x.genre == "tremplin" and x.taille == taille:
 				m = x
 		# touche relâchée à, puis grab
-		var cas := [["backflip", 1.0, 0.0, 1.1, ""], ["360", 0.0, 1.0, 0.7, ""], ["cork", 1.0, 1.0, 0.95, ""], ["frontflip", -1.0, 0.0, 0.8, ""], ["grab", 0.0, 0.0, 0.0, "a"], ["grab_b", 0.0, 1.0, 0.3, "b"]]
+		var cas := [["backflip", 1.0, 0.0, 0.8, ""], ["360", 0.0, 1.0, 0.7, ""], ["cork", 1.0, 1.0, 0.75, ""], ["frontflip", -1.0, 0.0, 0.8, ""], ["grab", 0.0, 0.0, 0.0, "a"], ["grab_b", 0.0, 1.0, 0.3, "b"]]
 		if taille == "grand":
-			cas = [["backflip", 1.0, 0.0, 0.7, ""], ["cork", 1.0, 1.0, 0.6, ""], ["540", 0.0, 1.0, 1.7, "a"], ["rate", 1.0, 0.0, 1.0, ""]]
+			cas = [["backflip", 1.0, 0.0, 0.7, ""], ["cork", 1.0, 1.0, 0.65, ""], ["540", 0.0, 1.0, 1.5, "a"], ["rate", 1.0, 0.0, 0.95, ""]]
 		for x: Array in cas:
 			await _planche(cam, m, x, "%s/%s_%s_%s.png" % [dossier, "surf" if board else "ski", taille, x[0]], board)
 

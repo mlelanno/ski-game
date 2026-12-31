@@ -77,8 +77,8 @@ const AIR_SPIN := 3.6            ## rotation en l'air sous un engin (rad/s)
 const AIR_DRIFT := 0.8           ## petit saut subi : on oriente à peine les skis (rad/s)
 
 # Figures (skier_air.gd)
-const FIG_INERTIE := Vector2(19.0, 9.5)       ## autour des hanches, corps ouvert puis groupé (kg·m², skis compris)
-const FIG_INERTIE_TOUR := Vector2(5.0, 2.8)   ## autour de la colonne, bras écartés puis serrés
+const FIG_INERTIE := Vector2(24.0, 9.5)       ## autour des hanches, corps ouvert puis groupé (kg·m², skis compris)
+const FIG_INERTIE_TOUR := Vector2(5.2, 2.8)   ## autour de la colonne, bras écartés puis serrés
 const FIG_SALTO := Vector2(3.9, 5.3)          ## salto groupé (rad/s) sans puis avec toute l'impulsion : 1,6 à 1,2 s
 const FIG_TOUR := Vector2(4.3, 5.2)           ## vrille serrée (rad/s), de même
 const FIG_DESAXE := Vector2(0.87, 1.35)       ## partage de l'élan quand on lance les deux ensemble

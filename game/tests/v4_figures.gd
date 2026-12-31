@@ -283,7 +283,7 @@ func _bosses() -> void:
 
 
 func _arriere() -> void:
-	var o: Dictionary = await _jouer(Rampe.new(14.0, 1.0), 11.0, [["bord", "D", true], [0.3, "D", false]], true)
+	var o: Dictionary = await _jouer(Rampe.new(14.0, 1.0), 11.0, [["bord", "D", true], [0.6, "D", false]], true)
 	_voir("180", o)
 	check(o.arriere, "180 : réception en marche arrière")
 	var s: Skier = o.skieur
@@ -307,7 +307,7 @@ func _arriere() -> void:
 
 ## Aucun changement de pose sec : vitesse et à-coups des mains, de la tête et des skis, vus du bassin.
 func _animation(board: bool) -> void:
-	for cas: Array in [["backflip", 1.0, 0.0, 1.0], ["cork", 1.0, 1.0, 0.9], ["180", 0.0, 1.0, 0.1]]:
+	for cas: Array in [["backflip", 1.0, 0.0, 1.0], ["cork", 1.0, 1.0, 0.9], ["360", 0.0, 1.0, 0.9]]:
 		var m := SkierModel.new()
 		add_child(m)
 		m.dress(0, board)

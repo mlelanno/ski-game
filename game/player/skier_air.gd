@@ -167,7 +167,7 @@ func tick(s: Skier, dt: float, c: Skier.Controls) -> void:
 	if absf(salto) < 0.3:
 		salto = 0.0
 		_refus = false
-	elif lance.x == 0.0 and (_refus or not _assez(s, salto, _tenu.brake if salto > 0.0 else _tenu.tuck)):
+	elif lance.x == 0.0 and (_refus or not _assez(s, _tenu.brake if salto > 0.0 else _tenu.tuck)):
 		_refus = true
 		salto = 0.0
 	_elan(s, dt, salto, cote)
@@ -177,11 +177,11 @@ func tick(s: Skier, dt: float, c: Skier.Controls) -> void:
 
 
 ## On ne lance pas à la lèvre un salto que ce saut ne laisse pas finir ; en l'air, le joueur décide.
-func _assez(s: Skier, salto: float, tenu: bool) -> bool:
+func _assez(s: Skier, tenu: bool) -> bool:
 	if not tenu:
 		return reste > Tuning.FIG_AIR_SALTO
 	var duree := 0.33 + TAU * Tuning.FIG_INERTIE.y / _plein.x
-	return s.air_time + reste > duree * (0.97 if salto > 0.0 else 1.03)
+	return s.air_time + reste > duree * 1.1
 
 
 ## Les touches donnent l'élan tant que les skis poussent, ou juste après. Plus tard, seuls les bras et
