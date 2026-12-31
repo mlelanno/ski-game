@@ -156,7 +156,7 @@ func _glisser(delta: float) -> void:
 
 ## Une figure vient de finir. Elle ne compte que si elle partait d'une lèvre du parc.
 func noter(f: Dictionary) -> void:
-	if phase != Phase.PASSAGE or absf(_temps - float(f.air) - _elan) > 0.4 or not f.reussie:
+	if phase != Phase.PASSAGE or absf(_temps - float(f.air) - _elan) > 0.4 or float(f.distance) < Figures.SUR_PLACE or not f.reussie:
 		return
 	f = f.duplicate()
 	f.dur = _dur(f)
@@ -193,7 +193,7 @@ static func juger(l: Array[Dictionary], nb_chutes: int, sauts: int) -> Array[int
 	var noms := {}
 	for f in l:
 		dur += float(f.dur) * (REDITE if f.redite else 1.0)
-		haut += clampf(float(f.hauteur) / 5.0, 0.0, 1.0)
+		haut += clampf(float(f.hauteur) / 2.2, 0.0, 1.0)
 		propre += clampf(f.proprete, 0.0, 1.0)
 		if float(f.dur) > 5.0:
 			noms[f.nom] = true
@@ -276,9 +276,9 @@ func _inviter() -> void:
 	_habiller(str(qui.pays))
 	var r := Vector2(-cap.y, cap.x)
 	var milieu: Vector2 = _saut.o + cap * (float(_saut.levre) + float(_saut.portee) * 0.55)
-	var cote := milieu + r * 13.0
+	var cote := milieu + r * 11.0
 	if main.world.solids.blocks(main.world.station.ground(cote.x, cote.y), 2.0) or not main.world.station.solids_near(cote.x, cote.y).is_empty():
-		cote = milieu - r * 13.0
+		cote = milieu - r * 11.0
 	_vue = main.world.station.ground(cote.x, cote.y) + Vector3(0.0, 2.6, 0.0)
 	_regard = _skieur.pos + Vector3.UP
 	main._flash(0.3)
@@ -310,6 +310,7 @@ func _montrer(delta: float) -> void:
 	elif _pose > 0.0:
 		_pose += delta
 	_regard = _regard.lerp(_skieur.pos + Vector3.UP, 1.0 - exp(-9.0 * delta))
+	main.cam.fov = 46.0                    # la caméra du joueur reprend le sien au retour
 	main.cam.global_transform = Transform3D(Basis.IDENTITY, _vue).looking_at(_regard)
 	if _passer():
 		_congedier()

@@ -1,0 +1,179 @@
+extends "res://tests/ui_check.gd"
+## Concours de figures, joué en entier : godot res://tests/v4_concours.tscn -- <station> [dossier de captures]
+## Passage 1 : sauts sur place, sur une lèvre (0). Passage 2 : figures. Passage 3 : figure et chute. Puis le tableau final.
+
+const PAS := 1.0 / 60.0
+
+var fin := {}
+var vues := {}
+var tombe := false                ## chute au dernier passage
+
+
+func _ready() -> void:
+	var a := OS.get_cmdline_user_args()
+	out = a[1] if a.size() > 1 else ""
+	Save.persistent = false
+	Save.settings = Save.DEFAULTS.duplicate(true)
+	Save.settings.presentation_tele = false
+	Save.progress = {"derniere": a[0]}
+	GameInput.install()
+	seed(3)
+	get_window().size = Vector2i(1600, 900)
+	main = load("res://main.tscn").instantiate()
+	main.scripted = true
+	add_child(main)
+	await wait(0.1)
+	while not main.loaded():
+		await get_tree().process_frame
+	main.world.sky.auto_weather = false
+	main.start()
+	await wait(2.0)
+	main.world.sky.hour = 10.5
+	main.world.sky.set_weather(0, true)
+	await _jouer()
+	print("CONCOURS %s : %d échec(s)" % [a[0], bad])
+	get_tree().quit(1 if bad else 0)
+
+
+func _garde(nom: String) -> void:
+	if out == "" or vues.has(nom):
+		return
+	vues[nom] = true
+	main.world.update_view(main.cam)
+	for i in 3:
+		await get_tree().process_frame
+	await RenderingServer.frame_post_draw
+	get_viewport().get_texture().get_image().save_png("%s/concours_%s.png" % [out, nom])
+
+
+## Une image de jeu à pas fixe, comme main.gd.
+func _pas(co: Courses) -> void:
+	if not co.retient(PAS):
+		main._glide_step(PAS)
+		main.cam.follow(main.skier.pos, main.skier.yaw, main.skier.speed(), PAS)
+	co.suivre(PAS)
+
+
+func _jouer() -> void:
+	var co := main.courses
+	var l: Array = []
+	for j in 3:                            # le programme tourne d'un jour à l'autre
+		if l.is_empty():
+			co.composer(j)
+			l = co.liste().filter(func(x: Dictionary) -> bool: return x.genre == "sauts")
+	check(l.size() == 1, "le concours est au programme")
+	if l.is_empty():
+		return
+	co.finie.connect(func(r: Dictionary) -> void: fin = r)
+	co.lancer(l[0])
+	main.skier.crashed.connect(func(r: String) -> void: print("  chute : ", r, " en ", main.skier.pos - Vector3(l[0].depart.x, 0, l[0].depart.y)))
+	await wait(1.5)
+	await _garde("depart")
+	main.set_process(false)
+	var c: Concours = co.concours
+	for n in 3:
+		await _passage(co, c, n)
+		tombe = c.chutes > 0
+		check(c.phase == Concours.Phase.NOTES, "passage %d noté : %s, total %d, figures %s, chutes %d" % [n + 1, c.notes, c.totaux[-1],
+			c.figures.map(func(f: Dictionary) -> String: return "%s (%.1f m, propreté %.2f)" % [f.nom, f.hauteur, f.proprete]), c.chutes])
+		var t := 0.0
+		while is_instance_valid(c) and c.phase == Concours.Phase.NOTES and t < 8.0:
+			_pas(co)
+			t += PAS
+			if t > 3.0:
+				await _garde("notes%d" % (n + 1))
+		if n < 2:
+			await _rivaux(co, c)
+	check(not fin.is_empty(), "le concours se termine")
+	if fin.is_empty():
+		return
+	print("  tableau : ", fin.tableau.map(func(x: Dictionary) -> String: return "%d %s %s %d" % [x.place, x.nom, x.pays, x.v]), " médaille ", fin.medaille)
+	check(c.totaux[0] == 0, "sauter sur place vaut 0")
+	check(c.totaux[1] > 45, "de vraies figures sont payées : %d" % c.totaux[1])
+	if tombe:                              # l'aide rattrape parfois le salto tenu trop longtemps
+		check(c.totaux[2] < c.totaux[1] * 0.6, "une chute coûte cher : %d" % c.totaux[2])
+	check(int(fin.valeur) == c.totaux.max(), "la meilleure note compte")
+	main.set_process(true)
+	await wait(1.0)
+	await _garde("tableau")
+
+
+## Les rivaux : le premier passage se regarde, le second se coupe d'une touche.
+func _rivaux(co: Courses, c: Concours) -> void:
+	check(c.phase == Concours.Phase.RIVAUX, "les rivaux passent")
+	var t := 0.0
+	var vol := 0
+	var avant := false
+	while c.phase == Concours.Phase.RIVAUX and t < 25.0:
+		if c.passage == 2 and t > 1.0:
+			Input.action_press("jump")
+			c.suivre(PAS)
+			Input.action_release("jump")
+			break
+		_pas(co)
+		t += PAS
+		if c.phase == Concours.Phase.RIVAUX:
+			if c._skieur.airborne and not avant:
+				vol += 1
+			avant = c._skieur.airborne
+			if avant and c._skieur.air_time > float(c._saut.air) * 0.5:
+				await _garde("rival%d" % c._rival)
+			check(c._skieur.fall_timer <= 0.0 or avant, "rival debout") if c._skieur.fall_timer > 0.0 else null
+	check(c.phase == Concours.Phase.ATTENTE, "retour au départ après %.1f s, %d envols de rivaux" % [t, vol])
+
+
+## Un passage. 0 : sauts sur place ; 1 : une figure par tremplin ; 2 : tête en bas à la réception.
+func _passage(co: Courses, c: Concours, n: int) -> void:
+	var s := main.skier
+	var k := main.controls
+	var t := 0.0
+	var saut := 0
+	var posee := false
+	var avant := false
+	while c.phase in [Concours.Phase.ATTENTE, Concours.Phase.PASSAGE] and t < 95.0:
+		k.jump_held = false
+		k.jump_released = false
+		k.tuck = 0.0
+		k.brake = 0.0
+		k.steer = 0.0
+		k.grab_a = false
+		if c.phase == Concours.Phase.PASSAGE:
+			if n == 0:
+				if not posee:
+					var m: Dictionary = main.world.parc.sites()[0].modules[0]
+					var q: Vector2 = m.o + m.cap * (float(m.levre) - 0.3)
+					s.place(q.x, q.y, Vector3(m.cap.x, 0.0, m.cap.y))
+					check(not main.world.parc.levre(s.pos).is_empty(), "le sauteur est sur la lèvre")
+					posee = true
+				s.vel = Vector3(0.0, s.vel.y, 0.0)
+				k.brake = 1.0
+				var i := int(t * 60.0) % 90
+				k.jump_held = i < 40
+				k.jump_released = i == 40
+			else:
+				if s.airborne and not avant and c.main.world.parc.levre(s.pos):
+					saut += 1
+				if s.airborne:
+					var r := s.air_time
+					if n == 2:
+						k.brake = 1.0       # salto tenu jusqu'au sol
+					elif saut == 1:
+						k.grab_a = r > 0.05 and r < 0.45
+					elif saut == 2:
+						k.brake = float(r > 0.03)
+					elif saut == 3:
+						k.brake = float(r > 0.03 and r < 0.8)
+						k.steer = k.brake
+						k.grab_a = r > 0.3 and r < 0.9
+					if r > 0.45 and saut == n + 1:
+						await _garde("passage%d" % (n + 1))
+				else:
+					k.tuck = 1.0
+					var q := Vector2(s.pos.x, s.pos.z) - (c.e.depart as Vector2)
+					var vise := atan2(-c.e.cap.x, -c.e.cap.y) + clampf(q.dot(Vector2(-c.e.cap.y, c.e.cap.x)) * 0.06, -0.35, 0.35)
+					k.steer = clampf(-wrapf(vise - s.yaw - (PI if s.arriere else 0.0), -PI, PI) * 2.5, -1.0, 1.0)
+			if s.airborne != avant and n:
+				print("    %s %.1f m/s, %.2f s" % ["envol" if s.airborne else "pose", s.speed(), s.air_time])
+			avant = s.airborne
+		_pas(co)
+		t += PAS
