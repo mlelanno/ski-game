@@ -1,21 +1,23 @@
 class_name Parapente
 extends Engin
 ## Niviuk Kode 2 P, taille 24, chaussée de skis (cotes et source : data/materiel.json).
-## Portance et traînée d'une aile entière, pilote pendu dessous : la vitesse, la finesse, le taux de
-## chute et le balancement en sortent. Finesse et vitesses ne sont pas publiées par Niviuk : les
-## coefficients suivent la polaire des voiles école et EN-B (manuel Apco F5, kiteandfly.com/paragliding).
+## Vol simple : freiner fait monter, avancer fait piquer, gauche et droite tournent. Rien d'autre à savoir.
+## Tout vient de l'énergie : la hauteur gagnée est payée en vitesse, la traînée en prend toujours un peu,
+## et une voile lente se remet d'elle-même à planer. Pas de décrochage, pas d'air qui monte.
 
 const G := 9.81
-const MASSE := 95.0              ## pilote, skis, sellette et voile
-const SURFACE := 21.22           ## projetée (m²)
-## Polaire au niveau de la mer : [frein, portance, traînée]. 37 km/h et -1,15 m/s bras hauts,
-## 33 et -1,1 au quart, 25 et -1,4 à 80 %, 21,5 juste avant le décrochage.
-const POLAIRE := [[0.0, 0.657, 0.073], [0.25, 0.823, 0.098], [0.80, 1.46, 0.30], [1.0, 1.95, 0.50]]
-const ACCELERE := Vector2(0.345, 0.0515)   ## barreau à fond : 51 km/h, -2,1 m/s
-const AMORTI := 0.13             ## la voile avale ses ressources (par m/s de montée en trop)
+const VOL := 12.0                ## vitesse mains hautes (m/s) : 43 km/h
+const LENTE := 6.5               ## la plus lente : en dessous elle plonge un peu pour repartir
+const TRAINEE := Vector2(0.00062, 2.6)   ## part en v², part en 1/v² ; finesse 9 à VOL
+const FREINEE := 0.045           ## traînée ajoutée par les freins
+const CABRE := 0.55              ## montée la plus raide, avec de l'élan (rad)
+const PIQUE := 0.34              ## descente touche avancer tenue (rad) : 80 km/h
+const GITE := Vector2(0.62, 0.12)   ## gîte barre à fond (rad), puis ce qu'ajoute le frein
+const VIRAGE := 1.25             ## un peu plus serré que le calcul, pour viser une balise sans effort
 const PENDULE := 7.0             ## réponse en roulis (rad/s), sans rebond : la gîte vient en un tiers de seconde
-const GITE := Vector2(0.62, 0.26)   ## gîte barre à fond (rad), puis ce qu'ajoute le frein
-const INTERIEUR := 0.42          ## la commande tirée côté virage ralentit la voile et serre le tour
+const DECOLLE := 6.0             ## vitesse qui fait quitter la neige, dans la pente (m/s)
+const ENVOL := Vector2(1.6, 3.0)  ## coup de pouce au départ : accélération (m/s²), durée (s)
+const VENT := 0.35               ## part du vent que la voile ressent
 const CHOC := 5.5                ## contre un volume, vitesse de face qui froisse la voile (m/s)
 const ATTACHE := Vector3(0, 1.13, -0.03)   ## mousquetons, depuis les pieds du pilote
 const HAUT := 6.35               ## des mousquetons au milieu de la voile
@@ -26,17 +28,14 @@ const CORPS := [[0.0, 6.35, -0.5, 0.35], [0.0, 6.30, 1.3, 0.35], [1.5, 6.15, -0.
 const SECOURS := 5.0             ## descente sous voile froissée (m/s)
 
 var gonfle := 0.0                ## 0 = étalée derrière, 1 = en pression au-dessus
-var barreau := 0.0               ## accélérateur
+var barreau := 0.0               ## touche avancer, filtrée
 var gite := 0.0                  ## à droite (rad)
-var decroche := 0.0
 var vario := 0.0
 var finesse := 0.0               ## mesurée, pour les tests
 var a_vole := false
 var duree := 0.0                 ## du vol (s)
-var gain := 0.0                  ## plus haut point au-dessus du décollage (m)
-var air := Ascendances.new()
 
-var _air := Vector3.ZERO         ## vent, dynamique et thermiques là où l'on vole
+var _air := Vector3.ZERO         ## vent ressenti
 var _air_vu := Vector3.ZERO
 var _gite_v := 0.0
 var _tangage := 0.0              ## la voile avance ou recule sur le pilote
@@ -48,7 +47,6 @@ var _pas := 0
 var _vite := 0.0
 var _debout := 1.0
 var _haut := 0.0                 ## au-dessus du sol
-var _depart := 0.0
 var _proches: Array[Solids.Solid] = []
 var _serre := 0.0                ## bouts repliés contre un mur, 0..1
 var _jambes := Vector2.ZERO      ## elles traînent un peu derrière le bassin : côté, avant
@@ -56,10 +54,7 @@ var _dernier := Basis.IDENTITY   ## inclinaison du corps, sans le cap
 var _bip := AudioStreamPlayer.new()
 var _bip_t := 0.0
 var _affiche := 0.0
-var allege := 0.0                ## part du poids portée au sol
-var monte := 0.0                 ## ce que la colonne donne ici (m/s)
 var plat := 0.0                  ## temps passé à prendre de l'élan pour rien (s)
-var _lache := false              ## freins rendus depuis qu'on est au sol : les tirer fait décoller
 
 var _aile := Node3D.new()
 var _toile := ShaderMaterial.new()
@@ -78,8 +73,7 @@ func _init() -> void:
 		p.extra_cull_margin = 6.0
 		if n == &"suspentes":
 			p.mesh = _fils(p.mesh)
-	add_child(air)
-	_bip.stream = _note()
+	_bip.stream = note()
 	_bip.bus = "Effets"
 	add_child(_bip)
 	_sellette = piece(&"sellette", self, Modeles.matiere([Palette.INK], [Palette.INK], Vector2(-1.0, 1e9), "objets"))
@@ -135,14 +129,13 @@ func deployer() -> void:
 	gonfle = 0.0
 	gite = 0.0
 	_gite_v = 0.0
-	decroche = 0.0
 	a_vole = false
 	vario = 0.0
 	_tangage = 0.0
 	_tangage_v = 0.0
 	_serre = 0.0
 	duree = 0.0
-	gain = 0.0
+	plat = 0.0
 	nom = "Parapente"
 	visible = true
 
@@ -154,20 +147,17 @@ func tient(s: Skier) -> bool:
 func tick(s: Skier, dt: float, c: Skier.Controls) -> void:
 	s.mode = Skier.Mode.GLISSE
 	if _pas % 6 == 0:
-		air.lier(s)
-		_air_vu = air.souffle(s.pos)
-		monte = air.ici if s.airborne else 0.0
+		var w := s.sky.wind_at(s.pos) if s.sky else Vector3.ZERO
+		_air_vu = Vector3(w.x, 0.0, w.z) * VENT
 		_haut = s.pos.y - s.station.height_at(s.pos.x, s.pos.z)
 	_air = _air.lerp(_air_vu, minf(dt * 4.0, 1.0))
 	_pas += 1
-	# Les commandes : trois quarts de la course viennent vite, la fin se demande, sauf pour l'arrondi.
-	frein = move_toward(frein, c.brake, dt * (4.0 if c.brake < frein else 2.8 if frein < 0.75 or _haut < 4.0 else 0.25))
-	barreau = doux(barreau, c.tuck * (1.0 - frein) if s.airborne else 0.0, 0.45, dt)
+	frein = doux(frein, c.brake, 0.30, dt)
+	barreau = doux(barreau, c.tuck * (1.0 - frein) if s.airborne else 0.0, 0.35, dt)
 	_main = doux(_main, c.steer, 0.16, dt)
 	barre = _main * (0.55 + 0.45 * absf(_main))
 	if s.airborne and gonfle > 0.5:
 		camera = camera.lerp(Vector2(7.5, 1.6), minf(dt * 1.2, 1.0))
-		_lache = false
 		plat = 0.0
 		_voler(s, dt)
 	else:
@@ -191,8 +181,8 @@ func _courir(s: Skier, dt: float, c: Skier.Controls) -> void:
 		s._glide(dt, c)
 	var a := s.vel - _air
 	var face := a.dot(s.forward())
-	var but := smoothstep(1.4, 3.6, face)
-	gonfle = move_toward(gonfle, but, dt * (0.42 if but > gonfle else 0.30))
+	var but := smoothstep(1.0, 3.0, face)
+	gonfle = move_toward(gonfle, but, dt * (0.8 if but > gonfle else 0.55))
 	gite = lerpf(gite, barre * 0.12 * gonfle, minf(dt * 4.0, 1.0))
 	_gite_v = 0.0
 	vario = 0.0
@@ -200,31 +190,20 @@ func _courir(s: Skier, dt: float, c: Skier.Controls) -> void:
 	plat = plat + dt if c.tuck > 0.3 and not s.airborne and s.fall_timer <= 0.0 else 0.0
 	if s.airborne or gonfle < 0.6 or s.fall_timer > 0.0:
 		return
-	var q := 0.5 * _rho(s) * SURFACE * _vite * _vite * gonfle
-	_lache = _lache or c.brake < 0.1
-	var pret := gonfle > 0.9 and _lache and s.normal.dot(s.forward()) > 0.05      # dans la pente, voile en l'air : elle emmène
-	var p := _polaire(maxf(frein * 0.9, 0.45 if pret else 0.0))
-	var cz := p.x
-	s.vel -= a / maxf(_vite, 0.1) * q * p.y / MASSE * dt
-	var porte := q * cz / (MASSE * G * s.normal.y)
-	allege = porte
-	s.load_ = minf(s.load_, maxf(1.0 - porte, 0.1))
-	var saute: bool = (c.jump_released or s._released) and porte > 0.55
-	if porte > (0.45 if pret else 1.0) or saute:
-		s._take_off(1.2 if saute else 0.8 if pret else 0.0)
-		if not a_vole:
-			_depart = s.pos.y
+	s.load_ = minf(s.load_, maxf(1.0 - gonfle * _vite * _vite / (DECOLLE * DECOLLE), 0.1))
+	var descend := s.normal.dot(s.forward()) > 0.05
+	var veut := not a_vole or c.tuck > 0.3        # une fois posé, on ne repart que si on pousse
+	var saute: bool = (c.jump_released or s._released) and _vite > 4.0
+	if saute or (veut and gonfle > 0.9 and _vite > (DECOLLE if descend else DECOLLE + 3.0)):
+		s._take_off(1.8 if saute else 1.1)
 		a_vole = true
 
 
 # ---------------------------------------------------------------- vol
 
 func _voler(s: Skier, dt: float) -> void:
-	if not a_vole:
-		_depart = s.pos.y
 	a_vole = true
 	duree += dt
-	gain = maxf(gain, s.pos.y - _depart)
 	s.air_time += dt
 	s.spin = 0.0
 	s.edge = 0.0
@@ -241,51 +220,53 @@ func _voler(s: Skier, dt: float) -> void:
 		return
 	gonfle = move_toward(gonfle, 1.0, dt)
 
-	# --- décrochage : commandes en bas trop longtemps ; la voile plonge devant quand on relâche
-	if frein > 0.97 and _haut > 5.0:
-		decroche = minf(decroche + dt * 1.1, 1.5)
-	elif decroche > 0.0:
-		if decroche >= 1.0:
-			_tangage_v -= 1.6
-		decroche = maxf(minf(decroche, 0.9) - dt * 1.2, 0.0)
-	var perdu := smoothstep(0.85, 1.0, decroche)
-
-	# --- aérodynamique, dans l'air qui bouge avec le vent
 	var a := s.vel - _air
 	_vite = maxf(a.length(), 1.0)
-	var d := a / _vite
-	var tenue := _polaire(maxf(frein, INTERIEUR * absf(barre))).lerp(ACCELERE, barreau * (1.0 - 0.7 * absf(barre)))
-	var cz := tenue.x
-	var cx := tenue.y
-	var trop := a.y + _vite * cx / cz                            # montée en trop par rapport au vol établi
-	cz *= clampf(1.0 - AMORTI * trop, 0.35, 1.5)
-	cz = lerpf(cz, 0.25, perdu)
-	cx = lerpf(cx, 1.1, perdu)
-	var dessus := Vector3.UP - d * d.y
-	dessus = dessus.normalized() if dessus.length() > 0.05 else -s.forward()
-	var porte := dessus * cos(gite) + d.cross(dessus) * sin(gite)
-	var q := 0.5 * _rho(s) * SURFACE * _vite * _vite * gonfle * gonfle
-	s.vel += ((porte * cz - d * cx) * q / MASSE + Vector3.DOWN * G) * dt
+	var pente := asin(clampf(a.y / _vite, -1.0, 1.0))
+	var cap := atan2(-a.x, -a.z) if Vector2(a.x, a.z).length() > 1.0 else s.yaw
 
-	var sol := frein * (1.0 - smoothstep(1.0, 3.0, _haut)) * (1.0 - perdu)      # arrondi : l'effet de sol porte la voile freinée
-	if s.vel.y < -0.35:
-		s.vel.y = lerpf(s.vel.y, -0.35, minf(dt * 7.0 * sol, 1.0))
+	# --- assiette : ce que demandent les mains, dans la limite de l'élan qui reste
+	var perd := _trainee(_vite)
+	var but := -_trainee(VOL) + (_vite - VOL) * 0.03                    # mains hautes, elle revient seule à VOL
+	but = clampf(but, -0.35, 0.25)
+	but = lerpf(but, -PIQUE, barreau)
+	var elan := clampf((_vite - LENTE) / (VOL - LENTE), 0.0, 1.0)
+	var monte := lerpf(-perd - FREINEE - maxf(LENTE - _vite, 0.0) * 0.12, CABRE, elan)
+	but = lerpf(but, monte, frein)
+	pente += clampf((but - pente) * (1.0 - exp(-2.8 * dt)), -1.1 * dt, 1.1 * dt)
+
+	# --- vitesse : monter la mange, piquer la rend, la traînée et les virages en prennent
+	_vite = maxf(_vite - G * (sin(pente) + perd + FREINEE * frein + 0.05 * barre * barre) * dt, 1.0)
+
+	if s.air_time < ENVOL.y and _vite < VOL:
+		_vite += ENVOL.x * dt
 
 	# --- virage : amorti juste ce qu'il faut, ni mollesse ni balancement
-	var but := barre * (GITE.x + GITE.y * frein) * (1.0 - perdu)
-	_gite_v += ((but - gite) * PENDULE * PENDULE - _gite_v * 2.0 * PENDULE) * dt
+	_gite_v += ((barre * (GITE.x + GITE.y * frein) - gite) * PENDULE * PENDULE - _gite_v * 2.0 * PENDULE) * dt
 	gite = clampf(gite + _gite_v * dt, -1.2, 1.2)
-	var cap := atan2(-a.x, -a.z)
-	var ecart := wrapf(cap - s.yaw, -PI, PI) if Vector2(a.x, a.z).length() > 2.0 else 0.0
-	var vire := ecart * minf(dt * 8.0, 1.0)
-	s.yaw += vire
-	s.turn = lerpf(s.turn, -vire / dt, minf(dt * 8.0, 1.0))
+	var tourne := VIRAGE * G * tan(gite) / maxf(_vite, 9.0)
+	cap -= tourne * dt
+	s.yaw += wrapf(cap - s.yaw, -PI, PI) * minf(dt * 10.0, 1.0)
+	s.turn = lerpf(s.turn, tourne, minf(dt * 8.0, 1.0))
+	s.vel = Vector3(-sin(cap) * cos(pente), sin(pente), -cos(cap) * cos(pente)) * _vite + _air
+
+	# --- près de la neige, l'air porte la voile : on se pose en douceur, même sans rien faire
+	if _haut < 7.0:
+		var n := s.station.normal_at(s.pos.x, s.pos.z, 4.0)
+		var chute := (0.8 + 0.6 * maxf(_haut, 0.0)) * (1.0 + barreau - 0.4 * frein)
+		s.vel += n * maxf(-s.vel.dot(n) - chute, 0.0) * minf(dt * 12.0, 1.0)
+
 	_tangage_v += ((frein - _frein_vu) * 0.9 - (barreau - _barreau_vu) * 0.5)      # c'est le geste qui balance
 	_frein_vu = frein
 	_barreau_vu = barreau
 	vario = lerpf(vario, s.vel.y, minf(dt * 2.5, 1.0))
 	finesse = Vector2(a.x, a.z).length() / maxf(-a.y, 0.1)
 	_avancer(s, dt)
+
+
+## Ce que l'air prend, en part du poids.
+static func _trainee(v: float) -> float:
+	return minf(TRAINEE.x * v * v + TRAINEE.y / (v * v), 0.5)
 
 
 func _avancer(s: Skier, dt: float) -> void:
@@ -297,18 +278,6 @@ func _avancer(s: Skier, dt: float) -> void:
 	s.pos.y = g
 	gite *= 0.3
 	s._land()
-
-
-func _polaire(f: float) -> Vector2:
-	for i in range(1, POLAIRE.size()):
-		if f <= POLAIRE[i][0] or i == POLAIRE.size() - 1:
-			var k := inverse_lerp(POLAIRE[i - 1][0], POLAIRE[i][0], minf(f, 1.0))
-			return Vector2(POLAIRE[i - 1][1], POLAIRE[i - 1][2]).lerp(Vector2(POLAIRE[i][1], POLAIRE[i][2]), k)
-	return Vector2.ONE
-
-
-func _rho(s: Skier) -> float:
-	return 1.225 * exp(-s.station.real_altitude(s.pos.y) / 8500.0)
 
 
 func _base(s: Skier, cap: float) -> Basis:
@@ -431,7 +400,6 @@ func pose(s: Skier, model: SkierModel, c: Skier.Controls, delta: float) -> void:
 		_affiche = 0.25
 		nom = "Parapente · %s m/s" % ("%+.1f" % vario).replace(".", ",") if s.airborne and gonfle > 0.5 else "Parapente"
 	var vole := s.airborne and gonfle > 0.5
-	air.montrer(s.view_pos, delta)
 	_vario(vole, delta)
 	# Assis dès qu'on est loin de la neige ; les jambes redescendent pour se poser.
 	_debout = lerpf(_debout, 0.0 if vole and (_haut > 6.0 or s.vel.y > 0.5) and s.air_time > 0.8 else 1.0, 1.0 - exp(-delta * 2.6))
@@ -478,11 +446,11 @@ func pose(s: Skier, model: SkierModel, c: Skier.Controls, delta: float) -> void:
 	_toile.set_shader_parameter("main_g", vers * corps * (mains[0] - ATTACHE))
 	_toile.set_shader_parameter("main_d", vers * corps * (mains[1] - ATTACHE))
 	var pression := smoothstep(5.0, 12.0, _vite)
-	_toile.set_shader_parameter("gonfle", gonfle * (1.0 - 0.45 * smoothstep(0.85, 1.0, decroche)))
+	_toile.set_shader_parameter("gonfle", gonfle)
 	_toile.set_shader_parameter("serre", _serre)
 	_toile.set_shader_parameter("frein_g", tire[0])
 	_toile.set_shader_parameter("frein_d", tire[1])
-	_toile.set_shader_parameter("flotte", lerpf(1.0, 0.18, pression * gonfle) + (0.6 if decroche > 0.8 else 0.0) + _serre * 0.8)
+	_toile.set_shader_parameter("flotte", lerpf(1.0, 0.18, pression * gonfle) + _serre * 0.8)
 
 
 ## Bips du variomètre : plus ça monte, plus ils sont hauts et rapprochés. Muet en descente.
@@ -496,7 +464,8 @@ func _vario(vole: bool, delta: float) -> void:
 	_bip.play()
 
 
-static func _note() -> AudioStreamWAV:
+## Bip court, partagé avec la marche arrière de la motoneige.
+static func note() -> AudioStreamWAV:
 	var w := AudioStreamWAV.new()
 	w.format = AudioStreamWAV.FORMAT_16_BITS
 	w.mix_rate = 22050
@@ -510,7 +479,7 @@ static func _note() -> AudioStreamWAV:
 
 
 func sons(s: Skier) -> void:
-	Sfx._goal.voile = smoothstep(0.1, 0.8, gonfle) * (0.25 + 0.6 * smoothstep(4.0, 16.0, _vite)) + (0.5 if decroche > 0.8 else 0.0)
+	Sfx._goal.voile = smoothstep(0.1, 0.8, gonfle) * (0.25 + 0.6 * smoothstep(4.0, 16.0, _vite))
 	Sfx._pitch.voile = 0.85 + 0.25 * clampf(_vite / 16.0, 0.0, 1.0)
 	if s.airborne:
 		Sfx._goal.derapage = 0.0

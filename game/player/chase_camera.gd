@@ -10,6 +10,9 @@ const WAYS: Array[Vector2] = [Vector2(0, 0), Vector2(0, 0.24), Vector2(0, 0.48),
 		Vector2(1.2, 0.15), Vector2(-1.2, 0.15), Vector2(1.9, 0.15), Vector2(-1.9, 0.15), Vector2(0, 0.8)]
 const EAVES := 0.9      ## débord des toits au-delà des murs
 const CAM_KEEP := deg_to_rad(Tuning.CAM_KEEP)
+const AIR := Vector2(2.4, 0.9)   ## en l'air : recul et hauteur en plus, pour voir toute la figure
+const AIR_T := Vector2(0.2, 0.8) ## après ce temps de vol (s) : une bosse ne fait pas reculer la caméra
+const PREVOIR := Vector2(0.28, 0.42)   ## secondes d'avance du regard, au pas puis à pleine vitesse
 const MOVING := ["Une cabine", "Un train"]   ## volumes mobiles : jamais retenus dans _clear
 const SEAT := "Un siège"                     ## passe trop vite pour que la vue s'en écarte
 const THIN := 0.45      ## demi-côté (m) sous lequel un poteau ne bouche pas la vue : on s'en écarte seulement
@@ -42,6 +45,7 @@ var _noise := FastNoiseLite.new()
 var _yaw := Vector2.ZERO
 var _y := Vector2.ZERO
 var _climb := 0.0              ## vitesse verticale lissée du skieur
+var _rude := 0.0               ## terrain bosselé : écart moyen à cette vitesse (m/s)
 var _back := Vector2.ZERO
 var _high := Vector2.ZERO
 var _rise := Vector2.ZERO
@@ -107,6 +111,8 @@ func follow(target: Vector3, yaw: float, speed: float, delta: float) -> void:
 	var view: Array = PRESETS[preset]
 
 	# Cap : la course réelle plutôt que les skis, en avance sur le virage.
+	var vite := smoothstep(4.0, 28.0, speed)
+	var figure := smoothstep(AIR_T.x, AIR_T.y, skier.air_time) if air and not skier.engin else 0.0
 	var course := yaw
 	var flat := Vector2(vel.x, vel.z).length()
 	if flat > 0.5:
@@ -123,6 +129,8 @@ func follow(target: Vector3, yaw: float, speed: float, delta: float) -> void:
 		course += off * smoothstep(1.5, 5.0, flat)
 	else:
 		_rear = false
+	if air and not skier.engin:     # le corps peut tourner : seule la trajectoire guide la vue
+		course = atan2(-vel.x, -vel.z) if flat > 1.5 else _yaw.x
 	if not riding and skier.fall_timer > 0.0:
 		course = _yaw.x     # pendant une chute, on ne tourne pas
 	elif aile:
@@ -140,14 +148,15 @@ func follow(target: Vector3, yaw: float, speed: float, delta: float) -> void:
 
 	# Hauteur : les bosses sont gommées, la descente est suivie sans retard.
 	_climb = vel.y if _cut else lerpf(vel.y, _climb, exp(-5.0 * delta))
+	_rude = 0.0 if _cut else lerpf(0.0 if air else absf(vel.y - _climb), _rude, exp(-2.5 * delta))
 	_y.x += _climb * delta
-	_y = _spring(_y, target.y, 9.0, delta)
+	_y = _spring(_y, target.y, lerpf(10.0, 6.0, smoothstep(0.3, 2.0, _rude) * vite), delta)
 	_focus = Vector3(target.x, _y.x if not riding else target.y, target.z)
 	if riding:
 		_y = Vector2(target.y, 0.0)
 
-	_back = _spring(_back, float(view[0]) + Tuning.CAM_SPEED_BACK * smoothstep(Tuning.CAM_FAST.x, Tuning.CAM_FAST.y, speed) + (skier.engin.camera.x if skier.engin else 1.6 if air else 0.0), 3.0, delta)
-	_high = _spring(_high, float(view[1]) + (skier.engin.camera.y if skier.engin else 0.6 if air else 0.0), 3.0, delta)
+	_back = _spring(_back, float(view[0]) + Tuning.CAM_SPEED_BACK * smoothstep(Tuning.CAM_FAST.x, Tuning.CAM_FAST.y, speed) + (skier.engin.camera.x if skier.engin else AIR.x * figure), 3.0, delta)
+	_high = _spring(_high, float(view[1]) + (skier.engin.camera.y if skier.engin else AIR.y * figure), 3.0, delta)
 	var a := _yaw.x + orbit.x
 	var behind := Vector3(sin(a), 0, cos(a))
 	var hill := station.height_at(_focus.x + behind.x * _back.x, _focus.z + behind.z * _back.x) - station.height_at(_focus.x, _focus.z)
@@ -204,14 +213,20 @@ func follow(target: Vector3, yaw: float, speed: float, delta: float) -> void:
 				at.y = maxf(at.y, _floor(at.x, at.z) + 0.4)
 				if not village.blocks(at, 0.15):
 					break
+			if village.blocks(at, 0.15):     # le skieur lui-même touche le mur : juste devant la façade
+				at += village.push_out(at, 0.25)
+				at.y = maxf(at.y, _floor(at.x, at.z) + 0.4)
 
 	# Regard : la position future, pente et virage compris.
 	var ahead := Vector3.ZERO
 	if not riding:
 		var bend := Vector3(vel.x, 0, vel.z).rotated(Vector3.UP, -clampf(skier.turn, -1.5, 1.5) * 0.3)
-		ahead = bend * 0.30
-		var there := station.height_at(_focus.x + ahead.x * 1.6, _focus.z + ahead.z * 1.6) - station.height_at(_focus.x, _focus.z)
+		var loin := lerpf(PREVOIR.x, PREVOIR.y, vite)
+		ahead = bend * loin
+		var there := station.height_at(_focus.x + ahead.x * 1.5, _focus.z + ahead.z * 1.5) - station.height_at(_focus.x, _focus.z)
 		ahead.y = clampf(there * Tuning.CAM_SLOPE, -6.0, 4.0)
+		if figure > 0.0:                # en vol : là où la gravité mène, borné pour garder le skieur au milieu
+			ahead.y = lerpf(ahead.y, clampf(vel.y * loin - 4.9 * loin * loin, -3.0, 1.0), figure)
 	ahead.y = lerpf(ahead.y, 0.0, libre)
 	ahead -= behind * 1.6
 	if aile:
@@ -221,10 +236,11 @@ func follow(target: Vector3, yaw: float, speed: float, delta: float) -> void:
 		_lead_v = Vector3.ZERO
 	else:
 		var d := _lead - ahead
-		var k := (_lead_v + d * 5.0) * delta
-		var e := exp(-5.0 * delta)
+		var vif := lerpf(4.0, 6.0, vite) * (1.0 - 0.35 * smoothstep(0.3, 2.0, _rude))
+		var k := (_lead_v + d * vif) * delta
+		var e := exp(-vif * delta)
 		_lead = ahead + (d + k) * e
-		_lead_v = (_lead_v - k * 5.0) * e
+		_lead_v = (_lead_v - k * vif) * e
 	# Très près du skieur, on regarde devant lui et non dans son dos.
 	var tight := smoothstep(4.0, 1.5, at.distance_to(pivot))
 	var aim := _focus + Vector3(0, 1.15 + 0.35 * tight, 0) + _lead - behind * 3.0 * tight

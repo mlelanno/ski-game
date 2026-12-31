@@ -49,6 +49,11 @@ try {
         [pscustomobject]@{ Hash = $h; Nom = $nom }
     })
 
+    if ($Desinstaller -and (Test-Path -LiteralPath "$source\unins000.exe")) {
+        # Posé par GrandDomaine-Installation.exe : son désinstallateur nettoie aussi la liste de Windows.
+        if ($Silencieux) { Start-Process "$source\unins000.exe" '/VERYSILENT' -Wait } else { Start-Process "$source\unins000.exe" }
+        exit 0
+    }
     if ($Desinstaller) {
         if (Ouvert $source) { throw 'Le jeu est ouvert. Ferme-le puis recommence.' }
         if ((Dire "Retirer Grand Domaine de`n$source ?`n`nLes sauvegardes, photos et vidéos sont gardées." 'YesNo' 'Question') -ne 'Yes') { exit 0 }
@@ -123,13 +128,18 @@ try {
             Copy-Item -LiteralPath $Sauvegarde -Destination $partie
         }
     }
+    # Version affichée par Windows dans la liste des applications, si le jeu y est inscrit.
+    $fiche = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\OpenSkiTour.GrandDomaine_is1'
+    if ((Test-Path $fiche) -and "$((Get-ItemProperty $fiche).InstallLocation)".TrimEnd('\') -eq $Dossier) {
+        $v = (Get-Item -LiteralPath "$Dossier\GrandDomaine.exe").VersionInfo
+        Set-ItemProperty $fiche DisplayVersion "$($v.ProductMajorPart).$($v.ProductMinorPart).$($v.ProductBuildPart)"
+    }
     if (-not $SansRaccourci) {
         foreach ($r in $raccourcis) {
             $lien = (New-Object -ComObject WScript.Shell).CreateShortcut($r)
-            $lien.TargetPath = "$Dossier\Jouer.bat"
+            $lien.TargetPath = "$Dossier\GrandDomaine-Lanceur.exe"
             $lien.WorkingDirectory = $Dossier
             $lien.IconLocation = "$Dossier\GrandDomaine.exe,0"
-            $lien.WindowStyle = 7
             $lien.Save()
         }
     }

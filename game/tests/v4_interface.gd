@@ -18,6 +18,7 @@ func _ready() -> void:
 	var a := OS.get_cmdline_user_args()
 	Save.persistent = false
 	Save.settings = Save.DEFAULTS.duplicate(true)
+	Save.settings["langue"] = "fr"
 	Save.progress = {"derniere": a[0]}
 	GameInput.install()
 	seed(3)

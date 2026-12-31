@@ -5,7 +5,7 @@ extends "res://tests/ui_check.gd"
 ## leur effet. Avec un dossier : captures de chaque page, trois tailles d'écran, deux tailles de texte.
 
 const SIZES := [Vector2i(1280, 720), Vector2i(1920, 1080), Vector2i(2560, 1440)]
-const SPARE := [KEY_F1, KEY_F2, KEY_F3, KEY_F4, KEY_F5, KEY_F6, KEY_F7, KEY_F8, KEY_F9, KEY_F10, KEY_F12, KEY_INSERT, KEY_HOME, KEY_PAGEDOWN, KEY_PAGEUP, KEY_END, KEY_DELETE, KEY_KP_MULTIPLY]
+const SPARE := [KEY_F1, KEY_F2, KEY_F3, KEY_F4, KEY_F5, KEY_F6, KEY_F7, KEY_F8, KEY_F9, KEY_F10, KEY_F12, KEY_INSERT, KEY_HOME, KEY_PAGEDOWN, KEY_PAGEUP, KEY_END, KEY_DELETE, KEY_KP_MULTIPLY, KEY_KP_ADD, KEY_KP_SUBTRACT, KEY_KP_DIVIDE]
 
 
 ## Écoute ce que le monde transmet à ses systèmes.
@@ -34,6 +34,7 @@ func _ready() -> void:
 	else:
 		_save_file()
 		await _keys()
+		await _souris()
 		await _image()
 		await _others()
 		await _wardrobe()
@@ -101,6 +102,17 @@ func _button(text: String) -> Button:
 	return null
 
 
+func _clic(bouton: MouseButton, ou: Vector2, bas: bool) -> void:
+	var e := InputEventMouseButton.new()
+	e.button_index = bouton
+	e.pressed = bas
+	e.position = ou
+	e.global_position = ou
+	Input.parse_input_event(e)
+	await get_tree().process_frame
+	await get_tree().process_frame
+
+
 ## Appuie sur le bouton ou l'axe désigné par son code.
 func _pad_code(code: int, down: bool) -> void:
 	var e := GameInput.pad_event(code)
@@ -118,16 +130,55 @@ func _works(action: String, code: int, pad_: bool) -> bool:
 	var before := Input.is_action_pressed(action)
 	if pad_:
 		await _pad_code(code, true)
+	elif code < 0:
+		await _clic(-code as MouseButton, Vector2.ZERO, true)
 	else:
 		press(code as Key, true)
 		await get_tree().process_frame
 	var on := Input.is_action_pressed(action)
 	if pad_:
 		await _pad_code(code, false)
+	elif code < 0:
+		await _clic(-code as MouseButton, Vector2.ZERO, false)
 	else:
 		press(code as Key, false)
 		await get_tree().process_frame
 	return on and not before and not Input.is_action_pressed(action)
+
+
+func _usuelle(action: String) -> int:
+	return GameInput.MOVES.get(action, GameInput.LETTERS.get(action, -int(GameInput.SOURIS.get(action, 0))))
+
+
+## Boutons de souris, boutons de manette partagés et anciennes sauvegardes.
+func _souris() -> void:
+	print("Souris")
+	await _page(2)
+	var saut := _slot("jump", false)
+	saut.grab_focus()
+	await key(KEY_ENTER)
+	await _clic(MOUSE_BUTTON_RIGHT, saut.get_global_rect().get_center(), true)
+	await _clic(MOUSE_BUTTON_RIGHT, saut.get_global_rect().get_center(), false)
+	check(_button("Échanger") != null, "clic droit déjà pris par un grab : échange proposé")
+	if _button("Échanger"):
+		_button("Échanger").pressed.emit()
+	check(GameInput.name_of("jump", false) == "Clic droit" and GameInput.name_of("grab_b", false) == "Espace" and int(Save.settings.keys.jump) == -2, "le saut passe au clic droit, le grab à Espace")
+	check(await _works("jump", -2, false) and await _works("grab_b", KEY_SPACE, false), "les deux marchent")
+	GameInput.reset("jump")
+	check(Save.settings.keys.is_empty(), "retour à l'origine")
+	main._pad = true
+	check(GameInput.user_of_pad(JOY_BUTTON_RIGHT_SHOULDER, "glider") == "", "manette : motoneige et parapente partagent RB")
+	GameInput.swap("jump", "machine", true)
+	check(GameInput.pad_code("jump") == JOY_BUTTON_RIGHT_SHOULDER and GameInput.pad_code("machine") == JOY_BUTTON_A and GameInput.pad_code("glider") == JOY_BUTTON_A and GameInput.pad_code("grab_b") == JOY_BUTTON_A, "un échange déplace tout le groupe")
+	GameInput.reset_all()
+	Save.settings.keys = {"jump": float(KEY_N)}      # sauvegarde 3.1, relue en JSON
+	Save.settings.pad = {"jump": float(JOY_BUTTON_RIGHT_SHOULDER), "machine": float(JOY_BUTTON_A)}
+	GameInput.install()
+	check(GameInput.name_of("jump", false) == "N" and GameInput.name_of("glider", false) == "X", "ancienne sauvegarde : N reste au saut, le parapente prend X")
+	check(GameInput.pad_code("glider") == JOY_BUTTON_A and GameInput.user_of_pad(JOY_BUTTON_RIGHT_SHOULDER, "jump") == "", "ancienne manette : aucun bouton en double")
+	GameInput.reset_all()
+	main._pad = false
+	main.close_screen()
 
 
 func _keys() -> void:
@@ -147,7 +198,7 @@ func _keys() -> void:
 		await key(KEY_ENTER)
 		await key(SPARE[n - 1])
 		var held := await _works(action, SPARE[n - 1], false)
-		var free := GameInput.MOVES.has(action) or not await _works(action, GameInput.LETTERS[action], false)
+		var free := GameInput.MOVES.has(action) or not await _works(action, _usuelle(action), false)
 		if held and free and GameInput.name_of(action, false) == OS.get_keycode_string(SPARE[n - 1]) or GameInput.KEY_NAMES.has(SPARE[n - 1]):
 			good += 1
 		else:
@@ -172,8 +223,7 @@ func _keys() -> void:
 	_button("Remettre toutes les touches d'origine").pressed.emit()
 	good = 0
 	for action: String in GameInput.ACTIONS:
-		var usual: int = GameInput.MOVES.get(action, GameInput.LETTERS.get(action, 0))
-		good += int(await _works(action, usual, false) and await _works(action, GameInput.PAD[action], true))
+		good += int(await _works(action, _usuelle(action), false) and await _works(action, GameInput.PAD[action], true))
 	check(good == GameInput.ACTIONS.size() and Save.settings.keys.is_empty() and Save.settings.pad.is_empty(), "retour général : %d actions sur %d à l'origine" % [good, GameInput.ACTIONS.size()])
 
 	# Conflit : la touche d'une autre action (l'essai d'Échap vient de fermer la page).

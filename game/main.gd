@@ -156,6 +156,7 @@ func _poll_load() -> void:
 	skier.lifts = world.lifts
 	skier.water = world.get("water")
 	skier.props = world.props
+	skier.parc = world.parc
 	skier.solids = world.solids
 	engins.monde()
 	cam.setup(world.station)
@@ -449,11 +450,7 @@ func _process(delta: float) -> void:
 
 
 func _read_controls() -> void:
-	controls.steer = Input.get_axis("steer_left", "steer_right")
-	controls.tuck = Input.get_action_strength("tuck")
-	controls.brake = Input.get_action_strength("brake")
-	controls.jump_held = Input.is_action_pressed("jump")
-	controls.jump_released = Input.is_action_just_released("jump")
+	controls.lire()
 	var stick := Input.get_vector("look_left", "look_right", "look_up", "look_down")
 	if stick.length() > 0.1:
 		cam.look(stick * get_process_delta_time() * 620.0)
@@ -703,8 +700,12 @@ func _unhandled_input(e: InputEvent) -> void:
 		toggle_skins()
 	elif e.is_action_pressed("walk"):
 		toggle_walk()
-	elif e.is_action_pressed("machine"):
+	elif e.is_action_pressed("machine") and e.is_action_pressed("glider"):      # manette : un seul bouton pour les deux
 		toggle_machine()
+	elif e.is_action_pressed("machine"):
+		engins.motoneige()
+	elif e.is_action_pressed("glider"):
+		engins.parapente()
 	elif e.is_action_pressed("replay"):
 		open_replay()
 	elif e.is_action_pressed("lamp"):
@@ -742,7 +743,7 @@ func toggle_walk() -> void:
 		hud.toast("À pied", "Garde la touche de saut pour courir.", UiKit.TEAL, false)
 
 
-## Prendre ou quitter la motoneige, déployer ou replier le parapente.
+## Bouton de manette commun à la motoneige et au parapente.
 func toggle_machine() -> void:
 	engins.bascule()
 
