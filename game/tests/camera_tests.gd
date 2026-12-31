@@ -113,6 +113,26 @@ func _station(id: String) -> void:
 		ends.append(cam.global_position - s.view_pos)
 	print("  écart de caméra 30 / 144 images/s : %.2f m" % ends[0].distance_to(ends[1]))
 	check(ends[0].distance_to(ends[1]) < 0.5, id + " : la caméra dépend du nombre d'images par seconde")
+	# En l'air, le corps fait deux tours : la caméra suit la trajectoire et recule un peu.
+	s.place(w.spawn().x, w.spawn().z, w.spawn_heading())
+	s.airborne = true
+	s.vel = s.forward() * 15.0
+	cam.preset = 1
+	cam.snap(s.pos + Vector3.UP * 30.0, s.yaw)
+	var cap := cam.global_rotation.y
+	var loin := cam.global_position.distance_to(s.pos + Vector3.UP * 30.0)
+	var pire := 0.0
+	var corps := s.yaw
+	for f in 90:
+		s.air_time = f / 60.0
+		s.pos += s.vel / 60.0
+		corps += TAU * 2.0 / 90.0
+		cam.follow(s.pos + Vector3.UP * 30.0, corps, s.speed(), 1.0 / 60.0)
+		pire = maxf(pire, absf(wrapf(cam.global_rotation.y - cap, -PI, PI)))
+	var recul := cam.global_position.distance_to(s.pos + Vector3.UP * 30.0) - loin
+	print("  deux tours en l'air : caméra tournée de %.1f° au plus, recul %.1f m" % [rad_to_deg(pire), recul])
+	check(pire < deg_to_rad(5.0), id + " : la caméra tourne avec le corps en l'air")
+	check(recul > 0.8 and recul < 5.0, id + " : recul en l'air")
 	cam.free()
 	remove_child(w)
 	w.free()
