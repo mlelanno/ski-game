@@ -146,6 +146,10 @@ func _recul() -> void:
 	_dure(s, 2.0, _touche(false, true))
 	print("  recul en montée de 15° : %.1f m/s" % -s.vel.dot(s.forward()))
 	check(s.vel.dot(s.forward()) < -1.0, "elle recule aussi vers l'amont")
+	if not s.engin.is_inside_tree():
+		add_child(s.engin)
+	s.engin.sons(s)
+	check(s.engin._bip.playing, "elle bipe en reculant")
 
 
 func _vol(haut: float, frein_garde := 0.0) -> Skier:

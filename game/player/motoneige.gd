@@ -497,7 +497,7 @@ func sons(s: Skier) -> void:
 		return
 	Sfx._goal.moteur_bas = 0.6
 	Sfx._pitch.moteur_bas = 1.12
-	_bip_t -= s.get_process_delta_time()
+	_bip_t -= get_process_delta_time()
 	if _bip_t <= 0.0:
 		_bip_t = 0.7
 		_bip.play()
