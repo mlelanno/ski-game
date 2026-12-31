@@ -31,7 +31,6 @@ var notes: Array[int] = []         ## les trois juges, passage en cours
 var figures: Array[Dictionary] = []
 var chutes := 0
 var big := false                   ## big air
-var refait := false                ## la manche à refaire est déjà prise
 var repete := false                ## big air : la figure notée avait déjà été posée
 var _posees: Array[String] = []    ## big air : la figure de chaque saut réussi, "" sinon
 var _calme := 0.0                  ## big air : temps depuis la réception
@@ -192,13 +191,13 @@ func _but() -> String:
 
 ## Touche recommencer pendant les notes : la manche se refait, une fois par concours, sauf au niveau le plus dur.
 func peut_refaire() -> bool:
-	return phase == Phase.NOTES and not refait and Courses.niveau() < 2
+	return phase == Phase.NOTES and not e.get("reprise_prise", false) and Courses.niveau() < 2
 
 
 func refaire() -> bool:
 	if not peut_refaire():
 		return false
-	refait = true
+	e.reprise_prise = true
 	totaux.pop_back()
 	_posees.pop_back()
 	_partir()
@@ -280,7 +279,7 @@ func _glisser(delta: float) -> void:
 	if not s.airborne and main.world.parc.levre(s.pos):
 		_elan = _temps
 	_immobile = _immobile + delta if s.speed() < 0.6 and _temps > 5.0 and s.fall_timer <= 0.0 else 0.0
-	var passe := loin - (_saut.o - e.depart).dot(e.cap) > float(_saut.levre)
+	var passe: bool = loin - (_saut.o - e.depart).dot(e.cap) > float(_saut.levre)
 	_calme = _calme + delta if passe and not s.airborne and s.fall_timer <= 0.0 else 0.0
 	if main.dead():
 		chutes = maxi(chutes, 1)
@@ -543,7 +542,7 @@ class Affiche extends Control:
 				_juges(m, titre)
 			Phase.RIVAUX:
 				var q := c._file[c._rival]
-				var haut := size.y - 210.0
+				var haut := size.y - 250.0
 				_plaque(Rect2(m - 300, haut, 600, 110))
 				Drapeaux.peindre(self, q.pays, Vector2(m - 276, haut + 20), 30.0)
 				_mot(q.nom, Vector2(m - 210, haut + 46), 360, UiKit.T_STRONG, 700)
