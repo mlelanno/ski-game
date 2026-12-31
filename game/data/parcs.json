@@ -1,0 +1,458 @@
+{
+	"afriski": [
+		{
+			"cx": 0.6822,
+			"cz": 0.7312,
+			"long": 125.0,
+			"nom": "Snowpark",
+			"reel": false,
+			"x": 65.2,
+			"z": 135.4
+		}
+	],
+	"alpe_dhuez": [
+		{
+			"cx": 0.1174,
+			"cz": -0.9931,
+			"long": 105.0,
+			"nom": "Halfpipe de Marcel",
+			"pipe": {
+				"cx": 0.1174,
+				"cz": -0.9931,
+				"long": 65.0,
+				"x": -2640.5,
+				"z": 794.9
+			},
+			"reel": true,
+			"x": -2619.6,
+			"z": 797.4
+		}
+	],
+	"are": [
+		{
+			"cx": 0.569,
+			"cz": 0.8223,
+			"long": 205.0,
+			"nom": "Snowpark Viksvängen",
+			"reel": false,
+			"x": 2260.4,
+			"z": 1981.7
+		}
+	],
+	"aspen": [
+		{
+			"cx": 0.9826,
+			"cz": -0.1856,
+			"long": 195.0,
+			"nom": "Snowpark Jim's",
+			"pipe": {
+				"cx": 0.9826,
+				"cz": -0.1856,
+				"long": 70.0,
+				"x": 2566.2,
+				"z": 719.6
+			},
+			"reel": false,
+			"x": 2503.3,
+			"z": 710.1
+		}
+	],
+	"cardrona": [
+		{
+			"cx": 0.9395,
+			"cz": 0.3424,
+			"long": 160.0,
+			"nom": "International Pipe",
+			"pipe": {
+				"cx": 0.9395,
+				"cz": 0.3424,
+				"long": 70.0,
+				"x": 0.0,
+				"z": 359.5
+			},
+			"reel": true,
+			"x": -54.6,
+			"z": 377.9
+		}
+	],
+	"cerro_catedral": [
+		{
+			"cx": 0.9374,
+			"cz": 0.3482,
+			"long": 120.0,
+			"nom": "Snowpark",
+			"pipe": {
+				"cx": 0.9374,
+				"cz": 0.3482,
+				"long": 70.0,
+				"x": -947.4,
+				"z": -291.5
+			},
+			"reel": true,
+			"x": -1005.2,
+			"z": -351.4
+		}
+	],
+	"chamonix": [
+		{
+			"cx": 0.5471,
+			"cz": 0.837,
+			"long": 215.0,
+			"nom": "Snowpark Chavanne",
+			"pipe": {
+				"cx": 0.5471,
+				"cz": 0.837,
+				"long": 70.0,
+				"x": 1181.7,
+				"z": -1852.9
+			},
+			"reel": false,
+			"x": 1093.4,
+			"z": -1938.6
+		}
+	],
+	"glencoe": [
+		{
+			"cx": 0.4504,
+			"cz": -0.8928,
+			"long": 125.0,
+			"nom": "Snowpark Happy Valley",
+			"reel": false,
+			"x": -746.8,
+			"z": 508.0
+		}
+	],
+	"grand_tourmalet": [
+		{
+			"cx": -0.1895,
+			"cz": 0.9819,
+			"long": 260.0,
+			"nom": "Snowpark Toue",
+			"reel": false,
+			"x": 390.3,
+			"z": 186.3
+		}
+	],
+	"gudauri": [
+		{
+			"cx": -0.7111,
+			"cz": 0.7031,
+			"long": 260.0,
+			"nom": "Snow Park",
+			"pipe": {
+				"cx": -0.7111,
+				"cz": 0.7031,
+				"long": 70.0,
+				"x": 588.3,
+				"z": 1549.1
+			},
+			"reel": true,
+			"x": 709.6,
+			"z": 1479.8
+		}
+	],
+	"hakuba": [
+		{
+			"cx": 0.6585,
+			"cz": -0.7526,
+			"long": 100.0,
+			"nom": "HAPPO PARKS",
+			"reel": true,
+			"x": -647.1,
+			"z": -2810.9
+		}
+	],
+	"hemsedal": [
+		{
+			"cx": 0.7505,
+			"cz": -0.6608,
+			"long": 185.0,
+			"nom": "Ski cross arena",
+			"pipe": {
+				"cx": 0.7505,
+				"cz": -0.6608,
+				"long": 70.0,
+				"x": -565.7,
+				"z": -813.2
+			},
+			"reel": true,
+			"x": -553.2,
+			"z": -776.3
+		}
+	],
+	"jackson_hole": [
+		{
+			"cx": 0.8049,
+			"cz": 0.5934,
+			"long": 165.0,
+			"nom": "Snowpark Slalom",
+			"reel": false,
+			"x": 2610.2,
+			"z": 633.4
+		}
+	],
+	"kitzbuehel": [
+		{
+			"cx": -0.4475,
+			"cz": -0.8943,
+			"long": 205.0,
+			"nom": "Snowpark Fleck",
+			"reel": false,
+			"x": -253.1,
+			"z": -1715.8
+		}
+	],
+	"la_bresse": [
+		{
+			"cx": -0.9611,
+			"cz": 0.2761,
+			"long": 250.0,
+			"nom": "Snowpark Chaume",
+			"reel": false,
+			"x": 1571.1,
+			"z": 552.1
+		}
+	],
+	"markstein": [
+		{
+			"cx": -0.1706,
+			"cz": -0.9853,
+			"long": 170.0,
+			"nom": "Snowpark",
+			"pipe": {
+				"cx": -0.1706,
+				"cz": -0.9853,
+				"long": 70.0,
+				"x": 234.9,
+				"z": -306.9
+			},
+			"reel": true,
+			"x": 273.5,
+			"z": -207.0
+		}
+	],
+	"niseko": [
+		{
+			"cx": 0.9922,
+			"cz": -0.1243,
+			"long": 215.0,
+			"nom": "Hanazono Park",
+			"pipe": {
+				"cx": 0.9922,
+				"cz": -0.1243,
+				"long": 70.0,
+				"x": 403.5,
+				"z": -2700.5
+			},
+			"reel": true,
+			"x": 326.5,
+			"z": -2712.0
+		}
+	],
+	"poiana_brasov": [
+		{
+			"cx": -0.9958,
+			"cz": -0.0911,
+			"long": 105.0,
+			"nom": "Snowpark Stadion",
+			"reel": false,
+			"x": -431.7,
+			"z": -888.3
+		}
+	],
+	"shymbulak": [
+		{
+			"cx": -0.5642,
+			"cz": -0.8256,
+			"long": 215.0,
+			"nom": "Snowpark Asiada",
+			"pipe": {
+				"cx": -0.5642,
+				"cz": -0.8256,
+				"long": 70.0,
+				"x": 474.4,
+				"z": 1317.8
+			},
+			"reel": false,
+			"x": 524.8,
+			"z": 1428.7
+		}
+	],
+	"sierra_nevada": [
+		{
+			"cx": -0.3935,
+			"cz": -0.9193,
+			"long": 185.0,
+			"nom": "Snowpark Sector 3",
+			"pipe": {
+				"cx": -0.3935,
+				"cz": -0.9193,
+				"long": 70.0,
+				"x": -1715.7,
+				"z": -892.0
+			},
+			"reel": true,
+			"x": -1713.4,
+			"z": -795.1
+		}
+	],
+	"thredbo": [
+		{
+			"cx": 0.666,
+			"cz": 0.746,
+			"long": 150.0,
+			"nom": "Snowpark Ballroom",
+			"reel": false,
+			"x": 793.8,
+			"z": -664.8
+		}
+	],
+	"tignes_val_disere": [
+		{
+			"cx": 0.282,
+			"cz": -0.9594,
+			"long": 195.0,
+			"nom": "Snowpark Pitots",
+			"pipe": {
+				"cx": 0.282,
+				"cz": -0.9594,
+				"long": 70.0,
+				"x": -3450.2,
+				"z": -6600.3
+			},
+			"reel": true,
+			"x": -3434.3,
+			"z": -6580.0
+		}
+	],
+	"tremblant": [
+		{
+			"cx": 0.6631,
+			"cz": -0.7485,
+			"long": 195.0,
+			"nom": "Snowpark Mitik",
+			"pipe": {
+				"cx": 0.6631,
+				"cz": -0.7485,
+				"long": 70.0,
+				"x": 1377.6,
+				"z": -1335.1
+			},
+			"reel": true,
+			"x": 1327.6,
+			"z": -1319.3
+		}
+	],
+	"val_gardena": [
+		{
+			"cx": -0.7421,
+			"cz": -0.6702,
+			"long": 195.0,
+			"nom": "Snowpark",
+			"pipe": {
+				"cx": -0.7421,
+				"cz": -0.6702,
+				"long": 70.0,
+				"x": -1166.1,
+				"z": 1854.4
+			},
+			"reel": true,
+			"x": -1075.2,
+			"z": 1888.0
+		}
+	],
+	"val_thorens": [
+		{
+			"cx": -0.5856,
+			"cz": -0.8106,
+			"long": 205.0,
+			"nom": "VT Park",
+			"pipe": {
+				"cx": -0.5856,
+				"cz": -0.8106,
+				"long": 70.0,
+				"x": -438.6,
+				"z": 491.6
+			},
+			"reel": true,
+			"x": -339.1,
+			"z": 567.8
+		}
+	],
+	"valle_nevado": [
+		{
+			"cx": 0.7693,
+			"cz": -0.6389,
+			"long": 185.0,
+			"nom": "Snowpark La Felicidad",
+			"reel": false,
+			"x": 1063.7,
+			"z": -1842.2
+		}
+	],
+	"wengen": [
+		{
+			"cx": 0.3798,
+			"cz": 0.9251,
+			"long": 200.0,
+			"nom": "Snowpark Engi",
+			"pipe": {
+				"cx": 0.3798,
+				"cz": 0.9251,
+				"long": 70.0,
+				"x": -1824.1,
+				"z": 1549.6
+			},
+			"reel": false,
+			"x": -1821.9,
+			"z": 1483.8
+		}
+	],
+	"whistler": [
+		{
+			"cx": -0.9971,
+			"cz": 0.0767,
+			"long": 200.0,
+			"nom": "Blackcomb Terrain Park Expert Zone",
+			"pipe": {
+				"cx": -0.9971,
+				"cz": 0.0767,
+				"long": 70.0,
+				"x": 1627.9,
+				"z": -1751.3
+			},
+			"reel": true,
+			"x": 1705.4,
+			"z": -1721.2
+		}
+	],
+	"yongpyong": [
+		{
+			"cx": 0.7012,
+			"cz": -0.7129,
+			"long": 165.0,
+			"nom": "Snowpark Green",
+			"reel": false,
+			"x": -13.1,
+			"z": -1191.2
+		}
+	],
+	"zermatt": [
+		{
+			"cx": 0.7497,
+			"cz": -0.6618,
+			"long": 260.0,
+			"nom": "Snowpark",
+			"pipe": {
+				"cx": 0.7497,
+				"cz": -0.6618,
+				"long": 70.0,
+				"x": -120.8,
+				"z": 2314.9
+			},
+			"reel": true,
+			"x": -190.9,
+			"z": 2348.8
+		}
+	]
+}

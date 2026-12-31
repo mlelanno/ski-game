@@ -134,6 +134,7 @@ func _poll_load() -> void:
 	skier.lifts = world.lifts
 	skier.water = world.get("water")
 	skier.props = world.props
+	skier.parc = world.parc
 	skier.solids = world.solids
 	engins.monde()
 	cam.setup(world.station)

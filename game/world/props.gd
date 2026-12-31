@@ -42,6 +42,7 @@ var solids: Solids                        ## registre commun : tout ce que le mo
 var engins: Array = []                    ## ancien registre des engins et abris, au format des bâtiments
 var poses: Array[Array] = []              ## [nom, repère] de chaque exemplaire fixe, pour les tests
 var panneaux: Array[Dictionary] = []     ## {nom, p} : pied de chaque panneau, pour les tests
+var parc: Parc                            ## sa place est gardée, et les passants montent sur ses modules
 var _ponts: Array[Dictionary] = []
 var _planchers: Array[Dictionary] = []   ## volumes des terrasses, dont le dessus se foule
 var _cables := {}                         ## Vector2i(32 m) -> tronçons de remontée [a, b, au ras du sol]
@@ -79,6 +80,9 @@ func setup(data: StationData) -> void:
 		_prendre(g[0], g[1], 2.7)
 	for g: Array in routes.get("lampes", []):
 		_prendre(g[0], g[1], 0.6)
+	if parc:
+		for q in parc.reserve():
+			_prendre(q.x, q.y, q.z)
 	_lire_ponts()
 	for p: Dictionary in data.doc.poi:
 		_lieu(p)
@@ -536,7 +540,7 @@ func _panneau(p: Dictionary, teinte: int, demi: float, ouest: bool) -> void:
 		return
 
 
-## Limite d'un snowpark réel. Ses modules ne sont pas dans les données : ils ne sont pas inventés.
+## Limite d'un snowpark réel. Ses modules sont dans world/parc.gd.
 func _snowpark(zone: Dictionary) -> void:
 	for anneau: Array in zone.rings:
 		var reste := 0.0
@@ -903,7 +907,7 @@ func ramp_height(x: float, z: float, y := INF) -> float:
 		if t >= 0.0 and t <= p.long and absf(c) < p.demi + 0.1:
 			var dessus := _tablier(p, t, c)
 			return maxf(dessus - station.height_at(x, z), 0.0) if y > dessus - 1.0 else 0.0
-	return 0.0
+	return parc.hauteur(x, z, y) if parc else 0.0
 
 
 # ------------------------------------------------- bonshommes et animaux
