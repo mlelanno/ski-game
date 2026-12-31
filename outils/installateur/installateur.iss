@@ -64,6 +64,10 @@ fr.UninstalledMost=%1 est retiré. Les fichiers que tu as gardés sont toujours 
 Name: "bureau"; Description: "Raccourci sur le bureau"
 Name: "menu"; Description: "Raccourci dans le menu Démarrer"
 
+; Le dossier disparaît à la désinstallation s'il est vide, même s'il existait avant.
+[Dirs]
+Name: "{app}"; Flags: uninsalwaysuninstall
+
 [Files]
 Source: "{#Jeu}\*"; DestDir: "{app}"; Flags: recursesubdirs ignoreversion
 
@@ -239,7 +243,7 @@ begin
   Jeu := ExpandConstant('{app}\');
   Effacer := ExpandConstant('{param:SUPPRIMERSAUVEGARDES|}') = 'oui';
   if not UninstallSilent and DirExists(Jeu + 'sauvegarde') then
-    Effacer := MsgBox('Garder tes sauvegardes, photos et vidéos ?' + #13#10#13#10 + 'Oui : elles restent dans ' + Jeu + 'sauvegarde' + #13#10 + 'Non : elles sont effacées pour toujours.', mbConfirmation, MB_YESNO) = IDNO;
+    Effacer := TaskDialogMsgBox('Garder tes sauvegardes, photos et vidéos ?', 'Gardées, elles restent dans' + #13#10 + Jeu + 'sauvegarde' + #13#10 + 'et une nouvelle installation les retrouvera.', mbConfirmation, MB_YESNO, ['Garder ma partie', 'Tout effacer'], 0) = IDNO;
   { Les mises à jour en jeu ont pu ajouter des fichiers que l'installateur ne connaît pas. }
   if LoadStringsFromFile(Jeu + 'empreintes.txt', Lignes) then
     for I := 0 to GetArrayLength(Lignes) - 1 do begin
