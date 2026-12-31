@@ -34,7 +34,7 @@ func _init(main: Main) -> void:
 func montrer(id: String, mode: String) -> void:
 	if id != _station:
 		_station = id
-		_titre.text = "Aujourd'hui sur %s" % PlanData.brief(id).short_name
+		_titre.text = Langue.t("Aujourd'hui sur %s", [PlanData.brief(id).short_name])
 	if mode != "detail" or _mode != "detail":
 		_fait = ""
 	_mode = mode
@@ -110,15 +110,15 @@ class Meteo extends Control:
 		_degres = ""
 		_icone = ""
 		if bool(Save.settings.hors_connexion):
-			_lignes = ["Jeu hors connexion : le temps", "est celui du jeu."]
+			_lignes = ["Le temps est celui du jeu", "Jeu hors connexion"]
 		elif r.is_empty():
-			_lignes = ["Météo réelle indisponible", "pour le moment."] if m.en_panne() else ["Lecture de la météo réelle"]
+			_lignes = ["Météo réelle indisponible pour le moment"] if m.en_panne() else ["Lecture de la météo réelle"]
 		else:
 			_icone = ["soleil", "neige", "brouillard", "nuage", "neige", "nuage", "vent"][clampi(int(r.temps), 0, 6)]
 			_degres = "%d\u00a0°" % roundi(r.degres)
-			_lignes = ["%s, vent %d km/h" % [_ciel(r), roundi(float(r.vent) * 3.6)]]
+			_lignes = [Langue.t("%s, vent %d km/h", [Langue.t(_ciel(r)), roundi(float(r.vent) * 3.6)])]
 			if float(r.sol) >= 0.0:
-				_lignes.append("%d cm de neige au sol" % roundi(float(r.sol) * 100.0))
+				_lignes.append(Langue.t("%d cm de neige au sol", [roundi(float(r.sol) * 100.0)]))
 			_lignes.append("En direct, Open-Meteo")
 		queue_redraw()
 
@@ -137,7 +137,7 @@ class Meteo extends Control:
 			x = 74.0 + UiKit.display().get_string_size(_degres, HORIZONTAL_ALIGNMENT_LEFT, -1, 54).x
 		var y := size.y * 0.5 - _lignes.size() * 13.0 + 19.0
 		for i in _lignes.size():
-			draw_string(UiKit.font(600), Vector2(x, y + i * 26.0), _lignes[i], HORIZONTAL_ALIGNMENT_LEFT, size.x - x, UiKit.T_SMALL if i > 0 or _degres == "" else 22,
+			UiKit.draw_fit(self, UiKit.font(600), Vector2(x, y + i * 26.0), Langue.t(_lignes[i]), size.x - x, UiKit.T_SMALL if i > 0 or _degres == "" else 22,
 				UiKit.SNOW if i == 0 else UiKit.SNOW_SOFT)
 
 
@@ -168,7 +168,7 @@ class Ligne extends Button:
 		draw_string(UiKit.font(600), Vector2(size.x - w - 38, mid + 7), heure, HORIZONTAL_ALIGNMENT_LEFT, -1, UiKit.T_SMALL, encre)
 		CoursesUi.Medal.paint(self, Vector2(size.x - 14, mid), 10.0, int(_best.get("medaille", 0)))
 		var l := TextLine.new()
-		l.add_string(_e.titre, UiKit.font(700), 22)
+		l.add_string(Langue.t(_e.titre), UiKit.font(700), 22)
 		l.width = size.x - w - 94.0
 		l.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 		l.draw(get_canvas_item(), Vector2(40, mid - 15), encre)

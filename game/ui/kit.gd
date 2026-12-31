@@ -218,7 +218,8 @@ static func button(content: String, action: Callable, primary := false, icon := 
 	if primary:
 		b.theme_type_variation = "Primary"
 	if icon != "":
-		b.text = "        " + content
+		b.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
+		Langue.suivre(b, func() -> void: b.text = "        " + Langue.t(content))
 		var i := Icon.new(icon, 26.0)
 		i.position = Vector2(16, (TARGET - 26) * 0.5)
 		b.add_child(i)
@@ -304,7 +305,7 @@ static func metres(n: float) -> String:
 static func length_text(m: float) -> String:
 	if m < 1000.0:
 		return metres(m)
-	return ("%.1f" % (m / 1000.0)).replace(".", ",") + "\u00a0km"
+	return Langue.decimal(m / 1000.0, 1) + "\u00a0km"
 
 
 # ---------------------------------------------------------------- pistes : couleur et forme
@@ -496,6 +497,13 @@ const ICONS := {
 }
 
 
+## Écrit une ligne en la réduisant s'il le faut : les autres langues sont souvent plus longues.
+static func draw_fit(c: CanvasItem, f: Font, at: Vector2, texte: String, w: float, taille: int, color: Color, mini := 14) -> void:
+	while taille > mini and f.get_string_size(texte, HORIZONTAL_ALIGNMENT_LEFT, -1, taille).x > w:
+		taille -= 1
+	c.draw_string(f, at, texte, HORIZONTAL_ALIGNMENT_LEFT, w, taille, color)
+
+
 static func draw_icon(c: CanvasItem, kind: String, at: Vector2, size: float, color: Color) -> void:
 	var k := size / 24.0
 	for stroke: Array in ICONS.get(kind, []):
@@ -574,8 +582,12 @@ class Dial extends Control:
 			resized.connect(_measure)
 		_measure()
 
+	func _notification(what: int) -> void:
+		if what == NOTIFICATION_TRANSLATION_CHANGED and help != "":
+			_measure()
+
 	func _measure() -> void:
-		var tall := UiKit.font(500).get_multiline_string_size(help, HORIZONTAL_ALIGNMENT_LEFT, maxf(size.x - 54.0, 200.0), UiKit.T_SMALL).y
+		var tall := UiKit.font(500).get_multiline_string_size(Langue.t(help), HORIZONTAL_ALIGNMENT_LEFT, maxf(size.x - 54.0, 200.0), UiKit.T_SMALL).y
 		custom_minimum_size.y = UiKit.TARGET + tall + 10.0
 		queue_redraw()
 
@@ -625,9 +637,9 @@ class Dial extends Control:
 		var f := UiKit.font(600)
 		var base := _line() * 0.5 + 8.0
 		var z := _zone()
-		draw_string(f, Vector2(18, base), label, HORIZONTAL_ALIGNMENT_LEFT, z.position.x - 24.0, UiKit.T_BODY, ink)
+		UiKit.draw_fit(self, f, Vector2(18, base), Langue.t(label), z.position.x - 24.0, UiKit.T_BODY, ink)
 		if help != "":
-			draw_multiline_string(UiKit.font(500), Vector2(18, UiKit.TARGET + 16), help, HORIZONTAL_ALIGNMENT_LEFT, size.x - 54.0, UiKit.T_SMALL, -1, UiKit.INK if on else UiKit.SNOW_SOFT)
+			draw_multiline_string(UiKit.font(500), Vector2(18, UiKit.TARGET + 16), Langue.t(help), HORIZONTAL_ALIGNMENT_LEFT, size.x - 54.0, UiKit.T_SMALL, -1, UiKit.INK if on else UiKit.SNOW_SOFT)
 		if names.is_empty():
 			var t := _track()
 			var y := _line() * 0.5
@@ -640,7 +652,7 @@ class Dial extends Control:
 			var w := f.get_string_size(s, HORIZONTAL_ALIGNMENT_LEFT, -1, UiKit.T_BODY).x
 			draw_string(f, Vector2(z.end.x - w, base), s, HORIZONTAL_ALIGNMENT_LEFT, -1, UiKit.T_BODY, ink)
 		else:
-			var s: String = names[int(value)] + suffix
+			var s: String = Langue.t(names[int(value)]) + suffix
 			var w := f.get_string_size(s, HORIZONTAL_ALIGNMENT_LEFT, -1, UiKit.T_BODY).x
 			var fit := minf(1.0, (z.size.x - 48.0) / w)        # un nom long rapetisse au lieu de toucher les flèches
 			draw_string(f, Vector2(z.get_center().x - w * fit * 0.5, base), s, HORIZONTAL_ALIGNMENT_LEFT, -1, floori(UiKit.T_BODY * fit), ink)

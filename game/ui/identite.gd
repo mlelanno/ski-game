@@ -182,8 +182,8 @@ class Nuancier extends UiKit.Dial:
 		if on:
 			draw_style_box(UiKit.Sign.new(UiKit.HERE), Rect2(Vector2.ZERO, size))
 		var base := size.y * 0.5 + 8.0
-		draw_string(UiKit.font(600), Vector2(18, base), label, HORIZONTAL_ALIGNMENT_LEFT, 100.0, UiKit.T_BODY, encre)
-		draw_string(UiKit.font(600), Vector2(118, base - 1.0), names[int(value)], HORIZONTAL_ALIGNMENT_LEFT, _zone().position.x - 60.0, UiKit.T_SMALL, UiKit.INK if on else UiKit.SNOW_SOFT)
+		UiKit.draw_fit(self, UiKit.font(600), Vector2(18, base), Langue.t(label), 96.0, UiKit.T_BODY, encre)
+		UiKit.draw_fit(self, UiKit.font(600), Vector2(118, base - 1.0), Langue.t(names[int(value)]), _zone().position.x - 130.0, UiKit.T_SMALL, UiKit.INK if on else UiKit.SNOW_SOFT)
 		for i in _teintes.size():
 			var r := _case(i)
 			if i == int(value):

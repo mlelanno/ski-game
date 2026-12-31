@@ -35,6 +35,7 @@ var _stack: Array[Control] = []
 var _thread: Thread
 var _calcul: Thread            ## épreuves de la station, calculées derrière l'écran de chargement
 var _calcul_debut := 0
+var _hauteurs: Array[float] = []      ## vues d'en haut encore à préparer
 var _closing := false
 var _loading := ""
 var _wanted := ""
@@ -57,6 +58,10 @@ func _ready() -> void:
 	courses.finie.connect(func(r: Dictionary) -> void:
 		if not Direct.actif(r.epreuve):
 			_push(CoursesUi.resultat(self, r)))
+	if courses.get("circuit"):
+		CircuitUi.circuit = courses.get("circuit")
+	if CircuitUi.circuit:
+		CircuitUi.circuit.connect("ecran", open_ecran_circuit)
 	add_child(replay)
 	add_child(meteo)
 	add_child(spray)
@@ -95,6 +100,10 @@ func _ready() -> void:
 	apply_settings()
 	var last: String = Save.progress.get("derniere", "")
 	menu.select(last if last in PlanData.ids() else PlanData.ids()[0])
+	if not scripted and str(Save.settings.get("langue", "")) == "":
+		var l := ChoixLangue.new()
+		l.fini.connect(back)
+		_push.call_deferred(l)
 
 
 # ---------------------------------------------------------------- chargement
@@ -200,13 +209,23 @@ func preparer(resume: bool, epreuve: Dictionary) -> bool:
 		model.visible = true
 		_chauffe = 0.0
 		_calme = 0.0
+		_hauteurs = [5000.0, 3500.0, 2400.0, 1600.0, 1000.0, 600.0, 300.0, 120.0]
 		regler_3d()
 	return true
 
 
 func _finir_affichage(delta: float) -> void:
 	world.advance(minf(delta, 0.1), skier.pos, null)
-	world.update_view(cam)
+	if _hauteurs.is_empty():
+		world.update_view(cam)
+	else:                        # la descente du plan au départ montrera la montagne d'en haut
+		var h: float = _hauteurs.pop_front()
+		cam.global_transform = Transform3D(Basis.IDENTITY, skier.pos + Vector3(0.0, h, h * 0.7)).looking_at(skier.pos)
+		world.update_view(cam)
+		if _hauteurs.is_empty():
+			cam.snap(skier.pos, skier.yaw)
+		_calme = 0.0
+		return
 	hud.visible = true           # caché par la fiche : ses textes et sa carte se préparent aussi
 	hud.refresh(skier, world.activities, world.sky, world.station, null)
 	_chauffe += delta
@@ -423,6 +442,7 @@ func _process(delta: float) -> void:
 			lens.drive(cam, world.sky.snowfall(), skier.wind - skier.vel, delta)
 			world.activities.update(delta, skier, riding != null)
 			courses.suivre(delta)
+			hud.en_epreuve = courses.phase != Courses.Phase.LIBRE
 			hud.refresh(skier, world.activities, world.sky, world.station, riding)
 			_update_prompt()
 	world.update_view(cam)
@@ -812,6 +832,10 @@ func open_journal() -> void:
 func open_courses() -> void:
 	if pose():
 		_push(CoursesUi.programme(self))
+
+
+func open_circuit() -> void: _push(CircuitUi.saison(self))
+func open_ecran_circuit(nom: String) -> void: _push(CircuitUi.ecran(self, nom))
 
 
 func open_objectifs() -> void:

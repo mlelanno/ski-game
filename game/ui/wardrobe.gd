@@ -454,7 +454,7 @@ class Effects extends Control:
 		var y := 0.0
 		for k: String in _new:
 			var mid := y + ROW * 0.5
-			draw_string(f, Vector2(0, mid + 7), GearStats.NOMS[k], HORIZONTAL_ALIGNMENT_LEFT, a - 8.0, UiKit.T_SMALL, UiKit.SNOW)
+			UiKit.draw_fit(self, f, Vector2(0, mid + 7), Langue.t(GearStats.NOMS[k]), a - 8.0, UiKit.T_SMALL, UiKit.SNOW)
 			var now := _at(_new[k][0])
 			draw_line(Vector2(a, mid), Vector2(b, mid), UiKit.WELL, 10.0)
 			draw_line(Vector2(a, mid), Vector2(lerpf(a, b, now), mid), UiKit.SNOW, 10.0)
@@ -463,10 +463,10 @@ class Effects extends Control:
 				if absf(was - now) > 0.01:         # ce qu'on gagne en jaune, ce qu'on perd en creux
 					draw_line(Vector2(lerpf(a, b, was), mid), Vector2(lerpf(a, b, now), mid), UiKit.HERE if now > was else Color(UiKit.SNOW, 0.35), 10.0)
 				draw_line(Vector2(lerpf(a, b, was), mid - 11), Vector2(lerpf(a, b, was), mid + 11), UiKit.HERE, 3.0)
-			draw_string(f, Vector2(b + 14, mid + 7), _new[k][1], HORIZONTAL_ALIGNMENT_LEFT, size.x - b - 14.0, UiKit.T_SMALL, UiKit.SNOW_SOFT)
+			UiKit.draw_fit(self, f, Vector2(b + 14, mid + 7), Langue.t(_new[k][1]), size.x - b - 14.0, UiKit.T_SMALL, UiKit.SNOW_SOFT)
 			y += ROW
 		if not _same:
-			draw_string(UiKit.font(500), Vector2(0, y + 20), "Trait jaune : ce que tu portes.", HORIZONTAL_ALIGNMENT_LEFT, size.x, UiKit.T_SMALL, UiKit.SNOW_SOFT)
+			UiKit.draw_fit(self, UiKit.font(500), Vector2(0, y + 20), Langue.t("Trait jaune : ce que tu portes."), size.x, UiKit.T_SMALL, UiKit.SNOW_SOFT)
 
 	static func _at(x: float) -> float:
 		return clampf((x - 0.8) / 0.4, 0.04, 1.0)
@@ -515,15 +515,15 @@ func _describe(a: Dictionary) -> void:
 	_name.text = a.get("modele", "")
 	var words := PackedStringArray()
 	if a.has("usage"):
-		words.append(USAGES.get(a.usage, a.usage))
+		words.append(Langue.t(USAGES.get(a.usage, a.usage)))
 	if a.has("detail"):
-		words.append(a.detail)
+		words.append(Langue.t(a.detail))
 	if _choice(_family).get_slice("/", 0) == a.get("id", "") and not a.is_empty():
 		for t: Dictionary in tints(a):
 			if t.get("jeu", false) and t.id == _choice(_family).get_slice("/", 1):
-				words.append("Couleur propre au jeu")
+				words.append(Langue.t("Couleur propre au jeu"))
 	if a.has("annee"):
-		words.append("Collection %s" % a.annee)
+		words.append(Langue.t("Collection %s", [a.annee]))
 	_detail.text = ". ".join(words)
 	_detail.visible = _detail.text != ""
 	for c in _facts.get_children():

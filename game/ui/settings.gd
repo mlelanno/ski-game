@@ -85,7 +85,7 @@ static func build(main: Main) -> Control:
 
 
 static func _times(x: float) -> String:
-	return ("×\u00a0%.1f" % x).replace(".", ",")
+	return Langue.t("×\u00a0%.1f", [x])
 
 
 ## Page : une colonne de réglettes expliquées.
@@ -224,8 +224,9 @@ class Meter extends HBoxContainer:
 			_text.text = "images par seconde dans ce menu. Pour juger la fluidité, ouvre cette page depuis la pause, sur la montagne."
 			return
 		var px := Vector2(get_window().size) * get_viewport().scaling_3d_scale
-		_text.text = "images par seconde, montagne calculée en %d × %d.%s" % [roundi(px.x), roundi(px.y),
-			"" if worst <= 0.0 else " Image la plus lente : %d\u00a0ms." % roundi(worst * 1000.0)]
+		_text.text = Langue.t("images par seconde, montagne calculée en %d × %d.", [roundi(px.x), roundi(px.y)])
+		if worst > 0.0:
+			_text.text += " " + Langue.t("Image la plus lente : %d\u00a0ms.", [roundi(worst * 1000.0)])
 
 
 # ---------------------------------------------------------------- son
@@ -325,7 +326,7 @@ class KeysPage extends Page:
 			GameInput.set_pad(action, code)
 		else:
 			GameInput.set_key(action, e as InputEventKey)
-		_done("%s : %s." % [GameInput.ACTIONS[action], name_])
+		_done("%s : %s." % [Langue.t(GameInput.ACTIONS[action]), name_])
 
 	## La touche sert déjà : on le dit sous la ligne et on propose l'échange.
 	func _conflict(slot: KeySlot, other: String, name_: String) -> void:
@@ -337,13 +338,13 @@ class KeysPage extends Page:
 		p.add_theme_stylebox_override("panel", UiKit.flat(UiKit.WELL, UiKit.RADIUS, Vector2(UiKit.S4, UiKit.S3)))
 		var v := UiKit.vbox(UiKit.S2)
 		p.add_child(v)
-		v.add_child(UiKit.wrapped("%s sert déjà à « %s ». Échanger ? « %s » prendra alors %s." % [name_, GameInput.ACTIONS[other], GameInput.ACTIONS[other], mine], UiKit.T_BODY, UiKit.SNOW))
+		v.add_child(UiKit.wrapped(Langue.t("%s sert déjà à « %s ». Échanger ? « %s » prendra alors %s.", [name_, Langue.t(GameInput.ACTIONS[other]), Langue.t(GameInput.ACTIONS[other]), mine]), UiKit.T_BODY, UiKit.SNOW))
 		var h := UiKit.hbox(UiKit.S3)
 		v.add_child(h)
 		var yes := UiKit.button("Échanger", func() -> void:
 			GameInput.swap(slot.action, other, slot.pad)
 			slot.grab_focus()
-			_done("%s : %s. %s : %s." % [GameInput.ACTIONS[slot.action], name_, GameInput.ACTIONS[other], mine]))
+			_done("%s : %s. %s : %s." % [Langue.t(GameInput.ACTIONS[slot.action]), name_, Langue.t(GameInput.ACTIONS[other]), mine]))
 		h.add_child(yes)
 		h.add_child(UiKit.button("Ne rien changer", func() -> void:
 			slot.grab_focus()
@@ -368,8 +369,11 @@ class KeysPage extends Page:
 		var moved := GameInput.reset(action)
 		var names := PackedStringArray()
 		for m in moved:
-			names.append("« %s »" % GameInput.ACTIONS[m])
-		_done("%s : touches d'origine.%s" % [GameInput.ACTIONS[action], "" if names.is_empty() else " Échange fait avec %s." % " et ".join(names)])
+			names.append(Langue.t(GameInput.ACTIONS[m]))
+		var dit := Langue.t("%s : touches d'origine.", [Langue.t(GameInput.ACTIONS[action])])
+		if not names.is_empty():
+			dit += " " + Langue.t("Échange fait avec : %s.", [", ".join(names)])
+		_done(dit)
 
 
 ## Une touche modifiable : on l'active, puis on appuie sur la nouvelle.
@@ -392,7 +396,7 @@ class KeySlot extends Button:
 		custom_minimum_size.y = UiKit.TARGET
 		clip_text = true
 		add_theme_font_size_override("font_size", UiKit.T_SMALL)
-		tooltip_text = "%s, %s" % [GameInput.ACTIONS[a], "manette" if p else "clavier"]
+		tooltip_text = "%s, %s" % [Langue.t(GameInput.ACTIONS[a]), Langue.t("manette" if p else "clavier")]
 		if fixed:
 			disabled = true
 			focus_mode = Control.FOCUS_NONE
@@ -437,7 +441,7 @@ class KeySlot extends Button:
 		if _left <= 0.0:
 			return
 		_left -= delta
-		text = "Appuie… %d" % ceili(_left)
+		text = Langue.t("Appuie… %d", [ceili(_left)])
 		if _left <= 0.0:
 			show_key()
 			stopped.emit("Rien n'a été pressé : la touche n'a pas changé.")
@@ -487,6 +491,15 @@ class ComfortPage extends Page:
 
 class GamePage extends Page:
 	func fill() -> void:
+		var codes: Array = Langue.NOMS.keys()
+		var d := UiKit.Dial.new("Langue", codes.find(Langue.actuelle), Langue.NOMS.values())
+		d.explain("Change tous les textes tout de suite.")
+		d.changed.connect(func(x: float) -> void:
+			Save.settings["langue"] = codes[int(x)]
+			Langue.poser(codes[int(x)])
+			get_tree().root.propagate_call("queue_redraw")
+			Save.store())
+		add_child(d)
 		Screens._group(self, "Montagne")
 		dial("Vitesse de la journée", "À quel rythme le soleil avance. À × 1, une journée entière passe en un quart d'heure environ. À zéro, l'heure reste celle que tu as choisie.",
 			"day_speed", Vector3(0, 4, 0.5), func(x: float) -> String: return "Arrêtée" if x <= 0.0 else SettingsScreen._times(x))

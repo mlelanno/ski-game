@@ -51,6 +51,7 @@ var _figure_points := UiKit.title("", 40, UiKit.HERE)
 var _figure_tw: Tween
 var _map := MiniMap.new()
 var _but := Buts.new()
+var en_epreuve := false       ## ni objectifs ni conseils pendant une épreuve
 var _legende: Legendes
 var _cap := Control.new()       ## fanion et distance du repère, posés sur la vue
 var _cap_at := Vector3.INF
@@ -235,7 +236,7 @@ func refresh(s: Skier, act: Activities, sky: SkyCycle, station: StationData, rid
 	_show_run(s, act.current_run, riding)
 	_slalom.visible = act.slalom >= 0
 	if _slalom.visible:
-		_slalom_text.text = "Porte %d sur %d" % [act.slalom_gate + 1, (station.doc.slaloms[act.slalom].gates as Array).size()]
+		_slalom_text.text = Langue.t("Porte %d sur %d", [act.slalom_gate + 1, (station.doc.slaloms[act.slalom].gates as Array).size()])
 
 	if riding or s.airborne:
 		Trail.cut()
@@ -266,7 +267,7 @@ func refresh(s: Skier, act: Activities, sky: SkyCycle, station: StationData, rid
 	_run.modulate.a = move_toward(_run.modulate.a, full if _shown != "" else 0.0, rate)
 	_sky.modulate.a = move_toward(_sky.modulate.a, full, rate)
 	_but.suivre(act.objectifs, delta, pace)
-	_but.modulate.a = move_toward(_but.modulate.a, full if _but.reste > 0.0 else 0.0, rate)
+	_but.modulate.a = move_toward(_but.modulate.a, full if _but.reste > 0.0 and not en_epreuve else 0.0, rate)
 	var some := 0.0 if mode == Mode.RIEN else 1.0
 	_speed.get_parent().modulate.a = some
 	_map.visible = some > 0.0
@@ -294,12 +295,12 @@ func _show_run(s: Skier, run: Dictionary, riding: Lift) -> void:
 	_run_name.text = name_
 	if riding:
 		_lift_icon.put(riding.kind)
-		_run_sub.text = "%s, %s de dénivelé" % [UiKit.length_text(riding.info.length_m), UiKit.metres(riding.info.vertical_m)]
+		_run_sub.text = Langue.t("%s, %s de dénivelé", [UiKit.length_text(riding.info.length_m), UiKit.metres(riding.info.vertical_m)])
 	elif run.is_empty():
 		_run_sub.text = "Neige naturelle"
 	else:
 		_run_icon.set_difficulty(run.difficulty)
-		_run_sub.text = "%s, %s" % [UiKit.run_label(run.difficulty), UiKit.length_text(run.info.length_m)]
+		_run_sub.text = "%s, %s" % [Langue.t(UiKit.run_label(run.difficulty)), UiKit.length_text(run.info.length_m)]
 	_run.reset_size()
 
 
@@ -346,7 +347,7 @@ class Buts extends Control:
 	func suivre(obj: Objectifs, delta: float, allure: float) -> void:
 		reste = RESTE if allure < 1.0 else reste - delta
 		var neuves := obj.suivis().map(func(o: Dictionary) -> Array:
-			return [o.icone, o.titre, obj.avancee(o), clampf(obj.valeur(o) / float(o.but), 0.0, 1.0)])
+			return [o.icone, Langue.t(o.titre), obj.avancee(o), clampf(obj.valeur(o) / float(o.but), 0.0, 1.0)])
 		if neuves != _lignes:
 			var etape := ""                 # par dixième : le dénivelé avance sans arrêt
 			for l: Array in neuves:
@@ -382,6 +383,11 @@ func prompt(action: String, content: String) -> void:
 	_action_text = content
 
 
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_TRANSLATION_CHANGED:
+		_shown = ""
+
+
 func _step_hint(delta: float, pace: float, riding: bool) -> void:
 	var known: Dictionary = Save.settings.hints
 	for h: Array in HINTS:
@@ -413,7 +419,7 @@ func _step_hint(delta: float, pace: float, riding: bool) -> void:
 func _show_prompt() -> void:
 	var action := _action
 	var content := _action_text
-	if content == "" and _hint >= 0:
+	if content == "" and _hint >= 0 and not en_epreuve:
 		action = HINTS[_hint][0]
 		content = HINTS[_hint][1]
 	_prompt.visible = content != ""
@@ -436,7 +442,7 @@ func figure(f: Dictionary) -> void:
 	if nom in ["", "Saut"] or points <= 0 or not f.get("reussie", true):
 		return
 	_figure_nom.text = nom
-	_figure_points.text = "%s points" % UiKit.number(points)
+	_figure_points.text = Langue.t("%s points", [UiKit.number(points)])
 	if _figure_tw:
 		_figure_tw.kill()
 	_figure.visible = true
@@ -484,7 +490,7 @@ func _annoncer(title: String, content: String, color: Color) -> void:
 	h.add_child(v)
 	v.add_child(UiKit.title(title, 32))
 	var mot := UiKit.wrapped(content)
-	mot.custom_minimum_size.x = minf(UiKit.font(600).get_string_size(content, HORIZONTAL_ALIGNMENT_LEFT, -1, UiKit.T_SMALL).x + 6.0, 380.0)
+	mot.custom_minimum_size.x = minf(UiKit.font(600).get_string_size(Langue.t(content), HORIZONTAL_ALIGNMENT_LEFT, -1, UiKit.T_SMALL).x + 6.0, 380.0)
 	v.add_child(mot)
 	_toasts.add_child(p)
 	p.modulate.a = 0.0

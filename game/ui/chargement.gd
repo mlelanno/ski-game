@@ -114,7 +114,7 @@ func montrer(id: String) -> void:
 	_tour = 9.0
 	var h := PlanData.brief(id)
 	_nom.text = h.name
-	_lieu.text = "%s, %s" % [h.region, h.country]
+	_lieu.text = "%s, %s" % [h.region, Langue.t(h.country)]
 	for c in _drapeaux.get_children() + _faits.get_children():
 		c.get_parent().remove_child(c)
 		c.queue_free()

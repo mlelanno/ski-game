@@ -239,6 +239,9 @@ func _make_courses(v: VBoxContainer) -> void:
 		Save.store())
 	d.visibility_changed.connect(func() -> void: d.value = float(Save.settings.difficulte_courses))
 	v.add_child(d)
+	if CircuitUi.circuit:
+		v.add_child(UiKit.rule())
+		v.add_child(Facon.new("Compétition", "Le Grand Circuit, une saison entière", _main.open_circuit))
 	v.add_child(UiKit.rule())
 	v.add_child(_courses)
 	v.add_child(UiKit.rule())
@@ -551,7 +554,7 @@ func _describe(id: String) -> void:
 	_shown = id
 	var h := PlanData.brief(id)
 	_name.text = h.name
-	_place.text = "%s, %s" % [h.region, h.country]
+	_place.text = "%s, %s" % [h.region, Langue.t(h.country)]
 	_tag.text = h.tagline
 	for c in _flags.get_children():
 		_flags.remove_child(c)
@@ -645,10 +648,10 @@ func set_state(loading: bool, percent: float) -> void:
 
 func _write_state() -> void:
 	if _shown == current:
-		_state.text = "" if _loading else ("Pas encore explorée" if _percent < 0.5 else "Explorée à %d\u00a0%%" % roundi(_percent))
+		_state.text = "" if _loading else ("Pas encore explorée" if _percent < 0.5 else Langue.t("Explorée à %d\u00a0%%", [roundi(_percent)]))
 	else:
 		var n: int = Save.progress.get(_shown, {}).get("pistes", {}).size()
-		_state.text = "Pas encore explorée" if n == 0 else "%d sur %d pistes descendues" % [n, PlanData.facts(_shown).named]
+		_state.text = "Pas encore explorée" if n == 0 else Langue.t("%d sur %d pistes descendues", [n, PlanData.facts(_shown).named])
 
 
 func _want_play(resume := false, e := {}) -> void:
@@ -789,7 +792,7 @@ class StationSign extends Button:
 	func _init(h: Dictionary) -> void:
 		head = h
 		custom_minimum_size.y = 66
-		tooltip_text = "%s, %s" % [h.name, h.country]
+		tooltip_text = "%s, %s" % [h.name, Langue.t(h.country)]
 		focus_entered.connect(func() -> void: Sfx.play("hover"))
 		pressed.connect(func() -> void: Sfx.play("click"))
 		for s: String in ["normal", "hover", "pressed", "focus", "hover_pressed"]:
@@ -798,7 +801,7 @@ class StationSign extends Button:
 	## Pistes descendues, sur celles qui comptent dans le carnet.
 	func count() -> void:
 		var n := Save.items(head.id, "pistes").size()
-		_done = "%d sur %d pistes" % [n, PlanData.facts(head.id).named] if n > 0 else str(head.country)
+		_done = Langue.t("%d sur %d pistes", [n, PlanData.facts(head.id).named]) if n > 0 else Langue.t(str(head.country))
 		queue_redraw()
 
 	func put_line(l: PackedFloat32Array) -> void:
@@ -847,6 +850,7 @@ class Facon extends Button:
 	const DESSINS := {
 		"Libre": [[2, 21, 9, 6, 13, 12, 16, 8, 22, 21, 2, 21], [9, 6, 11, 11, 8, 14, 12, 17, 10, 21]],
 		"Épreuves": [[5, 3, 5, 13], [5, 3, 11, 5, 5, 8], [18, 9, 18, 19], [18, 9, 12, 11, 18, 14], [12, 2, 9, 9, 15, 17, 11, 22]],
+		"Compétition": [[6, 3, 18, 3, 17, 11, 12, 15, 7, 11, 6, 3], [6, 5, 2, 5, 3, 10, 7, 11], [18, 5, 22, 5, 21, 10, 17, 11], [12, 15, 12, 20], [7, 21, 17, 21]],
 	}
 	var _nom := ""
 	var _note := ""
@@ -873,5 +877,5 @@ class Facon extends Button:
 			for i in range(0, t.size(), 2):
 				p.append(Vector2(18, size.y * 0.5 - 30) + Vector2(t[i], t[i + 1]) * 2.5)
 			draw_polyline(p, encre, 3.4, true)
-		draw_string(UiKit.display(), Vector2(96, 54), _nom, HORIZONTAL_ALIGNMENT_LEFT, size.x - 110, 46, encre)
-		draw_string(UiKit.font(600), Vector2(96, 84), _note, HORIZONTAL_ALIGNMENT_LEFT, size.x - 116, 20, UiKit.INK if on else UiKit.SNOW_SOFT)
+		UiKit.draw_fit(self, UiKit.display(), Vector2(96, 54), Langue.t(_nom), size.x - 124, 46, encre)
+		UiKit.draw_fit(self, UiKit.font(600), Vector2(96, 84), Langue.t(_note), size.x - 124, 20, UiKit.INK if on else UiKit.SNOW_SOFT)

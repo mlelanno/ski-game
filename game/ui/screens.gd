@@ -195,7 +195,7 @@ class Tabs extends HBoxContainer:
 # ---------------------------------------------------------------- carnet
 
 static func journal(main: Node, act: Activities) -> Control:
-	var m := sheet("Carnet, %s" % act.station.doc.short_name, 1080, false)
+	var m := sheet(Langue.t("Carnet, %s", [act.station.doc.short_name]), 1080, false)
 	var body: VBoxContainer = m[1]
 	var cols := UiKit.hbox(UiKit.S6)
 	cols.size_flags_vertical = Control.SIZE_EXPAND_FILL
@@ -242,7 +242,7 @@ static func journal(main: Node, act: Activities) -> Control:
 
 
 static func _day_summary(v: VBoxContainer, act: Activities, done: int) -> void:
-	v.add_child(UiKit.figure("%d sur %d" % [done, act.runs.size()], "pistes descendues", UiKit.T_SCREEN))
+	v.add_child(UiKit.figure(Langue.t("%d sur %d", [done, act.runs.size()]), "pistes descendues", UiKit.T_SCREEN))
 	v.add_child(UiKit.rule())
 	for c: String in Activities.CATEGORIES:
 		if c == "pistes" or act.total(c) == 0:
@@ -250,21 +250,21 @@ static func _day_summary(v: VBoxContainer, act: Activities, done: int) -> void:
 		var h := UiKit.hbox(UiKit.S2)
 		h.add_child(UiKit.soft(Activities.CATEGORIES[c]))
 		h.add_child(UiKit.spacer())
-		h.add_child(UiKit.text("%d sur %d" % [act.count(c), act.total(c)], UiKit.T_SMALL, 700))
+		h.add_child(UiKit.text(Langue.t("%d sur %d", [act.count(c), act.total(c)]), UiKit.T_SMALL, 700))
 		v.add_child(h)
 	for c: Array in [["Objets rares", Objets.trouves(act.station.id), Objets.de(act.station.id).size()],
 			["Légendes croisées", Legendes.trouvees(act.station.id), Legendes.de(act.station.id).size()]]:
 		var h := UiKit.hbox(UiKit.S2)
 		h.add_child(UiKit.soft(c[0]))
 		h.add_child(UiKit.spacer())
-		h.add_child(UiKit.text("%d sur %d" % [c[1], c[2]], UiKit.T_SMALL, 700))
+		h.add_child(UiKit.text(Langue.t("%d sur %d", [c[1], c[2]]), UiKit.T_SMALL, 700))
 		v.add_child(h)
 	var jump := float(Save.items(act.station.id, "records").get("saut", 0.0))
 	if jump > 0.0:
 		var h := UiKit.hbox(UiKit.S2)
 		h.add_child(UiKit.soft("Plus long saut"))
 		h.add_child(UiKit.spacer())
-		h.add_child(UiKit.text(("%.1f\u00a0s" % jump).replace(".", ","), UiKit.T_SMALL, 700))
+		h.add_child(UiKit.text(Langue.t("%.1f\u00a0s", [jump]), UiKit.T_SMALL, 700))
 		v.add_child(h)
 
 
@@ -280,7 +280,7 @@ static func _run_detail(v: VBoxContainer, r: Dictionary, ok: bool, main: Node, a
 	t.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	h.add_child(t)
 	var part := mini(99, roundi(100.0 * r.seen.size() / maxf(1.0, r.points.size() * Activities.NEEDED)))
-	v.add_child(UiKit.soft("%s, %s" % [UiKit.run_label(r.difficulty), "descendue" if ok else ("à descendre" if part == 0 else "parcourue à %d\u00a0%%" % part)]))
+	v.add_child(UiKit.soft("%s, %s" % [Langue.t(UiKit.run_label(r.difficulty)), Langue.t("descendue") if ok else (Langue.t("à descendre") if part == 0 else Langue.t("parcourue à %d\u00a0%%", [part]))]))
 	var f := UiKit.hbox(UiKit.S5)
 	v.add_child(f)
 	f.add_child(UiKit.figure(UiKit.length_text(r.info.length_m), "longueur", 38))

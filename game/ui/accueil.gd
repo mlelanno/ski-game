@@ -90,7 +90,7 @@ func ecrire() -> Control:
 	reprise_texte.text = ""
 	if reprise.visible:
 		var h := float(d.hour)
-		reprise_texte.text = "%s, %d h %02d" % [PlanData.brief(d.station).short_name, int(h), int(fposmod(h, 1.0) * 60.0)]
+		reprise_texte.text = Langue.t("%s, %d h %02d", [PlanData.brief(d.station).short_name, int(h), int(fposmod(h, 1.0) * 60.0)])
 	reprise_texte.visible = reprise.visible
 	_carte.ecrire()
 	return reprise if reprise.visible else premier
@@ -160,7 +160,7 @@ class Carte extends Button:
 	func ecrire() -> void:
 		var j := Identites.joueur()
 		_nom.text = j.nom
-		_dossard.text = "N° %d" % j.dossard
+		_dossard.text = Langue.t("N° %d", [j.dossard])
 		_drapeau.texture = Drapeaux.texture(j.pays)
 		_ligne.reset_size()
 
