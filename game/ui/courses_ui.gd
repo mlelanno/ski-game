@@ -365,7 +365,7 @@ class Live extends Control:
 			draw_multiline_string(f, Vector2(mid - large * 0.5, 146), aide, HORIZONTAL_ALIGNMENT_CENTER, large, UiKit.T_BODY, -1, UiKit.SNOW)
 			return
 		if g == "vol" and _co.main.skier.engin == null and _co.porte == 0:
-			_big(f, "%s : sortir la voile" % UiKit.key_name("machine", _co.main._pad), 156, 34)
+			_big(f, "%s : sortir la voile" % UiKit.key_name("glider", _co.main._pad), 156, 34)
 		if g != "sauts" and _co.porte < e.portes.size():
 			_next(f, e.portes[_co.porte])
 

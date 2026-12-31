@@ -1,7 +1,7 @@
 class_name Faune
 extends Node3D
 ## Les animaux de la région, peu nombreux et loin des pistes. Ils broutent, grattent la neige, marchent, guettent,
-## puis fuient le skieur, et de bien plus loin la motoneige. Les rapaces tournent dans les colonnes d'Ascendances.
+## puis fuient le skieur, et de bien plus loin la motoneige. Les rapaces tournent au-dessus des versants.
 ## Espèces et sources : docs/sources-faune.md.
 
 const NOMS := {"bouquetin": "un bouquetin", "chamois": "un chamois", "isard": "un isard", "bouquetin_iberique": "un bouquetin ibérique",
@@ -63,7 +63,6 @@ var _hardes: Array[Dictionary] = []
 var _props: Props
 var _station: StationData
 var _monde: World
-var _air: Ascendances
 var _tic := 0.0
 var _image := 0
 var _vu := Vector3.ZERO
@@ -96,9 +95,6 @@ func setup(props: Props) -> void:
 	for i in mini(lieux.size(), 9):
 		_harde(sols[i % sols.size()], _lieu(lieux, sols[i % sols.size()]))
 	if liste[1]:
-		_air = Ascendances.new()
-		_air.station = _station
-		add_child(_air)
 		for i in 3:
 			_rapace(liste[1][i % (liste[1] as Array).size()], i)
 	# Le carnet ne demande que ce que l'on peut vraiment croiser.
@@ -172,12 +168,9 @@ func _rapace(kind: String, i: int) -> void:
 	if lieux.is_empty():
 		return
 	var l: Array = lieux[(i * 4) % lieux.size()]
-	var f := _air.proche(_station.ground(l[0], l[1]))
-	if f == null:
-		return
 	var b := _bete(kind, VEILLE_VOL)
-	b.merge({"col": f, "angle": _r.randf() * TAU, "haut": _r.randf_range(45.0, 90.0), "sens": 1.0 if i % 2 else -1.0, "file": false, "bat": 0.0, "tangage": 0.0})
-	(b.node as Node3D).position = f.pied + Vector3(0, b.haut, 0)
+	b.merge({"pied": _station.ground(l[0], l[1]), "angle": _r.randf() * TAU, "haut": _r.randf_range(45.0, 90.0), "sens": 1.0 if i % 2 else -1.0, "file": false, "bat": 0.0, "tangage": 0.0})
+	(b.node as Node3D).position = b.pied + Vector3(0, b.haut, 0)
 	(b.node as Node3D).rotation_order = EULER_ORDER_YXZ
 
 
@@ -200,7 +193,7 @@ func advance(delta: float, joueur: Vector3, t: float) -> void:
 				_vivre(b, h, h.retard, joueur)
 			h.retard = 0.0
 	for b in betes:
-		if b.has("col") and (b.node as Node3D).visible:
+		if b.has("pied") and (b.node as Node3D).visible:
 			_planer(b, delta, t)
 
 
@@ -219,11 +212,10 @@ func _reveil(joueur: Vector3) -> void:
 			(b.node as Node3D).visible = h.eveil
 		if h.eveil:
 			_alerte(h, joueur)
-	if _air and _monde:
-		_air.sky = _monde.sky
-		var jour := _air.soleil() > 0.08 or (_monde.sky.sun_height() > 0.1 and _monde.sky.visibility() > 900.0)
+	if _monde:
+		var jour := _monde.sky.sun_height() > 0.1 and _monde.sky.visibility() > 900.0
 		for b in betes:
-			if b.has("col"):
+			if b.has("pied"):
 				(b.node as Node3D).visible = jour and (b.node as Node3D).position.distance_squared_to(joueur) < VEILLE_VOL * VEILLE_VOL
 
 
@@ -378,16 +370,15 @@ func _occuper(b: Dictionary, h: Dictionary, ici: Vector2) -> void:
 		b.etat = BROUTE
 
 
-## Le rapace spirale dans sa colonne en gagnant de la hauteur, puis file vers la suivante en la perdant.
+## Le rapace spirale au-dessus d'un versant en gagnant de la hauteur, puis file vers la suivante en la perdant.
 func _planer(b: Dictionary, delta: float, t: float) -> void:
 	var n: Node3D = b.node
-	var f: Ascendances.Colonne = b.col
+	var pied: Vector3 = b.pied
 	var avant := n.position
-	var l := _air.inclinaison()
 	var lacet := n.rotation.y
 	var gite := 0.0
 	if b.file:
-		var vers := f.pied + Vector3(0, 45.0, 0)
+		var vers := pied + Vector3(0, 45.0, 0)
 		var d := vers - avant
 		var plat := Vector2(d.x, d.z)
 		lacet += clampf(angle_difference(lacet, atan2(-d.x, -d.z)), -delta * 0.7, delta * 0.7)
@@ -399,13 +390,13 @@ func _planer(b: Dictionary, delta: float, t: float) -> void:
 		n.position += Vector3(-sin(lacet), pique, -cos(lacet)) * 14.0 * delta
 		if plat.length() < 45.0:
 			b.file = false
-			b.haut = n.position.y - f.pied.y
-			b.angle = atan2(n.position.z - f.pied.z, n.position.x - f.pied.x)
+			b.haut = n.position.y - pied.y
+			b.angle = atan2(n.position.z - pied.z, n.position.x - pied.x)
 	else:
 		var r := 30.0
 		b.angle += b.sens * 11.0 / r * delta
-		b.haut += (0.4 + 1.1 * _air.soleil()) * delta
-		var c := f.pied + Vector3(l.x * b.haut, b.haut, l.y * b.haut)
+		b.haut += 0.9 * delta
+		var c := pied + Vector3(0, b.haut, 0)
 		var vise := c + Vector3(cos(b.angle), 0, sin(b.angle)) * r
 		n.position = n.position.lerp(vise, 1.0 - exp(-delta * 2.0))
 		n.position.y = maxf(n.position.y, _station.height_at(n.position.x, n.position.z) + 18.0)
@@ -414,10 +405,9 @@ func _planer(b: Dictionary, delta: float, t: float) -> void:
 			lacet = lerp_angle(lacet, atan2(-dv.x, -dv.z), 1.0 - exp(-delta * 4.0))
 		gite = -b.sens * 0.42
 		if b.haut > 130.0:
-			var ailleurs := f.pied + Vector3(cos(b.angle), 0, sin(b.angle)) * 420.0
-			var g := _air.proche(ailleurs)
-			if g and g != f:
-				b.col = g
+			var ailleurs := pied + Vector3(cos(b.angle), 0, sin(b.angle)) * 420.0
+			if _station.inside(ailleurs.x, ailleurs.z, 100.0):
+				b.pied = _station.ground(ailleurs.x, ailleurs.z)
 				b.file = true
 			else:
 				b.haut = 60.0

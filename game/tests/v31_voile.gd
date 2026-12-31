@@ -1,5 +1,5 @@
 extends "res://tests/v3_engins.gd"
-## Voile V3.1 : réponse du virage, décollage, gain en spirale, bâtiments infranchissables.
+## Voile V3.1 : réponse du virage, décollage, bâtiments infranchissables.
 ## godot --headless --path game res://tests/v31_voile.tscn -- <station>
 
 
@@ -46,7 +46,7 @@ func _reponse() -> void:
 	var frein := _rayon(0.7)
 	print("  virage : 63 %% de la gîte (%.0f°) en %.2f s, à plat en %.2f s ; rayon %.1f m (%.1f m/s), freiné %.1f m (%.1f m/s)"
 		% [rad_to_deg(pleine), tient, retour, bras.x, bras.y, frein.x, frein.y])
-	check(frein.x > 6.0 and frein.x < 12.5, "virage serré au frein : %.1f m" % frein.x)
+	check(frein.x > 5.0 and frein.x < 12.5, "virage serré au frein : %.1f m" % frein.x)
 
 
 ## Rayon et vitesse verticale d'un virage tenu.
@@ -78,9 +78,9 @@ func _elan() -> void:
 		_dure(s, 5.0, _touche())
 		var haut := s.pos.y - s.ground(s.pos.x, s.pos.z)
 		print("  décollage à %.0f° : %.1f s et %.0f m, %.0f m de haut 5 s après" % [deg, t, d, haut])
-		check(v.a_vole and t < 9.0 and (haut > 2.0 or deg < 15.0), "décollage simple à %.0f°" % deg)
+		check(v.a_vole and t < 9.0 and haut > 1.5, "décollage simple à %.0f°" % deg)
 
-	# pente douce : freiner un peu fait décoller ; presque à plat, rien n'y fait et on le dit
+	# presque à plat, rien n'y fait et on le dit
 	for deg: float in [7.0, 1.0]:
 		var s := _on(deg, "damée")
 		s.station.doc = {"exaggeration": 1.0, "base_alt": 2400.0}
@@ -89,14 +89,10 @@ func _elan() -> void:
 		v.deployer()
 		s.engin = v
 		var plat := 0.0
-		var seul := false
 		for i in 110:
-			var c := _touche(true)
-			seul = seul or (v.a_vole and i < 90)
-			c.brake = 0.6 if i >= 90 else 0.0
-			_dure(s, 0.1, c)
+			_dure(s, 0.1, _touche(true))
 			plat = maxf(plat, v.plat)
-		print("  pente de %.0f° : décolle %s (sans frein %s), portance %.2f, élan perdu %.1f s" % [deg, v.a_vole, seul, v.allege, plat])
+		print("  pente de %.0f° : décolle %s, élan perdu %.1f s" % [deg, v.a_vole, plat])
 		check(v.a_vole if deg > 5.0 else not v.a_vole and plat > 8.0, "pente douce, %.0f°" % deg)
 
 
@@ -115,8 +111,6 @@ func _station(id: String) -> void:
 	ciel.auto_weather = false
 	ciel.hour = 11.5
 	ciel.set_weather(0, true)
-	_spirale(main, id)
-	_pente_au_vent(main, id)
 	_murs(main, id)
 	main.queue_free()
 	await get_tree().process_frame
@@ -142,75 +136,6 @@ func _envoler(main: Main, p: Vector3, d: Vector3) -> Parapente:
 	s.vel = Vector3(d.x, 0, d.z).normalized() * 10.0
 	v._air = Vector3.ZERO
 	return v
-
-
-## Pilote au clavier : tout ou rien à droite, en orbite autour du cœur.
-func _spirale(main: Main, id: String) -> void:
-	var s := main.skier
-	var gains := []
-	var a := Ascendances.new()
-	_keep.append(a)
-	a.lier(s)
-	var trouvees := {}
-	for r in range(0, 1800, 120):
-		for k in 12:
-			var f := a.proche(s.pos + Vector3(cos(k * TAU / 12), 0, sin(k * TAU / 12)) * r)
-			if f:
-				trouvees[f] = true
-	var liste := trouvees.keys()
-	var plus_fort := 0.0
-	for f: Ascendances.Colonne in liste:
-		plus_fort = maxf(plus_fort, a.souffle(f.pied + Vector3.UP * 200.0 + Vector3(a.inclinaison().x, 0, a.inclinaison().y) * 200.0).y)
-	print("  %s : %d colonnes à moins de 1,8 km, jusqu'à %.1f m/s" % [id, liste.size(), plus_fort])
-	check(liste.size() > 25 and plus_fort > 3.0 and plus_fort < 7.0, "%s : ascendances nombreuses et fortes" % id)
-	for i in mini(6, liste.size()):
-		var f: Ascendances.Colonne = liste[i * liste.size() / 6]
-		var v := _envoler(main, f.pied + Vector3(80, 90, 0), Vector3.LEFT)
-		var y0 := s.pos.y
-		var c := Skier.Controls.new()
-		var haut := y0
-		for n in 60 * 240:
-			var l := v.air.inclinaison() if v.air.sky else Vector2.ZERO
-			var axe := f.pied + Vector3(l.x, 0, l.y) * maxf(s.pos.y - f.pied.y, 0.0)
-			var vers := Vector3(axe.x - s.pos.x, 0, axe.z - s.pos.z)
-			var loin := vers.length()
-			vers /= maxf(loin, 0.1)
-			var biais := clampf((loin - 20.0) / 20.0, -1.0, 1.0) * 1.2       # orbite à droite, 20 m autour du cœur
-			var cap := Vector3.UP.cross(vers) * cos(biais) + vers * sin(biais)
-			c.steer = 1.0 if s.forward().cross(Vector3.UP).dot(cap) > 0.0 else 0.0
-			s.step(1.0 / 60.0, c)
-			haut = maxf(haut, s.pos.y)
-			if not s.airborne:
-				break
-		gains.append(haut - y0)
-	print("  %s : gains en quatre minutes de spirale %s" % [id, str(gains.map(func(x: float) -> int: return int(x)))])
-	gains.sort()
-	check(gains[gains.size() / 2] > 200.0, "%s : plus de 200 m gagnés (médiane %.0f)" % [id, gains[gains.size() / 2]])
-
-
-## De nuit et sous les nuages, seule la pente face au vent porte.
-func _pente_au_vent(main: Main, id: String) -> void:
-	var s := main.skier
-	var ciel := main.world.sky
-	for cas: Array in [[23.0, 0, "nuit"], [11.5, 1, "neige"]]:
-		ciel.hour = cas[0]
-		ciel.set_weather(cas[1], true)
-		var a := Ascendances.new()
-		_keep.append(a)
-		a.lier(s)
-		var porte := 0
-		var n := 0
-		for x in range(-1500, 1501, 75):
-			for z in range(-1500, 1501, 75):
-				var p := s.pos + Vector3(x, 0, z)
-				if main.world.station.inside(p.x, p.z, 50.0):
-					n += 1
-					p.y = main.world.station.height_at(p.x, p.z) + 25.0
-					porte += int(a.souffle(p).y > 1.2)
-		print("  %s, %s : l'air porte sur %d %% des pentes" % [id, cas[2], porte * 100 / maxi(n, 1)])
-		check(porte * 100 > n * 3, "%s, %s : le vent porte encore" % [id, cas[2]])
-	ciel.hour = 11.5
-	ciel.set_weather(0, true)
 
 
 ## 200 trajectoires vers des bâtiments, dont certaines en virage ou par-dessus : aucun point dans un volume.

@@ -578,8 +578,12 @@ func _unhandled_input(e: InputEvent) -> void:
 		toggle_skins()
 	elif e.is_action_pressed("walk"):
 		toggle_walk()
-	elif e.is_action_pressed("machine"):
+	elif e.is_action_pressed("machine") and e.is_action_pressed("glider"):      # manette : un seul bouton pour les deux
 		toggle_machine()
+	elif e.is_action_pressed("machine"):
+		engins.motoneige()
+	elif e.is_action_pressed("glider"):
+		engins.parapente()
 	elif e.is_action_pressed("replay"):
 		open_replay()
 	elif e.is_action_pressed("lamp"):
@@ -617,7 +621,7 @@ func toggle_walk() -> void:
 		hud.toast("À pied", "Garde la touche de saut pour courir. Télécabines et téléphériques restent ouverts.", UiKit.TEAL)
 
 
-## Prendre ou quitter la motoneige, déployer ou replier le parapente.
+## Bouton de manette commun à la motoneige et au parapente.
 func toggle_machine() -> void:
 	engins.bascule()
 
