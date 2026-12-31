@@ -160,6 +160,9 @@ def construire(st: Station) -> dict:
     village = lambda p, n=3, d=70.0: np.sort(np.hypot(*(lieux - p).T))[:n].max() < d
 
     elements = fetch(st, "routes")
+    acces = st.raw.get("acces", {})      # chemins agricoles ouverts à la voiture : au pas, sans circulation
+    for e in fetch(st, "acces") if acces else []:
+        elements.append({**e, "tags": {"highway": "service", "width": str(acces["chemins"][str(e["id"])]), "maxspeed": "10"}})
     usage: dict[tuple, int] = {}
     voies, pietons, parkings, lampes, arrets = [], [], [], [], []
     for e in elements:
@@ -270,6 +273,7 @@ def construire(st: Station) -> dict:
 
     # ---- voitures garées
     garees = [g for p in parkings for g in places(p, [chaussees, murs, zones], r)]
+    garees += [[*arrondi(st.to_xz(lon, lat)), cap] for lat, lon, cap in acces.get("voitures", [])]
 
     # ---- lampadaires : ceux de la carte, puis un tous les 34 m dans les villages où elle n'en montre pas
     posees: list[np.ndarray] = []
@@ -295,7 +299,7 @@ def construire(st: Station) -> dict:
             if 0.05 < np.hypot(*d) < troncons[i]["w"] / 2 + 0.6:
                 p = np.array((pied.x, pied.y)) - d / np.hypot(*d) * (troncons[i]["w"] / 2 + 0.8)
         lampe(p, d)
-    for q, w in [(f["p"], f["w"]) for f in troncons if not f.get("t") and f["g"] not in ("motorway", "trunk")] + [(q, 1.6) for q in chemins]:
+    for q, w in [(f["p"], f["w"]) for f in troncons if not f.get("t") and f["g"] not in ("motorway", "trunk") and f["v"] > 10] + [(q, 1.6) for q in chemins]:
         for n, i in enumerate(range(1, len(q) - 1, 6)):
             s = 1.0 if n % 2 else -1.0
             c = cote(q, i) * s

@@ -6,6 +6,7 @@ extends Node3D
 const REVEIL := 650.0         ## m autour de l'auberge ; au-delà, tout le monde attend
 const LISIBLE := 14.0         ## distance où l'on lit un prénom
 const CORDE := 6.5            ## m entre le buggy et la planche qu'il tire
+const PLACE := Vector2(38.0, -1.8)   ## place gardée du parking, m depuis l'entrée
 const HALTE := 14.0           ## s devant la terrasse
 const TENUES := {
 	"Michel": {"veste": "dynafit_radical_3l_vert", "pantalon": "picture_object_pant_tabac", "casque": "giro_grid/noir"},
@@ -110,6 +111,7 @@ var station: StationData
 var solids: Solids
 var foule: Foule
 var auberge := Vector2.INF
+var place_logan := Transform3D()   ## place gardée sur le parking : centre au sol, -z vers l'avant
 var buggy: Buggy
 var sabine: Gerant
 var jeremie: Gerant
@@ -125,6 +127,11 @@ func setup(data: StationData) -> void:
 	for p: Dictionary in data.doc.poi:
 		if p.kind == "restaurant" and "Kastelberg" in String(p.name):
 			auberge = Vector2(p.x, p.z)
+			var ou := auberge + PLACE
+			var haut := data.normal_at(ou.x, ou.y)
+			var avant := Vector3(0.52, 0.0, 0.85)
+			avant = (avant - haut * avant.dot(haut)).normalized()
+			place_logan = Transform3D(Basis(avant.cross(haut), haut, -avant), data.ground(ou.x, ou.y) + haut * Trafic.CHAUSSEE)
 
 
 func advance(delta: float, focus: Vector3) -> void:

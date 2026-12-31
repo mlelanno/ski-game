@@ -17,8 +17,13 @@ func _libre_vue(de: Vector3, vers: Vector3) -> void:
 func _ferme(ecart: Vector3, vise: Vector3) -> void:
 	var a := main.world.gerants.auberge
 	var o := main.world.station.ground(a.x, a.y)
+	_play()
+	main.place(main.world.station.ground(a.x + 12.0, a.y + 70.0), Vector3.FORWARD)
+	for i in 60:                      # le monde se déroule autour du joueur, pas de la caméra
+		main.world.advance(1.0 / 60.0, main.skier.pos)
+		await get_tree().process_frame
 	_libre_vue(o + ecart, o + vise)
-	for i in 60:
+	for i in 90:
 		await get_tree().process_frame
 
 
@@ -28,6 +33,17 @@ func _v_auberge() -> void:
 
 func _v_auberge_nord() -> void:
 	await _ferme(Vector3(20, 14, -60), Vector3(0, 2, 0))
+
+
+func _v_parking() -> void:
+	var xf := main.world.gerants.place_logan
+	var repere := MeshKit.new()
+	repere.at(Vector3(0, 0.75, 0), Vector3(1.74, 1.5, 4.45), Palette.VERMILION)
+	var n := MeshKit.instance(repere.mesh())
+	n.transform = xf
+	main.world.add_child(n)
+	await _ferme(Vector3(62, 14, 26), Vector3(34, 0, -8))
+	print("place ", xf.origin, " pente ", rad_to_deg(xf.basis.y.angle_to(Vector3.UP)), " route ", main.world.trafic.relief(xf.origin.x, xf.origin.z), " case ", main.world.trafic._case)
 
 
 func _v_auberge_haut() -> void:
