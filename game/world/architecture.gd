@@ -19,6 +19,7 @@ const PROFILS := {
 	&"plat": [[-0.5, 0.0], [0.5, 0.0]],
 }
 
+const ENCASTRE := 0.8     ## un volume adossé plus profond que cela se prolonge dans le mur
 ## Entrées : largeur et profondeur du perron.
 const PERRONS := {&"zer_porte": Vector2(1.9, 1.4), &"jac_porte": Vector2(3.3, 2.1), &"poi_porte": Vector2(2.6, 1.7), &"nis_porte": Vector2(2.5, 1.9),
 	&"mar_porte": Vector2(1.9, 1.4), &"hall": Vector2(3.1, 2.4), &"egl_porte": Vector2(2.6, 1.7), &"porte_simple": Vector2(1.6, 1.1)}
@@ -400,13 +401,21 @@ func _dur(f: Dictionary, xf: Transform3D, c: Vector3, l: float, w: float, bas: f
 	(f.durs as Array).append([m.x, m.z, l, w, atan2(xf.basis.x.z, xf.basis.x.x), xf.origin.y + bas, xf.origin.y + haut, nom])
 
 
-## Bloc de pierre de `haut` (relatif) jusque sous le point le plus bas de son emprise.
-func _dalle(lot: Modeles.Lot, f: Dictionary, xf: Transform3D, c: Vector3, l: float, w: float, haut: float, nom: String) -> void:
+## Volume adossé à un mur (le plan z = 0), profond de `prof`. Il se prolonge dans le mur : qui s'y trouve pris est
+## repoussé dehors, jamais contre le mur qui le renverrait.
+func _adosse(f: Dictionary, xf: Transform3D, x: float, l: float, prof: float, bas: float, haut: float, nom: String) -> void:
+	var dans := maxf(prof - ENCASTRE, 0.0)
+	_dur(f, xf, Vector3(x, 0, (prof - dans) * 0.5), l, prof + dans, bas, haut, nom)
+
+
+## Bloc de pierre de `haut` (relatif) jusque sous le point le plus bas de son emprise. `dans` : ce que son volume plein
+## prend en plus vers le mur (voir _adosse).
+func _dalle(lot: Modeles.Lot, f: Dictionary, xf: Transform3D, c: Vector3, l: float, w: float, haut: float, nom: String, dans := 0.0) -> void:
 	var m := xf * c
 	var bas := data.footprint(m.x, m.z, l, w, atan2(xf.basis.x.z, xf.basis.x.x)).x - xf.origin.y - 0.4
 	bas = minf(bas, haut - 0.3)
 	_pose(lot, f, &"dalle", xf * _bloc(l, haut - bas, w, Vector3(c.x, bas, c.z)))
-	_dur(f, xf, c, l, w, bas, haut, nom)
+	_dur(f, xf, c - Vector3(0, 0, dans * 0.5), l, w + dans, bas, haut, nom)
 
 
 ## Fenêtre dont l'appui dépasse de la neige : la petite du style à défaut de la grande, sinon un mur nu.
@@ -608,14 +617,13 @@ func _porche(lot: Modeles.Lot, f: Dictionary, v: Dictionary, fixe: Transform3D, 
 	p = PERRONS[nom]
 	_pose(lot, f, nom, fixe, t)
 	var repere := Transform3D(fixe.basis, fixe.origin)
-	_dalle(lot, f, repere, Vector3(0, 0, p.y * 0.5 - 0.1), p.x, p.y + 0.2, 0.02, "Un perron")
+	_dalle(lot, f, repere, Vector3(0, 0, p.y * 0.5 - 0.1), p.x, p.y + 0.2, 0.02, "Un perron", p.y - ENCASTRE)
 	match nom:
 		&"nis_porte":
-			_dur(f, repere, Vector3(0, 0, 0.75), 2.1, 1.5, 0.0, 2.9, "Un sas d'entrée")
+			_adosse(f, repere, 0.0, 2.1, 1.5, 0.0, 2.9, "Un sas d'entrée")
 		&"jac_porte", &"hall", &"poi_porte":
 			var z: float = {&"jac_porte": 1.5, &"hall": 1.5, &"poi_porte": 1.25}[nom]
-			for s: float in [-1.0, 1.0]:
-				_dur(f, repere, Vector3(s * (1.2 if nom == &"hall" else 1.1), 0, z), 0.4, 0.4, 0.0, 2.5, "Un poteau")
+			_adosse(f, repere, 0.0, 2.8 if nom == &"hall" else 2.6, z + 0.2, 0.0, 2.5, "Un porche")      # plein entre ses poteaux : on y tournait en rond
 			_dur(f, repere, Vector3(0, 0, 0.9), p.x, 1.9, 2.4, 3.0, "Un porche")
 		&"zer_porte", &"mar_porte":
 			_dur(f, repere, Vector3(0, 0, 0.5), p.x, 1.0, 2.4, 3.0, "Un auvent")
@@ -642,9 +650,9 @@ func _annexe(lot: Modeles.Lot, f: Dictionary, v: Dictionary, nom: StringName, fi
 		if _occupe(f, v, fixe * Vector3(x * t.x, 0.5, t.y), 0.4):
 			return false
 	if f.fin or lot == null:
-		_dalle(lot, f, fixe, Vector3(0, 0, t.y * 0.5 + 0.02), t.x + 0.1, t.y, haut, "Une assise")
+		_dalle(lot, f, fixe, Vector3(0, 0, t.y * 0.5 + 0.02), t.x + 0.1, t.y, haut, "Une assise", maxf(t.y - ENCASTRE, 0.0))
 	_pose(lot, f, nom, fixe.translated_local(Vector3(0, haut, 0)))
-	_dur(f, fixe, Vector3(0, 0, t.y * 0.5), t.x, t.y, haut, haut + t.z, {&"nis_escalier": "Une citerne", &"ratelier": "Un râtelier à skis"}.get(nom, "Un tas de bois"))
+	_adosse(f, fixe, 0.0, t.x, t.y, haut, haut + t.z, {&"nis_escalier": "Une citerne", &"ratelier": "Un râtelier à skis"}.get(nom, "Un tas de bois"))
 	return true
 
 
@@ -698,9 +706,9 @@ func _facade(lot: Modeles.Lot, f: Dictionary, v: Dictionary, face: Transform3D, 
 				var xb := i * lt - large * 0.5
 				for q: float in [xa, xb]:
 					_pose(lot, f, &"tig_joue" if barre else style.joue, face * Transform3D(Basis(), Vector3(q, y, avance)))
-				_dur(f, face, Vector3((xa + xb) * 0.5, 0, prof * 0.5), xb - xa, prof, y - 0.35, y + 1.15, "Un balcon")
+				_adosse(f, face, (xa + xb) * 0.5, xb - xa, prof, y - 0.35, y + 1.15, "Un balcon")
 				if not barre:  # jambes de force, sous la moitié du plancher
-					_dur(f, face, Vector3((xa + xb) * 0.5, 0, prof * 0.25), xb - xa, prof * 0.5, y - 0.9, y - 0.35, "Un balcon")
+					_adosse(f, face, (xa + xb) * 0.5, xb - xa, prof * 0.5, y - 0.9, y - 0.35, "Un balcon")
 				suite = -1
 			if cache or lot == null and e > 0:
 				continue

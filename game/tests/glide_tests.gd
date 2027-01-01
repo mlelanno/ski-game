@@ -370,7 +370,7 @@ func _water() -> void:
 
 
 ## Pur glissement géométrique, sans le skieur : 15° vers le mur sur 8 m, repoussé par les volumes durs.
-## Vrai si un volume se présente de face (perron, tas de bois, aile, voisin) : le choc n'est plus rasant.
+## Vrai si un volume se présente assez de face pour faire tomber (perron, tas de bois, angle d'une aile) : le choc n'est plus rasant.
 func _barre(s: Skier, start: Vector3, dir: Vector3, along: Vector3, reste: float) -> bool:
 	var q := start
 	while (q - start).dot(along) < minf(reste, 8.0):
@@ -380,9 +380,20 @@ func _barre(s: Skier, start: Vector3, dir: Vector3, along: Vector3, reste: float
 			var h := s.solids.touch(q, Skier.RADIUS, Skier.HEIGHT)
 			if h == null:
 				break
-			if h.normal.dot(along) < -0.5:
+			if h.normal.dot(dir) * 12.0 < -Tuning.HIT_FALL:
 				return true
 			q += h.push + h.normal * 0.02
+	return false
+
+
+## Vrai si un skieur tient en `p`, une fois repoussé par les volumes : entre deux tas de bois serrés, personne n'entre.
+func _tient(s: Skier, p: Vector3) -> bool:
+	for again in 6:
+		p.y = s.ground(p.x, p.z)
+		var h := s.solids.touch(p, Skier.RADIUS, Skier.HEIGHT)
+		if h == null:
+			return true
+		p += h.push + h.normal * 0.02
 	return false
 
 
@@ -408,6 +419,7 @@ func _walls(w: World, s: Skier) -> void:
 	var homes := []            # chaque façade, une seule fois
 	for b: Array in w.station.doc.buildings:
 		homes.append_array([[b, 1.0], [b, -1.0]])
+	var etroits := 0
 	var stops := 0             # gares de remontée : bâties par LiftSystem, essayées par _gares
 	for i in 3000:
 		if tried >= 40 or homes.is_empty():
@@ -432,8 +444,12 @@ func _walls(w: World, s: Skier) -> void:
 					clear = clear and Vector2(q.x - t.x, q.z - t.y).length() > t.z + 0.8
 		if not clear:
 			continue
-		tried += 1
 		var close := wall + out * 0.1
+		if not _tient(s, close):
+			etroits += 1
+			print("  recoin écarté (%.1f, %.1f)" % [close.x, close.z])
+			continue
+		tried += 1
 		for turn: float in [0.0, 1.0]:
 			s.place(close.x, close.z, -out)
 			c.steer = turn
@@ -477,10 +493,11 @@ func _walls(w: World, s: Skier) -> void:
 			else:
 				front += int(fell[0] > 0)
 	s.crashed.disconnect(count)
-	print("%s : %d murs (%d façades de gare écartées), repart en poussant %d, en tournant %d ; rasant sur %d façades dégagées : sans chute %d, vitesse gardée %d ; frontal avec chute %d" % [w.station.id, tried, stops, pushed, steered, libres, graze, kept, front])
-	check(tried >= 5, "%s : assez de murs essayés (%d)" % [w.station.id, tried])
+	print("%s : %d murs (%d façades de gare et %d recoins trop étroits écartés), repart en poussant %d, en tournant %d ; rasant sur %d façades dégagées : sans chute %d, vitesse gardée %d ; frontal avec chute %d" % [w.station.id, tried, stops, etroits, pushed, steered, libres, graze, kept, front])
+	var tout := homes.is_empty()      # petite station : toutes ses façades ont été vues
+	check(tried >= 5 or tout, "%s : assez de murs essayés (%d)" % [w.station.id, tried])
 	check(pushed == tried and steered == tried, w.station.id + " : on repart toujours d'un mur")
-	check(libres >= 5 and graze == libres and kept >= libres * 0.9, w.station.id + " : un choc rasant glisse le long du mur")
+	check((libres >= 5 or tout) and graze == libres and kept >= libres * 0.9, w.station.id + " : un choc rasant glisse le long du mur")
 	check(front == tried, w.station.id + " : un choc frontal rapide fait tomber")
 
 

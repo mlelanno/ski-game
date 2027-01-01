@@ -329,6 +329,8 @@ func _hurdle(w: World, q: Vector2) -> float:
 	for t: Vector3 in w.station.trees_near(q.x, q.y):
 		var gap := Vector2(q.x - t.x, q.y - t.y).length() - t.z
 		out = maxf(out, 1500.0 if gap < 0.8 else (40.0 if gap < 2.2 else 0.0))
+	if w.station.normal_at(q.x, q.y).y < 0.65:   # plus de 49° : on ne longe pas une falaise pour contourner un mur
+		out = maxf(out, 300.0)
 	_hurdles[cell] = out
 	return out
 

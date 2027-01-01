@@ -535,6 +535,7 @@ func _cote(d: Vector3, vise: float, angle := 40.0) -> void:
 	main.cam.look_at(v.to_global(Vector3(0, vise, 0)))
 	main.cam.fov = angle
 	for i in 30:
+		main.world.update_view(main.cam)
 		await get_tree().process_frame
 
 
