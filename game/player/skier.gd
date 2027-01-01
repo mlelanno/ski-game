@@ -1047,7 +1047,8 @@ func _renverse(hit: Solids.Hit) -> bool:
 	var autre: Pnj = hit.solid.qui
 	if autre.en_course and mode != Mode.MARCHE and fall_timer <= 0.0 and autre.s.fall_timer <= 0.0:
 		var fort := -(vel - autre.s.vel).dot(hit.normal)      # entre coureurs, seul l'écart de vitesse compte
-		if fort < Tuning.HIT_FALL:
+		if fort < Tuning.HIT_FALL or vel.dot(hit.normal) > 0.0:      # percuté par-derrière, il est poussé, pas renversé
+			fort = minf(fort, Tuning.HIT_FALL)
 			pos += hit.normal * hit.push.length() * 0.6
 			vel += hit.normal * maxf(fort, 0.0) * 0.6
 			autre.epaule(-hit.normal, hit.push.length() * 0.45, maxf(fort, 0.0))

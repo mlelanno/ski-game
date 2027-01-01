@@ -252,6 +252,7 @@ var _arret := 0.0
 ## Toute l'étape au pilote, du générique au classement : il skie, rien n'est noté à sa place.
 ## `dur` : au plus difficile, il laisse une porte de côté. `facile` : pour aller loin au tableau.
 ## `photo` : le temps du meilleur est collé au sien, pour voir une arrivée au centième.
+var _raison := ""
 var _photo := false
 
 
@@ -315,6 +316,8 @@ func _conduire(nom: String, dur: bool) -> bool:
 	var chutes := 0
 	var bas := false
 	var mots := {}
+	if not main.skier.crashed.is_connected(_tombe):
+		main.skier.crashed.connect(_tombe)
 	var attente := 0.0
 	while t < 260.0:
 		await get_tree().process_frame
@@ -350,7 +353,7 @@ func _conduire(nom: String, dur: bool) -> bool:
 				mots[co.mot] = true
 			if main.skier.fall_timer > 0.0 and not bas:
 				chutes += 1
-				print("        chute à %.1f s, %d km/h, porte %d : %s" % [co.temps, roundi(main.skier.speed() * 3.6), co.porte, main.hud._dite])
+				print("        chute à %.1f s, %d km/h, porte %d : %s" % [co.temps, roundi(main.skier.speed() * 3.6), co.porte, _raison])
 			bas = main.skier.fall_timer > 0.0
 			var d := INF
 			for r: Dictionary in co.rivaux:
@@ -440,3 +443,8 @@ func _ecran(nom: String) -> void:
 	if _dossier:
 		await RenderingServer.frame_post_draw
 		get_viewport().get_texture().get_image().save_png("%s/%s.png" % [_dossier, nom])
+
+
+func _tombe(raison: String) -> void:
+	var l: Array = main.courses.rivaux.map(func(r: Dictionary) -> String: return "%.1f m à %d km/h" % [r.pnj.s.pos.distance_to(main.skier.pos), roundi(r.pnj.v * 3.6)])
+	_raison = "%s ; rivaux : %s" % [raison, ", ".join(l)]
