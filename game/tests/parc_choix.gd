@@ -273,13 +273,13 @@ func _pipe(f: Dictionary) -> void:
 			var q := o + d * s + r * c
 			var m := _mesurer(q, d, f.reel, PackedVector2Array(), {}, 11.5)
 			if m and (mieux.is_empty() or m.note > mieux.note):
-				for long: float in [70.0, 60.0, 50.0]:      # plus court si la sortie l'exige
-					var pris := mats.any(func(x: Vector2) -> bool: return Geometry2D.get_closest_point_to_segment(x, q, q + d * long).distance_to(x) < 12.0)
+				for long: float in [70.0, 60.0, 50.0, 45.0]:      # plus court si la sortie l'exige
+					var pris := mats.any(func(x: Vector2) -> bool: return Geometry2D.get_closest_point_to_segment(x, q, q + d * long).distance_to(x) < 11.7)
 					if long <= float(m.long) and not pris and _sortie(q + d * long, d):
 						m.long = long
 						mieux = m
 						break
-			s += 5.0
+			s += 3.0
 	if mieux:
 		f.pipe = {"x": mieux.x, "z": mieux.z, "cx": mieux.cx, "cz": mieux.cz, "long": mieux.long}
 
