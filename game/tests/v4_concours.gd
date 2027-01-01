@@ -1,6 +1,6 @@
 extends "res://tests/ui_check.gd"
-## Concours de figures, joué en entier : godot res://tests/v4_concours.tscn -- <station> [dossier de captures ou -] [big_air]
-## Passage 1 : sauts sur place, sur une lèvre (0). Passage 2 : figures. Passage 3 : figure et chute, ou la même figure en big air. Puis le tableau final.
+## Concours de figures, joué en entier : godot res://tests/v4_concours.tscn -- <station> [dossier de captures ou -] [big_air | big_air_varie] [niveau 0 à 2]
+## Passage 1 : sauts sur place, sur une lèvre (0). Passage 2 : figures. Passage 3 : figure et chute, ou la même figure en big air (un frontflip si « varie », qui doit alors gagner en facile et en normal). Puis le tableau final.
 
 const PAS := 1.0 / 60.0
 ## Une figure par taille : salto, vrille, durée de la touche (s).
@@ -9,6 +9,7 @@ const FIGURES := {"petit": [0.0, 1.0, 1.4], "moyen": [1.0, 0.0, 1.15], "grand": 
 var fin := {}
 var vues := {}
 var big := false
+var varie := false
 var tombe := false                ## chute au dernier passage
 
 
@@ -16,9 +17,12 @@ func _ready() -> void:
 	var a := OS.get_cmdline_user_args()
 	out = a[1] if a.size() > 1 and a[1] != "-" else ""
 	big = a.size() > 2
+	varie = big and a[2] == "big_air_varie"
 	Save.persistent = false
 	Save.settings = Save.DEFAULTS.duplicate(true)
 	Save.settings.presentation_tele = false
+	if a.size() > 3:
+		Save.settings.difficulte_courses = int(a[3])
 	Save.progress = {"derniere": a[0]}
 	GameInput.install()
 	seed(3)
@@ -79,9 +83,10 @@ func _jouer() -> void:
 	for n in 3:
 		await _passage(co, c, n)
 		if n == 0:
-			check(c.refaire() and c.phase == Concours.Phase.ATTENTE and c.totaux.is_empty(), "une manche se refait")
-			await _passage(co, c, n)
-			check(not c.refaire(), "mais une seule fois")
+			if Courses.niveau() < 2:
+				check(c.refaire() and c.phase == Concours.Phase.ATTENTE and c.totaux.is_empty(), "une manche se refait")
+				await _passage(co, c, n)
+			check(not c.refaire(), "pas une fois de plus")
 		tombe = c.chutes > 0
 		check(c.phase == Concours.Phase.NOTES, "passage %d noté : %s, total %d, figures %s, chutes %d" % [n + 1, c.notes, c.totaux[-1],
 			c.figures.map(func(f: Dictionary) -> String: return "%s (%.1f m, propreté %.2f)" % [f.nom, f.hauteur, f.proprete]), c.chutes])
@@ -99,7 +104,11 @@ func _jouer() -> void:
 	print("  tableau : ", fin.tableau.map(func(x: Dictionary) -> String: return "%d %s %s %d %s" % [x.place, x.nom, x.pays, x.v, x.passages]), " médaille ", fin.medaille)
 	check(c.totaux[0] == 0, "sauter sur place vaut 0")
 	check(c.totaux[1] > (35 if big else 45), "de vraies figures sont payées : %d" % c.totaux[1])
-	if big:
+	if varie:
+		check(not c.repete and int(fin.valeur) == c.totaux[1] + c.totaux[2], "deux figures différentes, comptées en entier : %s" % [c.totaux])
+		check((fin.medaille == 3) == (Courses.niveau() < 2), "l'or en facile et en normal, pas au plus dur : niveau %d, médaille %d" % [Courses.niveau(), fin.medaille])
+	elif big:
+		check(fin.medaille < 3, "répéter la même figure ne suffit pas : médaille %d" % fin.medaille)
 		check(c.repete and int(fin.valeur) == c.totaux[1] + c.totaux[2], "deux meilleurs additionnés, figure répétée réduite : %s" % [c.totaux])
 	elif tombe:                              # l'aide rattrape parfois le salto tenu trop longtemps
 		check(c.totaux[2] > 0 and c.totaux[2] < c.totaux[1] * 0.6, "une chute coûte cher, sans tomber à zéro : %d" % c.totaux[2])
@@ -173,11 +182,12 @@ func _passage(co: Courses, c: Concours, n: int) -> void:
 						m = x
 				k.jump_held = ou > -4.0 and (ou < 0.0 or s.airborne)
 				if s.airborne or (ou > -1.5 and ou < 0.0):
-					var f: Array = [1.0, 0.0, 0.45 if big else 9.0]
+					var f: Array = [-1.0 if varie and n == 2 else 1.0, 0.0, 0.45 if big else 9.0]
 					if m and n == 1 and not big:
 						f = FIGURES[m.taille]
 					var tenue: bool = ou > -1.5 and (ou < 0.0 or s.air_time < f[2])
-					k.brake = f[0] * float(tenue)
+					k.brake = maxf(f[0], 0.0) * float(tenue)
+					k.tuck = maxf(-f[0], 0.0) * float(tenue)
 					k.steer = f[1] * float(tenue)
 					k.grab_a = ou > 0.0 and s.air_time > 0.25 and s.figure_air.reste > 0.4 and f[2] < 9.0
 					if s.air_time > 0.9 and ou > 0.0 and m.taille == "grand":
@@ -190,5 +200,11 @@ func _passage(co: Courses, c: Concours, n: int) -> void:
 			if s.airborne != avant and n:
 				print("    %s %.1f m/s, %.2f s" % ["envol" if s.airborne else "pose", s.speed(), s.air_time])
 			avant = s.airborne
+		var posees := c.figures.size()
 		_pas(co)
+		if out and c.phase == Concours.Phase.PASSAGE and c.figures.size() > posees and not vues.has("ecran") and "flip" in c.figures[-1].nom:
+			vues.ecran = true                # l'écran du stade, avec le nom de la figure
+			for i in 3:
+				await get_tree().process_frame
+			c.stade._vue.get_texture().get_image().save_png(out + "/concours_ecran.png")
 		t += PAS
