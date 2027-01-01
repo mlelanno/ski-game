@@ -67,6 +67,7 @@ func _ready() -> void:
 	_chute_en_vol()
 	_rival()
 	_noms()
+	await _butters()
 	print("Figures : %d réussis, %d échecs" % [passed, failed])
 	get_tree().quit(1 if failed else 0)
 
@@ -378,6 +379,122 @@ func _chute_en_vol() -> void:
 
 
 ## La figure imposée d'un rival tourne le corps, avant ou après pose_from, puis s'efface au sol.
+## Un butter au clavier. `plan` : [secondes depuis le départ, touche, enfoncée]. L'élan du saut est relâché à 0,35 s.
+func _butter(deg: float, v: float, plan: Array, duree: float, board := false, modele := false) -> Dictionary:
+	var s := Essai.new()
+	s.board = board
+	s.figure_air.garde_vitesse = _course
+	var neige: SnowField = SIM.Fixed.new("damée")
+	_keep.append(neige)
+	s.setup(Rampe.new(deg, 0.0), neige)
+	s.place(0.0, 5.0, Vector3(0, 0, 1))
+	s.vel = (s.forward() - s.normal * s.forward().dot(s.normal)).normalized() * v
+	var m: SkierModel = null
+	if modele:
+		m = SkierModel.new()
+		add_child(m)
+		m.dress(0, board)
+	var c := Skier.Controls.new()
+	var o := {"figures": [], "chutes": [], "temps": 0.0, "sens": 0.0, "flip": 0.0, "cap": 0.0, "course": 0.0, "vite": 0.0, "fin": -1.0, "sauts": 0, "bas": 9.0, "haut": -9.0, "leve": 9.0, "skieur": s}
+	s.figure.connect(func(f: Dictionary) -> void:
+		if f.has("butter"):
+			o.figures.append(f))
+	s.crashed.connect(func(r: String) -> void: o.chutes.append(r))
+	var ligne := [[0.15, "E", true], [0.35, "E", false]] + plan
+	var fait := 0
+	var t := 0.0
+	ligne.sort_custom(func(a: Array, b: Array) -> bool: return a[0] < b[0])
+	while t < duree:
+		await get_tree().process_frame
+		while fait < ligne.size() and t >= float(ligne[fait][0]):
+			_touche(ligne[fait][1], ligne[fait][2])
+			fait += 1
+		c.lire()
+		var vol := s.airborne
+		var yaw := s.yaw
+		var en := s.butter.sens
+		s.step(DT, c)
+		t += DT
+		o.sauts += int(s.airborne and not vol)
+		if s.airborne:
+			o.flip = maxf(o.flip, absf(s.figure_air.flip))
+		if m:
+			m.pose_from(s, c, DT)
+		if s.butter.sens != 0.0:
+			o.temps += DT
+			o.sens = s.butter.sens
+			o.vite = s.speed()
+			o.course = maxf(o.course, absf(s.pos.x))
+			if en != 0.0:
+				o.cap = maxf(o.cap, absf(wrapf(s.yaw - yaw, -PI, PI)))
+			if m and s.butter._temps > 0.8:
+				_toucher(s, m, o, board)
+		elif en != 0.0 and o.fin < 0.0:
+			o.fin = t
+	for k: String in TOUCHES:
+		_touche(k, false)
+	if m:
+		m.queue_free()
+	return o
+
+
+## Hauteur des skis au-dessus de la neige : point le plus bas, et bout levé.
+func _toucher(s: Skier, m: SkierModel, o: Dictionary, board: bool) -> void:
+	for n: MeshInstance3D in ([m._plank] if board else m._skis):
+		var flex: float = (n.material_override as ShaderMaterial).get_shader_parameter("flex")
+		var bas := 9.0
+		var bouts := [0.0, 0.0]
+		for i in 33:
+			var z := lerpf(-1.0, 1.0, i / 32.0) * (0.72 if board else 0.80)
+			var p := n.global_transform * Vector3(0.0, flex * z * z * 1.3, z)
+			var h := (p - Vector3(p.x, s.station.height_at(p.x, p.z), p.z)).dot(s.normal)
+			bas = minf(bas, h)
+			bouts[0 if i == 0 else 1] = h
+		o.bas = minf(o.bas, bas)
+		o.haut = maxf(o.haut, bas)
+		o.leve = minf(o.leve, bouts[1] if s.butter.sens > 0.0 else bouts[0])
+
+
+func _butters() -> void:
+	for board: bool in [false, true]:
+		for deg: float in [0.0, 14.0]:
+			for cas: Array in [["W", 1.0, "Nose butter"], ["S", -1.0, "Tail butter"]]:
+				for quand: float in [0.0, 0.5]:      # tenue avant le saut, puis pressée en l'air
+					var o: Dictionary = await _butter(deg, 9.0, [[quand, cas[0], true], [2.6, cas[0], false]], 3.2, board, true)
+					var titre := "%s, %.0f°, %s à %.1f s" % ["Snowboard" if board else "Ski", deg, cas[2], quand]
+					print("%s : %.2f s, %.1f m/s, appui %.3f à %.3f m, bout levé %.2f m, %s" % [titre, o.temps, o.vite, o.bas, o.haut, o.leve, o.figures.map(func(f: Dictionary) -> String: return "%s %d pts" % [f.nom, f.points])])
+					check(o.sens == cas[1] and o.temps > 1.0 and absf(o.fin - 2.6) < 0.1, "%s : tenu %.2f s, fini à %.2f" % [titre, o.temps, o.fin])
+					check(o.flip < 0.1 and o.chutes.is_empty(), "%s : ni salto ni chute" % titre)
+					check(o.figures.size() == 1 and o.figures[0].nom == cas[2] and o.figures[0].points > 0, "%s : annoncé une fois" % titre)
+					check(o.bas > -0.03 and o.haut < 0.04 and o.leve > 0.2, "%s : en appui sur la neige (%.3f à %.3f, levé %.2f)" % [titre, o.bas, o.haut, o.leve])
+					if deg == 0.0:
+						check(o.vite > 4.0 and o.vite < 9.0, "%s : ni poussée ni frein (%.1f m/s)" % [titre, o.vite])
+		var tour: Dictionary = await _butter(6.0, 9.0, [[0.5, "W", true], [1.2, "D", true], [2.95, "D", false], [3.2, "W", false]], 5.0, board, true)
+		print("Pivot : ", tour.figures)
+		check(tour.figures.size() == 1 and tour.figures[0].nom == "Nose butter 360" and tour.chutes.is_empty(), "nose butter 360 %s" % [tour.figures])
+		check(tour.cap < 0.01 and tour.course < 0.1, "pivot : cap et course inchangés (%.3f, %.2f m)" % [tour.cap, tour.course])
+		var demi: Dictionary = await _butter(6.0, 9.0, [[0.5, "S", true], [1.2, "A", true], [2.1, "A", false], [2.3, "S", false]], 4.0, board)
+		check(demi.figures.size() == 1 and demi.figures[0].nom == "Tail butter 180" and demi.skieur.arriere and demi.chutes.is_empty(), "tail butter 180 : sortie en arrière %s" % [demi.figures])
+	var travers: Dictionary = await _butter(10.0, 9.0, [[0.5, "W", true], [1.2, "D", true], [1.75, "D", false], [1.8, "W", false]], 4.0)
+	var s: Skier = travers.skieur
+	check(travers.chutes.is_empty() and s.fall_timer <= 0.0, "fini en travers : pas de chute")
+	var saut: Dictionary = await _butter(6.0, 9.0, [[0.5, "W", true], [1.6, "D", true], [2.0, "E", true], [2.2, "E", false], [2.4, "D", false], [2.5, "W", false], [2.5, "S", true], [3.8, "S", false]], 4.5)
+	print("Enchaînés : ", saut.figures.map(func(f: Dictionary) -> String: return f.nom), ", sauts ", saut.sauts)
+	check(saut.sauts == 2 and saut.figures.size() == 2 and str(saut.figures[1].nom).begins_with("Tail") and saut.chutes.is_empty() and saut.flip < 0.1, "nose, saut, tail : enchaînés")
+	_course = true
+	var w: Dictionary = await _butter(10.0, 12.0, [[0.0, "W", true]], 2.5)
+	check(w.temps == 0.0 and w.chutes.is_empty(), "W tenu en course : pas de butter")
+	w = await _butter(10.0, 12.0, [[0.0, "W", true], [0.4, "W", false], [0.55, "W", true]], 2.5)
+	check(w.temps > 0.5, "W repressé en course : butter")
+	_course = false
+	var lent: Dictionary = await _butter(0.0, 1.0, [[0.5, "S", true]], 7.0)
+	check(lent.temps > 0.5 and lent.fin > 0.0 and lent.figures.is_empty(), "presque à l'arrêt, les skis se reposent (%.1f s)" % lent.fin)
+	var b := {"butter": "nose", "nom": "Nose butter", "duree": 2.0, "flips": 0.0, "vrilles": 0.0, "distance": 12.0}
+	check(Figures.points(b, ["Nose butter"]) * 5 < Figures.points(b, []), "butter répété : presque rien")
+	b.duree = 0.3
+	check(Figures.points(b, []) == 0, "butter très court : rien")
+
+
 func _rival() -> void:
 	for apres in [false, true]:
 		var s := _en_vol()

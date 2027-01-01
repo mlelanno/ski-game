@@ -95,6 +95,14 @@ const FIG_AIDE_TEMPS := 0.35     ## sur ce temps (s)
 const FIG_PROPRE := 0.26         ## écart (rad) d'une réception propre
 const FIG_MAIN := 0.62           ## au-delà, une main touche la neige
 const FIG_PENCHE := 1.02         ## au-delà, on tombe
+# Butters : en appui sur les spatules ou les talons après un petit saut.
+const BUTTER_AIR := 1.25         ## saut voulu plus court que cela : W et S préparent un butter, pas un salto (s)
+const BUTTER_TOUR := 3.4         ## pivot, direction à fond (rad/s) : un 360 en 2 s environ
+const BUTTER_FROTTE := Vector2(0.3, 1.2)     ## freinage dans l'axe puis en travers (m/s²)
+const BUTTER_ARRET := 0.6        ## plus lent que cela pendant une seconde, on repose les skis (m/s)
+const BUTTER_CONTACT := 0.61     ## du pied à l'appui dans la neige (m)
+const BUTTER_PIQUE := Vector2(0.24, 0.27)    ## inclinaison des skis, puis de la planche
+const BUTTER_FLEX := Vector2(0.15, 0.17)     ## et leur flexion : voir skier.gdshader
 const FIG_GRAB := 0.22           ## durée minimale d'un grab (s)
 const HARD_LANDING := 7.0        ## choc (m/s) à partir duquel on vacille
 const FALL_LANDING := 11.5       ## choc qui fait tomber quand on se pose mal

@@ -72,6 +72,7 @@ var airborne := false
 var air_time := 0.0
 var spin := 0.0
 var figure_air := SkierAir.new()   ## le corps en l'air : saltos, vrilles, grabs
+var butter := SkierButter.new()     ## appui sur les spatules ou les talons après un petit saut
 var recu := Vector2.ZERO           ## corps penché au moment de toucher, vu des skis : à droite, en arrière
 var recu_age := 9.0                ## temps depuis cette réception (s)
 var recu_main := 0.0               ## 1 = une main à la neige pour se rattraper
@@ -245,6 +246,7 @@ func place(x: float, z: float, heading: Vector3 = Vector3.ZERO) -> void:
 	fall_timer = 0.0
 	spin = 0.0
 	figure_air.reset()
+	butter.reset()
 	recu_age = 9.0
 	arriere = false
 	_demi = false
@@ -305,6 +307,8 @@ func _tick(dt: float, c: Controls) -> void:
 			return
 	if fall_timer > 0.0:
 		c = _fall(dt)
+	if butter.sens != 0.0:
+		c = butter.tick(self, dt, c)
 	var from := pos
 	if _ticks % 3 == 0:
 		_read_snow(0.3)
@@ -591,7 +595,7 @@ func _glide(dt: float, c: Controls) -> void:
 	if water_kind == Wet.OPEN:
 		_splash(dt, c)
 	elif parc and parc.rail(self, dt, c):
-		pass
+		butter.finir(self)
 	elif mode == Mode.PEAUX and fall_timer <= 0.0:
 		_climb(dt, c)
 	elif mode == Mode.MARCHE and fall_timer <= 0.0:
@@ -819,8 +823,8 @@ func _mark(dt: float, v: float) -> void:
 	if fall_timer > Tuning.RISE_TIME:   # le corps creuse une large marque
 		snow.carve(pos, Vector3(vel.z, 0, -vel.x).normalized(), 0.0, minf(0.10 + depth * 0.6, 0.45), true)
 		return
-	var a := yaw - braking * 1.1 * signf(edge if absf(edge) > 0.05 else fall_side)
-	snow.carve(pos, Vector3(cos(a), 0, -sin(a)), edge, maxf(sink, 0.012 + 0.03 * absf(edge) * (1.0 - smoothstep(0.6, 0.95, hardness))), board)
+	var a := yaw - butter.tour - braking * 1.1 * signf(edge if absf(edge) > 0.05 else fall_side)
+	snow.carve(butter.contact(self), Vector3(cos(a), 0, -sin(a)), edge, maxf(sink, 0.012 + 0.03 * absf(edge) * (1.0 - smoothstep(0.6, 0.95, hardness))), board)
 
 
 ## Avance les pieds, puis dessine leurs contacts : traits de ski, empreintes, trous de bâton.
@@ -888,6 +892,7 @@ func _take_off(up: float, saute := false) -> void:
 	if saute:
 		_saut = _ticks
 	figure_air.partir(self, _ticks - _saut < 40)      # la lèvre peut retoucher les skis juste après le saut
+	butter.envol(self, saute)
 
 
 func _air(dt: float, c: Controls) -> void:
@@ -908,7 +913,9 @@ func _air(dt: float, c: Controls) -> void:
 	var g := _support()
 	if pos.y <= g:
 		pos.y = g
+		butter.avant_sol(self)
 		_land()
+		butter.apres_sol(self)
 
 
 func _land() -> void:
@@ -988,6 +995,7 @@ func _crash(reason: String, before := Vector3.INF) -> void:
 		return
 	if airborne:
 		_finir_figure(false)
+	butter.finir(self, false)
 	arriere = false
 	_mishap = _ticks
 	fall_impact = vel if before == Vector3.INF else before
