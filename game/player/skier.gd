@@ -924,7 +924,6 @@ func _land() -> void:
 	# Une pente raide ou de la neige profonde adoucit la réception.
 	var felt := impact * (1.0 - 0.40 * softness() * clampf(depth * 2.0, 0.0, 1.0))
 	leg = minf(leg, 0.0)
-	_leg_v = -felt * 0.8
 	_sink_v = felt * 0.35
 	var flat := Vector2(vel.x, vel.z)
 	var off := 0.0
@@ -936,10 +935,14 @@ func _land() -> void:
 		if flat.length() < 5.0:
 			off = 0.0
 	turn *= 0.3
+	# Bien droit sur ses skis, on encaisse un choc bien plus fort que penché ou de travers.
+	var rate := maxf(penche / Tuning.FIG_PENCHE, off / Tuning.FALL_ANGLE)
+	var droit := 1.0 - smoothstep(0.5, 1.05, rate)
+	_leg_v = -minf(felt, lerpf(felt, Tuning.LEG_LANDING, droit)) * 0.8
 	if felt > Tuning.DEATH_LANDING and water_kind != Wet.OPEN:
 		_die("Une chute de trop haut")
 	elif fall_timer <= 0.0:
-		if felt > Tuning.FALL_LANDING * gear.choc:
+		if felt > lerpf(Tuning.FALL_LANDING, Tuning.FALL_LANDING_DROIT, droit) * gear.choc:
 			_crash("Réception trop rude")
 		elif penche > Tuning.FIG_PENCHE:
 			_crash("Réception ratée")
@@ -947,12 +950,11 @@ func _land() -> void:
 			_crash("Réception de travers")
 		else:
 			# Un petit écart se rattrape en fléchissant, un plus grand avec une main à la neige.
-			var rate := maxf(penche / Tuning.FIG_PENCHE, off / Tuning.FALL_ANGLE)
 			recu = Vector2(haut.x, haut.z)
 			recu_age = 0.0
 			recu_main = smoothstep(0.0, 0.2, rate - Tuning.FIG_MAIN / Tuning.FIG_PENCHE)
 			vel *= 1.0 - 0.3 * maxf(rate - 0.3, 0.0)
-			_wobble(maxf(felt - Tuning.HARD_LANDING * gear.choc, 0.0) * 0.16 + maxf(rate - Tuning.FIG_PROPRE / Tuning.FIG_PENCHE, 0.0) * 0.8)
+			_wobble(maxf(felt - Tuning.HARD_LANDING * gear.choc, 0.0) * lerpf(0.16, 0.05, droit) + maxf(rate - Tuning.FIG_PROPRE / Tuning.FIG_PENCHE, 0.0) * 0.8)
 	if water and water_kind != Wet.NONE:
 		water.call("touch", pos, vel, 1.0 + impact / 3.0)
 	landed.emit(impact, air_time, spin + tour)
