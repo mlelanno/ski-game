@@ -60,11 +60,9 @@ func _saut(nom: String, steer: float, brake: float, tuck: float, grab: bool, fin
 	planche.save_png("%s/%s_%s.png" % [out, id, nom])
 	print("%s : %s" % [nom, dites])
 	dit(dites.size() == 1 and dites[0].reussie, "%s annoncé et posé" % nom)
-	var lus := []
-	for l: Label in main.hud._toasts.find_children("*", "Label", true, false):
-		lus.append(l.text)
-	print("messages : %s" % [lus])
-	dit(dites.size() == 1 and dites[0].nom in lus, "%s : message à l'écran" % nom)
+	var h := main.hud
+	dit(dites.size() == 1 and h._figure.is_visible_in_tree() and h._figure.modulate.a > 0.5 and h._figure_nom.text == dites[0].nom,
+		"%s : message à l'écran, « %s, %s »" % [nom, h._figure_nom.text, h._figure_points.text])
 	main.world.update_view(main.cam)
 	await get_tree().create_timer(0.5).timeout
 	await RenderingServer.frame_post_draw
