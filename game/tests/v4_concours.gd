@@ -10,6 +10,7 @@ var fin := {}
 var vues := {}
 var big := false
 var varie := false
+var mesure := {}                 ## envols et retombées déjà contrôlés
 var tombe := false                ## chute au dernier passage
 
 
@@ -188,7 +189,7 @@ func _passage(co: Courses, c: Concours, n: int) -> void:
 						m = x
 				k.jump_held = ou > -4.0 and (ou < 0.0 or s.airborne)
 				if s.airborne or (ou > -1.5 and ou < 0.0):
-					var f: Array = [-1.0 if varie and n == 2 else 1.0, 0.0, 0.45 if big else 9.0]
+					var f: Array = [-1.0 if varie and n == 2 else 1.0, 0.0, (0.8 if m and m.taille == "moyen" else 0.45) if big else 9.0]
 					if m and n == 1 and not big:
 						f = FIGURES[m.taille]
 					var tenue: bool = ou > -1.5 and (ou < 0.0 or s.air_time < f[2])
@@ -203,6 +204,15 @@ func _passage(co: Courses, c: Concours, n: int) -> void:
 					var q := Vector2(s.pos.x, s.pos.z) - (c.e.depart as Vector2)
 					var vise := atan2(-c.e.cap.x, -c.e.cap.y) + clampf(q.dot(Vector2(-c.e.cap.y, c.e.cap.x)) * 0.06, -0.35, 0.35)
 					k.steer = clampf(-wrapf(vise - s.yaw - (PI if s.arriere else 0.0), -PI, PI) * 2.5, -1.0, 1.0)
+			if s.airborne != avant and n and big and (s.airborne or c._passe(s) > 0.0) and not mesure.has(n * 2 + int(avant)):
+				mesure[n * 2 + int(avant)] = true
+				var m: Dictionary = c._saut
+				var d := c._passe(s)
+				if s.airborne:
+					check(d > -1.0 and d < 1.0, "envol à la lèvre (%.1f m), %s" % [d, m.taille])
+				else:
+					check(d > float(m.genou) - float(m.levre) and d < float(m.long) - float(m.levre),
+						"retombée à %.1f m, réception de %.1f à %.1f m" % [d, float(m.genou) - float(m.levre), float(m.long) - float(m.levre)])
 			if s.airborne != avant and n:
 				print("    %s %.1f m/s, %.2f s ; prévu %.1f m/s, %.2f s" % ["envol" if s.airborne else "pose", s.speed(), s.air_time, tremplins[0].allure, tremplins[0].air])
 			avant = s.airborne
