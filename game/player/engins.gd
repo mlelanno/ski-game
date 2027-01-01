@@ -260,6 +260,8 @@ func quitter() -> void:
 	if s.engin == logan:
 		_garer_logan(s.pos if not s.airborne else main.world.station.ground(s.pos.x, s.pos.z), s.yaw)
 	s.engin = null
+	if s.airborne:
+		s.air_time = 0.0            # le vol sous la voile n'est pas un saut à ski
 	main.model.libre()
 	if voile:
 		voile.visible = false

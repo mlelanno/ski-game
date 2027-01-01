@@ -115,6 +115,11 @@ func percent() -> float:
 	return sum / CATEGORIES.size() * 100.0
 
 
+## Sauts, pistes, enchaînements et slaloms ne comptent qu'à ski ou en snowboard, sans engin.
+static func a_ski(s: Skier) -> bool:
+	return s.engin == null and s.mode == Skier.Mode.GLISSE
+
+
 func update(delta: float, s: Skier, riding: bool) -> void:
 	_tick -= delta
 	_pas += delta
@@ -131,7 +136,7 @@ func update(delta: float, s: Skier, riding: bool) -> void:
 	if not riding:
 		_check_runs(p, s)
 		_check_secrets(s)
-		if slalom < 0 and Time.get_ticks_msec() / 1000.0 - _last_slalom_exit > 4.0:
+		if slalom < 0 and a_ski(s) and Time.get_ticks_msec() / 1000.0 - _last_slalom_exit > 4.0:
 			_check_slalom_start(p, s)
 	_check_places(s)
 	legendes.suivre(_pas, s)
@@ -147,7 +152,7 @@ func _check_runs(p: Vector2, s: Skier) -> void:
 		for j in range(-1, 2):
 			for e: Array in _grid.get(cell + Vector2i(i, j), []):
 				var d := (e[2] as Vector2).distance_to(p)
-				if d < 32.0 and s.mode == Skier.Mode.GLISSE:
+				if d < 32.0 and a_ski(s):
 					var run: Dictionary = e[0]
 					if not run.seen.has(e[1]):
 						run.seen[e[1]] = true
@@ -210,7 +215,7 @@ func _slalom_step(s: Skier) -> void:
 	var g: Array = gates[slalom_gate]
 	var dir := Vector2(cos(g[2]), sin(g[2]))
 	var off := Vector2(s.pos.x - float(g[0]), s.pos.z - float(g[1]))
-	if off.length() > 160.0:
+	if off.length() > 160.0 or not a_ski(s):
 		toast.emit("Slalom abandonné", "Tu peux repartir du portique quand tu veux.", Color("8a97a8"))
 		_end_slalom()
 		return
