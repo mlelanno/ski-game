@@ -666,12 +666,12 @@ const VOLUMES := {
 
 
 func _volumes(nom: String, xf: Transform3D, sol: float) -> void:
-	if nom == "gare_fixe":   # les deux contrefiches, par tronçons qui suivent leur pente
-		for s: float in [-1.0, 1.0]:
-			for i in 6:
-				var t := (1.7 + i) / 8.8
-				_dur(xf, Vector3(s * (0.3 + 0.55 * t), 0, -0.4 - 3.8 * t), Vector2(0.34, 0.6),
-						xf.origin.y + 0.3 - 8.8 * t - 0.5, xf.origin.y + 0.3 - 8.8 * t + 0.5, "Une gare")
+	if nom == "gare_fixe":   # les deux contrefiches, par tronçons qui suivent leur pente ; pleines jusqu'au mât : entre elles, on resterait coincé
+		for i in 6:
+			var t := (1.7 + i) / 8.8
+			var loin := 0.7 + 3.8 * t
+			_dur(xf, Vector3(0, 0, -loin * 0.5), Vector2(0.94 + 1.1 * t, loin),
+					xf.origin.y + 0.3 - 8.8 * t - 0.5, xf.origin.y + 0.3 - 8.8 * t + 0.5, "Une gare")
 	for v: Array in VOLUMES[nom]:
 		_dur(xf, Vector3(v[0], 0, v[1]), Vector2(v[2], v[3]), xf.origin.y + v[4], xf.origin.y + v[5], "Une gare")
 		# la caméra lit encore l'ancien registre tant que l'intégrateur ne l'a pas basculée
