@@ -138,7 +138,7 @@ func _credits(part: float) -> void:
 	await _attendre(0.3)
 
 
-func _v_credits_milieu() -> void: await _credits(0.5)
+func _v_credits_milieu() -> void: await _credits(0.9)
 func _v_credits_fin() -> void: await _credits(1.0)
 
 
