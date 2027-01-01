@@ -162,6 +162,8 @@ func _pylon(pres: Modeles.Lot, loin: Modeles.Lot, l: Lift, k: int) -> void:
 	var serre := 1.0
 	if fut == "fut_treillis":
 		serre = clampf((sommet - sol) / 20.0, 0.5, 1.0)    # un pylône bas s'écarte moins : la cabine passe entre les pieds
+		var part := clampf((haut.y - float(Lift.DESSOUS[l.kind]) - sol) / (sommet - sol), 0.0, 1.0)
+		serre = minf(serre, (l.side - float(Lift.DEMI[l.kind]) * Lift.ampleur(l.info) - 0.3) / (3.6 - 2.3 * part))    # il s'affine vers le haut : jugé au bas de la cabine
 		for sx: float in [-3.6, 3.6]:
 			for sz: float in [-3.0, 3.0]:
 				pieds.append(Vector3(sx, 0, sz) * serre)
@@ -757,7 +759,7 @@ func gene(v: Dictionary) -> bool:
 			continue
 		for q in Volumes.contour(v):
 			var n := l.nearest(Vector3(q.x, 0, q.y))
-			if n.y < l.side + (float(Lift.DEMI[l.kind]) + 0.4) * Lift.ampleur(l.info) and v.haut > l.at(n.x).origin.y - float(Lift.DESSOUS[l.kind]) - 0.3:
+			if n.y < l.side + (float(Lift.DEMI[l.kind]) + 0.8) * Lift.ampleur(l.info) and v.haut > l.at(n.x).origin.y - float(Lift.DESSOUS[l.kind]) - 0.3:
 				return true
 	return false
 
@@ -855,8 +857,7 @@ func _batis(o: Vector3) -> Array:
 			var d: Dictionary = station.doc.lifts[i]
 			for bout in (2 if Lift.EMPRISE.has(d.kind) else 0):
 				var a: Array = d.points[0] if bout == 0 else d.points[-1]
-				var z: Array = d.points[1] if bout == 0 else d.points[-2]
-				var f := (Vector2(z[0], z[2]) - Vector2(a[0], a[2])).normalized()
+				var f := (Lift.depart(d, bout) - Vector2(a[0], a[2])).normalized()
 				var e: Vector3 = Lift.EMPRISE[d.kind] * Lift.ampleur(d)
 				var c := Vector2(a[0], a[2]) + f * (e.y - e.z) * 0.5
 				liste.append([c.x, c.y, e.y + e.z, e.x * 2.0, f.angle(), 12.5 if d.kind == "telepherique" else 9.0, i])

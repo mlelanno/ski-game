@@ -179,7 +179,7 @@ func _assise(nom: String, xf: Transform3D) -> Vector2:
 func _passe(v: Dictionary, sauf: Array = []) -> bool:
 	var sol := station.height_at(v.x, v.z)
 	var portee := Vector2(v.long, v.large).length() * 0.5
-	if station.is_water(v.x, v.z) or _dans_mur(v) or _sous_cable(v, float(v.haut) - sol) or remontees.reservee(v):
+	if station.is_water(v.x, v.z) or _dans_mur(v) or _sous_cable(v, float(v.haut) - sol) or remontees.gene(v):
 		return false
 	if float(v.bas) - sol < 2.2 and not "piste" in sauf:
 		for q in Volumes.contour(v):

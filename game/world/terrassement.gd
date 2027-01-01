@@ -17,10 +17,10 @@ static func gares(s: StationData) -> void:
 		if not QUAIS.has(l.kind):
 			continue
 		var q: Vector3 = QUAIS[l.kind] * (Lift.ampleur(l) if l.kind != "tapis" else 1.0)
-		var n: int = l.points.size()
-		for bout: Array in [[l.points[0], l.points[1]], [l.points[n - 1], l.points[n - 2]]]:
-			var p := Vector2(bout[0][0], bout[0][2])
-			var f := (Vector2(bout[1][0], bout[1][2]) - p).normalized()
+		for bout in 2:
+			var a: Array = l.points[0 if bout == 0 else -1]
+			var p := Vector2(a[0], a[2])
+			var f := (Lift.depart(l, bout) - p).normalized()
 			_quai(s, p, f, q, somme, plafond if l.kind in ["telecabine", "telepherique"] else {})
 	var bc := int(s.doc.bounds_cells)
 	var large := ceili((s.cols - 1) / float(bc))
@@ -67,4 +67,4 @@ static func _quai(s: StationData, p: Vector2, f: Vector2, q: Vector3, somme: Dic
 			e[0] += w
 			e[1] += w * niveau
 			e[2] = maxf(e[2], w)
-			plafond[k] = minf(plafond.get(k, INF), niveau + maxf(dehors - s.cell, 0.0))    # la butte est déblayée, son talus part à 45°
+			plafond[k] = minf(plafond.get(k, INF), niveau + maxf(dehors - s.cell * sqrt(2.0), 0.0))    # la butte est déblayée, coins de maille compris, son talus part à 45°
