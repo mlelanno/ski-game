@@ -10,7 +10,7 @@ signal echec(message: String)
 
 const FICHIER := "GrandDomaine-windows.zip"
 
-static var adresse := "https://api.github.com/repos/mlelanno/grand-domaine/releases/latest"
+static var adresse := "https://api.github.com/repos/mlelanno/ski-game/releases/latest"
 
 var version := ""
 var taille := 0
