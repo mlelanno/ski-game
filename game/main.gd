@@ -150,7 +150,9 @@ func _poll_load() -> void:
 	world.sky.speed = Save.settings.day_speed
 	if _built_with != Graphics.values():   # réglages changés pendant le chargement
 		world.set_quality(Save.settings.quality)
-	world.activities.toast.connect(hud.toast)
+	world.activities.toast.connect(func(titre: String, texte: String, teinte: Color, bref: bool) -> void:
+		if courses.phase == Courses.Phase.LIBRE and courses.stade == null:      # pas de conseil de balade en pleine épreuve
+			hud.toast(titre, texte, teinte, bref))
 	skier.setup(world.station, world.snow, world.sky)
 	skier.village = world.village
 	skier.lifts = world.lifts

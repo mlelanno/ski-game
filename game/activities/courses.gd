@@ -1675,7 +1675,7 @@ func _animer(delta: float) -> void:
 	var ici := main.skier.pos
 	if phase == Phase.COURSE and ici.distance_to(_bas) < 260.0:
 		stade.ecran(e.titre, chrono(temps) if e.genre != "freeride" else "%d" % roundi(score()), [e.lieu])
-	if e.genre in SANS_FANTOME or not e.has("adversaires"):
+	if e.genre in SANS_FANTOME or (e.get("adversaires", []) as Array).is_empty():
 		return
 	var a := main.world.station.ground(e.depart.x, e.depart.y)
 	var site: Vector3 = a if ici.distance_to(a) <= ici.distance_to(_bas) else _bas
@@ -1765,7 +1765,7 @@ func pres_du_tableau() -> bool:
 
 ## Un mot un quart d'heure de jeu avant chaque épreuve.
 func _prevenir() -> void:
-	if main.world.activities.secours.occupe():         # enseveli ou en recherche : rien à annoncer
+	if stade != null or main.world.activities.secours.occupe():         # en épreuve, enseveli ou en recherche : rien à annoncer
 		return
 	var h := main.world.sky.hour
 	for e in _liste:

@@ -121,7 +121,8 @@ func _textes() -> Array:
 		var bas := "Arrivée"
 		for l: Dictionary in _fin.tableau:
 			if l.moi:
-				bas = Langue.t("Vainqueur") if l.place == 1 else Langue.t("Arrivée, à %s du premier", [_valeur(_fin.epreuve.genre, float(l.ecart))])
+				var seul: bool = _fin.epreuve.get("circuit", false) and _fin.epreuve.genre != "course"      # d'autres doivent encore passer
+				bas = Langue.t("Meilleur temps" if seul else "Vainqueur") if l.place == 1 else Langue.t("Arrivée, à %s du premier", [_valeur(_fin.epreuve.genre, float(l.ecart))])
 				if Courses.moins_est_mieux(_fin.epreuve.genre):
 					for x: Dictionary in _fin.tableau:
 						if not x.moi and absf(float(x.v) - float(l.v)) < SERRE:

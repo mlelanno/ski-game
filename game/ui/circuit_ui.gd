@@ -135,13 +135,15 @@ static func manche(main: Main) -> Control:
 	if i >= 0:
 		var moi: Dictionary = r.lignes[i]
 		var bilan := Langue.t("Hors course") if moi.sorti else Langue.t("Place %d sur %d", [i + 1, r.lignes.size()])
+		if r.get("repeche", false):
+			bilan = Langue.t("Place %d sur %d, repêché", [i + 1, r.lignes.size()])
 		if r.derniere and moi.points > 0:
 			bilan = Langue.n("%s, %d point", "%s, %d points", moi.points, [bilan, moi.points])
 		var b := UiKit.text(bilan, UiKit.T_STRONG, 700, UiKit.HERE)
 		b.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
 		ou.add_child(b)
 	var t := Table.new(["Temps" if temps else Langue.t("Note sur %d", [r.get("sur", 100)]), "Écart"] + (["Points"] if r.derniere else []), r.lignes, func(l: Dictionary) -> Array:
-		var valeur: String = Langue.t("sorti") if l.sorti else (_chrono(l.valeur) if temps else str(roundi(l.valeur)))
+		var valeur: String = Langue.t("non qualifié" if l.get("elimine", false) else "sorti") if l.sorti else (_chrono(l.valeur) if temps else str(roundi(l.valeur)))
 		var ecart: String = "" if l.sorti or l.ecart == 0.0 else ("+ " + _chrono(l.ecart) if temps else "- %d" % roundi(absf(l.ecart)))
 		return [valeur, ecart] + ([str(l.points) if l.points > 0 else ""] if r.derniere else []))
 	var s := Screens._scroller(t)

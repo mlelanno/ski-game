@@ -425,6 +425,8 @@ static func _placer(l: Array) -> void:
 func _vers_seconde(l: Array) -> void:
 	var c: Dictionary = s.cours
 	c.admis = l.filter(func(x: Dictionary) -> bool: return not x.sorti and int(x.place) <= QUALIFIES).map(func(x: Dictionary) -> String: return x.id)
+	if not MOI in c.admis and l.any(func(x: Dictionary) -> bool: return x.id == MOI and not x.sorti):
+		c.admis.append(MOI)                 # arrivé au bout, il court toujours sa seconde manche
 	if MOI in c.admis:
 		c.tour = 1
 		_manche(l, 1, 2, false)
@@ -461,12 +463,15 @@ func _manche(l: Array, numero: int, manches: int, derniere: bool) -> void:
 	var c: Dictionary = s.cours
 	var lignes := []
 	var tete := float(l[0].valeur)
+	var seuil: int = {"slalom": QUALIFIES, "geant": QUALIFIES, "course": 32}.get(c.genre, INSCRITS)
 	for x: Dictionary in l:
 		var q := _qui(x.id)
 		lignes.append({"nom": q.nom, "pays": q.pays, "dossard": int(c.dossards[x.id]), "moi": x.id == MOI, "valeur": x.valeur,
-			"ecart": 0.0 if x.sorti else snappedf(absf(float(x.valeur) - tete), 0.01), "points": int(x.get("points", 0)), "sorti": x.sorti})
+			"ecart": 0.0 if x.sorti else snappedf(absf(float(x.valeur) - tete), 0.01), "points": int(x.get("points", 0)), "sorti": x.sorti,
+			"elimine": numero == 2 and c.genre in DEUX and float(c.manches[0][x.id]) > 0.0 and not x.id in c.admis})
 	s.derniere = {"genre": public(c.genre), "lieu": c.lieu, "numero": numero, "manches": manches,
-		"unite": "points" if c.genre in ["freeride", "sauts"] else "temps", "sur": 200 if CALENDRIER[int(s.etape)][3] == "big_air" else 100, "lignes": lignes, "derniere": derniere}
+		"unite": "points" if c.genre in ["freeride", "sauts"] else "temps", "sur": 200 if CALENDRIER[int(s.etape)][3] == "big_air" else 100, "lignes": lignes, "derniere": derniere,
+		"repeche": not derniere and l.any(func(x: Dictionary) -> bool: return x.id == MOI and not x.sorti and int(x.place) > seuil)}
 
 
 ## Le concours classe dix finalistes ; ceux qui n'y étaient pas suivent, selon leur niveau.
@@ -496,6 +501,9 @@ func _vers_tableau(l: Array) -> void:
 	var c: Dictionary = s.cours
 	var ids: Array = l.slice(0, 32).map(func(x: Dictionary) -> String: return x.id)
 	c.hors = l.slice(32).map(func(x: Dictionary) -> String: return x.id)
+	if MOI in c.hors and l.any(func(x: Dictionary) -> bool: return x.id == MOI and not x.sorti):
+		c.hors[c.hors.find(MOI)] = ids[31]      # de même au skicross : il prend la dernière place
+		ids[31] = MOI
 	var series := []
 	for g: Array in SERIES:
 		series.append(g.map(func(i: int) -> String: return ids[i]))
