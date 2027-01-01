@@ -86,10 +86,11 @@ func _v_reglages_3() -> void: await _reglage(3)
 func _v_reglages_4() -> void: await _reglage(4)
 
 
-func _circuit(nom: String, fin := false) -> void:
+func _circuit(nom: String, fin := false, cas := "") -> void:
 	CircuitUi.circuit = _essai
 	_essai.en_cours = nom != "vide"
 	_essai.fin_etape = fin
+	_essai.cas = cas
 	_essai.finie = nom == "saison"
 	await _ouvrir(main.open_circuit if nom in ["vide", "calendrier"] else main.open_ecran_circuit.bind(nom))
 
@@ -98,6 +99,9 @@ func _v_circuit_vide() -> void: await _circuit("vide")
 func _v_circuit() -> void: await _circuit("calendrier")
 func _v_manche() -> void: await _circuit("manche")
 func _v_manche_fin() -> void: await _circuit("manche", true)
+func _v_repeche() -> void: await _circuit("manche", false, "repeche")
+func _v_elimine() -> void: await _circuit("manche", true, "elimine")
+func _v_disqualifie() -> void: await _circuit("manche", false, "disqualifie")
 func _v_tableau() -> void: await _circuit("tableau")
 func _v_globe() -> void: await _circuit("saison")
 
@@ -132,6 +136,18 @@ func _v_direct() -> void:
 	Save.settings.presentation_tele = false
 	main.courses.lancer(main.courses.liste()[0])
 	await _attendre(7.0)
+
+
+## Bandeau à l'arrivée d'une manche du circuit, en tête alors que d'autres doivent encore passer.
+func _v_arrivee() -> void:
+	_play()
+	main.courses.arreter()
+	var e: Dictionary = main.courses.liste()[0].merged({"circuit": true, "genre": "slalom"}, true)
+	main.courses.epreuve = e
+	for d in main.find_children("*", "Control", true, false):
+		if d is Direct:
+			d._arrivee({"epreuve": e, "valeur": 62.0, "tableau": [{"place": 1, "nom": "Toi", "v": 62.0, "moi": true, "ecart": 0.0}]})
+	await _attendre(0.5)
 
 
 func _defiler(part: float) -> void:

@@ -66,7 +66,7 @@ def du_code():
                 saute = m.end() + second.end()
                 yield rel, ligne, s, second.group(1), None
                 continue
-            appel = re.search(r"Langue\.(?:t|bas)\((?:[^\n\"]* (?:if|else) )?$", src[max(0, m.start() - 90):m.start()])
+            appel = re.search(r"Langue\.(?:t|bas)\((?:[^\n\"]* (?:if|else) |\"[^\n\"]*\" if [^\n]* else )?$", src[max(0, m.start() - 160):m.start()])
             if not appel and not affichable(s):
                 continue
             ctx = next((c for a, b, c in zones if a < m.start() < b), "")

@@ -503,6 +503,10 @@ msgid "Porte manquée."
 msgstr "Ворота пропущены."
 
 #: activities/courses.gd
+msgid "Disqualifié, porte manquée"
+msgstr "Дисквалификация, ворота пропущены"
+
+#: activities/courses.gd
 msgid "Ligne et technique"
 msgstr "Линия и техника"
 
@@ -2200,6 +2204,10 @@ msgid "Place %d sur %d"
 msgstr "Место %d из %d"
 
 #: ui/circuit_ui.gd
+msgid "Place %d sur %d, repêché"
+msgstr "Место %d из %d, лаки-лузер"
+
+#: ui/circuit_ui.gd
 msgid "%s, %d point"
 msgid_plural "%s, %d points"
 msgstr[0] "%s, %d очко"
@@ -2213,6 +2221,10 @@ msgstr "Время"
 #: ui/circuit_ui.gd
 msgid "Note sur %d"
 msgstr "Оценка из %d"
+
+#: ui/circuit_ui.gd
+msgid "non qualifié"
+msgstr "не прошёл"
 
 #: ui/circuit_ui.gd
 msgid "sorti"
@@ -2486,6 +2498,10 @@ msgstr "Пропущены ворота: +%d с"
 #: ui/direct.gd
 msgid "Intermédiaire %d : %s"
 msgstr "Отсечка %d: %s"
+
+#: ui/direct.gd
+msgid "Meilleur temps"
+msgstr "Лучшее время"
 
 #: ui/direct.gd
 msgid "Vainqueur"
