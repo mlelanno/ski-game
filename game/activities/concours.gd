@@ -50,6 +50,7 @@ var _repos := Skier.Controls.new()
 var _touches := Skier.Controls.new()   ## celles du rival
 var _vol := 0.0                    ## durée du vol des rivaux (s)
 var _saut := {}
+var _vite := 0.0                   ## élan donné au départ du big air et des rivaux (m/s)
 var _pose := 0.0                   ## temps écoulé depuis la réception du rival
 var _vue := Vector3.ZERO
 var _regard := Vector3.ZERO
@@ -85,6 +86,7 @@ func commencer() -> void:
 	for x: Dictionary in main.world.parc.sites()[0].modules:
 		if x.genre == "tremplin":
 			_saut = x                          # le plus gros : celui des rivaux et du big air
+	_regler()
 	_tirer()
 	_partir()
 
@@ -277,9 +279,28 @@ func suivre(delta: float) -> void:
 			_montrer(delta)
 
 
-## L'élan qui amène à la lèvre à la bonne vitesse.
+## L'élan qui fait retomber, appel compris, là où la réception est taillée : quelques essais, calculés d'un coup.
+func _regler() -> void:
+	var allure := float(_saut.allure)
+	_vite = sqrt(allure * allure + 12.0 * float(_saut.haut))
+	for n in 5:
+		var s := _elancer()
+		_vol = 0.0
+		for i in 600:
+			_avancer(s, 1.0 / 60.0)
+			if s.airborne:
+				_vol = s.air_time
+			elif _passe(s) > 2.0:
+				break
+		_vite += allure * (sqrt(float(_saut.portee) / maxf(_passe(s), float(_saut.portee) * 0.25)) - 1.0)
+
+
+## Dans la pente : à plat, on s'envolerait avant le tremplin.
 func _lance() -> Vector3:
-	return Vector3(_saut.cap.x, 0.0, _saut.cap.y) * sqrt(pow(float(_saut.allure), 2.0) + 12.0 * float(_saut.haut))
+	var bas: Vector2 = _saut.o
+	var haut: Vector2 = bas - _saut.cap * ELAN
+	var pente := main.world.station.ground(bas.x, bas.y) - main.world.station.ground(haut.x, haut.y)
+	return pente.normalized() * _vite
 
 
 static func _passer() -> bool:
@@ -442,14 +463,6 @@ func _inviter() -> void:
 	_pose = 0.0
 	var qui := _file[_rival]
 	_skieur = _elancer()
-	if _vol == 0.0:                       # un saut pour rien, calculé d'un coup : la figure finira à l'heure
-		var s := _elancer()
-		for i in 600:
-			_avancer(s, 1.0 / 60.0)
-			if s.airborne:
-				_vol = s.air_time
-			elif _passe(s) > 2.0:
-				break
 	var cap: Vector2 = _saut.cap
 	_corps = SkierModel.new(true)
 	add_child(_corps)

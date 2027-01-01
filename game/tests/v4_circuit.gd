@@ -257,6 +257,8 @@ func _piste(station: String) -> void:
 # ---------------------------------------------------------------- une étape courue pour de bon
 
 const CASE := Vector2i(640, 360)
+const FIGURES := {"petit": [0.0, 1.0, 1.4], "moyen": [1.0, 0.0, 1.15], "grand": [0.0, 1.0, 2.0]}      ## salto, vrille, durée de la touche (s)
+var _tenues := {}
 var _planche_: Image
 var _cases := 0
 var _dossier := ""
@@ -269,6 +271,7 @@ var _arret := 0.0
 ## `photo` : le temps du meilleur est collé au sien, pour voir une arrivée au centième.
 var _raison := ""
 var _photo := false
+var _gene := 0.0                     ## ce qu'il y a d'obstacles devant, en freeride
 
 
 func _jouer(station: String, mode: String, dossier: String) -> void:
@@ -285,7 +288,8 @@ func _jouer(station: String, mode: String, dossier: String) -> void:
 	var n := 0
 	while n < 6:
 		n += 1
-		var fini: bool = await _conduire("%s_%s%d" % [station, "" if mode == "etape" else mode + "_", n], dur)
+		var nom := "%s_%s%d" % [station, "" if mode == "etape" else mode + "_", n]
+		var fini: bool = await _sauter(nom) if Circuit.CALENDRIER[i][1] == "sauts" else await _conduire(nom, dur)
 		check(fini, "manche %d : arrivée, puis l'écran des résultats" % n)
 		if not fini:
 			break
@@ -393,8 +397,7 @@ func _conduire(nom: String, dur: bool) -> bool:
 					if "Intermédiaire" in l._inter[0]:
 						await _case()
 		elif co.phase == Courses.Phase.LIBRE:
-			main.controls.tuck = 0.0
-			main.controls.brake = 1.0
+			_touches(0.0, 0.0, 1.0, false, false)
 			if arrivee < 0.0:
 				arrivee = t
 				for l: Control in main.find_children("*", "Control", true, false):
@@ -408,7 +411,7 @@ func _conduire(nom: String, dur: bool) -> bool:
 				break
 			if t - arrivee > 10.0:
 				break
-	main.controls.brake = 0.0
+	_touches(0.0, 0.0, 0.0, false, false)
 	print("      %s « %s » : %.2f s, place en piste %d, %d manquées, %d chute(s), %d contact(s), au plus près %.2f m, public à %.0f m, aspiré %.1f s, %.1f s avant le signal, %.1f s jusqu'à l'écran" % [nom, co.epreuve.get("titre", "sorti"), co.temps, co.rang() if co.epreuve else 0, co.manquees, chutes, chocs, proche, public, abri, attente, t - arrivee])
 	print("        ", " | ".join(mots.keys()))
 	if _dossier:
@@ -435,11 +438,140 @@ func _piloter(dur: bool) -> void:
 			if dur and co.porte == 3:
 				but += (g.dir as Vector2).orthogonal() * (float(g.demi) + 5.0)
 	var d := but - Vector2(s.pos.x, s.pos.z)
+	if e.genre == "freeride":
+		d = _contourner(d)
 	var ecart := wrapf(s.yaw - atan2(-d.x, -d.y), -PI, PI)
-	var v: float = {"slalom": 12.0, "geant": 16.0}.get(e.genre, 29.0)
+	var v: float = {"slalom": 12.0, "geant": 16.0, "freeride": 13.0 if _gene < 1.5 else 8.0}.get(e.genre, 29.0)
 	main.controls.steer = clampf(ecart * 2.5, -1.0, 1.0)
 	main.controls.tuck = 1.0 if (absf(ecart) < 0.4 or co.depuis < 1.5) and s.speed() < v else 0.0
 	main.controls.brake = 1.0 if s.speed() > v + 2.0 or absf(ecart) > 1.3 and s.speed() > 8.0 else 0.0
+	if e.genre == "freeride":            # un petit saut toutes les dix secondes, une main sur les skis
+		var k := fmod(co.temps, 10.0)
+		var c := main.controls
+		if s.airborne and s.figure_air.vrai or k > 8.0 and k < 8.7 and s.speed() > 7.0 and s.speed() < 17.0 and _gene < 2.5:
+			_touches(0.0, 0.0, 0.0, not s.airborne, s.airborne and s.air_time > 0.08 and s.air_time < 0.45)
+		else:
+			_touches(c.steer if absf(ecart) > 0.06 else 0.0, c.tuck, c.brake, false, false)
+
+
+## Comme un joueur qui regarde devant lui : le cap le plus proche du but sans rocher, roche nue ni montée.
+func _contourner(d: Vector2) -> Vector2:
+	var p := Vector2(main.skier.pos.x, main.skier.pos.z)
+	var st := main.world.station
+	var sol := st.height_at(p.x, p.y)
+	var pire := INF
+	var cap := d
+	for i in range(-10, 11):
+		var u := d.normalized().rotated(i * 0.2)
+		var cout := absf(i) * 0.3 + absf(wrapf(atan2(-u.x, -u.y) - main.skier.yaw, -PI, PI)) * 0.8
+		for m in [3.0, 6.0, 9.0, 12.0, 15.0, 19.0, 23.0, 28.0, 35.0]:
+			var q: Vector2 = p + u * m
+			var poids: float = 1.5 - m / 35.0
+			cout += main.world.snow.rock_at(q.x, q.y) * 8.0 * poids
+			cout += maxf(st.height_at(q.x, q.y) - sol, 0.0) * 0.5 * poids
+			for x in main.skier.solids.near(q.x, q.y, 3.0):
+				if x.center.distance_to(q) < x.half.length() + 2.2:
+					cout += 6.0 * poids
+		if cout < pire:
+			pire = cout
+			cap = u
+	_gene = pire
+	return cap
+
+
+# ---------------------------------------------------------------- concours de sauts
+
+## Des touches enfoncées, lues comme celles du joueur.
+func _touches(steer: float, tuck: float, brake: float, saut: bool, main_au_ski: bool) -> void:
+	for x: Array in [[KEY_A, steer < -0.1], [KEY_D, steer > 0.1], [KEY_W, tuck > 0.5], [KEY_S, brake > 0.5], [KEY_SPACE, saut]]:
+		if _tenues.get(x[0], false) != x[1]:
+			_tenues[x[0]] = x[1]
+			press(x[0], x[1])
+	if _tenues.get("souris", false) != main_au_ski:
+		_tenues["souris"] = main_au_ski
+		var b := InputEventMouseButton.new()
+		b.button_index = MOUSE_BUTTON_LEFT
+		b.pressed = main_au_ski
+		Input.parse_input_event(b)
+	Input.flush_buffered_events()
+	main.controls.lire()
+
+
+## Un concours entier : les trois passages, les notes, les rivaux. Le classement vient du jeu.
+func _sauter(nom: String) -> bool:
+	var co := main.courses
+	var s := main.skier
+	_planche_ = Image.create_empty(CASE.x * 4, CASE.y * 4, false, Image.FORMAT_RGB8)
+	_cases = 0
+	var vu := {}
+	var t := 0.0
+	var chutes := [0]
+	var totaux := []
+	s.crashed.connect(func(r: String) -> void:
+		chutes[0] += 1
+		print("        chute : ", r))
+	while t < 400.0:
+		await get_tree().process_frame
+		t += 1.0 / 60.0
+		if co.concours == null:
+			_touches(0.0, 0.0, 0.0, false, false)
+			if totaux and main.ui_open():
+				break
+			continue
+		var c: Concours = co.concours
+		var cle := "%d %d %d" % [c.passage, c.phase, c._rival]
+		if c.phase != Concours.Phase.PASSAGE:
+			_touches(0.0, 0.0, 0.0, false, false)
+		match c.phase:
+			Concours.Phase.ATTENTE:
+				if c._compte < 1.0 and not vu.has(cle):
+					vu[cle] = true
+					await _case()
+			Concours.Phase.PASSAGE:
+				_ligne_de_sauts(c)
+				cle += str(c.figures.size())
+				if s.airborne and s.air_time > 0.6 and not vu.has(cle):
+					vu[cle] = true
+					await _case()
+			Concours.Phase.NOTES:
+				if c._compte < Concours.NOTES - 2.0 and not vu.has(cle):
+					vu[cle] = true
+					totaux = c.totaux.duplicate()
+					print("      passage %d : juges %s, note %d, %s" % [c.passage + 1, c.notes, totaux[-1], ", ".join(c.figures.map(func(f: Dictionary) -> String:
+						return "%s (%.1f m, propreté %.2f)" % [f.nom, f.hauteur, f.proprete]))])
+					await _case()
+					await _ecran("%s_notes%d" % [nom, c.passage + 1])
+			Concours.Phase.RIVAUX:
+				if c._skieur.airborne and c._skieur.air_time > 0.7 and not vu.has(cle):
+					vu[cle] = true
+					await _case()
+	print("      %s : %.0f s de concours, %d chute(s), notes %s" % [nom, t, chutes[0], totaux])
+	if _dossier:
+		_planche_.save_png("%s/%s.png" % [_dossier, nom])
+	return main.ui_open()
+
+
+## Élan, appel avant la lèvre, une figure simple, puis les skis à plat.
+func _ligne_de_sauts(c: Concours) -> void:
+	var s := main.skier
+	var ou := -99.0                      # mètres depuis la lèvre du dernier tremplin abordé
+	var taille := "petit"
+	for x: Dictionary in main.world.parc.sites()[0].modules:
+		if x.genre == "tremplin":
+			var d := (Vector2(s.pos.x, s.pos.z) - (x.o as Vector2)).dot(x.cap) - float(x.levre)
+			if d > -4.0:
+				ou = d
+				taille = x.taille
+	if s.airborne or ou > -1.5 and ou < 0.0:
+		var f: Array = [[1.0, 0.0, 0.45], [-1.0, 0.0, 0.45], [0.0, 1.0, 1.4]][c.passage] if c.big else FIGURES[taille]
+		var tenue := float(ou > -1.5 and (ou < 0.0 or s.air_time < f[2]))
+		_touches(f[1] * tenue, -f[0] * tenue, f[0] * tenue, ou > -4.0 and ou < 0.0, ou > 0.0 and s.air_time > 0.25 and s.figure_air.reste > 0.4
+				and (not c.big or c.passage == 2 or absf(s.figure_air.flip) + s.figure_air.moment.length() / Tuning.FIG_INERTIE.x * s.figure_air.reste < TAU))      # le tour assuré, on s'ouvre
+		return
+	var q := Vector2(s.pos.x, s.pos.z) - (c.e.depart as Vector2)
+	var vise := atan2(-c.e.cap.x, -c.e.cap.y) + clampf(q.dot(Vector2(-c.e.cap.y, c.e.cap.x)) * 0.06, -0.35, 0.35)
+	var ecart := -wrapf(vise - s.yaw - (PI if s.arriere else 0.0), -PI, PI)
+	_touches(ecart if absf(ecart) > 0.1 else 0.0, 1.0, 0.0, ou > -4.0 and ou < 0.0, false)
 
 
 func _case() -> void:

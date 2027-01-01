@@ -144,6 +144,12 @@ func _rivaux(co: Courses, c: Concours) -> void:
 	check(c.phase == (Concours.Phase.ATTENTE if c.passage < 3 else Concours.Phase.FINI), "la suite après %.1f s, %d envols de rivaux, %s" % [t, vol, c._but() if c.passage < 3 else "fin"])
 
 
+## Faut-il rester groupé pour finir le tour ? Sinon on s'ouvre, l'œil sur la réception.
+func _groupe() -> bool:
+	var a := main.skier.figure_air
+	return absf(a.flip) + a.moment.length() / Tuning.FIG_INERTIE.x * a.reste < TAU
+
+
 ## Un passage. 0 : sauts sur place ; 1 : une figure par tremplin ; 2 : tête en bas à la réception.
 func _passage(co: Courses, c: Concours, n: int) -> void:
 	var s := main.skier
@@ -189,7 +195,7 @@ func _passage(co: Courses, c: Concours, n: int) -> void:
 					k.brake = maxf(f[0], 0.0) * float(tenue)
 					k.tuck = maxf(-f[0], 0.0) * float(tenue)
 					k.steer = f[1] * float(tenue)
-					k.grab_a = ou > 0.0 and s.air_time > 0.25 and s.figure_air.reste > 0.4 and f[2] < 9.0
+					k.grab_a = ou > 0.0 and s.air_time > 0.25 and s.figure_air.reste > 0.4 and f[2] < 9.0 and _groupe()
 					if s.air_time > 0.9 and ou > 0.0 and m.taille == "grand":
 						await _garde("passage%d" % (n + 1))
 				else:
@@ -198,7 +204,7 @@ func _passage(co: Courses, c: Concours, n: int) -> void:
 					var vise := atan2(-c.e.cap.x, -c.e.cap.y) + clampf(q.dot(Vector2(-c.e.cap.y, c.e.cap.x)) * 0.06, -0.35, 0.35)
 					k.steer = clampf(-wrapf(vise - s.yaw - (PI if s.arriere else 0.0), -PI, PI) * 2.5, -1.0, 1.0)
 			if s.airborne != avant and n:
-				print("    %s %.1f m/s, %.2f s" % ["envol" if s.airborne else "pose", s.speed(), s.air_time])
+				print("    %s %.1f m/s, %.2f s ; prévu %.1f m/s, %.2f s" % ["envol" if s.airborne else "pose", s.speed(), s.air_time, tremplins[0].allure, tremplins[0].air])
 			avant = s.airborne
 		var posees := c.figures.size()
 		_pas(co)
