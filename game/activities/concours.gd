@@ -73,7 +73,7 @@ func commencer() -> void:
 	big = e.get("format", "") == "big_air"
 	main.skier.connect("figure", noter)
 	main.skier.crashed.connect(_tombe)
-	stade = Stade.monter(main, e.depart, e.cap, e.arrivee, e.titre, "sauts")
+	stade = Stade.monter(main, e.depart, e.cap, e.arrivee, e.titre, "sauts", [], e.cap, 0.0, _degager())
 	_toile.layer = 2
 	add_child(_toile)
 	_carte = Affiche.new(self)
@@ -83,6 +83,21 @@ func commencer() -> void:
 			_saut = x                          # le plus gros : celui des rivaux et du big air
 	_tirer()
 	_partir()
+
+
+## Ce que le stade laisse libre : la ligne, de l'élan au freinage, et tous les modules du parc.
+func _degager() -> Array:
+	var bas := Vector2(e.arrivee.x, e.arrivee.z)
+	var out: Array = []
+	for x: float in [-5.0, 0.0, 5.0]:
+		var c: Vector2 = (e.cap as Vector2).orthogonal() * x
+		out.append(PackedVector2Array([e.depart - e.cap * 5.0 + c, bas + e.cap * 26.0 + c]))
+	for m: Dictionary in main.world.parc.sites()[0].modules:
+		var n := ceili(float(m.demi) / 2.0)
+		for i in range(-n, n + 1):
+			var c: Vector2 = (m.cap as Vector2).orthogonal() * (float(m.demi) * i / n)
+			out.append(PackedVector2Array([m.o + c, m.o + m.cap * float(m.long) + c]))
+	return out
 
 
 func arreter() -> void:
