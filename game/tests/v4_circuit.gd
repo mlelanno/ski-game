@@ -1,5 +1,5 @@
 extends "res://tests/v4_depart.gd"
-## Le Grand Circuit. godot --headless --fixed-fps 60 --path game res://tests/v4_circuit.tscn -- <station> regles|terrain|piste|etape|dur [dossier d'images]
+## Le Grand Circuit. godot --headless --fixed-fps 60 --path game res://tests/v4_circuit.tscn -- <station> regles|terrain|piste|etape|dur|refaire [dossier d'images]
 
 var ci: Circuit
 
@@ -10,6 +10,7 @@ func _essais(a: PackedStringArray) -> void:
 		"regles": _regles()
 		"terrain": _terrain(a[0])
 		"piste": await _piste(a[0])
+		"refaire": await _refaire(a[0], a[2] if a.size() > 2 else "")
 		"etape", "dur", "facile", "photo": await _jouer(a[0], a[1], a[2] if a.size() > 2 else "")
 
 
@@ -271,6 +272,7 @@ var _arret := 0.0
 ## `photo` : le temps du meilleur est collé au sien, pour voir une arrivée au centième.
 var _raison := ""
 var _photo := false
+var _sortir := false                 ## le pilote passe à côté de l'arrivée, puis descend
 var _gene := 0.0                     ## ce qu'il y a d'obstacles devant, en freeride
 
 
@@ -308,9 +310,59 @@ func _jouer(station: String, mode: String, dossier: String) -> void:
 	check(ci.etat().general.size() >= 25, "général à jour : %s" % str(ci.etat().general[0]))
 
 
+## Freeride : il passe trop bas, « Refaire la manche », puis la manche est jouée jusqu'au classement.
+func _refaire(station: String, dossier: String) -> void:
+	_dossier = dossier if DisplayServer.get_name() != "headless" else ""
+	Save.settings.difficulte_courses = 1
+	Save.settings.presentation_tele = true
+	var co := main.courses
+	var i := Circuit.CALENDRIER.find_custom(func(c: Array) -> bool: return c[0] == station)
+	ci.commencer()
+	ci.s.etape = i
+	ci.partir()
+	_sortir = true
+	var bas: float = co.epreuve.arrivee.y
+	check(await _conduire(station + "_sorti", false) and main.skier.pos.y < bas - 55.0, "sorti %.0f m sous l'arrivée, puis l'écran" % (bas - main.skier.pos.y))
+	_sortir = false
+	await _ecran(station + "_sorti_ecran")
+	check(int(ci.s.etape) == i + 1 and int(ci.s.places[i]) == 0, "hors course")
+	await _cliquer("Refaire la manche")
+	check(not main.ui_open() or co.phase == Courses.Phase.PRET, "clic sur Refaire la manche")
+	var e := co.epreuve
+	check(ci.en_piste and int(ci.s.etape) == i and co.phase == Courses.Phase.PRET, "la manche est relancée")
+	check(not e.is_empty() and Vector2(main.skier.pos.x, main.skier.pos.z).distance_to(e.depart) < 12.0 and main.skier.speed() < 0.5 and main.skier.fall_timer <= 0.0, "debout au départ, à l'arrêt")
+	check(co.temps == 0.0 and co.note.chutes == 0 and co.note.metres == 0.0 and co.porte == 0, "chrono et note à zéro")
+	check(is_instance_valid(co.stade) and not co.stade.is_queued_for_deletion(), "stade remonté")
+	check(await _conduire(station + "_refaite", false), "deuxième essai : arrivée, puis l'écran")
+	await _ecran(station + "_refaite_ecran")
+	check(int(ci.s.etape) == i + 1 and int(ci.s.places[i]) > 0, "classé %d" % int(ci.s.places[i]))
+	check(not _bouton("Refaire la manche"), "une seule fois")
+	check(_bouton("Continuer"), "bouton Continuer")
+	await _ecran(station + "_refaite_saison")
+
+
 func _continuer() -> bool:
+	return _bouton("Continuer")
+
+
+## Un vrai clic au milieu du bouton.
+func _cliquer(texte: String) -> void:
 	for b: Button in main.find_children("*", "Button", true, false):
-		if b.text == "Continuer" and b.is_visible_in_tree():
+		if b.text.strip_edges() == texte and b.is_visible_in_tree():
+			for bas: bool in [true, false]:
+				var clic := InputEventMouseButton.new()
+				clic.button_index = MOUSE_BUTTON_LEFT
+				clic.pressed = bas
+				clic.position = b.get_global_transform_with_canvas() * (b.size * 0.5)
+				get_viewport().push_input(clic, true)
+				await wait(0.1)
+			await wait(0.4)
+			return
+
+
+func _bouton(texte: String) -> bool:
+	for b: Button in main.find_children("*", "Button", true, false):
+		if b.text.strip_edges() == texte and b.is_visible_in_tree():
 			b.pressed.emit()
 			return true
 	return false
@@ -438,6 +490,19 @@ func _piloter(dur: bool) -> void:
 			if dur and co.porte == 3:
 				but += (g.dir as Vector2).orthogonal() * (float(g.demi) + 5.0)
 	var d := but - Vector2(s.pos.x, s.pos.z)
+	if _sortir:
+		var g: Dictionary = e.portes[-1]
+		var q := Vector2(s.pos.x - g.p.x, s.pos.z - g.p.z)
+		var st := main.world.station
+		if q.dot(g.dir) < 0.0 and q.length() < 400.0:      # au large de la ligne, du côté le plus bas
+			var c: Vector2 = (g.dir as Vector2).orthogonal() * 125.0
+			var l := Vector2(g.p.x, g.p.z)
+			if st.height_at(l.x - c.x, l.y - c.y) < st.height_at(l.x + c.x, l.y + c.y):
+				c = -c
+			d = c + g.dir * 20.0 - q
+		elif q.dot(g.dir) >= 0.0:
+			var n := st.normal_at(s.pos.x, s.pos.z, 25.0)
+			d = Vector2(n.x, n.z).normalized() * 50.0 + g.dir * 5.0
 	if e.genre == "freeride":
 		d = _contourner(d)
 	var ecart := wrapf(s.yaw - atan2(-d.x, -d.y), -PI, PI)
