@@ -221,6 +221,33 @@ func _objectifs(v: Logan) -> void:
 		juste = juste and (float(n.get("moto", 0.0)) > 0.0) == (cas[0] == "motoneige") and (float(n.get("vol", 0.0)) > 0.0) == (cas[0] == "parapente")
 		juste = juste and trouves > 0 and a.count("lieux") > 0
 		_voit("objectifs, %s" % cas[0], juste, "saut %.1f, piste %d/%d, slalom part %s, continue %s, bonshommes %d, lieux %d, %s" % [saut, run.seen.size(), run.points.size(), part, reste, trouves, a.count("lieux"), n])
+	# Voile froissée en plein vol, après 30 s en l'air : on retombe debout, le vol ne devient pas un saut.
+	Save.items(id, "records").clear()
+	var ancienne := main.engins.voile
+	main.engins.voile = voile
+	var d: Array = _piste()
+	s.place(d[0].x, d[0].z, d[1])
+	s.mode = Skier.Mode.GLISSE
+	s.fall_timer = 0.0
+	s.engin = voile
+	s.pos.y += 1.5
+	s.vel = d[1] * 6.0
+	s.airborne = true
+	s.air_time = 30.0
+	voile.gonfle = 0.0
+	var poses: Array[float] = []
+	var note := func(_i: float, air: float, _t: float) -> void: poses.append(air)
+	s.landed.connect(note)
+	main.engins.chute()
+	var replie: bool = s.engin == null and s.airborne
+	for i in 300:
+		_pas(0, 0, 0)
+		if not s.airborne:
+			break
+	s.landed.disconnect(note)
+	var garde_saut := float(Save.items(id, "records").get("saut", 0.0))
+	_voit("voile repliée en l'air", replie and poses.size() == 1 and poses[0] < 3.0 and garde_saut < 3.0, "repliée %s, réceptions %s, chute %.1f, saut noté %.1f" % [replie, poses, s.fall_timer, garde_saut])
+	main.engins.voile = ancienne
 	voile.free()
 	a.props.snowmen.erase(bonhomme)
 	bonhomme.queue_free()
