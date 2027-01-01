@@ -82,7 +82,7 @@ func _process(_d: float) -> void:
 ## Attend l'instant `t` par rapport au signal.
 func _jusqua(t: float) -> void:
 	var co := main.courses
-	while (co.depuis if co.phase == Courses.Phase.COURSE else -co.compte) < t:
+	while co.phase != Courses.Phase.LIBRE and (maxf(co.depuis, co.temps) if co.phase == Courses.Phase.COURSE else -co.compte) < t:
 		await get_tree().process_frame
 
 
