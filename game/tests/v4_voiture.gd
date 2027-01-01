@@ -164,48 +164,76 @@ func _v_mesures() -> void:
 	_voit("de nouveau permise après", main.engins._logan_pres(), "")
 	_objectifs(v)
 	print("  %d essai(s) raté(s)" % _rate)
+	if DisplayServer.get_name() == "headless":      # pas d'image à enregistrer ensuite
+		get_tree().quit()
 
 
-## Saut, piste et slalom : rien en voiture, tout à ski. Les compteurs sont remis comme avant.
+## Saut, piste, enchaînement et slalom : à ski seulement. Bonshommes et lieux : toujours. Motoneige et parapente gardent
+## leur propre objectif. La progression est remise comme avant.
 func _objectifs(v: Logan) -> void:
 	var s := main.skier
 	var a := main.world.activities
-	var garde := {}
-	for lot: Array in [[a.station.id, "records"], [a.station.id, "pistes"], [a.station.id, "compteurs"], [Objectifs.PARTOUT, "compteurs"]]:
-		garde[lot] = Save.items(lot[0], lot[1]).duplicate()
+	var id: String = a.station.id
+	var garde := Save.progress.duplicate(true)
 	var run: Dictionary = a.runs[0]
 	var porte: Array = a.station.doc.slaloms[0].start if not (a.station.doc.slaloms as Array).is_empty() else []
-	for engin: Logan in [v, null]:
-		s.engin = engin
-		s.mode = Skier.Mode.GLISSE
+	var lieu: Dictionary = a.station.doc.poi[0]
+	var voile := Parapente.new()
+	var bonhomme := Node3D.new()             # la station peut ne pas en avoir
+	main.add_child(bonhomme)
+	a.props.snowmen.append(bonhomme)
+	for cas: Array in [["voiture", v, 0], ["motoneige", main.engins.moto, 0], ["parapente", voile, 0], ["à pied", null, Skier.Mode.MARCHE], ["à ski", null, 0]]:
+		Save.progress = garde.duplicate(true)
+		for lot: String in ["records", "compteurs", "bonshommes", "lieux"]:
+			Save.items(id, lot).clear()
+		s.engin = cas[1]
+		s.mode = cas[2]
 		s.fall_timer = 0.0
+		s.airborne = false
 		run.seen.clear()
 		a.slalom = -1
-		a._last_slalom_exit = -10.0
-		var avant := float(Save.items(a.station.id, "records").get("saut", 0.0))
-		s.landed.emit(0.0, avant + 1.0, 0.0)
-		var apres := float(Save.items(a.station.id, "records").get("saut", 0.0))
+		a._last_slalom_exit = INF
+		s.landed.emit(0.0, 1.5, 0.0)
 		for q: Vector2 in run.points:
-			s.pos = a.station.ground(q.x, q.y)
-			a._tick = 0.0
-			a.update(DT, s, false)
-		var vus: int = run.seen.size()
-		a.slalom = -1
+			_passe(a, q.x, q.y)
+		bonhomme.position = a.station.ground(run.points[0].x + 40.0, run.points[0].y)
+		_passe(a, bonhomme.position.x, bonhomme.position.z)
+		var trouves := Save.items(id, "bonshommes").size()
+		_passe(a, lieu.x, lieu.z)
+		s.airborne = cas[1] == voile
+		_passe(a, float(lieu.x) + 8.0, lieu.z)
+		s.airborne = false
+		a._last_slalom_exit = -10.0
 		if porte:
-			s.pos = a.station.ground(porte[0], porte[1])
 			s.vel = Vector3.FORWARD * 5.0
-			a._last_slalom_exit = -10.0
-			a._tick = 0.0
-			a.update(DT, s, false)
-		var compte: bool = apres > avant and vus == run.points.size() and (porte.is_empty() or a.slalom >= 0)
-		var rien: bool = apres == avant and vus == 0 and a.slalom < 0
-		_voit("objectifs %s" % ("en voiture" if engin else "à ski"), rien if engin else compte, "saut %.2f -> %.2f, piste %d/%d, slalom %d" % [avant, apres, vus, run.points.size(), a.slalom])
+			_passe(a, porte[0], porte[1])
+		var part := a.slalom >= 0
+		a.slalom = 0 if porte else -1
+		if porte:
+			a.slalom_gate = 0
+			_passe(a, porte[0], porte[1])
+		var reste := a.slalom >= 0
+		var n := Save.items(id, "compteurs")
+		var saut := float(Save.items(id, "records").get("saut", 0.0))
+		var ski: bool = cas[0] == "à ski"
+		var juste: bool = (saut > 0.0) == ski and (run.seen.size() == run.points.size() if ski else run.seen.is_empty()) \
+				and (float(n.get("enchaine", 0.0)) > 0.0) == ski and part == (ski and not porte.is_empty()) and reste == part
+		juste = juste and (float(n.get("moto", 0.0)) > 0.0) == (cas[0] == "motoneige") and (float(n.get("vol", 0.0)) > 0.0) == (cas[0] == "parapente")
+		juste = juste and trouves > 0 and a.count("lieux") > 0
+		_voit("objectifs, %s" % cas[0], juste, "saut %.1f, piste %d/%d, slalom part %s, continue %s, bonshommes %d, lieux %d, %s" % [saut, run.seen.size(), run.points.size(), part, reste, trouves, a.count("lieux"), n])
+	voile.free()
+	a.props.snowmen.erase(bonhomme)
+	bonhomme.queue_free()
+	s.engin = null
 	a.slalom = -1
 	run.seen.clear()
-	for lot: Array in garde:
-		var d := Save.items(lot[0], lot[1])
-		d.clear()
-		d.merge(garde[lot])
+	Save.progress = garde
+
+
+func _passe(a: Activities, x: float, z: float) -> void:
+	main.skier.pos = a.station.ground(x, z)
+	a._tick = 0.0
+	a.update(DT, main.skier, false)
 
 
 var _vraie: StationData
