@@ -170,7 +170,10 @@ func avancer(dt: float, joueur: Vector3) -> void:
 	_chute = wrapf(atan2(-n.x, -n.z) - s.yaw, -PI, PI) if Vector2(n.x, n.z).length() > 0.03 else ecart + visee
 	var plat := smoothstep(0.075, 0.035, pente_axe)
 	_pense -= dt
-	if _pense < 0.0 and not s.airborne and arret != Arret.POSE:
+	if lance:                                 # au départ d'une course, chacun tient son couloir
+		_ordre = NAN
+		_prudence = 0.0
+	elif _pense < 0.0 and not s.airborne and arret != Arret.POSE:
 		_pense = 0.2
 		_regarder(ici, f, joueur)
 	# --- courbure et vitesse voulues
@@ -226,11 +229,13 @@ func avancer(dt: float, joueur: Vector3) -> void:
 		if cible < 0.1 and v < 0.6:
 			frein = maxf(frein, acc + 1.5)
 		acc -= frein
-		s.pushing = 1.0 if lance else float(cible > 0.5 and pente < 0.10 and v < minf(cible, 9.5 if en_course else 4.5) - 0.2)
-		if s.pushing > 0.0 and en_course:
-			acc += minf(Tuning.PUSH_FORCE, Tuning.PUSH_POWER / maxf(v, 1.0)) * Gait.skate_beat(s.push_phase)
-		elif s.pushing > 0.0:
-			acc += 2.0 * Gait.skate_beat(s.push_phase) * clampf(cible - v, 0.0, 1.0) + maxf(-acc, 0.0)
+		if en_course:                         # le patineur, avec les règles du joueur
+			s.pushing = float(lance or v < minf(cible, Tuning.PUSH_END.y - 0.8) and acc < lerpf(1.6, 0.45, smoothstep(4.0, 9.0, v)) + 0.15 * s.pushing)
+			acc += s.pushing * minf(Tuning.PUSH_FORCE, Tuning.PUSH_POWER / maxf(v, 1.0)) * (1.0 - smoothstep(Tuning.PUSH_END.x, Tuning.PUSH_END.y, v)) * Gait.skate_beat(s.push_phase)
+		else:
+			s.pushing = float(cible > 0.5 and pente < 0.10 and v < minf(cible, 4.5) - 0.2)
+			if s.pushing > 0.0:
+				acc += 2.0 * Gait.skate_beat(s.push_phase) * clampf(cible - v, 0.0, 1.0) + maxf(-acc, 0.0)
 	v = maxf(v + acc * dt, 0.0)
 	# --- déplacement
 	var p := s.pos + Vector3(f.x, 0.0, f.y) * v * maxf(n.y, 0.5) * dt
@@ -238,7 +243,8 @@ func avancer(dt: float, joueur: Vector3) -> void:
 	if bute != Vector3.ZERO:
 		p += bute
 		p += foule.obstacle(p, 0.40)            # entre deux volumes, sortir aussi du second
-		v *= exp(-4.0 * dt)
+		var face := absf(f.dot(Vector2(bute.x, bute.z).normalized()))      # de biais il frotte, de face il s'arrête
+		v *= exp(-(lerpf(0.4, 8.0, face) if en_course else 4.0) * dt)
 	if en_course:                               # ni à travers le joueur
 		var vers := Vector3(p.x - joueur.x, 0.0, p.z - joueur.z)
 		if vers.length() < 0.9 and vers.length() > 0.01 and absf(p.y - joueur.y) < 1.7:

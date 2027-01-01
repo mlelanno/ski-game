@@ -310,6 +310,8 @@ func engager(e: Dictionary) -> void:
 		e.titre = Langue.t("%s, première manche", [Langue.t(Courses.GENRES[e.genre][0])])
 	for i in 3:
 		e.seuils[i] = l[mini(i, l.size() - 1)].v if l else e.seuils[i]
+		if l and CALENDRIER[int(s.etape)][3] == "big_air":      # deux sauts additionnés, comme le compte le concours
+			e.seuils[i] = 2 * roundi(float(e.seuils[i]) * Concours.NOTES_BIG[Courses.niveau()])
 
 
 ## Le skicross se qualifie seul contre la montre, sur la même piste.

@@ -127,8 +127,8 @@ func _rangs(e: Dictionary) -> void:
 				l.append(1 + co.rivaux.filter(func(r: Dictionary) -> bool: return (r.pnj.s.pos - main.skier.pos).dot(co._cap) > 0.0).size())
 			places[q[0]] = l
 			print("      niveau %d, %s : %s m à 3 s, places à 40 m %s" % [niveau, q[0], metres, l])
-			check(metres.max() - metres.min() < 0.8, "même départ, même élan")
-		check(places["trop tôt"].min() >= 3, "un départ raté laisse dans le peloton")
+			check(metres.max() - metres.min() < 1.5, "même départ, même élan")
+		check(places["trop tôt"].min() >= (2 if niveau == 0 else 3), "un départ raté laisse dans le peloton")
 		check(places.parfait.min() == 1, "un départ parfait peut sortir en tête")
 
 

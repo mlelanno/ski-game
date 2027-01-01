@@ -94,6 +94,8 @@ func _mesurer() -> void:
 	if i <= _k or i > 3 or _co.porte == 0:
 		return
 	_k = i
+	if not e.has("profil"):
+		e.profil = _co.profil(e)
 	var c := comparer(e, float(_co.porte) / n, _co.score())
 	_place = c[1]
 	_inter = [Langue.t("Intermédiaire %d : %s", [i, ecart(c[0])]), AVANCE if c[0] <= 0.0 else RETARD, _co.temps]
@@ -103,6 +105,9 @@ func _mesurer() -> void:
 static func comparer(e: Dictionary, x: float, t: float) -> Array:
 	var mieux := INF
 	var place := 1
+	var profil: PackedFloat32Array = e.get("profil", PackedFloat32Array())      # on part arrêté : le premier quart dure plus longtemps
+	if profil:
+		x = profil[roundi(clampf(x, 0.0, 1.0) * (profil.size() - 1))]
 	for a: Dictionary in e.adversaires:
 		var avance := float(a.get("avance", 0.0))      # seconde manche : ce qu'il avait déjà perdu
 		var u := avance + (float(a.v) - avance) * Identites.cumul(str(a.get("id", "")), x)

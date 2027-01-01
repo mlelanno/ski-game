@@ -49,6 +49,7 @@ const RYTHMES := [0.90, 1.0, 1.04]                ## vitesse des rivaux en piste
 const CHUTES := [0.09, 0.05, 0.03]
 const SANS_FANTOME := ["motoneige", "vol", "sauts"]
 const ABRI := 0.35                    ## part de l'air épargnée derrière un autre coureur
+const STADE := 50.0                   ## m avant que les couloirs de la grille se mêlent
 const QUESTION := 3.0                 ## s pour confirmer
 const DECOMPTE := 3.0
 const PRETS := 0.9                   ## s entre « Prêts » et « Attention » sur la grille
@@ -510,6 +511,18 @@ func _allure(l: PackedVector2Array, posture: float, tenue: float, porte_v := 0.0
 		v = w
 		vitesses.append(v)
 	return {"temps": t, "bornes": bornes, "vitesses": vitesses}
+
+
+## Part du temps écoulée tous les 5 m de l'épreuve, de 0 à 1 : la pente fait la vitesse.
+func profil(e: Dictionary) -> PackedFloat32Array:
+	var l := _par_portes(e.ligne[0], e.portes) if PAR_PORTES.has(e.genre) else e.ligne as PackedVector2Array
+	var out := PackedFloat32Array([0.0])
+	for v in _allure(l, 0.8, 1.0, PAR_PORTES.get(e.genre, 0.0)).vitesses as PackedFloat32Array:
+		out.append(out[-1] + 1.0 / maxf(v, 1.0))
+	for i in out.size():
+		out[i] /= out[-1] if i < out.size() - 1 else 1.0
+	out[-1] = 1.0
+	return out
 
 
 func _piste(genre: String, d: Dictionary) -> Dictionary:
@@ -1417,7 +1430,7 @@ func _inviter(e: Dictionary) -> void:
 			p.en_course = true
 			p.glisse = Tuning.by_hardness(Tuning.GLIDE, 0.55)
 		rivaux.append({"id": id, "qui": qui[i], "pnj": p, "pose": pose, "k": 0, "d": 0.0, "temps": 0.0, "vite": vite, "rang": i, "fige": 0.0, "voie": p.voie, "chute": chute,
-			"reflexe": randf_range(Depart.REFLEXES[niveau()].x, Depart.REFLEXES[niveau()].y), "force": randf_range(0.95, 1.04)})
+			"reflexe": randf_range(Depart.REFLEXES[niveau()].x, Depart.REFLEXES[niveau()].y), "force": Depart.ELANS[niveau()] * randf_range(0.97, 1.03)})
 		p.geste = _geste.bind(rivaux[-1])
 		if e.genre == "flambeaux":
 			corps.add_child(_flambeau(Vector3(0.45, 1.5, 0.0)))
@@ -1475,6 +1488,10 @@ func _mener_rivaux(delta: float) -> void:
 			var neige := main.world.snow.sample(p.s.pos.x, p.s.pos.z)           # la même neige que le joueur
 			if epreuve.genre == "course":     # de courbe en courbe, chacun sa trajectoire
 				p.voie = r.voie + 2.0 * sin(float(r.d) / 58.0 * TAU + r.rang * 1.7) * clampf(float(r.d) / 60.0, 0.0, 1.0)
+				var d := (Vector2(p.s.pos.x, p.s.pos.z) - (epreuve.depart as Vector2)).dot(epreuve.cap)
+				if d < STADE:                  # entre les barrières, droit dans son couloir même si la piste tourne
+					var axe: Vector2 = p.trace.pts[mini(p.k + 1, p.trace.pts.size() - 1)] - epreuve.depart
+					p.voie = lerpf(r.voie + axe.dot((epreuve.cap as Vector2).orthogonal()), p.voie, smoothstep(STADE * 0.6, STADE, d))
 			p.glisse = Tuning.by_hardness(Tuning.GLIDE, neige.hardness) + Tuning.WET_GLIDE * float(neige.wet)
 			p.air = lerpf(Tuning.AIR_STAND, Tuning.AIR_TUCK, clampf(_posture(r.rang), 0.0, 1.0)) * (1.0 - ABRI * float(_abrite(p.s.pos, p.s.vel, p)))
 			if epreuve.genre == "course":     # en schuss la vitesse visée ne freine personne : le niveau joue sur l'air
