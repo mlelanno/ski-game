@@ -94,6 +94,8 @@ func _mesurer() -> void:
 	if i <= _k or i > 3 or _co.porte == 0:
 		return
 	_k = i
+	if not e.has("profil"):
+		e.profil = _co.profil(e)
 	var c := comparer(e, float(_co.porte) / n, _co.score())
 	_place = c[1]
 	_inter = [Langue.t("Intermédiaire %d : %s", [i, ecart(c[0])]), AVANCE if c[0] <= 0.0 else RETARD, _co.temps]
@@ -103,6 +105,9 @@ func _mesurer() -> void:
 static func comparer(e: Dictionary, x: float, t: float) -> Array:
 	var mieux := INF
 	var place := 1
+	var profil: PackedFloat32Array = e.get("profil", PackedFloat32Array())      # on part arrêté : le premier quart dure plus longtemps
+	if profil:
+		x = profil[roundi(clampf(x, 0.0, 1.0) * (profil.size() - 1))]
 	for a: Dictionary in e.adversaires:
 		var avance := float(a.get("avance", 0.0))      # seconde manche : ce qu'il avait déjà perdu
 		var u := avance + (float(a.v) - avance) * Identites.cumul(str(a.get("id", "")), x)
@@ -121,7 +126,8 @@ func _textes() -> Array:
 		var bas := Langue.t("Arrivée")
 		for l: Dictionary in _fin.tableau:
 			if l.moi:
-				bas = Langue.t("Vainqueur") if l.place == 1 else Langue.t("Arrivée, à %s du premier", _valeur(_fin.epreuve.genre, float(l.ecart)))
+				var seul: bool = _fin.epreuve.get("circuit", false) and _fin.epreuve.genre != "course"      # d'autres doivent encore passer
+				bas = Langue.t("Meilleur temps" if seul else "Vainqueur") if l.place == 1 else Langue.t("Arrivée, à %s du premier", _valeur(_fin.epreuve.genre, float(l.ecart)))
 				if Courses.moins_est_mieux(_fin.epreuve.genre):
 					for x: Dictionary in _fin.tableau:
 						if not x.moi and absf(float(x.v) - float(l.v)) < SERRE:

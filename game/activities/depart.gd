@@ -9,9 +9,10 @@ enum { RATE, TARDIF, BON, PARFAIT }
 const MOTS := ["Trop tôt", "Départ tardif", "Bon départ", "Départ parfait"]
 const POUSSEES := [0.82, 0.96, 1.0, 1.09]
 const TROP_TOT := 0.8                  ## s avant le signal : au-delà, l'appui ne compte pas encore
-const BUTE := 0.30                     ## s perdues contre la barrière
+const BUTE := 0.46                     ## s perdues contre la barrière
 const TENU := 0.22                     ## touche gardée enfoncée : il part après le signal, sans plus
-const REFLEXES := [Vector2(0.30, 0.50), Vector2(0.20, 0.38), Vector2(0.13, 0.27)]      ## rivaux, par difficulté
+const REFLEXES := [Vector2(0.24, 0.42), Vector2(0.18, 0.35), Vector2(0.13, 0.27)]      ## rivaux, par difficulté
+const ELANS := [1.01, 1.04, 1.07]      ## poussée des rivaux, par difficulté
 const PORTILLON := ["descente", "slalom", "geant"]
 const GRILLE := ["course", "parallele"]
 const FORCES := {"freeride": 0.75, "flambeaux": 0.7}      ## élan sans portillon, plus léger

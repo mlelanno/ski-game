@@ -29,6 +29,7 @@ Ces traductions n'ont pas été relues par des personnes dont c'est la langue.
 | carnet | logbook | cuaderno | Pistenbuch | taccuino | дневник | 手账 |
 | épreuve | event | prueba | Rennen | gara | гонка | 比赛 |
 | manche | run | manga | Lauf | manche | заезд | 轮 |
+| repêché | lucky loser | repescado | Lucky Loser | ripescato | лаки-лузер | 递补晋级 |
 | descente (course) | downhill | descenso | Abfahrt | discesa | скоростной спуск | 滑降 |
 | géant | giant slalom | eslalon gigante | Riesenslalom | slalom gigante | слалом-гигант | 大回转 |
 | skicross | ski cross | skicross | Skicross | skicross | ски-кросс | 障碍追逐赛 |

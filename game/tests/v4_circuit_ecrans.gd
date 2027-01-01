@@ -11,6 +11,7 @@ class Essai extends RefCounted:
 	var finie := false
 	var tour := 1
 	var fin_etape := false
+	var cas := ""          ## manche : "", "repeche", "elimine" ou "disqualifie"
 	const NOMS := [["Reto Brunnschweiler", "ch"], ["Maëlle Fontvieille", "fr"], ["Aigerim Sarsenova", "kz"], ["Toi", "no"], ["Florian Unterkoglauer", "at"],
 		["Lucía Robledano", "es"], ["Eirik Hallingstad", "no"], ["Ren Kurosaka", "jp"], ["Tommaso Prugnoli", "it"], ["Savannah Whitlock", "us"]]
 
@@ -32,7 +33,11 @@ class Essai extends RefCounted:
 		var l := _gens(30)
 		for i in l.size():
 			l[i].merge({"valeur": 98.42 + i * 0.37, "ecart": i * 0.37, "sorti": i > 27, "points": maxi(100 - i * 9, 0) if fin_etape else 0}, true)
-		return {"genre": "slalom", "lieu": "Slalom Ventina Ghiacciaio", "numero": 2 if fin_etape else 1, "manches": 2, "unite": "temps", "lignes": l, "refaire": true, "derniere": fin_etape}
+		if cas:
+			l.insert(24, l.pop_at(3))
+			for i in range(24 if cas != "repeche" else 25, 30):
+				l[i].merge({"sorti": true, "elimine": cas != "disqualifie" or i > 24, "points": 0}, true)
+		return {"genre": "slalom", "lieu": "Slalom Ventina Ghiacciaio", "numero": 2 if fin_etape else 1, "manches": 2, "unite": "temps", "lignes": l, "refaire": true, "derniere": fin_etape}.merged({"repeche": true} if cas == "repeche" else ({"motif": "Disqualifié, porte manquée"} if cas == "disqualifie" else {}))
 
 	func tableau() -> Dictionary:
 		var g := _gens(32)

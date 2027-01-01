@@ -36,7 +36,6 @@ var _thread: Thread
 var _calcul: Thread            ## épreuves de la station, calculées derrière l'écran de chargement
 var _calcul_debut := 0
 var _hauteurs: Array[float] = []      ## vues d'en haut encore à préparer
-var _closing := false
 var _loading := ""
 var _wanted := ""
 var _pad := false
@@ -123,14 +122,14 @@ func _begin_load() -> void:
 
 
 func _poll_load() -> void:
-	if _calcul and not _closing:
+	if _calcul:
 		if _calcul.is_alive():
 			return
 		_calcul.wait_to_finish()
 		_calcul = null
 		courses.call("dresser")
 		_ouvrir()
-	if _closing or _thread == null or _thread.is_alive():
+	if _thread == null or _thread.is_alive():
 		return
 	var built: World = _thread.wait_to_finish()
 	_thread = null
@@ -150,7 +149,9 @@ func _poll_load() -> void:
 	world.sky.speed = Save.settings.day_speed
 	if _built_with != Graphics.values():   # réglages changés pendant le chargement
 		world.set_quality(Save.settings.quality)
-	world.activities.toast.connect(hud.toast)
+	world.activities.toast.connect(func(titre: String, texte: String, teinte: Color, bref: bool) -> void:
+		if courses.phase == Courses.Phase.LIBRE and courses.stade == null:      # pas de conseil de balade en pleine épreuve
+			hud.toast(titre, texte, teinte, bref))
 	skier.setup(world.station, world.snow, world.sky)
 	skier.village = world.village
 	skier.lifts = world.lifts
@@ -379,18 +380,12 @@ func save_now() -> void:
 	Save.store()
 
 
-## Le chargement a besoin du fil principal : l'attendre sans rendre la main bloquait le jeu pour de bon.
-## La fenêtre se réduit tout de suite, puis le jeu s'arrête dès que la station en cours est lue.
+## Un chargement en cours ne s'interrompt pas et peut durer plus de vingt secondes au premier lancement :
+## la sauvegarde écrite, plus rien n'est à garder, et Windows reprend le reste d'un coup.
 func quit_game() -> void:
-	if _closing:
-		return
-	_closing = true
 	save_now()
 	if _thread or _calcul:
-		get_window().mode = Window.MODE_MINIMIZED
-		Sfx.quiet()
-		while _thread and _thread.is_alive() or _calcul and _calcul.is_alive():
-			await get_tree().process_frame
+		OS.kill(OS.get_process_id())
 	get_tree().quit()
 
 
@@ -443,7 +438,7 @@ func _process(delta: float) -> void:
 			lens.drive(cam, world.sky.snowfall(), skier.wind - skier.vel, delta)
 			world.activities.update(delta, skier, riding != null)
 			courses.suivre(delta)
-			hud.en_epreuve = courses.phase != Courses.Phase.LIBRE
+			hud.en_epreuve = not courses.epreuve.is_empty()
 			hud.refresh(skier, world.activities, world.sky, world.station, riding)
 			_update_prompt()
 	world.update_view(cam)

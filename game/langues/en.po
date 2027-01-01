@@ -501,6 +501,10 @@ msgid "Porte manquée."
 msgstr "Missed gate."
 
 #: activities/courses.gd
+msgid "Disqualifié, porte manquée"
+msgstr "Disqualified, missed gate"
+
+#: activities/courses.gd
 msgid "Ligne et technique"
 msgstr "Line and technique"
 
@@ -2197,6 +2201,10 @@ msgid "Place %d sur %d"
 msgstr "Place %d of %d"
 
 #: ui/circuit_ui.gd
+msgid "Place %d sur %d, repêché"
+msgstr "Place %d of %d, lucky loser"
+
+#: ui/circuit_ui.gd
 msgid "%s, %d point"
 msgid_plural "%s, %d points"
 msgstr[0] "%s, %d point"
@@ -2209,6 +2217,10 @@ msgstr "Time"
 #: ui/circuit_ui.gd
 msgid "Note sur %d"
 msgstr "Score out of %d"
+
+#: ui/circuit_ui.gd
+msgid "non qualifié"
+msgstr "not qualified"
 
 #: ui/circuit_ui.gd
 msgid "sorti"
@@ -2479,6 +2491,10 @@ msgstr "Missed gate: +%d s"
 #: ui/direct.gd
 msgid "Intermédiaire %d : %s"
 msgstr "Split %d: %s"
+
+#: ui/direct.gd
+msgid "Meilleur temps"
+msgstr "Best time"
 
 #: ui/direct.gd
 msgid "Vainqueur"

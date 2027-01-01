@@ -501,6 +501,10 @@ msgid "Porte manquée."
 msgstr "Porta saltata."
 
 #: activities/courses.gd
+msgid "Disqualifié, porte manquée"
+msgstr "Squalificato, porta saltata"
+
+#: activities/courses.gd
 msgid "Ligne et technique"
 msgstr "Linea e tecnica"
 
@@ -2197,6 +2201,10 @@ msgid "Place %d sur %d"
 msgstr "Posto %d su %d"
 
 #: ui/circuit_ui.gd
+msgid "Place %d sur %d, repêché"
+msgstr "Posto %d su %d, ripescato"
+
+#: ui/circuit_ui.gd
 msgid "%s, %d point"
 msgid_plural "%s, %d points"
 msgstr[0] "%s, %d punto"
@@ -2209,6 +2217,10 @@ msgstr "Tempo"
 #: ui/circuit_ui.gd
 msgid "Note sur %d"
 msgstr "Voto su %d"
+
+#: ui/circuit_ui.gd
+msgid "non qualifié"
+msgstr "non qualificato"
 
 #: ui/circuit_ui.gd
 msgid "sorti"
@@ -2479,6 +2491,10 @@ msgstr "Porta saltata: +%d s"
 #: ui/direct.gd
 msgid "Intermédiaire %d : %s"
 msgstr "Intermedio %d: %s"
+
+#: ui/direct.gd
+msgid "Meilleur temps"
+msgstr "Miglior tempo"
 
 #: ui/direct.gd
 msgid "Vainqueur"

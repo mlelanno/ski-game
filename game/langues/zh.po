@@ -499,6 +499,10 @@ msgid "Porte manquée."
 msgstr "漏过旗门。"
 
 #: activities/courses.gd
+msgid "Disqualifié, porte manquée"
+msgstr "取消资格，漏过旗门"
+
+#: activities/courses.gd
 msgid "Ligne et technique"
 msgstr "路线与技术"
 
@@ -2194,6 +2198,10 @@ msgid "Place %d sur %d"
 msgstr "第 %d 名，共 %d 名"
 
 #: ui/circuit_ui.gd
+msgid "Place %d sur %d, repêché"
+msgstr "第 %d 名，共 %d 名，递补晋级"
+
+#: ui/circuit_ui.gd
 msgid "%s, %d point"
 msgid_plural "%s, %d points"
 msgstr[0] "%s，%d 分"
@@ -2205,6 +2213,10 @@ msgstr "时间"
 #: ui/circuit_ui.gd
 msgid "Note sur %d"
 msgstr "满分 %d"
+
+#: ui/circuit_ui.gd
+msgid "non qualifié"
+msgstr "未晋级"
 
 #: ui/circuit_ui.gd
 msgid "sorti"
@@ -2472,6 +2484,10 @@ msgstr "漏过旗门：+%d 秒"
 #: ui/direct.gd
 msgid "Intermédiaire %d : %s"
 msgstr "分段 %d：%s"
+
+#: ui/direct.gd
+msgid "Meilleur temps"
+msgstr "最快成绩"
 
 #: ui/direct.gd
 msgid "Vainqueur"
