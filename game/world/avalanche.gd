@@ -7,7 +7,9 @@ signal annonce(titre: String, texte: String, couleur: Color)
 signal enseveli
 signal finie(depot: Array[Vector2], enseveli: bool)
 
-const NOMS := ["", "Faible", "Limité", "Marqué", "Fort", "Très fort"]
+const NOMS := [            # contexte : risque
+	"", "Faible", "Limité", "Marqué", "Fort", "Très fort",
+]
 const COULEURS := [Color.WHITE, Color("ccff66"), Color("ffff00"), Color("ff9900"), Color("ff0000"), Color("7a0000")]
 const VERSANTS := ["nord", "nord-est", "est", "sud-est", "sud", "sud-ouest", "ouest", "nord-ouest"]
 const NEIGE := preload("res://shaders/avalanche_neige.gdshader")
@@ -201,7 +203,7 @@ func _surveille(s: Skier) -> void:
 	var d := degre(n, s.pos.y)
 	if d >= 3 and _avis <= 0.0:
 		_avis = 180.0
-		annonce.emit("Pente à %d°, versant %s" % [roundi(raide), versant(n)], "Risque %d, %s. Estimation du jeu." % [d, NOMS[d].to_lower()], UiKit.ACCENT)
+		annonce.emit(Langue.t("Pente à %d°, versant %s", [roundi(raide), Langue.t(versant(n))]), Langue.t("Risque %d, %s. Estimation du jeu.", [d, Langue.bas(NOMS[d], "risque")]), UiKit.ACCENT)
 	var part := float(CHANCE[d]) * (1.0 if raide <= 45.0 else 0.5)
 	if _calme <= 0.0 and hasard.randf() < part and libre(q) and descente_sure(q):
 		declenche(q, d)
@@ -821,7 +823,7 @@ func _lache(s: Skier) -> void:
 		s.fall_timer = Tuning.RISE_TIME
 		if chemin < 5.0:
 			return
-		annonce.emit("Resté en surface", "Emporté sur %d m." % roundi(chemin) + (" Le sac airbag t'a porté." if sac else ""), UiKit.TEAL)
+		annonce.emit("Resté en surface", Langue.t("Emporté sur %d m. Le sac airbag t'a porté." if sac else "Emporté sur %d m.", roundi(chemin)), UiKit.TEAL)
 
 
 # ---------------------------------------------------------------- dépôt

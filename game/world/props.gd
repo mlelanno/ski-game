@@ -292,14 +292,14 @@ func _entre(a: Vector2, b: Vector2) -> Transform3D:
 	return Transform3D(Basis(q - p, Vector3.UP, Vector3(-d.y, 0, d.x)), (p + q) * 0.5)
 
 
-func _texte(contenu: String, xf: Transform3D, large: float, haut: float, encre := Palette.PAPER, portee := 95.0) -> void:
+## `contenu` : un nom propre, jamais traduit, ou une fonction qui donne le texte dans la langue du moment.
+func _texte(contenu: Variant, xf: Transform3D, large: float, haut: float, encre := Palette.PAPER, portee := 95.0) -> void:
 	var t := Label3D.new()
-	var place := font.get_string_size(contenu, HORIZONTAL_ALIGNMENT_CENTER, -1, 64)
 	Texte3D.regler(t, {
-		text = contenu, font = font, font_size = 64, outline_size = 0, modulate = encre,
-		pixel_size = minf(haut / place.y, large / place.x), double_sided = false, shaded = true,
+		font = font, font_size = 64, outline_size = 0, modulate = encre, double_sided = false, shaded = true,
 		texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC,
 	})
+	Texte3D.ajuster(t, contenu, 900, 64, haut * 64.0 / font.get_height(64), large)
 	t.transform = xf
 	t.visibility_range_end = portee
 	add_child(t)
@@ -553,7 +553,8 @@ func _panneau(p: Dictionary, teinte: int, demi: float, ouest: bool) -> void:
 		xf = _fin
 		var nom: String = p.name if p.name != "" else p.ref
 		panneaux.append({"nom": nom, "p": q})
-		var detail := "%s, %s" % [StationData.DIFF_LABELS.get(p.difficulty, "Piste"), UiKit.length_text(p.length_m)]
+		var detail := func() -> String:
+			return "%s, %s" % [Langue.t(StationData.DIFF_LABELS.get(p.difficulty, "Piste")), UiKit.length_text(p.length_m)]
 		if ouest:
 			_pose({"noire": "signe_losange", "bleue": "signe_carre"}.get(p.difficulty, "signe_rond") if Palette.modele(station.id) == "jackson_hole" else "signe_rond", xf.translated_local(Vector3(-1.02, 2.2, 0.06)), teinte)
 			_texte(nom, xf.translated_local(Vector3(0.18, 2.2, 0.056)), 1.95, 0.40)

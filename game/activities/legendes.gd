@@ -58,8 +58,8 @@ func setup(data: StationData, sky: SkyCycle) -> void:
 static func quand(f: Dictionary) -> String:
 	var temps := PackedStringArray()
 	for m: float in f.meteo:
-		temps.append(CIEL[int(m)])
-	return "Entre %d h et %d h, par %s." % [f.heures[0], f.heures[1], " ou ".join(temps)]
+		temps.append(Langue.t(CIEL[int(m)]))
+	return Langue.t("Entre %d h et %d h, par %s.", [f.heures[0], f.heures[1], Langue.t(" ou ").join(temps)])
 
 
 func _est_la(f: Dictionary) -> bool:

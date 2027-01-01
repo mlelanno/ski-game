@@ -74,7 +74,7 @@ func parapente() -> void:
 			_dire("Voile repliée", "Elle est dans ton sac.")
 			quitter()
 	elif s.engin:
-		_dire("Sur la motoneige" if s.engin == moto else "Au volant", "Descends d'abord : touche %s." % UiKit.key_name("machine", main._pad))
+		_dire("Sur la motoneige" if s.engin == moto else "Au volant", Langue.t("Descends d'abord : touche %s.", UiKit.key_name("machine", main._pad)))
 	elif not s.airborne and s.water_kind != Skier.Wet.OPEN:
 		_deployer()
 
@@ -84,7 +84,7 @@ func motoneige() -> void:
 	if _occupe():
 		return
 	if s.engin == voile and voile:
-		_dire("Voile sortie", "Replie-la d'abord : touche %s." % UiKit.key_name("glider", main._pad) if not s.airborne else "Pose-toi d'abord.")
+		_dire("Voile sortie", Langue.t("Replie-la d'abord : touche %s.", UiKit.key_name("glider", main._pad)) if not s.airborne else "Pose-toi d'abord.")
 	elif s.engin:
 		_descendre()
 	elif _logan_pres():
@@ -372,7 +372,7 @@ func suivre(delta: float) -> void:
 		if s.fall_timer > 0.0 and not s.airborne:
 			chute()
 		elif voile.a_vole and not s.airborne and s.speed() < 0.6 and voile.gonfle < 0.05:
-			_dire("Beau vol", "%d min %02d s en l'air. Voile repliée." % [int(voile.duree / 60.0), int(voile.duree) % 60])
+			_dire("Beau vol", Langue.t("%d min %02d s en l'air. Voile repliée.", [int(voile.duree / 60.0), int(voile.duree) % 60]))
 			quitter()
 	if s.engin:
 		if s.engin != logan:

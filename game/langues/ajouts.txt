@@ -1,0 +1,25 @@
+# Textes en un seul mot sans majuscule, que l'outil ne distingue pas d'un nom technique
+neige
+nord
+nord-est
+est
+sud-est
+sud
+sud-ouest
+ouest
+nord-ouest
+alpine
+hybride
+polyvalent
+carbone
+spatule
+patin
+talon
+rayon
+hauteur
+largeur
+rondelle
+entraxe
+longueur
+poids
+taille

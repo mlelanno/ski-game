@@ -10,6 +10,7 @@ const DEFAULTS := {
 	"show_fps": false, "rumble": true, "avalanches": true,
 	"meteo_reelle": false, "heure_reelle": false, "updates": true,
 	"presentation_tele": true, "joueur": {"nom": "Toi", "pays": "fr", "dossard": 7},   ## courses façon télé
+	"langue": "",              ## vide : celle de Windows
 	"hors_connexion": false,   ## vrai : le jeu n'envoie aucune demande sur Internet
 }
 
@@ -29,6 +30,7 @@ func _ready() -> void:
 				DirAccess.remove_absolute(folder.path_join(".test"))
 				path = folder.path_join("sauvegarde.json")
 	load_file()
+	Langue.poser(settings.langue)
 
 
 func load_file() -> void:

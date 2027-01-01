@@ -50,7 +50,7 @@ func suivre(delta: float, gens: Array, joueur: Vector3, allure: float, vue: Tran
 func _ecrire(p: Pnj) -> void:
 	qui = p
 	var i := p.identite()
-	_nom.text = "%s, %d ans" % [i.nom, i.age]
+	_nom.text = Langue.t("%s, %d ans", [i.nom, i.age])
 	var t := Drapeaux.texture(i.pays)
 	_drapeau.texture = t
 	var large := _nom.font.get_string_size(_nom.text, HORIZONTAL_ALIGNMENT_LEFT, -1, 64).x
