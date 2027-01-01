@@ -273,8 +273,8 @@ msgid "Une chute coûte plus de la moitié de la note."
 msgstr "Una caduta costa più di metà del punteggio."
 
 #: activities/concours.gd
-msgid "Figure déjà posée : la note baisse de 40 %. Varie pour gagner plus."
-msgstr "Trick già fatto: il voto scende del 40 %. Varia per guadagnare di più."
+msgid "Figure déjà posée : la note baisse de 60 %. Varie pour gagner plus."
+msgstr "Trick già fatto: il voto scende del 60 %. Varia per guadagnare di più."
 
 #: activities/concours.gd
 msgid "Deux meilleurs sauts : %d sur 200"

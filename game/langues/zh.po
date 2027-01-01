@@ -273,8 +273,8 @@ msgid "Une chute coûte plus de la moitié de la note."
 msgstr "摔倒会扣掉一半以上的分数。"
 
 #: activities/concours.gd
-msgid "Figure déjà posée : la note baisse de 40 %. Varie pour gagner plus."
-msgstr "这个动作已经做过：得分减少 40 %。多变化才能得高分。"
+msgid "Figure déjà posée : la note baisse de 60 %. Varie pour gagner plus."
+msgstr "这个动作已经做过：得分减少 60 %。多变化才能得高分。"
 
 #: activities/concours.gd
 msgid "Deux meilleurs sauts : %d sur 200"

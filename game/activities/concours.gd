@@ -16,7 +16,8 @@ const NOTES := 4.5
 const LIMITE := 75.0               ## durée maximale d'un passage (s)
 const CHUTE := 0.45                ## une chute garde moins de la moitié de la note
 const REDITE := 0.15               ## une figure déjà faite dans le passage
-const REPETE := 0.6                ## big air : une figure déjà posée à un saut précédent
+const REPETE := 0.4                ## big air : une figure déjà posée à un saut précédent, même avec un autre grab
+const NOTES_BIG := [0.85, 0.85, 1.0]   ## big air : rivaux abaissés en facile et en normal, deux figures propres suffisent
 const ELAN := 12.0                 ## big air : départ lancé, à cette distance du tremplin (m)
 const JUGES := ["Difficulté", "Hauteur et style", "Propreté (double)"]
 ## Ce que montrent les rivaux, de la meilleure note à la plus basse : flips, vrille en degrés, grab.
@@ -121,7 +122,7 @@ func _tirer() -> void:
 	var h := RandomNumberGenerator.new()
 	h.seed = hash(str(e.get("id", "")) + str(e.get("format", "")))
 	for a: Dictionary in e.get("adversaires", []):
-		var v := roundi(float(a.get("reel", a.v)))
+		var v := roundi(float(a.get("reel", a.v)) * (NOTES_BIG[Courses.niveau()] if big else 1.0))
 		var l: Array[int] = [v]
 		if big:
 			var d := h.randi_range(0, mini(5, 100 - v))
@@ -371,7 +372,7 @@ func _juger() -> void:
 	var posee := ""
 	for f in figures:
 		if f.reussie and chutes == 0 and float(f.dur) > 5.0:
-			posee = f.nom
+			posee = Figures.nom(f.merged({"grab": ""}, true))
 	repete = big and posee != "" and posee in _posees
 	if repete:
 		note = roundi(note * REPETE)
@@ -612,7 +613,7 @@ class Affiche extends Control:
 			if c.chutes > 0:
 				mot = "Une chute coûte plus de la moitié de la note."
 			elif c.repete:
-				mot = "Figure déjà posée : la note baisse de 40 %. Varie pour gagner plus."
+				mot = "Figure déjà posée : la note baisse de 60 %. Varie pour gagner plus."
 			_mot(mot, Vector2(m - 350, haut + 324), 700, UiKit.T_SMALL)
 		var bilan := Langue.t("Deux meilleurs sauts : %d sur 200", c.total(c.totaux)) if c.big else Langue.t("Meilleure note : %d", c.total(c.totaux))
 		_mot(bilan, Vector2(m - 350, haut + 352), 700, UiKit.T_SMALL, 700)
