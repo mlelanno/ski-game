@@ -3762,6 +3762,14 @@ msgid "Saut périlleux avant, arrière"
 msgstr "前空翻、后空翻"
 
 #: ui/settings.gd
+msgid "Petit saut, touche tenue : glisser sur les spatules (nose butter)"
+msgstr "小跳并按住按键：用板头滑行（nose butter）"
+
+#: ui/settings.gd
+msgid "Petit saut, touche tenue : glisser sur les talons (tail butter)"
+msgstr "小跳并按住按键：用板尾滑行（tail butter）"
+
+#: ui/settings.gd
 msgid "Clic gauche"
 msgstr "左键单击"
 

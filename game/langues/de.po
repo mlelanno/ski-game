@@ -1131,22 +1131,22 @@ msgstr "Guide"
 #: core/controls.gd
 msgctxt "touche"
 msgid "Croix haut"
-msgstr "Steuerkreuz hoch"
+msgstr "D-Pad hoch"
 
 #: core/controls.gd
 msgctxt "touche"
 msgid "Croix bas"
-msgstr "Steuerkreuz runter"
+msgstr "D-Pad runter"
 
 #: core/controls.gd
 msgctxt "touche"
 msgid "Croix gauche"
-msgstr "Steuerkreuz links"
+msgstr "D-Pad links"
 
 #: core/controls.gd
 msgctxt "touche"
 msgid "Croix droite"
-msgstr "Steuerkreuz rechts"
+msgstr "D-Pad rechts"
 
 #: core/controls.gd
 msgctxt "touche"
@@ -3767,6 +3767,14 @@ msgstr "Flach drehen (360, 540 …)"
 #: ui/settings.gd
 msgid "Saut périlleux avant, arrière"
 msgstr "Vorwärts-, Rückwärtssalto"
+
+#: ui/settings.gd
+msgid "Petit saut, touche tenue : glisser sur les spatules (nose butter)"
+msgstr "Kleiner Sprung, Taste halten: auf den Spitzen gleiten (Nose Butter)"
+
+#: ui/settings.gd
+msgid "Petit saut, touche tenue : glisser sur les talons (tail butter)"
+msgstr "Kleiner Sprung, Taste halten: auf den Enden gleiten (Tail Butter)"
 
 #: ui/settings.gd
 msgid "Clic gauche"

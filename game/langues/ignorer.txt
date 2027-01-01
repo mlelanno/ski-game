@@ -67,6 +67,8 @@ Method
 Double 
 Triple 
 Quadruple 
+Nose butter
+Tail butter
 Backflip
 Frontflip
 Misty %d

@@ -1131,22 +1131,22 @@ msgstr "Guía"
 #: core/controls.gd
 msgctxt "touche"
 msgid "Croix haut"
-msgstr "Cruceta arriba"
+msgstr "D-pad arriba"
 
 #: core/controls.gd
 msgctxt "touche"
 msgid "Croix bas"
-msgstr "Cruceta abajo"
+msgstr "D-pad abajo"
 
 #: core/controls.gd
 msgctxt "touche"
 msgid "Croix gauche"
-msgstr "Cruceta izquierda"
+msgstr "D-pad izquierda"
 
 #: core/controls.gd
 msgctxt "touche"
 msgid "Croix droite"
-msgstr "Cruceta derecha"
+msgstr "D-pad derecha"
 
 #: core/controls.gd
 msgctxt "touche"
@@ -3767,6 +3767,14 @@ msgstr "Girar en plano (360, 540…)"
 #: ui/settings.gd
 msgid "Saut périlleux avant, arrière"
 msgstr "Mortal adelante, atrás"
+
+#: ui/settings.gd
+msgid "Petit saut, touche tenue : glisser sur les spatules (nose butter)"
+msgstr "Salto corto, tecla pulsada: deslizar sobre las puntas (nose butter)"
+
+#: ui/settings.gd
+msgid "Petit saut, touche tenue : glisser sur les talons (tail butter)"
+msgstr "Salto corto, tecla pulsada: deslizar sobre las colas (tail butter)"
 
 #: ui/settings.gd
 msgid "Clic gauche"

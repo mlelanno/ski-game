@@ -77,6 +77,11 @@ func _reglage(i: int) -> void:
 func _v_reglages_0() -> void: await _reglage(0)
 func _v_reglages_1() -> void: await _reglage(1)
 func _v_reglages_2() -> void: await _reglage(2)
+func _v_figures() -> void:
+	await _reglage(2)
+	await _defiler(0.3)
+
+
 func _v_reglages_3() -> void: await _reglage(3)
 func _v_reglages_4() -> void: await _reglage(4)
 
@@ -129,13 +134,17 @@ func _v_direct() -> void:
 	await _attendre(7.0)
 
 
-func _credits(part: float) -> void:
-	await call("_v_credits")
-	await _attendre(0.5)
+func _defiler(part: float) -> void:
 	for s: ScrollContainer in main.find_children("*", "ScrollContainer", true, false):
 		if s.is_visible_in_tree():
 			s.scroll_vertical = int((s.get_v_scroll_bar().max_value - s.size.y) * part)
 	await _attendre(0.3)
+
+
+func _credits(part: float) -> void:
+	await call("_v_credits")
+	await _attendre(0.5)
+	await _defiler(part)
 
 
 func _v_credits_milieu() -> void: await _credits(0.9)

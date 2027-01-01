@@ -3769,6 +3769,14 @@ msgid "Saut périlleux avant, arrière"
 msgstr "Frontflip, backflip"
 
 #: ui/settings.gd
+msgid "Petit saut, touche tenue : glisser sur les spatules (nose butter)"
+msgstr "Small jump, key held: slide on the tips (nose butter)"
+
+#: ui/settings.gd
+msgid "Petit saut, touche tenue : glisser sur les talons (tail butter)"
+msgstr "Small jump, key held: slide on the tails (tail butter)"
+
+#: ui/settings.gd
 msgid "Clic gauche"
 msgstr "Left click"
 

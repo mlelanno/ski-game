@@ -1134,22 +1134,22 @@ msgstr "Guide"
 #: core/controls.gd
 msgctxt "touche"
 msgid "Croix haut"
-msgstr "Крестовина вверх"
+msgstr "D-pad вверх"
 
 #: core/controls.gd
 msgctxt "touche"
 msgid "Croix bas"
-msgstr "Крестовина вниз"
+msgstr "D-pad вниз"
 
 #: core/controls.gd
 msgctxt "touche"
 msgid "Croix gauche"
-msgstr "Крестовина влево"
+msgstr "D-pad влево"
 
 #: core/controls.gd
 msgctxt "touche"
 msgid "Croix droite"
-msgstr "Крестовина вправо"
+msgstr "D-pad вправо"
 
 #: core/controls.gd
 msgctxt "touche"
@@ -3774,6 +3774,14 @@ msgstr "Вращение (360, 540…)"
 #: ui/settings.gd
 msgid "Saut périlleux avant, arrière"
 msgstr "Сальто вперёд, назад"
+
+#: ui/settings.gd
+msgid "Petit saut, touche tenue : glisser sur les spatules (nose butter)"
+msgstr "Короткий прыжок, держать клавишу: скользить на носках (nose butter)"
+
+#: ui/settings.gd
+msgid "Petit saut, touche tenue : glisser sur les talons (tail butter)"
+msgstr "Короткий прыжок, держать клавишу: скользить на пятках (tail butter)"
 
 #: ui/settings.gd
 msgid "Clic gauche"

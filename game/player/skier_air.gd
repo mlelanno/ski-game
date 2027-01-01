@@ -24,10 +24,15 @@ var tourne := false               ## le joueur a lancé une rotation
 var tremplin := false
 var garde_vitesse := false        ## en course chronométrée, W tenu garde la recherche de vitesse
 var numero := 0                   ## change à chaque envol
+var pique := 0.0                  ## appui demandé à la réception d'un petit saut : 1 spatules, -1 talons (skier_butter.gd)
+var sorti := false                ## ce saut part d'un butter
+var tour_pose := 0.0              ## vrille au moment où le butter la reprend
 var lance := Vector2.ZERO         ## part de l'élan déjà donnée : salto (+ arrière), vrille (+ droite)
 
 var _tenu := {"tuck": true, "brake": true, "steer": true}      ## touche pas encore relâchée depuis l'envol
 var _cote := false
+var _voulu := false
+var _de := 0.0                    ## vrille déjà faite avant l'envol, en butter
 var _depart := Vector3.ZERO
 var _haut := 0.0
 var _grabs := {"a": 0.0, "b": 0.0}
@@ -54,6 +59,10 @@ func reset() -> void:
 	tourne = false
 	actif = false
 	vrai = false
+	pique = 0.0
+	sorti = false
+	_voulu = false
+	_de = 0.0
 	lance = Vector2.ZERO
 	_refus = false
 	_tard = Vector2.ONE
@@ -106,11 +115,26 @@ func partir(s: Skier, saute: bool) -> void:
 	actif = true
 	reste = _prevoir(s)
 	tremplin = s.sur_tremplin()
+	_voulu = saute
 	vrai = saute or tremplin and reste > 0.4 or reste > Tuning.FIG_FRANC
 	# Plus la rampe et la détente poussent vers le haut, plus l'élan est fort.
 	var k := clampf(s.vel.y / 6.0, 0.0, 1.0)
 	_plein = Vector2(lerpf(Tuning.FIG_SALTO.x, Tuning.FIG_SALTO.y, k) * Tuning.FIG_INERTIE.y,
 			lerpf(Tuning.FIG_TOUR.x, Tuning.FIG_TOUR.y, k) * Tuning.FIG_INERTIE_TOUR.y) * s.gear.leger
+
+
+## Le saut part d'un butter : le corps garde son pivot et continue de tourner.
+func reprendre(tour: float, tour_v: float) -> void:
+	if not actif:
+		return
+	sorti = true
+	corps_q = Basis(Vector3.UP, -tour)
+	noter()
+	vrille = tour
+	_de = tour
+	lance.y = clampf(tour_v / Tuning.FIG_TOUR.y, -0.6, 0.6)
+	moment = Vector3.DOWN * tour_v * Tuning.FIG_INERTIE_TOUR.x
+	_but = moment
 
 
 ## Temps avant le sol sur la trajectoire actuelle, et pente à l'arrivée.
@@ -154,8 +178,8 @@ func tick(s: Skier, dt: float, c: Skier.Controls) -> void:
 	if grab:
 		_grabs[grab] += dt
 	# Une touche tenue depuis l'élan ne compte que sur un vrai saut.
-	var avant := c.tuck if (vrai and not garde_vitesse if _tenu.tuck else true) else 0.0
-	var arriere := c.brake if (vrai if _tenu.brake else true) else 0.0
+	var avant := c.tuck if sorti or (vrai and not garde_vitesse if _tenu.tuck else true) else 0.0
+	var arriere := c.brake if sorti or (vrai if _tenu.brake else true) else 0.0
 	var cote := c.steer if (vrai if _tenu.steer else vrai or reste > Tuning.FIG_AIR_TOUR or tourne) else 0.0
 	# Corriger sa ligne sur la lèvre n'est pas lancer une vrille : il faut appuyer franchement et tenir un instant.
 	if lance.y == 0.0 and (absf(cote) < 0.3 or _tenu.steer and s.air_time < 0.05):
@@ -164,16 +188,19 @@ func tick(s: Skier, dt: float, c: Skier.Controls) -> void:
 	if not _cote:
 		cote = 0.0
 	var salto := arriere - avant
+	pique = -signf(salto) if absf(salto) >= 0.3 and (_voulu or sorti) and not tremplin and lance.x == 0.0 else 0.0
 	if absf(salto) < 0.3:
 		salto = 0.0
 		_refus = false
+	elif pique != 0.0 and s.air_time + reste < Tuning.BUTTER_AIR:      # trop court pour un salto : ce sera un butter
+		salto = 0.0
 	elif lance.x == 0.0 and (_refus or not _assez(s, _tenu.brake if salto > 0.0 else _tenu.tuck)):
 		_refus = true
 		salto = 0.0
 	_elan(s, dt, salto, cote)
 	_posture(s, dt, salto, cote)
 	_tourner(s, dt)
-	tourne = tourne or absf(flip) > 0.3 or absf(vrille) > 0.3
+	tourne = tourne or absf(flip) > 0.3 or absf(vrille - _de) > 0.3
 
 
 ## On ne lance pas à la lèvre un salto que ce saut ne laisse pas finir ; en l'air, le joueur décide.
@@ -297,6 +324,22 @@ func arrivee() -> float:
 	return vrille
 
 
+## Les skis arrivent-ils trop en travers pour se poser normalement ?
+func de_travers() -> bool:
+	var v := arrivee()
+	return absf(v - roundf(v / PI) * PI) > Tuning.FALL_ANGLE * 0.8
+
+
+## Retire la vrille du corps, qui passe au butter ; rend celle de ce saut.
+func a_plat() -> float:
+	tour_pose = arrivee()
+	var faite := tour_pose - _de
+	corps_q = Basis(Vector3.UP, tour_pose) * corps_q
+	vrille = 0.0
+	_de = 0.0
+	return faite
+
+
 ## Ce qui vient d'être fait, au format du contrat (docs, « Figures »).
 func bilan(s: Skier, reussie: bool, proprete: float) -> Dictionary:
 	var g := ""
@@ -304,7 +347,7 @@ func bilan(s: Skier, reussie: bool, proprete: float) -> Dictionary:
 		if _grabs[k] >= Tuning.FIG_GRAB and _grabs[k] >= _grabs["a" if k == "b" else "b"]:
 			g = Figures.nom_grab(k, s.board)
 	var f := {
-		"flips": flip / TAU, "vrilles": rad_to_deg(vrille), "desaxe": absf(flip) > PI and absf(vrille) > PI * 0.5, "grab": g,
+		"flips": flip / TAU, "vrilles": rad_to_deg(vrille - _de), "desaxe": absf(flip) > PI and absf(vrille - _de) > PI * 0.5, "grab": g,
 		"air": s.air_time, "hauteur": _haut, "distance": Vector2(s.pos.x - _depart.x, s.pos.z - _depart.z).length(),
 		"proprete": proprete if reussie else 0.0, "reussie": reussie, "tremplin": tremplin,
 	}

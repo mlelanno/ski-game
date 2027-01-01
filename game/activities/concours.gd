@@ -309,7 +309,7 @@ func _glisser(delta: float) -> void:
 
 ## Une figure vient de finir. Elle ne compte que si elle partait d'une lèvre du parc.
 func noter(f: Dictionary) -> void:
-	if phase != Phase.PASSAGE or absf(_temps - float(f.air) - _elan) > 0.4 or float(f.distance) < Figures.SUR_PLACE:
+	if f.has("butter") or phase != Phase.PASSAGE or absf(_temps - float(f.air) - _elan) > 0.4 or float(f.distance) < Figures.SUR_PLACE:
 		return
 	f = f.duplicate()
 	f.dur = _dur(f)
