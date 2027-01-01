@@ -408,6 +408,7 @@ func _walls(w: World, s: Skier) -> void:
 	var libres := 0            # façades sans rien en travers : les seules où le choc reste rasant
 	var graze := 0
 	var kept := 0
+	var faces := 0             # façades sans objet loin devant : le choc de face est bien celui du mur
 	var front := 0
 	var fell := [0]
 	var cause := [""]
@@ -474,6 +475,14 @@ func _walls(w: World, s: Skier) -> void:
 		for angle: float in [15.0, 90.0]:
 			var dir := along * cos(deg_to_rad(angle)) - out * sin(deg_to_rad(angle))
 			var start := wall + out * (0.5 if angle < 20.0 else 4.0) - along * (minf(float(b[2]) * 0.4, 6.0) if angle < 20.0 else 0.0)
+			if angle > 20.0:
+				var devant := false        # un tonneau ou un panneau arrête avant le mur
+				for pas in 16:
+					var q := start - out * pas * 0.1
+					devant = devant or s.solids.touch(w.station.ground(q.x, q.z), Skier.RADIUS, Skier.HEIGHT) != null
+				if devant:
+					continue
+				faces += 1
 			s.place(start.x, start.z, dir)
 			s.vel = dir * 12.0
 			fell[0] = 0
@@ -492,13 +501,15 @@ func _walls(w: World, s: Skier) -> void:
 					print("  rasant au mur (%.1f, %.1f) : %.1f m/s, chute « %s » à %.1f m du départ, pente le long %.2f" % [start.x, start.z, s.speed(), cause[0] if fell[0] else "", s.pos.distance_to(w.station.ground(start.x, start.z)), s.normal.dot(along)])
 			else:
 				front += int(fell[0] > 0)
+				if fell[0] == 0:
+					print("  debout après un choc de face (%.1f, %.1f) : %.1f m/s, à %.1f m du départ, %.1f m du mur, mètres en l'air %.1f" % [start.x, start.z, s.speed(), s.pos.distance_to(w.station.ground(start.x, start.z)), (s.pos - wall).dot(out), s.pos.y - s.ground(s.pos.x, s.pos.z)])
 	s.crashed.disconnect(count)
-	print("%s : %d murs (%d façades de gare et %d recoins trop étroits écartés), repart en poussant %d, en tournant %d ; rasant sur %d façades dégagées : sans chute %d, vitesse gardée %d ; frontal avec chute %d" % [w.station.id, tried, stops, etroits, pushed, steered, libres, graze, kept, front])
+	print("%s : %d murs (%d façades de gare et %d recoins trop étroits écartés), repart en poussant %d, en tournant %d ; rasant sur %d façades dégagées : sans chute %d, vitesse gardée %d ; frontal avec chute %d sur %d" % [w.station.id, tried, stops, etroits, pushed, steered, libres, graze, kept, front, faces])
 	var tout := homes.is_empty()      # petite station : toutes ses façades ont été vues
 	check(tried >= 5 or tout, "%s : assez de murs essayés (%d)" % [w.station.id, tried])
 	check(pushed == tried and steered == tried, w.station.id + " : on repart toujours d'un mur")
 	check((libres >= 5 or tout) and graze == libres and kept >= libres * 0.9, w.station.id + " : un choc rasant glisse le long du mur")
-	check(front == tried, w.station.id + " : un choc frontal rapide fait tomber")
+	check(front == faces and (faces >= 5 or tout), w.station.id + " : un choc frontal rapide fait tomber")
 
 
 ## Gares fermées : on n'y entre pas, on en repart, et l'on peut toujours embarquer et arriver.

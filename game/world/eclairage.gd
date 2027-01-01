@@ -167,6 +167,8 @@ func _place(q: Vector2) -> bool:
 	if station.piste_distance(q.x, q.y) > -1.2 or not station.inside(q.x, q.y, 20.0) or station.is_water(q.x, q.y):
 		return false
 	var p := station.ground(q.x, q.y)
+	if monde.village.push_out(p, 3.0) != Vector3.ZERO:      # devant une maison, il faut pouvoir passer
+		return false
 	return solids.touch(p + Vector3(0, 0.1, 0), 0.5, 9.0) == null and not Volumes.monde(&"projecteur", Transform3D(Basis(), p)).any(monde.lifts.gene)
 
 
