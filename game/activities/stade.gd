@@ -141,6 +141,12 @@ func ecran(haut: String, grand: String, lignes: Array = []) -> void:
 		_vue.render_target_update_mode = SubViewport.UPDATE_ONCE
 
 
+func _notification(quoi: int) -> void:
+	if quoi == NOTIFICATION_TRANSLATION_CHANGED and _ecran:
+		_ecran.queue_redraw()
+		_vue.render_target_update_mode = SubViewport.UPDATE_ONCE
+
+
 ## Tout s'enfonce dans la neige et disparaît.
 func demonter() -> void:
 	if is_queued_for_deletion():
@@ -1008,19 +1014,25 @@ class Ecran extends Control:
 		draw_rect(Rect2(0, 0, 640, 62), accent)
 		draw_colored_polygon(PackedVector2Array([Vector2(556, 0), Vector2(580, 0), Vector2(556, 62), Vector2(532, 62)]), Color.WHITE)
 		var f := UiKit.font(700)
-		draw_string(f, Vector2(20, 44), haut, HORIZONTAL_ALIGNMENT_LEFT, 500, 34, Color.WHITE)
+		_ecrire(haut, Vector2(20, 44), 500, 34, Color.WHITE)
 		if not pays.is_empty():
 			Drapeaux.peindre(self, pays[0], Vector2(586, 15), 32.0)
 		var y := 118.0
 		if grand != "":
-			draw_string(f, Vector2(20, 176), grand, HORIZONTAL_ALIGNMENT_LEFT, 600, 112, Color.WHITE)
+			_ecrire(grand, Vector2(20, 176), 600, 112, Color.WHITE)
 			y = 228.0
 		var taille := 34 if lignes.size() < 6 else 28
 		for l: Variant in lignes:
 			if l is Array:
 				Drapeaux.peindre(self, str(l[0]), Vector2(20, y - taille * 0.78), taille * 0.8)
-				draw_string(f, Vector2(78, y), str(l[1]), HORIZONTAL_ALIGNMENT_LEFT, 360, taille, Color.WHITE)
+				draw_string(f, Vector2(78, y), Langue.t(str(l[1])), HORIZONTAL_ALIGNMENT_LEFT, 360, taille, Color.WHITE)
 				draw_string(f, Vector2(440, y), str(l[2]), HORIZONTAL_ALIGNMENT_RIGHT, 180, taille, Color("ffe08a"))
 			else:
-				draw_string(f, Vector2(20, y), str(l), HORIZONTAL_ALIGNMENT_LEFT, 600, taille + 6, Color("dfe8ff"))
+				_ecrire(str(l), Vector2(20, y), 600, taille + 6, Color("dfe8ff"))
 			y += taille + 12
+
+	## Traduit, puis réduit jusqu'à tenir dans la largeur.
+	func _ecrire(s: String, ou: Vector2, large: float, taille: int, c: Color) -> void:
+		s = Langue.t(Langue.lieu(s))
+		var w := UiKit.font(700).get_string_size(s, HORIZONTAL_ALIGNMENT_LEFT, -1, taille).x
+		draw_string(UiKit.font(700), ou, s, HORIZONTAL_ALIGNMENT_LEFT, -1, int(taille * minf(1.0, large / maxf(w, 1.0))), c)

@@ -10,5 +10,8 @@ echo.
 echo  Le zip n'est pas encore extrait.
 echo  Clic droit sur le zip, "Extraire tout", puis relancer Installer.bat.
 echo.
+echo  The zip has not been extracted yet.
+echo  Right-click the zip, "Extract All", then run Installer.bat again.
+echo.
 pause
 exit /b 1

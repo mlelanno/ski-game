@@ -562,7 +562,7 @@ func _write_keys() -> void:
 		_keys.remove_child(c)
 		c.queue_free()
 	var pad := _was_pad
-	var list := [["Stick D" if pad else "Glisser", "Tourner"], ["LT RT" if pad else "Molette", "Approcher"]]
+	var list := [["Stick D" if pad else "Glisser", "Faire tourner"], ["LT RT" if pad else "Molette", "Approcher"]]
 	if _can_isolate():
 		list.append([UiKit.key_name("skins", pad), "Voir sur le skieur" if _alone else "Voir la pièce seule"])
 	for p: Array in list:

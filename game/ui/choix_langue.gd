@@ -23,6 +23,7 @@ func _ready() -> void:
 	for code: String in Langue.NOMS:
 		var b := UiKit.button(Langue.NOMS[code], _choisir.bind(code))
 		b.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
+		b.language = code     # lettres russes dessinées à la russe, pas à la bulgare
 		b.alignment = HORIZONTAL_ALIGNMENT_CENTER
 		b.add_theme_font_size_override("font_size", UiKit.T_STRONG)
 		b.focus_entered.connect(func() -> void:

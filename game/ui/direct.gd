@@ -112,7 +112,7 @@ static func comparer(e: Dictionary, x: float, t: float) -> Array:
 
 
 static func ecart(d: float) -> String:
-	return ("+" if d >= 0.005 else ("−" if d <= -0.005 else "")) + Langue.decimal(absf(d), 2) + " s"
+	return ("+" if d >= 0.005 else ("−" if d <= -0.005 else "")) + Langue.t("%s s", [Langue.decimal(absf(d), 2)])
 
 
 ## [grand texte, ligne du bas, place, intermédiaire ou rien]
@@ -185,7 +185,7 @@ func _draw() -> void:
 	draw_rect(Rect2(x, y + 58, BANDEAU.x, 34), Color(UiKit.INK, 0.72))
 	var u := x + 12.0 + Drapeaux.peindre(self, j.pays, Vector2(x + 12, y + 13), 32.0) + 12.0
 	_dossard(self, Vector2(u, y + 13), j.dossard, 32.0)
-	draw_string(f, Vector2(u + 58, y + 39), j.nom, HORIZONTAL_ALIGNMENT_LEFT, x + BANDEAU.x - 330.0 - u, UiKit.T_STRONG, UiKit.SNOW)
+	draw_string(f, Vector2(u + 58, y + 39), Langue.t(j.nom), HORIZONTAL_ALIGNMENT_LEFT, x + BANDEAU.x - 330.0 - u, UiKit.T_STRONG, UiKit.SNOW)
 	var bout := x + BANDEAU.x - 14.0
 	if l[2]:
 		draw_rect(Rect2(bout - 74, y + 8, 80, 42), UiKit.HERE)
@@ -384,7 +384,7 @@ class Generique extends Film:
 				var titre: String = e.titre
 				_plaque(Rect2(90, h - 232, 900, 146), k)
 				_dit(Langue.t(titre), Vector2(120, h - 176), UiKit.T_TITLE, UiKit.SNOW, 850)
-				_dit(Langue.t("%s, %s, %d m de dénivelé", [e.lieu, UiKit.length_text(e.long), absi(int(e.chute))]) if e.lieu != titre else Langue.t("%s, %d m de dénivelé", [UiKit.length_text(e.long), absi(int(e.chute))]),
+				_dit(Langue.t("%s, %s, %d m de dénivelé", [Langue.lieu(e.lieu), UiKit.length_text(e.long), absi(int(e.chute))]) if e.lieu != titre else Langue.t("%s, %d m de dénivelé", [UiKit.length_text(e.long), absi(int(e.chute))]),
 					Vector2(120, h - 132), UiKit.T_BODY, UiKit.SNOW_SOFT, 850, 600)
 				_dit(CoursesUi.niveaux(e), Vector2(120, h - 102), UiKit.T_SMALL, UiKit.HERE, 850)
 				_depart()
@@ -432,7 +432,7 @@ class Generique extends Film:
 		_dit(Langue.t(Identites.nom_pays(j.pays)), Vector2(x, y), UiKit.T_BODY, UiKit.SNOW, -1, 600)
 		var v := main.courses.meilleur(e)
 		_dit(Langue.t("Première tentative ici") if v.is_empty() else Langue.t("Ton record : %s", Courses.valeur_texte(e.genre, float(v.valeur))), Vector2(x, y + 36), UiKit.T_BODY, UiKit.SNOW_SOFT, r.size.x - 60, 600)
-		_dit(e.lieu, Vector2(x, y + 72), UiKit.T_SMALL, UiKit.SNOW_SOFT, r.size.x - 60, 600)
+		_dit(Langue.lieu(e.lieu), Vector2(x, y + 72), UiKit.T_SMALL, UiKit.SNOW_SOFT, r.size.x - 60, 600)
 
 	func _carte_rival(r: Rect2) -> void:
 		var a: Dictionary = _rival[0]

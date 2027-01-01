@@ -85,8 +85,8 @@ func _init() -> void:
 				"fine": float(m.large) / box.size.x, "tex": null, "used": 0})
 	for kind: String in ["massifs", "pays"]:
 		for n: Array in _map.noms[kind]:
-			_names.append({"text": n[0] if kind == "massifs" else (n[0] as String).to_upper(), "at": _unit(n[1], n[2]),
-				"from": 1.6 + float(n[3]) * 0.55 if kind == "massifs" else float(n[3]) + 0.2, "range": kind == "massifs", "wide": 0.0})
+			_names.append({"text": n[0], "at": _unit(n[1], n[2]),
+				"from": 1.6 + float(n[3]) * 0.55 if kind == "massifs" else float(n[3]) + 0.2, "range": kind == "massifs"})
 	for id in PlanData.ids():
 		var b := PlanData.brief(id)
 		_spots.append({"id": id, "at": _unit(b.lon, b.lat), "name": b.short_name})
@@ -487,15 +487,17 @@ func _paint_names(used: Array[Rect2]) -> void:
 			continue
 		var f := UiKit.italic() if n.range else UiKit.font(600)
 		var px := 20 if n.range else 17
-		if n.wide == 0.0:
-			n.wide = f.get_string_size(Langue.t(n.text), HORIZONTAL_ALIGNMENT_LEFT, -1, px).x
-		var r := Rect2(p - Vector2(n.wide * 0.5, 15), Vector2(n.wide, 21))
+		var mot := Langue.t(n.text)
+		if not n.range:
+			mot = mot.to_upper()
+		var large := f.get_string_size(mot, HORIZONTAL_ALIGNMENT_LEFT, -1, px).x
+		var r := Rect2(p - Vector2(large * 0.5, 15), Vector2(large, 21))
 		if not free.encloses(r) or used.any(func(u: Rect2) -> bool: return u.intersects(r)):
 			continue
 		used.append(r.grow(6.0))
 		var at := r.position + Vector2(0, 16)
-		_ink.draw_string_outline(f, at, Langue.t(n.text), HORIZONTAL_ALIGNMENT_LEFT, -1, px, 5, Color(Palette.PAPER, 0.75))
-		_ink.draw_string(f, at, Langue.t(n.text), HORIZONTAL_ALIGNMENT_LEFT, -1, px, Palette.SNOW_DEEP.darkened(0.25) if n.range else Color(UiKit.INK, 0.78))
+		_ink.draw_string_outline(f, at, mot, HORIZONTAL_ALIGNMENT_LEFT, -1, px, 5, Color(Palette.PAPER, 0.75))
+		_ink.draw_string(f, at, mot, HORIZONTAL_ALIGNMENT_LEFT, -1, px, Palette.SNOW_DEEP.darkened(0.25) if n.range else Color(UiKit.INK, 0.78))
 
 
 ## Part des pistes nommées déjà descendues.

@@ -299,13 +299,13 @@ static func number(n: float) -> String:
 
 
 static func metres(n: float) -> String:
-	return number(n) + "\u00a0m"
+	return Langue.t("%s\u00a0m", [number(n)])
 
 
 static func length_text(m: float) -> String:
 	if m < 1000.0:
 		return metres(m)
-	return Langue.decimal(m / 1000.0, 1) + "\u00a0km"
+	return Langue.t("%s\u00a0km", [Langue.decimal(m / 1000.0, 1)])
 
 
 # ---------------------------------------------------------------- pistes : couleur et forme

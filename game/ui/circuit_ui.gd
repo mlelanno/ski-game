@@ -127,7 +127,7 @@ static func manche(main: Main) -> Control:
 	var temps: bool = r.unite == "temps"
 	var ou := UiKit.hbox(UiKit.S4)
 	corps.add_child(ou)
-	var lieu := UiKit.wrapped(r.lieu if r.manches < 2 else Langue.t("%s, manche %d sur %d", [r.lieu, r.numero, r.manches]), UiKit.T_BODY)
+	var lieu := UiKit.wrapped(Langue.lieu(r.lieu) if r.manches < 2 else Langue.t("%s, manche %d sur %d", [Langue.lieu(r.lieu), r.numero, r.manches]), UiKit.T_BODY)
 	lieu.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
 	lieu.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	ou.add_child(lieu)
@@ -286,7 +286,7 @@ class Tableau extends Control:
 			var base := y + h * 0.5 + 7.0
 			Drapeaux.peindre(self, c.pays, Vector2(r.position.x + 8, y + h * 0.5 - 8.0), 16.0)
 			var bord := r.end.x - 34.0
-			_nom(_court(c.nom), Vector2(r.position.x + 42, base), bord - r.position.x - 46.0, f, ink)
+			_nom(_court(Langue.t(c.nom)), Vector2(r.position.x + 42, base), bord - r.position.x - 46.0, f, ink)
 			if c.rang > 0:
 				if c.qualifie and tour.cle != "finales":
 					draw_circle(Vector2(r.end.x - 18, y + h * 0.5), 12.0, UiKit.INK if c.moi else UiKit.SNOW)
@@ -456,4 +456,4 @@ class Table extends Control:
 				draw_circle(Vector2(26, y + HAUT * 0.5), 16.0, Courses.COULEURS[3 - i])
 			draw_string(f, Vector2(6, y + 29), str(i + 1), HORIZONTAL_ALIGNMENT_CENTER, 40, UiKit.T_SMALL, UiKit.INK if i < 3 else ink)
 			Drapeaux.peindre(self, l.pays, Vector2(56, y + HAUT * 0.5 - 10.0), 20.0)
-			UiKit.draw_fit(self, f, Vector2(94, y + 29), l.nom, x - 94.0, UiKit.T_BODY, ink)
+			UiKit.draw_fit(self, f, Vector2(94, y + 29), Langue.t(l.nom), x - 94.0, UiKit.T_BODY, ink)

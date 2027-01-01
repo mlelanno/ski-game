@@ -670,7 +670,7 @@ func _voler(choix: Dictionary) -> Dictionary:
 # ---------------------------------------------------------------- textes
 
 static func chrono(v: float) -> String:
-	return "%d:%s" % [int(v) / 60, Langue.decimal(fmod(v, 60.0), 2).lpad(5, "0")] if v >= 60.0 else Langue.decimal(v, 2) + " s"
+	return "%d:%s" % [int(v) / 60, Langue.decimal(fmod(v, 60.0), 2).lpad(5, "0")] if v >= 60.0 else Langue.t("%s s", [Langue.decimal(v, 2)])
 
 
 static func valeur_texte(genre: String, v: float, sur := 100) -> String:
@@ -726,7 +726,7 @@ func meilleur(e: Dictionary) -> Dictionary:
 
 
 static func heure_texte(h: float) -> String:
-	return "%d h %02d" % [int(h), roundi(fmod(h, 1.0) * 60.0)]
+	return Langue.t("%d h %02d", [int(h), roundi(fmod(h, 1.0) * 60.0)])
 
 
 ## La prochaine à l'heure du jeu ; après la dernière, la première du lendemain.
@@ -1510,15 +1510,11 @@ static func _boite(taille: Vector3, ou: Vector3, m: Material) -> MeshInstance3D:
 	return n
 
 
-static func _mot(texte: String, ou: Vector3, haut: float, large: float, c := Palette.INK) -> Label3D:
+static func _mot(texte: Variant, ou: Vector3, haut: float, large: float, c := Palette.INK) -> Label3D:
 	var l := Label3D.new()
-	l.text = texte
 	l.font = UiKit.font(700)
 	l.font_size = 64
-	l.pixel_size = haut / 64.0
-	var w := l.font.get_string_size(texte, HORIZONTAL_ALIGNMENT_LEFT, -1, 64).x * l.pixel_size
-	if w > large:
-		l.pixel_size *= large / w
+	Texte3D.ajuster(l, texte if texte is Callable else func() -> String: return Langue.t(Langue.lieu(str(texte))), 700, 64, haut, large)
 	l.modulate = c
 	l.outline_size = 0
 	l.position = ou
@@ -1753,7 +1749,7 @@ func _dresser_tableau() -> void:
 	_tableau.add_child(_mot("Épreuves du jour", Vector3(0, 2.44, 0.09), 0.24, 2.4, Palette.PAPER))
 	var y := 2.14
 	for e in _liste:
-		var l := _mot("%s   %s, %s" % [heure_texte(e.heure), Langue.t(e.titre), e.lieu], Vector3(-1.25, y, 0.07), 0.12, 2.5)
+		var l := _mot(func() -> String: return "%s   %s, %s" % [heure_texte(e.heure), Langue.t(e.titre), Langue.lieu(e.lieu)], Vector3(-1.25, y, 0.07), 0.12, 2.5)
 		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
 		_tableau.add_child(l)
 		y -= 0.16
@@ -1771,5 +1767,5 @@ func _prevenir() -> void:
 	for e in _liste:
 		if float(e.heure) > h and float(e.heure) - h < 0.25 and _annonce != e.id:
 			_annonce = e.id
-			main.hud.toast(Langue.t("Départ à %s", [heure_texte(e.heure)]), Langue.t("%s, %s. Voir le carnet.", [Langue.t(e.titre), e.lieu]), UiKit.TEAL)
+			main.hud.toast(Langue.t("Départ à %s", [heure_texte(e.heure)]), Langue.t("%s, %s. Voir le carnet.", [Langue.t(e.titre), Langue.lieu(e.lieu)]), UiKit.TEAL)
 			return
