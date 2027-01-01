@@ -1,6 +1,7 @@
 extends Node
 ## Choisit l'emplacement du snowpark de chaque station et l'écrit dans data/parcs.json :
-## godot --headless --path game res://tests/parc_choix.tscn [-- station,station…]
+## godot --headless --path game res://tests/parc_choix.tscn [-- station,station… [pipe]]
+## « pipe » : garde la ligne déjà choisie et ne replace que le half-pipe.
 ## D'abord dans les vraies zones OpenStreetMap, sinon au bord d'une piste large et douce.
 
 ## Pistes d'OpenStreetMap qui sont de vrais parcs (les noms trompeurs, « Hyde Park », « Pipeline », sont écartés).
@@ -31,13 +32,23 @@ func _ready() -> void:
 	if FileAccess.file_exists(Parc.FICHIER):
 		doc = JSON.parse_string(FileAccess.get_file_as_string(Parc.FICHIER))
 	for id in ids:
+		var garde: Dictionary = doc[id][0] if a.size() > 1 else {}
 		doc.erase(id)
 		Parc._doc = {"-": []}
-		w = World.build(id)
+		var fil := Thread.new()  # comme le jeu
+		fil.start(World.build.bind(id))
+		while fil.is_alive():
+			await get_tree().process_frame
+		w = fil.wait_to_finish()
 		add_child(w)
 		await get_tree().process_frame
 		st = w.station
-		var f := _choisir(id)
+		var f := garde if garde else _choisir(id)
+		if garde:
+			_cables()
+			f.erase("pipe")
+			_pipe(f)
+			print("%s : half-pipe %s" % [id, f.get("pipe", "aucun")])
 		if not f.is_empty():
 			doc[id] = [f]
 		w.queue_free()
@@ -48,7 +59,7 @@ func _ready() -> void:
 	get_tree().quit()
 
 
-func _choisir(id: String) -> Dictionary:
+func _cables() -> void:
 	souple = false
 	cables.clear()
 	axes.clear()
@@ -57,6 +68,10 @@ func _choisir(id: String) -> Dictionary:
 	for p: Dictionary in st.doc.pistes:
 		for l: Array in p.lines:
 			axes.append({"nom": str(p.get("name", "")), "l": _plat(l), "diff": p.difficulty, "large": float(p.width_m)})
+
+
+func _choisir(id: String) -> Dictionary:
+	_cables()
 	var f := {}
 	for passe in 4:
 		souple = passe % 2 == 1
@@ -244,13 +259,38 @@ func _pipe(f: Dictionary) -> void:
 	var d := Vector2(f.cx, f.cz)
 	var r := Vector2(-d.y, d.x)
 	var mieux := {}
-	for c: float in [21.0, -21.0, 27.0, -27.0, 36.0, -36.0]:
+	var p := Parc.new()                   # les mâts des portiques du concours, à 12 m de l'axe
+	p.station = st
+	p._dresser(f)
+	var site: Dictionary = p.sites()[0]
+	p.free()
+	var mats: Array[Vector2] = []
+	for q: Vector2 in [site.depart + site.cap * 3.4, Vector2(site.arrivee.x, site.arrivee.z)]:
+		mats.append_array([q + r * 12.0, q - r * 12.0])
+	for c: float in [21.0, -21.0, 24.0, -24.0, 27.0, -27.0, 31.0, -31.0, 36.0, -36.0]:
 		var s := 0.0
 		while s < float(f.long) - 30.0:
 			var q := o + d * s + r * c
 			var m := _mesurer(q, d, f.reel, PackedVector2Array(), {}, 11.5)
 			if m and (mieux.is_empty() or m.note > mieux.note):
-				mieux = m
-			s += 15.0
+				for long: float in [70.0, 60.0, 50.0, 45.0]:      # plus court si la sortie l'exige
+					var pris := mats.any(func(x: Vector2) -> bool: return Geometry2D.get_closest_point_to_segment(x, q, q + d * long).distance_to(x) < 11.7)
+					if long <= float(m.long) and not pris and _sortie(q + d * long, d):
+						m.long = long
+						mieux = m
+						break
+			s += 3.0
 	if mieux:
-		f.pipe = {"x": mieux.x, "z": mieux.z, "cx": mieux.cx, "cz": mieux.cz, "long": minf(mieux.long, 70.0)}
+		f.pipe = {"x": mieux.x, "z": mieux.z, "cx": mieux.cx, "cz": mieux.cz, "long": mieux.long}
+
+
+## De quoi s'arrêter après le half-pipe : rien de dur sur 50 m.
+func _sortie(o: Vector2, d: Vector2) -> bool:
+	for i in 11:
+		var q := o + d * (i * 5.0)
+		if w.solids.blocks(st.ground(q.x, q.y) + Vector3.UP, 6.5):
+			return false
+		for t: Vector3 in st.solids_near(q.x, q.y):
+			if Vector2(t.x, t.y).distance_to(q) < 6.5 + t.z:
+				return false
+	return true

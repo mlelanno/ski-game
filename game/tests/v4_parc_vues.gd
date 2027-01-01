@@ -1,5 +1,5 @@
 extends "res://tests/shots.gd"
-## Vues du snowpark : godot res://tests/v4_parc_vues.tscn -- <station> <dossier> ensemble,saut,pipe,rail,panneau
+## Vues du snowpark : godot res://tests/v4_parc_vues.tscn -- <station> <dossier> ensemble,saut,pipe,sortie,rail,panneau
 
 
 func _poser(ou: Vector2, haut: float, vers: Vector2, haut_vers: float) -> void:
@@ -49,6 +49,11 @@ func _v_rail() -> void:
 func _v_pipe() -> void:
 	var m := _le("pipe")
 	await _poser(m.o - m.cap * 9.0, 5.5, m.o + m.cap * 18.0, 0.5)
+
+
+func _v_sortie() -> void:
+	var m := _le("pipe")
+	await _poser(m.o + m.cap * (float(m.long) - 12.0), 5.0, m.o + m.cap * (float(m.long) + 40.0), 0.0)
 
 
 ## Le joueur, en l'air au-dessus du plus gros tremplin.
