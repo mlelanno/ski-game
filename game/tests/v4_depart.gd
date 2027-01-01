@@ -48,7 +48,9 @@ func _essais(a: PackedStringArray) -> void:
 	check(not e.is_empty(), "%s : une épreuve de %s" % [a[0], a[1]])
 	if e.is_empty():
 		return
-	if a.size() > 2:
+	if "rangs" in a:
+		await _rangs(e)
+	elif a.size() > 2:
 		await _planche(e, a[2])
 	else:
 		await _mesurer(e)
@@ -101,6 +103,33 @@ func _partir(e: Dictionary, appui: float) -> Array:
 		vites.append(main.skier.speed())
 	vites.append(main.skier.pos.distance_to(o))
 	return vites
+
+
+## À plusieurs : ce que vaut chaque départ à la sortie du stade, et ce qui change d'un essai à l'autre.
+func _rangs(e: Dictionary) -> void:
+	var co := main.courses
+	for niveau in 3:
+		Save.settings.difficulte_courses = niveau
+		co.liste()
+		var places := {}
+		for q: Array in [["trop tôt", -0.21], ["tardif", 0.7], ["bon", 0.36], ["parfait", 0.16]]:
+			var l := []
+			var metres := []
+			for essai in 4:
+				metres.append(snappedf((await _partir(e, q[1]))[5], 0.1))
+				var v := "%.1f / %s" % [main.skier.speed(), " ".join(co.rivaux.map(func(r: Dictionary) -> String: return "%.1f" % r.pnj.v))]
+				if essai == 0:
+					print("      niveau %d, %s à 3 s : %s" % [niveau, q[0], v])
+				var t := 0.0
+				while main.skier.pos.distance_to(main.world.station.ground(e.depart.x, e.depart.y)) < 40.0 and t < 9.0:
+					await get_tree().process_frame
+					t += 1.0 / 60.0
+				l.append(1 + co.rivaux.filter(func(r: Dictionary) -> bool: return (r.pnj.s.pos - main.skier.pos).dot(co._cap) > 0.0).size())
+			places[q[0]] = l
+			print("      niveau %d, %s : %s m à 3 s, places à 40 m %s" % [niveau, q[0], metres, l])
+			check(metres.max() - metres.min() < 0.8, "même départ, même élan")
+		check(places["trop tôt"].min() >= 3, "un départ raté laisse dans le peloton")
+		check(places.parfait.min() == 1, "un départ parfait peut sortir en tête")
 
 
 func _mesurer(e: Dictionary) -> void:
