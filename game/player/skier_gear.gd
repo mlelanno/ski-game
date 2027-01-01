@@ -59,6 +59,7 @@ static func article(famille: String, choix: String) -> Dictionary:
 						for c: Dictionary in a.get("coloris", []):
 							if c.id == voulu:
 								_articles[cle].couleurs = c.couleurs
+								_articles[cle].decor = c.get("decor", a.id)
 	return _articles[cle]
 
 
@@ -112,6 +113,56 @@ static func veste(m: ShaderMaterial, a: Dictionary) -> void:
 	m.set_shader_parameter("teinte3", Color(str(c[2])))
 
 
+const PEAUX := ["f0c8a8", "d9a283", "c08259", "99623f", "6e432b", "472a1d"]
+const CHEVEUX := ["17130f", "3b2a20", "6b4528", "a8743c", "d9b56a", "a4472a", "a9a9a6"]
+const SILHOUETTES := ["Fine", "Moyenne", "Large", "Cintrée"]
+## Largeur du corps par hauteur au repos : jambes, hanches, taille, épaules.
+const CARRURES := [[0.90, 0.90, 0.90, 0.93], [], [1.07, 1.05, 1.07, 1.12], [0.97, 1.04, 0.88, 0.95]]
+
+static var _tailles := {}       ## « pièce/silhouette » -> maillage ; silhouette 1 : celui d'origine
+
+
+## Peau, cheveux et silhouette du joueur, une fois le skieur habillé.
+static func corps(model: SkierModel, joueur: Dictionary) -> void:
+	colorie(model._mat("Tete"), {"peau": PEAUX[clampi(int(joueur.peau), 0, PEAUX.size() - 1)],
+		"cheveux": CHEVEUX[clampi(int(joueur.cheveux), 0, CHEVEUX.size() - 1)]})
+	var s := clampi(int(joueur.silhouette), 0, SILHOUETTES.size() - 1)
+	for n: String in model._parts:
+		if ["Veste", "Pantalon", "Sac", "TourDeCou"].any(func(d: String) -> bool: return n.begins_with(d)):
+			var piece: MeshInstance3D = model._parts[n]
+			if not _tailles.has(n + "/1"):
+				_tailles[n + "/1"] = piece.mesh
+			piece.mesh = _tailler(n, s)
+
+
+static func _tailler(n: String, s: int) -> Mesh:
+	var cle := "%s/%d" % [n, s]
+	if not _tailles.has(cle):
+		var source: Mesh = _tailles[n + "/1"]
+		var m := ArrayMesh.new()
+		for i in source.get_surface_count():
+			var a := source.surface_get_arrays(i)
+			var v: PackedVector3Array = a[Mesh.ARRAY_VERTEX]
+			for k in v.size():
+				v[k] = _large(v[k], CARRURES[s])
+			a[Mesh.ARRAY_VERTEX] = v
+			m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a, [], {}, source.surface_get_format(i) & ~Mesh.ARRAY_FLAG_COMPRESS_ATTRIBUTES)
+		_tailles[cle] = m
+	return _tailles[cle]
+
+
+## Élargit ou resserre un point du corps au repos. Les bras suivent les flancs, le sac suit le dos.
+static func _large(p: Vector3, k: Array) -> Vector3:
+	var haut := lerpf(k[1], k[2], smoothstep(0.92, 1.06, p.y))
+	haut = lerpf(haut, k[3], smoothstep(1.10, 1.34, p.y))
+	haut = lerpf(haut, 1.0, smoothstep(1.40, 1.50, p.y))
+	var tronc := clampf(p.x, -0.21, 0.21) * (haut - 1.0)
+	var axe := 0.1 * signf(p.x) * smoothstep(0.0, 0.05, absf(p.x))
+	var jambe := (p.x - axe) * (float(k[0]) - 1.0)
+	var t := smoothstep(0.78, 0.94, p.y)
+	return p + Vector3(lerpf(jambe, tronc, t), 0.0, clampf(p.z, -0.16, 0.16) * (lerpf(k[0], haut, t) - 1.0))
+
+
 ## Peint une pièce d'après sa fiche. `peau` : ski équipé pour la montée.
 static func peindre(m: ShaderMaterial, famille: String, a: Dictionary, peau := false) -> void:
 	var c: Array = a.couleurs
@@ -131,7 +182,7 @@ static func peindre(m: ShaderMaterial, famille: String, a: Dictionary, peau := f
 ## Dessus d'un ski ou d'une planche ; la semelle prend la couleur de la peau en montée.
 static func dessus(m: ShaderMaterial, a: Dictionary, peau := false) -> void:
 	colorie(m, {"semelle": a.get("peau", "#c97a3c") if peau else "#17181b"})
-	m.set_shader_parameter("dessus", load(DECORS + str(a.id) + ".png"))
+	m.set_shader_parameter("dessus", load(DECORS + str(a.get("decor", a.id)) + ".png"))
 	var planche: bool = a.dimensions.has("entraxe")
 	m.set_shader_parameter("dessus_cadre", Vector3(float(a.dimensions.longueur) / 100.0, 0.32 if planche else 0.15,
 		{"piste": -0.045, "freeride": -0.05, "randonnee": -0.05}.get(a.usage, 0.0) if not planche else 0.0))

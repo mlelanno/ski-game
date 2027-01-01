@@ -1,0 +1,424 @@
+extends "res://tests/v4_depart.gd"
+## Le Grand Circuit. godot --headless --fixed-fps 60 --path game res://tests/v4_circuit.tscn -- <station> regles|terrain|piste|etape|dur [dossier d'images]
+
+var ci: Circuit
+
+
+func _essais(a: PackedStringArray) -> void:
+	ci = main.courses.circuit
+	match a[1]:
+		"regles": _regles()
+		"terrain": _terrain(a[0])
+		"piste": await _piste(a[0])
+		"etape", "dur": await _jouer(a[0], a[1] == "dur", a[2] if a.size() > 2 else "")
+
+
+func _fausse(genre: String) -> Dictionary:
+	return {"genre": genre, "lieu": "Essai", "id": genre + "/Essai", "titre": "", "long": 800.0, "brut": 50.0, "chrono": 55.0, "portes": [], "seuils": [1, 2, 3]}
+
+
+## Ouvre l'étape `i` comme si elle était de ce genre, sans la courir.
+func _etape(i: int, genre: String) -> Dictionary:
+	ci.s.etape = i
+	ci.s.cours = {}
+	var e := _fausse(genre)
+	ci._ouvrir(e)
+	ci.engager(e)
+	return e
+
+
+func _relire() -> void:                 # comme après avoir quitté le jeu
+	ci.s = JSON.parse_string(JSON.stringify(ci.s))
+
+
+func _regles() -> void:
+	Save.settings.difficulte_courses = 1
+	ci.commencer()
+	check(Circuit.BAREME.size() == 30 and Circuit.BAREME[0] == 100 and Circuit.BAREME[14] == 16 and Circuit.BAREME[15] == 15 and Circuit.BAREME[29] == 1, "barème : 100 au premier, 1 au trentième")
+
+	# deux manches
+	var e := _etape(1, "slalom")
+	var l: Array = e.adversaires
+	check(ci.s.cours.gens.size() == Circuit.INSCRITS - 1, "36 engagés, joueur compris")
+	var portes := {}
+	for id: String in ci.s.cours.dossards:
+		portes[int(ci.s.cours.dossards[id])] = true
+	check(portes.size() == Circuit.INSCRITS, "aucun dossard en double")
+	var egal := float(l[9].v)
+	ci._noter(egal, [])
+	var m := ci.manche()
+	var pareils: Array = ci._classer(0).filter(func(x: Dictionary) -> bool: return is_equal_approx(x.valeur, egal))
+	check(pareils.size() >= 2 and pareils.all(func(x: Dictionary) -> bool: return x.place == pareils[0].place), "égalité : même place")
+	check(m.numero == 1 and not m.derniere and m.lignes.all(func(x: Dictionary) -> bool: return x.points == 0), "première manche : pas encore de points")
+	check((ci.s.cours.admis as Array).size() >= 28 and (ci.s.cours.admis as Array).size() <= 31, "%d admis en seconde manche" % ci.s.cours.admis.size())
+	var temoin := JSON.stringify(ci.s.cours.manches[0])
+	_relire()
+	check(JSON.stringify(ci.s.cours.manches[0]) == temoin, "sauvegarde relue entre deux manches")
+	e = _fausse("slalom")
+	ci.engager(e)
+	var premiere: Dictionary = ci.s.cours.manches[0]
+	check(e.adversaires.size() > 0 and e.adversaires.all(func(x: Dictionary) -> bool: return float(premiere[x.id]) >= float(premiere["moi"])), "ordre inverse : seuls les moins bien classés sont déjà passés (%d)" % e.adversaires.size())
+	var tirage := JSON.stringify(ci.s.cours.manches[1])
+	var but := float(e.adversaires[0].v)
+	ci._noter(but - 0.01, [])
+	m = ci.manche()
+	var moi: Dictionary = m.lignes.filter(func(x: Dictionary) -> bool: return x.moi)[0]
+	check(absf(moi.valeur - egal - but + 0.01) < 0.011, "temps additionnés")
+	var rg: int = m.lignes.find(moi)
+	var apres: Array = m.lignes.slice(rg + 1).map(func(x: Dictionary) -> String: return x.nom)
+	check(e.adversaires.all(func(x: Dictionary) -> bool: return x.nom in apres), "battre le temps annoncé, c'est passer devant tous ceux déjà passés")
+	check(m.derniere and int(moi.points) == (Circuit.BAREME[int(ci.s.places[1]) - 1]), "points de la place : %de, %d" % [ci.s.places[1], moi.points])
+	check(int(ci.s.etape) == 2 and ci.peut_refaire(), "étape rangée, seconde chance offerte")
+
+	# seconde chance
+	for k: String in ci.s.avant:
+		ci.s[k] = ci.s.avant[k]
+	ci.s.avant = {}
+	ci.s.cours.refait = true
+	check(int(ci.s.etape) == 1 and not ci.s.points.has("moi"), "refaire : l'état d'avant revient")
+	_relire()
+	e = _fausse("slalom")
+	ci.engager(e)
+	check(_nombres(ci.s.cours.manches[1]) == _nombres(JSON.parse_string(tirage)), "refaire ne retire pas les temps des autres")
+	ci._noter(-1.0, [])
+	check(not ci.peut_refaire(), "une seule fois par étape")
+	moi = ci.manche().lignes.filter(func(x: Dictionary) -> bool: return x.moi)[0]
+	check(moi.sorti and moi.points == 0 and int(ci.s.places[1]) == 0, "abandon ou disqualification : sorti, 0 point")
+
+	# sorti dès la première manche : l'étape se finit sans lui
+	e = _etape(2, "geant")
+	ci._noter(-1.0, [])
+	check(ci.manche().derniere and int(ci.s.etape) == 3 and ci.manche().lignes[0].points == 100, "sorti en première manche : les autres finissent")
+	ci.s.difficulte = 2
+	check(not ci.peut_refaire(), "pas de seconde chance au plus difficile")
+	ci.s.difficulte = 1
+
+	_skicross(true)
+	_skicross(false)
+	e = _etape(5, "course")
+	ci._noter(-1.0, [])
+	check(int(ci.s.etape) == 6 and ci.manche().derniere and int(ci.s.places[5]) == 0, "non qualifié au skicross : étape finie, retour au calendrier")
+	check(ci.tableau().tours[3].series[0].finie, "le tableau se joue sans lui")
+
+	# freeride et parc
+	e = _etape(6, "freeride")
+	ci._noter(99.0, [])
+	check(int(ci.s.places[6]) == 1, "freeride : la meilleure note gagne")
+	e = _etape(7, "sauts")
+	var classe := [{"id": "", "moi": true, "v": 90.0, "place": 1}]
+	for x: Dictionary in e.adversaires:
+		classe.append({"id": x.id, "moi": false, "v": 50.0, "place": 2})
+	ci._noter(90.0, classe)
+	check(int(ci.s.places[7]) == 1 and ci.manche().lignes.size() == Circuit.INSCRITS, "concours : tableau repris, tous classés")
+
+	# saison
+	var n := 0
+	while not ci.finie():
+		var i := int(ci.s.etape)
+		e = _etape(i, "descente")
+		ci._noter(float(e.adversaires[2].v), [])
+		n += 1
+	var etat := ci.etat()
+	check(etat.finie and etat.etapes.size() == Circuit.CALENDRIER.size() and etat.etapes.all(func(x: Dictionary) -> bool: return x.faite), "saison finie")
+	var g: Array = etat.general
+	check(range(g.size() - 1).all(func(i: int) -> bool: return g[i].points >= g[i + 1].points), "général trié : %s %d, %s %d" % [g[0].nom, g[0].points, g[1].nom, g[1].points])
+	var somme := 0
+	for d: String in etat.disciplines:
+		for x: Dictionary in etat.disciplines[d]:
+			somme += int(x.points)
+	check(somme == g.reduce(func(t: int, x: Dictionary) -> int: return t + int(x.points), 0), "le général est la somme des disciplines")
+	ci.commencer()
+	check(int(ci.s.saison) == 2 and ci.s.points.is_empty(), "nouvelle saison à zéro")
+	ci.abandonner()
+	check(not ci.etat().en_cours, "saison abandonnée")
+
+
+static func _nombres(d: Dictionary) -> String:
+	var l := d.keys()
+	l.sort()
+	return str(l.map(func(k: String) -> String: return "%s %.2f" % [k, float(d[k])]))
+
+
+## Un tableau complet : gagné de bout en bout, ou perdu en huitième.
+func _skicross(gagne: bool) -> void:
+	var i := 3 if gagne else 4
+	var e := _etape(i, "course")
+	check(e.genre == "descente", "skicross : qualification contre la montre")
+	ci._noter(float(e.adversaires[4].v), [])
+	var t := ci.tableau()
+	check(t.tours[0].series.size() == 8 and t.tours[0].series.all(func(x: Dictionary) -> bool: return x.coureurs.size() == 4 and not x.coureurs.any(func(c: Dictionary) -> bool: return c.is_empty())), "32 qualifiés en huit séries")
+	var tours := 0
+	while int(ci.s.etape) == i and tours < 5:
+		_relire()
+		e = _fausse("course")
+		ci.engager(e)
+		check(e.adversaires.size() == 3, "tour %d : trois adversaires" % (tours + 1))
+		var teintes: Array = e.adversaires.map(func(x: Dictionary) -> String: return x.couleur) + [e.couleur]
+		teintes.sort()
+		check(teintes == ["1f9a4a", "2456c8", "d0202a", "f2c414"], "quatre couleurs différentes")
+		var classe: Array = e.adversaires.map(func(x: Dictionary) -> Dictionary: return {"id": x.id, "moi": false})
+		classe.insert(0 if gagne else 3, {"id": "", "moi": true})
+		ci._noter(1.0 if gagne else 4.0, classe)
+		tours += 1
+	t = ci.tableau()
+	check(tours == (4 if gagne else 1), "%d série(s) courue(s)" % tours)
+	check(t.tours.all(func(x: Dictionary) -> bool: return x.series.all(func(y: Dictionary) -> bool: return y.finie)), "tableau complet jusqu'aux finales")
+	check(t.tours.slice(0, 3).all(func(x: Dictionary) -> bool: return x.series.all(func(y: Dictionary) -> bool: return y.coureurs.filter(func(c: Dictionary) -> bool: return c.qualifie).size() == 2)), "deux passent dans chaque série")
+	var p := int(ci.s.places[i])
+	check(p == 1 if gagne else p > 24 and p <= 32, "place au skicross : %d" % p)
+
+
+## L'étape prévue dans cette station : le terrain convient-il, et combien de temps dure-t-elle ?
+func _terrain(station: String) -> void:
+	for i in Circuit.CALENDRIER.size():
+		var c: Array = Circuit.CALENDRIER[i]
+		if c[0] != station:
+			continue
+		var e := main.courses.pour_circuit(c[1], c[2], c[3])
+		check(not e.is_empty(), "étape %d, %s %s : terrain trouvé" % [i + 1, station, c[1]])
+		if e:
+			var s: float = e.chrono if e.has("chrono") else float(e.brut)
+			print("      %s « %s », %d m, %d m de chute (%d %%), %d portes, base %.1f" % [e.genre, e.lieu, e.long, e.chute, 100.0 * e.chute / e.long, e.portes.size(), s])
+			if c[1] in ["slalom", "geant", "course"]:
+				check(s >= 30.0 and s <= 75.0, "durée jouable")
+
+
+## En vrai : partir, abandonner, recommencer, finir, dans la station de l'essai.
+func _piste(station: String) -> void:
+	Save.settings.difficulte_courses = 1
+	Save.settings.presentation_tele = false
+	var co := main.courses
+	var vus := []
+	ci.ecran.connect(func(n: String) -> void: vus.append(n))
+	for i in Circuit.CALENDRIER.size():
+		if Circuit.CALENDRIER[i][0] != station:
+			continue
+		ci.commencer()
+		ci.s.etape = i
+		ci.partir()
+		await wait(0.3)
+		check(ci.en_piste and (co.phase == Courses.Phase.PRET or co.concours != null) and co.epreuve.has("circuit"), "%s : manche lancée, « %s »" % [station, co.epreuve.get("titre", "")])
+		co.lancer(co.epreuve)
+		await wait(0.3)
+		check(ci.en_piste and ci.s.cours.refait, "recommencer consomme la seconde chance")
+		co.lancer(co.epreuve)
+		await wait(0.2)
+		check(ci.en_piste and int(ci.s.etape) == i, "second recommencer refusé, la manche continue")
+		if co.epreuve.genre == "sauts":
+			co.arreter()
+		else:
+			await wait(6.0)
+			check(co.phase == Courses.Phase.COURSE, "la manche est partie")
+			for g: Dictionary in co.epreuve.portes:        # posé juste avant chaque porte, il la passe
+				var o := Vector2(g.p.x, g.p.z) - (g.dir as Vector2) * 1.5
+				main.skier.place(o.x, o.y, Vector3(g.dir.x, 0, g.dir.y))
+				main.skier.vel = Vector3(g.dir.x, 0, g.dir.y) * 9.0
+				co._avant = main.skier.pos
+				await wait(0.35)
+				if co.phase == Courses.Phase.LIBRE:
+					break
+			check(co.phase == Courses.Phase.LIBRE and not ci.en_piste, "arrivée notée")
+		await wait(3.2)
+		check(vus.size() > 0, "écran demandé : %s" % str(vus))
+		var m := ci.manche()
+		check(m.lignes.size() >= 30, "%d classés, premier : %s %s" % [m.lignes.size(), m.lignes[0].nom, m.lignes[0].valeur])
+		vus.clear()
+		if m.derniere:
+			continue
+		ci.partir()                                  # la suite : seconde manche ou huitième, puis on quitte
+		await wait(1.0)
+		check(ci.en_piste, "suite lancée, « %s », %d adversaires" % [co.epreuve.get("titre", ""), co.epreuve.adversaires.size()])
+		co.arreter()
+		await wait(0.3)
+		check(not ci.en_piste and vus.size() > 0, "quitter compte comme un abandon, l'écran suit")
+
+
+# ---------------------------------------------------------------- une étape courue pour de bon
+
+const CASE := Vector2i(640, 360)
+var _planche_: Image
+var _cases := 0
+var _dossier := ""
+var _aides := 0
+var _arret := 0.0
+
+
+## Toute l'étape au pilote, du générique au classement : il skie, rien n'est noté à sa place.
+## `dur` : au plus difficile, il laisse une porte de côté.
+func _jouer(station: String, dur: bool, dossier: String) -> void:
+	_dossier = dossier if DisplayServer.get_name() != "headless" else ""
+	Save.settings.difficulte_courses = 2 if dur else 1
+	Save.settings.presentation_tele = true
+	var co := main.courses
+	var i := Circuit.CALENDRIER.find_custom(func(c: Array) -> bool: return c[0] == station)
+	ci.commencer()
+	ci.s.etape = i
+	ci.partir()
+	var n := 0
+	while n < 6:
+		n += 1
+		var fini: bool = await _conduire("%s_%d" % [station, n], dur)
+		check(fini, "manche %d : arrivée, puis l'écran des résultats" % n)
+		if not fini:
+			break
+		await _ecran("%s_%d_ecran" % [station, n])
+		if int(ci.s.etape) != i:
+			break
+		if not _continuer():
+			check(false, "bouton Continuer")
+			break
+	check(int(ci.s.etape) == i + 1, "étape terminée en %d manche(s), place %d, %d aide(s) au pilote" % [n, int(ci.s.places[i]), _aides])
+	check(int(ci.s.places[i]) > 0 or dur, "le joueur est classé")
+	for l: Dictionary in ci.manche().lignes.slice(0, 5):
+		print("      %s %s, %d points" % [l.nom, l.valeur, l.points])
+	if _continuer():
+		await _ecran(station + "_saison")
+	check(ci.etat().general.size() >= 30, "général à jour : %s" % str(ci.etat().general[0]))
+
+
+func _continuer() -> bool:
+	for b: Button in main.find_children("*", "Button", true, false):
+		if b.text == "Continuer" and b.is_visible_in_tree():
+			b.pressed.emit()
+			return true
+	return false
+
+
+func _conduire(nom: String, dur: bool) -> bool:
+	var co := main.courses
+	_planche_ = Image.create_empty(CASE.x * 4, CASE.y * 4, false, Image.FORMAT_RGB8)
+	_cases = 0
+	_arret = 0.0
+	var t := 0.0
+	var passe := false
+	var reste := [-0.2, 0.3, 0.8, 1.6, 3.0]
+	var toutes := 12.0
+	var arrivee := -1.0
+	var vu := {}
+	var abri := 0.0
+	var proche := INF
+	var chocs := 0
+	var contact := false
+	var chutes := 0
+	var bas := false
+	var mots := {}
+	var attente := 0.0
+	while t < 260.0:
+		await get_tree().process_frame
+		var dt := 1.0 / 60.0
+		t += dt
+		if main.ui_open() and co.phase == Courses.Phase.PRET and not passe and t > 1.0:      # la présentation se passe d'une touche
+			passe = true
+			await key(KEY_ENTER)
+			await wait(0.3)
+			check(not main.ui_open(), "présentation passée d'une touche")
+		if co.phase == Courses.Phase.PRET:
+			attente += dt
+			main.controls.tuck = 0.0
+			main.controls.steer = 0.0
+			main.controls.brake = 0.0
+			if reste and not main.ui_open() and -co.compte >= reste[0]:
+				reste.pop_front()
+				await _case()
+		elif co.phase == Courses.Phase.COURSE:
+			if co.depuis < 0.15:
+				main.controls.tuck = 0.0
+			else:
+				_piloter(dur)
+			if reste and co.depuis >= reste[0]:
+				reste.pop_front()
+				await _case()
+			elif co.temps > toutes:
+				toutes += 12.0
+				await _case()
+			if co.mot and not mots.has(co.mot):
+				mots[co.mot] = true
+			if main.skier.fall_timer > 0.0 and not bas:
+				chutes += 1
+			bas = main.skier.fall_timer > 0.0
+			var d := INF
+			for r: Dictionary in co.rivaux:
+				d = minf(d, main.skier.pos.distance_to(r.pnj.s.pos))
+			proche = minf(proche, d)
+			if d < 1.1 and not contact:
+				chocs += 1
+				if not vu.has("choc"):
+					vu.choc = true
+					await _case()
+			contact = d < 1.3
+			if co._abrite(main.skier.pos, main.skier.vel, null):
+				abri += dt
+				if not vu.has("abri") and abri > 0.3:
+					vu.abri = true
+					await _case()
+			for l: Control in main.find_children("*", "Control", true, false):
+				if l is Direct and l._inter and not mots.has(l._inter[0]):
+					mots[l._inter[0]] = true
+					if "Intermédiaire" in l._inter[0]:
+						await _case()
+		elif co.phase == Courses.Phase.LIBRE:
+			main.controls.tuck = 0.0
+			main.controls.brake = 1.0
+			if arrivee < 0.0:
+				arrivee = t
+				for l: Control in main.find_children("*", "Control", true, false):
+					if l is Direct:
+						mots["bandeau : " + str(l._textes())] = true
+				await _case()
+			elif _cases < 16 and t - arrivee > 1.0 and not vu.has("arret"):
+				vu.arret = true
+				await _case()
+			if main.ui_open():
+				break
+			if t - arrivee > 10.0:
+				break
+	main.controls.brake = 0.0
+	print("      %s « %s » : %.2f s, place en piste %d, %d manquées, %d chute(s), %d contact(s), au plus près %.2f m, aspiré %.1f s, %.1f s avant le signal, %.1f s jusqu'à l'écran" % [nom, co.epreuve.get("titre", "sorti"), co.temps, co.rang() if co.epreuve else 0, co.manquees, chutes, chocs, proche, abri, attente, t - arrivee])
+	print("        ", " | ".join(mots.keys()))
+	if _dossier:
+		_planche_.save_png("%s/%s.png" % [_dossier, nom])
+	return main.ui_open() and arrivee > 0.0
+
+
+func _piloter(dur: bool) -> void:
+	var co := main.courses
+	var e := co.epreuve
+	var s := main.skier
+	_arret = _arret + 1.0 / 60.0 if s.speed() < 1.5 else 0.0
+	if _arret > 8.0:                     # coincé là où un joueur contournerait : aide comptée
+		var a: Vector2 = e.ligne[mini(co._k, e.ligne.size() - 2)]
+		var b: Vector2 = e.ligne[mini(co._k, e.ligne.size() - 2) + 1]
+		s.place(a.x, a.y, Vector3(b.x - a.x, 0, b.y - a.y))
+		_arret = 0.0
+		_aides += 1
+	var but: Vector2 = e.ligne[mini(co._k + 2, e.ligne.size() - 1)]
+	if co.porte < e.portes.size():
+		var g: Dictionary = e.portes[co.porte]
+		if e.genre in Circuit.DEUX or Vector2(g.p.x - s.pos.x, g.p.z - s.pos.z).length() < 70.0 or co._k + 2 >= e.ligne.size():
+			but = Vector2(g.p.x, g.p.z) + g.dir * 3.0
+			if dur and co.porte == 3:
+				but += (g.dir as Vector2).orthogonal() * (float(g.demi) + 5.0)
+	var d := but - Vector2(s.pos.x, s.pos.z)
+	var ecart := wrapf(s.yaw - atan2(-d.x, -d.y), -PI, PI)
+	var v: float = {"slalom": 12.0, "geant": 16.0}.get(e.genre, 27.0)
+	main.controls.steer = clampf(ecart * 2.5, -1.0, 1.0)
+	main.controls.tuck = 1.0 if absf(ecart) < 0.4 and s.speed() < v else 0.0
+	main.controls.brake = 1.0 if s.speed() > v + 2.0 or absf(ecart) > 1.3 and s.speed() > 8.0 else 0.0
+
+
+func _case() -> void:
+	if _dossier == "" or _cases >= 16:
+		return
+	await RenderingServer.frame_post_draw
+	var im := get_viewport().get_texture().get_image()
+	im.convert(Image.FORMAT_RGB8)
+	im.resize(CASE.x, CASE.y, Image.INTERPOLATE_LANCZOS)
+	_planche_.blit_rect(im, Rect2i(Vector2i.ZERO, CASE), Vector2i(_cases % 4, _cases / 4) * CASE)
+	_cases += 1
+
+
+func _ecran(nom: String) -> void:
+	await wait(0.8)
+	if _dossier:
+		await RenderingServer.frame_post_draw
+		get_viewport().get_texture().get_image().save_png("%s/%s.png" % [_dossier, nom])

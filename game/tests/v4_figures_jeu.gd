@@ -2,16 +2,28 @@ extends "res://tests/v31_replay.gd"
 ## Figures dans le vrai jeu : caméra, message, ralenti. godot res://tests/v4_figures_jeu.tscn -- <station> <dossier> figures   (avec affichage)
 
 
-## Un saut de `air` secondes environ ; touches tenues de 0,05 s à `fin`. Une vignette toutes les 0,15 s.
+## Un saut sur le tremplin moyen ; touches tenues de la lèvre à `fin`. Une vignette toutes les 0,3 s.
 func _saut(nom: String, steer: float, brake: float, tuck: float, grab: bool, fin: float) -> void:
 	var s := main.skier
 	var c := main.controls
-	c.steer = 0.0
-	c.tuck = 0.0
+	var m: Dictionary
+	for x: Dictionary in main.world.parc.sites()[0].modules:
+		if x.genre == "tremplin" and x.taille == "moyen":
+			m = x
+	var axe: Vector2 = m.cap
+	var o: Vector2 = m.o - axe * 12.0
 	s.fall_timer = 0.0
-	s.vel = s.vel.limit_length(15.0)
-	s.vel.y += 6.0
-	s._take_off(0.0, true)
+	s.place(o.x, o.y, Vector3(axe.x, 0.0, axe.y))
+	s.vel = Vector3(axe.x, 0.0, axe.y) * sqrt(pow(float(m.allure), 2.0) + 12.0 * float(m.haut))
+	c.tuck = 0.0
+	c.brake = 0.0
+	c.steer = 0.0
+	var ou := 0.0
+	while ou < float(m.levre) - 1.5:
+		ou = (Vector2(s.pos.x, s.pos.z) - (m.o as Vector2)).dot(axe)
+		c.jump_held = ou > float(m.levre) - 4.0
+		main._glide_step(1.0 / 60.0)
+		main.cam.follow(s.view_pos, s.view_yaw, s.speed(), 1.0 / 60.0)
 	var dites := []
 	s.figure.connect(func(f: Dictionary) -> void: dites.append(f), CONNECT_ONE_SHOT)
 	var planche := Image.create(480 * 4, 270 * 2, false, Image.FORMAT_RGB8)
@@ -19,13 +31,15 @@ func _saut(nom: String, steer: float, brake: float, tuck: float, grab: bool, fin
 	var pire := 0.0
 	var roulis := 0.0
 	var n := 0
-	for i in 110:
+	for i in 170:
 		var t := i / 60.0
-		var tient := t >= 0.05 and t < fin
+		ou = (Vector2(s.pos.x, s.pos.z) - (m.o as Vector2)).dot(axe)
+		var tient := ou < float(m.levre) or s.airborne and s.air_time < fin
+		c.jump_held = ou < float(m.levre)
 		c.steer = steer * float(tient)
 		c.brake = brake * float(tient)
 		c.tuck = tuck * float(tient)
-		c.grab_a = grab and tient
+		c.grab_a = grab and s.airborne and s.air_time < 1.5
 		main._glide_step(1.0 / 60.0)
 		main.cam.follow(s.view_pos, s.view_yaw, s.speed(), 1.0 / 60.0)
 		film.noter(1.0 / 60.0)
@@ -33,7 +47,7 @@ func _saut(nom: String, steer: float, brake: float, tuck: float, grab: bool, fin
 		pire = maxf(pire, absf(wrapf(main.cam._yaw.x - cap, -PI, PI)) * 60.0)
 		cap = main.cam._yaw.x
 		roulis = maxf(roulis, absf(main.cam.global_basis.x.y))
-		if n < 8 and t >= 0.02 + n * 0.17:
+		if n < 8 and t >= 0.02 + n * 0.3:
 			main.world.update_view(main.cam)
 			await get_tree().process_frame
 			await RenderingServer.frame_post_draw
@@ -67,9 +81,9 @@ func _v_figures() -> void:
 	joue(6.0, 0.5, 0.0)
 	await _saut("backflip", 0.0, 1.0, 0.0, false, 0.80)
 	joue(2.0, 0.3, 0.0)
-	await _saut("cork", 1.0, 1.0, 0.0, false, 0.85)
+	await _saut("cork", 1.0, 1.0, 0.0, false, 0.75)
 	joue(2.0, 0.3, 0.0)
-	await _saut("180", -1.0, 0.0, 0.0, true, 0.42)
+	await _saut("360", -1.0, 0.0, 0.0, true, 0.8)
 	var pire := 0.0
 	main.set_process(true)
 	var v := ReplayView.new(main, film)

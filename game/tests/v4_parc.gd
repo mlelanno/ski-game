@@ -159,6 +159,8 @@ func _tenir(s: Skier, c: Skier.Controls, o: Vector2, cap: Vector2) -> void:
 
 func _descente(site: Dictionary, pousse: bool) -> void:
 	var s := _skieur(site.depart, site.cap, 3.0)
+	# W tenu depuis l'élan lance un frontflip : ici on veut des sauts droits.
+	s.figure_air.garde_vitesse = true
 	var c := Skier.Controls.new()
 	var etat := {"chute": 0, "choc": 0.0}
 	s.landed.connect(func(choc: float, _air: float, _vrille: float) -> void: etat.choc = choc)

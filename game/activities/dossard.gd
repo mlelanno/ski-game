@@ -30,11 +30,11 @@ func _init(parent: Node) -> void:
 	_matiere.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
 
 
-func mettre(m: SkierModel, numero: int, pays: String) -> void:
+func mettre(m: SkierModel, numero: int, pays: String, couleur := "") -> void:
 	var i := _planche.gens.size()
 	if i >= 12:
 		return
-	_planche.gens.append([numero, pays])
+	_planche.gens.append([numero, pays, couleur])
 	_planche.queue_redraw()
 	_vue.render_target_update_mode = SubViewport.UPDATE_ONCE
 	var os := BoneAttachment3D.new()
@@ -120,6 +120,8 @@ class Planche extends Control:
 			var o := Vector2(i % 4 * CASE.x, i / 4 * CASE.y)
 			var t: PackedStringArray = str(Identites.TEINTES.get(gens[i][1], "2347a0 d23a3a")).split(" ")
 			var fort := Color(t[0]) if Color(t[0]).get_luminance() < 0.75 else Color(t[1])
+			if gens[i][2]:                    # leader ou couloir du skicross
+				fort = Color(gens[i][2])
 			draw_rect(Rect2(o, CASE), Color("f6f7fa"))
 			draw_rect(Rect2(o, Vector2(CASE.x, 74)), fort)
 			draw_rect(Rect2(o + Vector2(0, 74), Vector2(CASE.x, 7)), Color(t[1]) if fort == Color(t[0]) else Color(t[0]))

@@ -236,7 +236,7 @@ func couper(debut: float, fin_: float) -> void:
 		return
 	de = debut
 	a = fin_
-	_etat.text = "Extrait de %s s" % _virgule(a - de)
+	_etat.text = Langue.t("Extrait de %s s", _virgule(a - de))
 
 
 func changer_vue(v: int) -> void:
@@ -253,7 +253,7 @@ func changer_vue(v: int) -> void:
 
 
 func _virgule(x: float) -> String:
-	return ("%.1f" % x).replace(".", ",")
+	return Langue.decimal(x, 1)
 
 
 func _input(e: InputEvent) -> void:
@@ -689,7 +689,7 @@ func exporter() -> void:
 			var passe := (Time.get_ticks_msec() - depart) * 0.001
 			var reste := passe / (i + 1) * (total - i - 1)
 			_barre.queue_redraw()
-			_etat.text = "Image %d sur %d. Encore %d s environ." % [i + 1, total, ceili(reste)]
+			_etat.text = Langue.t("Image %d sur %d. Encore %d s environ.", [i + 1, total, ceili(reste)])
 		await get_tree().process_frame
 
 	while not attente.is_empty():
@@ -701,10 +701,10 @@ func exporter() -> void:
 		for p in chemins:
 			if FileAccess.file_exists(p):
 				DirAccess.remove_absolute(ProjectSettings.globalize_path(p))
-		_etat.text = "Vidéo abandonnée." if _annule else "Écriture impossible (%s). Reste-t-il de la place sur le disque ?" % error_string(erreur)
+		_etat.text = "Vidéo abandonnée." if _annule else Langue.t("Écriture impossible (%s). Reste-t-il de la place sur le disque ?", error_string(erreur))
 		chemins.clear()
 	else:
-		_etat.text = "Vidéo prête : %s" % ", ".join(Array(chemins).map(func(p: String) -> String: return p.get_file()))
+		_etat.text = Langue.t("Vidéo prête : %s", ", ".join(Array(chemins).map(func(p: String) -> String: return p.get_file())))
 	ecran.disable_3d = false
 	Engine.max_fps = limite
 	DisplayServer.window_set_vsync_mode(synchro)

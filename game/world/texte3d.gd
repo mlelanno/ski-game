@@ -7,9 +7,23 @@ static func regler(l: GeometryInstance3D, champs: Dictionary) -> void:
 	if OS.get_thread_caller_id() == OS.get_main_thread_id():
 		_poser(l, champs)
 	else:
+		if l.has_meta("champs"):
+			(l.get_meta("champs") as Dictionary).merge(champs, true)
+			return
+		l.set_meta("champs", champs)
 		l.tree_entered.connect(_poser.bind(l, champs), CONNECT_ONE_SHOT)
 
 
 static func _poser(l: GeometryInstance3D, champs: Dictionary) -> void:
 	for c: StringName in champs:
 		l.set(c, champs[c])
+
+
+## Texte de `haut` mètres, tenu dans la largeur de sa plaque et refait quand la langue change.
+## `texte` : un nom propre, jamais traduit, ou une fonction qui donne le texte du moment.
+static func ajuster(l: Label3D, texte: Variant, gras: int, corps: int, haut: float, large: float) -> void:
+	l.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
+	Langue.suivre(l, func() -> void:
+		var s := str((texte as Callable).call() if texte is Callable else texte)
+		var x := UiKit.font(gras).get_string_size(s, HORIZONTAL_ALIGNMENT_CENTER, -1, corps).x
+		regler(l, {text = s, pixel_size = minf(haut / corps, large / maxf(x, 1.0))}))

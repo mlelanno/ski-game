@@ -5,6 +5,7 @@ extends RefCounted
 
 const TABS := ["Image", "Son", "Commandes", "Confort", "Jeu"]
 const WIDTH := 920.0
+const NIVEAUX := ["Facile", "Normal", "Difficile"]
 
 ## Lignes de la page Image : clé, nom, choix ou plage, valeurs, explication.
 ## Clé de Graphics, ou de Save.settings pour les oui / non propres à l'interface.
@@ -84,7 +85,7 @@ static func build(main: Main) -> Control:
 
 
 static func _times(x: float) -> String:
-	return ("×\u00a0%.1f" % x).replace(".", ",")
+	return Langue.t("×\u00a0%.1f", [x])
 
 
 ## Page : une colonne de réglettes expliquées.
@@ -180,7 +181,7 @@ class ImagePage extends Page:
 				d.value = 0.0
 			d.queue_redraw()
 		var own := Graphics.customized()
-		_quality.suffix = " (ajustée)" if own else ""
+		_quality.suffix = "%s (ajustée)" if own else ""
 		_quality.queue_redraw()
 		_clear.visible = own
 
@@ -223,8 +224,9 @@ class Meter extends HBoxContainer:
 			_text.text = "images par seconde dans ce menu. Pour juger la fluidité, ouvre cette page depuis la pause, sur la montagne."
 			return
 		var px := Vector2(get_window().size) * get_viewport().scaling_3d_scale
-		_text.text = "images par seconde, montagne calculée en %d × %d.%s" % [roundi(px.x), roundi(px.y),
-			"" if worst <= 0.0 else " Image la plus lente : %d\u00a0ms." % roundi(worst * 1000.0)]
+		_text.text = Langue.t("images par seconde, montagne calculée en %d × %d.", [roundi(px.x), roundi(px.y)])
+		if worst > 0.0:
+			_text.text += " " + Langue.t("Image la plus lente : %d\u00a0ms.", [roundi(worst * 1000.0)])
 
 
 # ---------------------------------------------------------------- son
@@ -246,6 +248,15 @@ class KeysPage extends Page:
 		dial("Vitesse de la caméra", "De combien la vue tourne quand tu bouges la souris ou le stick droit.", "sensitivity", Vector3(0.3, 2.5, 0.1), SettingsScreen._times)
 		yes_no("Inverser haut et bas", "Pousser la souris vers l'avant fait regarder vers le bas, comme dans un avion.", "invert_y")
 		yes_no("Vibrations de la manette", "La manette vibre sur la neige dure, dans les dérapages et aux réceptions.", "rumble")
+		Screens._group(self, "Engins et figures")
+		for l: Array in [["machine", "Appeler la motoneige, y monter ou en descendre"], ["glider", "Déployer ou replier le parapente"]]:
+			if InputMap.has_action(l[0]):
+				_aide([UiKit.key_name(l[0], false)], l[1])
+		_aide([UiKit.key_name("jump", false)], "Garder puis lâcher pour sauter. En l'air :")
+		_aide([UiKit.key_name("steer_left", false), UiKit.key_name("steer_right", false)], "Tourner à plat (360, 540…)")
+		_aide([UiKit.key_name("tuck", false), UiKit.key_name("brake", false)], "Saut périlleux avant, arrière")
+		_aide(["Clic gauche", "Clic droit"], "Attraper les skis ou la planche (grab)")
+		add_child(UiKit.wrapped("Repose-toi droit, dans la pente : une figure compte seulement si tu restes debout."))
 		Screens._group(self, "Touches")
 		add_child(UiKit.wrapped("Choisis une case, puis appuie sur la nouvelle touche ou clique dans la case avec un bouton de la souris. Échap annule. Les flèches du clavier dirigent aussi le skieur, sauf celle à qui tu donnes un autre rôle."))
 		_line(UiKit.soft("Action"), UiKit.soft("Clavier, souris"), UiKit.soft("Manette"), Control.new())
@@ -266,6 +277,17 @@ class KeysPage extends Page:
 			GameInput.reset_all()
 			_done("Toutes les touches sont revenues à l'origine.")))
 		_reread()
+
+	func _aide(touches: Array, quoi: String) -> void:
+		var h := UiKit.hbox(UiKit.S2)
+		for t: String in touches:
+			h.add_child(UiKit.KeyCap.new(t))
+		var mot := UiKit.text(quoi, UiKit.T_SMALL)
+		mot.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		h.add_child(mot)
+		var m := UiKit.margins(18, 0, 0, 0)
+		m.add_child(h)
+		add_child(m)
 
 	func _line(a: Control, b: Control, c: Control, d: Control) -> void:
 		var h := UiKit.hbox(UiKit.S2)
@@ -304,7 +326,7 @@ class KeysPage extends Page:
 			GameInput.set_pad(action, code)
 		else:
 			GameInput.set_key(action, e)
-		_done("%s : %s." % [GameInput.ACTIONS[action], name_])
+		_done("%s : %s." % [Langue.t(GameInput.ACTIONS[action]), name_])
 
 	## La touche sert déjà : on le dit sous la ligne et on propose l'échange.
 	func _conflict(slot: KeySlot, other: String, name_: String) -> void:
@@ -316,13 +338,13 @@ class KeysPage extends Page:
 		p.add_theme_stylebox_override("panel", UiKit.flat(UiKit.WELL, UiKit.RADIUS, Vector2(UiKit.S4, UiKit.S3)))
 		var v := UiKit.vbox(UiKit.S2)
 		p.add_child(v)
-		v.add_child(UiKit.wrapped("%s sert déjà à « %s ». Échanger ? « %s » prendra alors %s." % [name_, GameInput.ACTIONS[other], GameInput.ACTIONS[other], mine], UiKit.T_BODY, UiKit.SNOW))
+		v.add_child(UiKit.wrapped(Langue.t("%s sert déjà à « %s ». Échanger ? « %s » prendra alors %s.", [name_, Langue.t(GameInput.ACTIONS[other]), Langue.t(GameInput.ACTIONS[other]), mine]), UiKit.T_BODY, UiKit.SNOW))
 		var h := UiKit.hbox(UiKit.S3)
 		v.add_child(h)
 		var yes := UiKit.button("Échanger", func() -> void:
 			GameInput.swap(slot.action, other, slot.pad)
 			slot.grab_focus()
-			_done("%s : %s. %s : %s." % [GameInput.ACTIONS[slot.action], name_, GameInput.ACTIONS[other], mine]))
+			_done("%s : %s. %s : %s." % [Langue.t(GameInput.ACTIONS[slot.action]), name_, Langue.t(GameInput.ACTIONS[other]), mine]))
 		h.add_child(yes)
 		h.add_child(UiKit.button("Ne rien changer", func() -> void:
 			slot.grab_focus()
@@ -347,8 +369,11 @@ class KeysPage extends Page:
 		var moved := GameInput.reset(action)
 		var names := PackedStringArray()
 		for m in moved:
-			names.append("« %s »" % GameInput.ACTIONS[m])
-		_done("%s : touches d'origine.%s" % [GameInput.ACTIONS[action], "" if names.is_empty() else " Échange fait avec %s." % " et ".join(names)])
+			names.append(Langue.t(GameInput.ACTIONS[m]))
+		var dit := Langue.t("%s : touches d'origine.", [Langue.t(GameInput.ACTIONS[action])])
+		if not names.is_empty():
+			dit = Langue.t("%s : touches d'origine. Échange fait avec : %s.", [Langue.t(GameInput.ACTIONS[action]), ", ".join(names)])
+		_done(dit)
 
 
 ## Une touche modifiable : on l'active, puis on appuie sur la nouvelle.
@@ -371,7 +396,7 @@ class KeySlot extends Button:
 		custom_minimum_size.y = UiKit.TARGET
 		clip_text = true
 		add_theme_font_size_override("font_size", UiKit.T_SMALL)
-		tooltip_text = "%s, %s" % [GameInput.ACTIONS[a], "manette" if p else "clavier ou souris"]
+		tooltip_text = "%s, %s" % [Langue.t(GameInput.ACTIONS[a]), Langue.t("manette" if p else "clavier ou souris")]
 		if fixed:
 			disabled = true
 			focus_mode = Control.FOCUS_NONE
@@ -416,7 +441,7 @@ class KeySlot extends Button:
 		if _left <= 0.0:
 			return
 		_left -= delta
-		text = "Appuie… %d" % ceili(_left)
+		text = Langue.t("Appuie… %d", [ceili(_left)])
 		if _left <= 0.0:
 			show_key()
 			stopped.emit("Rien n'a été pressé : la touche n'a pas changé.")
@@ -460,6 +485,8 @@ class ComfortPage extends Page:
 		dial("Taille des textes", "Agrandit ou réduit les textes, les menus et les informations affichées en skiant.", "ui_scale", Vector3(0.85, 1.5, 0.05))
 		choice("Informations en skiant", "Nom de la piste, heure et altitude. « Discrètes » : elles s'effacent quand tu prends de la vitesse. « Aucune » : même la vitesse et la petite carte disparaissent.",
 			"hud_mode", ["Discrètes", "Toujours", "Aucune"])
+		choice("Annonces sur le côté", "« Essentielles » : la sécurité, les épreuves et ce que tu viens de réussir. « Toutes » ajoute les découvertes et les petites aides.",
+			"notifications", ["Toutes", "Essentielles", "Aucune"])
 		var sample := RunSample.new()
 		var d := yes_no("Symboles sur le plan des pistes", "Ajoute un rond sur les vertes, un carré sur les bleues, un triangle sur les rouges et un losange sur les noires. Utile si tu distingues mal certaines couleurs.", "color_shapes")
 		d.changed.connect(func(_x: float) -> void: sample.queue_redraw())
@@ -472,6 +499,15 @@ class ComfortPage extends Page:
 
 class GamePage extends Page:
 	func fill() -> void:
+		var codes: Array = Langue.NOMS.keys()
+		var d := UiKit.Dial.new("Langue", codes.find(Langue.actuelle), Langue.NOMS.values())
+		d.explain("Change tous les textes tout de suite.")
+		d.changed.connect(func(x: float) -> void:
+			Save.settings["langue"] = codes[int(x)]
+			Langue.poser(codes[int(x)])
+			get_tree().root.propagate_call("queue_redraw")
+			Save.store())
+		add_child(d)
 		Screens._group(self, "Montagne")
 		dial("Vitesse de la journée", "À quel rythme le soleil avance. À × 1, une journée entière passe en un quart d'heure environ. À zéro, l'heure reste celle que tu as choisie.",
 			"day_speed", Vector3(0, 4, 0.5), func(x: float) -> String: return "Arrêtée" if x <= 0.0 else SettingsScreen._times(x))
@@ -480,6 +516,7 @@ class GamePage extends Page:
 		var real := choice("Météo", "« Réelle » suit le temps qu'il fait en ce moment dans la vraie station. Il faut une connexion à Internet.", "meteo_reelle", ["Du jeu", "Réelle"])
 		var clock := choice("Heure de la station", "« Réelle » suit l'heure locale de la vraie station. Agit seulement avec la météo réelle.", "heure_reelle", ["Du jeu", "Réelle"])
 		Screens._group(self, "Épreuves")
+		choice("Niveau des rivaux", "Dans les épreuves : la force de tes adversaires et les temps des médailles.", "difficulte_courses", NIVEAUX)
 		yes_no("Présentation télé", "Concurrents présentés avant le départ, bandeau de course et ralenti à l'arrivée. « Non » : seulement le chrono.", "presentation_tele")
 		Screens._group(self, "Mises à jour")
 		var auto := yes_no("Chercher au lancement", "Le jeu regarde au démarrage si une version plus récente existe. Rien n'est installé sans ton accord.", "updates")

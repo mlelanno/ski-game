@@ -72,6 +72,9 @@ var airborne := false
 var air_time := 0.0
 var spin := 0.0
 var figure_air := SkierAir.new()   ## le corps en l'air : saltos, vrilles, grabs
+var recu := Vector2.ZERO           ## corps penché au moment de toucher, vu des skis : à droite, en arrière
+var recu_age := 9.0                ## temps depuis cette réception (s)
+var recu_main := 0.0               ## 1 = une main à la neige pour se rattraper
 var arriere := false     ## on glisse en marche arrière
 var fall_timer := 0.0
 var fall_age := 0.0
@@ -83,6 +86,7 @@ var turn := 0.0          ## vitesse de rotation (rad/s, positif = droite)
 var lean := 0.0          ## inclinaison d'équilibre (rad)
 var crouch := 0.0
 var braking := 0.0
+var _au_bord := false          ## S tenu au bord d'un tremplin : c'est l'élan d'une figure, plus un freinage
 var leg := 0.0           ## flexion (-) ou extension (+) des jambes (m)
 var load_ := 1.0         ## appui en g : > 1 compression, < 1 allègement
 var slip := 0.0          ## vitesse de dérapage (m/s)
@@ -241,6 +245,7 @@ func place(x: float, z: float, heading: Vector3 = Vector3.ZERO) -> void:
 	fall_timer = 0.0
 	spin = 0.0
 	figure_air.reset()
+	recu_age = 9.0
 	arriere = false
 	_demi = false
 	_rampe = -100000
@@ -327,8 +332,9 @@ func _tick(dt: float, c: Controls) -> void:
 	distance += v * dt
 	top_speed = maxf(top_speed, v)
 	balance = minf(balance + dt * 0.45, 1.0)
+	recu_age += dt
 	crouch = lerpf(crouch, maxf(c.tuck if pushing < 0.1 and mode == Mode.GLISSE else 0.0, charge), minf(dt * 7.0, 1.0))
-	braking = lerpf(braking, c.brake, minf(dt * 9.0, 1.0))
+	braking = lerpf(braking, c.brake * float(airborne or not _au_bord), minf(dt * 9.0, 1.0))      # au bord du tremplin, on ne dérape plus
 	var want := atan2(v * turn, G * maxf(normal.y, 0.4)) if not airborne else 0.0
 	lean = lerpf(lean, clampf(want, -0.96, 0.96), minf(dt * 9.0, 1.0))
 
@@ -714,7 +720,8 @@ func _slide(dt: float, v: float, c: Controls) -> void:
 	vs = move_toward(vs, 0.0, minf(absf(vs) * Tuning.by_hardness(Tuning.BITE, hardness) + slope_side, grip) * dt)
 	slip = absf(vs) + pushing * absf(sin(push_phase * TAU)) * smoothstep(1.0, 3.0, v)     # la carre qui pousse racle
 	vel = f * vf + side * vs
-	if c.brake > 0.0:
+	_au_bord = c.brake > 0.0 and not _levre().is_empty()
+	if c.brake > 0.0 and not _au_bord:
 		var stop := c.brake * (Tuning.by_hardness(Tuning.BRAKE, hardness) * lerpf(slick, 1.0, 0.3) * weight + 0.4 + sink * 3.0)
 		vel = vel.move_toward(Vector3.ZERO, stop * dt)
 		slip += c.brake * minf(v, 9.0) * 0.7
@@ -907,8 +914,9 @@ func _air(dt: float, c: Controls) -> void:
 func _land() -> void:
 	normal = _surface(pos)
 	airborne = false
-	var tour := figure_air.vrille
 	var penche := figure_air.penche()
+	var tour := figure_air.arrivee()
+	var haut := Basis(Vector3.UP, tour) * figure_air.corps_q.y      # penché vers où, vu des skis
 	yaw = wrapf(yaw - tour, -PI, PI)
 	_before_yaw = yaw
 	var impact := maxf(-vel.dot(normal), 0.0)
@@ -938,12 +946,18 @@ func _land() -> void:
 		elif off > Tuning.FALL_ANGLE:
 			_crash("Réception de travers")
 		else:
-			_wobble(maxf(felt - Tuning.HARD_LANDING * gear.choc, 0.0) * 0.16 + maxf(off - 0.5, 0.0) * 0.8 + maxf(penche - 0.3, 0.0) * 1.6)
+			# Un petit écart se rattrape en fléchissant, un plus grand avec une main à la neige.
+			var rate := maxf(penche / Tuning.FIG_PENCHE, off / Tuning.FALL_ANGLE)
+			recu = Vector2(haut.x, haut.z)
+			recu_age = 0.0
+			recu_main = smoothstep(0.0, 0.2, rate - Tuning.FIG_MAIN / Tuning.FIG_PENCHE)
+			vel *= 1.0 - 0.3 * maxf(rate - 0.3, 0.0)
+			_wobble(maxf(felt - Tuning.HARD_LANDING * gear.choc, 0.0) * 0.16 + maxf(rate - Tuning.FIG_PROPRE / Tuning.FIG_PENCHE, 0.0) * 0.8)
 	if water and water_kind != Wet.NONE:
 		water.call("touch", pos, vel, 1.0 + impact / 3.0)
 	landed.emit(impact, air_time, spin + tour)
 	spin = 0.0
-	var net := 1.0 - 0.6 * penche / Tuning.FIG_PENCHE - 0.5 * off / Tuning.FALL_ANGLE - 0.05 * maxf(felt - 5.0, 0.0)
+	var net := 1.0 - 0.7 * maxf(penche - 0.10, 0.0) / Tuning.FIG_PENCHE - 0.5 * maxf(off - 0.10, 0.0) / Tuning.FALL_ANGLE - 0.05 * maxf(felt - 5.0, 0.0)
 	_finir_figure(fall_timer <= 0.0, clampf(net, 0.05, 1.0))
 
 
