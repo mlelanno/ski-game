@@ -1,6 +1,7 @@
 # Architecture
 
-Ce document décrit la V1.
+Ce document décrit la structure générale, posée avec la V1 et toujours en place en V4.
+Les nouveautés de chaque version sont dans le [journal des versions](CHANGELOG.md).
 
 ## Principe
 
@@ -26,7 +27,7 @@ game/data/stations/    stations générées, lues par le jeu
 game/core/             données de station, sauvegarde, commandes
 game/world/            terrain, forêts, remontées, villages, ciel, objets
 game/player/           physique du ski, modèle animé, caméra, neige projetée
-game/activities/       pistes, slaloms, lieux, bonshommes, photos
+game/activities/       épreuves, Grand Circuit, concours, stade, objectifs, objets, secours
 game/ui/               menu, affichage en jeu, carte, écrans
 game/tests/            tests du jeu et captures automatiques
 ```

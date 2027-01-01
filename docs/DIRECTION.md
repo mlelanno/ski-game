@@ -1,7 +1,7 @@
 # V2, direction : « le plan des pistes peint qui prend vie »
 
 Grand Domaine V2 garde les six stations. Ce document fait foi pour tous.
-La V3 le complète et l'emporte en cas de contradiction : `docs/V3.md` (le monde 3D devient semi-réaliste).
+La V3 le complète et l'emporte en cas de contradiction : `docs/historique/V3.md` (le monde 3D devient semi-réaliste).
 
 ## 1. Règle non négociable : la réalité
 

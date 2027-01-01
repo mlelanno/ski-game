@@ -1,48 +1,157 @@
+<div align="center">
+
+<img src="game/icon.png" width="96" alt="">
+
 # Grand Domaine
 
-Jeu de ski solo sur PC, personnel et non commercial. Exploration tranquille,
-style low-poly, dans de vraies stations reconstruites à partir de données
-ouvertes.
+**Un jeu de ski solo dans 30 vraies stations du monde, à l'échelle 1.**
 
-> Ce jeu n'est pas un guide de montagne. Pistes et relief viennent de données
-> réelles, à l'échelle 1, mais elles peuvent être incomplètes ou fausses : ne pas l'utiliser pour préparer une sortie réelle,
-> surtout en hors-piste.
+[![Dernière version](https://img.shields.io/github/v/release/mlelanno/ski-game?label=version&color=f6b92b)](https://github.com/mlelanno/ski-game/releases/latest)
+![Windows 10 et 11](https://img.shields.io/badge/Windows-10%20et%2011-1e2749)
+![Godot 4.8](https://img.shields.io/badge/Godot-4.8-478cbf)
+![7 langues](https://img.shields.io/badge/langues-7-1e2749)
 
-## Jouer
+**[Télécharger l'installateur](https://github.com/mlelanno/ski-game/releases/latest/download/GrandDomaine-Installation.exe)** ·
+[Toutes les versions](https://github.com/mlelanno/ski-game/releases) ·
+[Journal des versions](CHANGELOG.md)
 
-1. Télécharger `GrandDomaine-Installation.exe` dans les
-   [versions publiées](https://github.com/mlelanno/ski-game/releases/latest).
-2. Le lancer et choisir le disque et le dossier. Une version déjà installée est
-   mise à jour, la partie est gardée. Aucun droit administrateur n'est demandé.
+<img src="docs/images/accueil.jpg" alt="Vue d'une station au pied des montagnes, le matin">
 
-Le jeu se retire depuis les Paramètres de Windows, Applications : la partie est
-gardée ou effacée, au choix. Sauvegardes, photos et cache restent dans le dossier
-du jeu. `GrandDomaine-windows.zip` contient le même jeu sans installateur
-(`Installer.bat` ou `Jouer.bat`) et sert à la mise à jour en jeu : les deux
-fichiers se publient ensemble.
+</div>
 
-Il faut une carte graphique compatible Vulkan. `GrandDomaine-Lanceur.exe` le
-vérifie avant le jeu et donne sinon les liens des pilotes. Le jeu n'est pas signé :
-Windows peut afficher un avertissement au premier lancement.
+Les pistes, les remontées, les villages et le relief viennent de données ouvertes : OpenStreetMap et
+relevés d'altitude publics. On s'y promène librement, on enchaîne les figures, on dispute une saison de
+compétition, ou on part chercher une vieille Dacia sur le parking d'une auberge.
 
-| Clavier (AZERTY) | Manette | Action |
-|---|---|---|
-| Q / D ou flèches | stick gauche | tourner |
-| Z | gâchette droite | pousser, prendre de la vitesse |
-| S | gâchette gauche | freiner |
-| Espace | A | sauter (garder pour plus haut) |
-| E | X | prendre une remontée |
-| F | Y | peaux de phoque, pour remonter à pied |
-| M | Select | carte et téléportation |
-| J, P, C | croix, stick droit | journal, photo, caméra |
-| R | croix bas | revenir sur la piste |
-| G | | motoneige ; S freine, puis recule |
-| N | | parapente ; S monte, Z plonge |
-| Clics gauche, droit | | attraper les skis en l'air |
-| T | | enlever les skis, marcher |
-| Échap | Start | pause, heure, météo, tenue, réglages |
+Projet personnel, gratuit et non commercial.
 
-## Stations
+> [!WARNING]
+> Ce jeu n'est pas un guide de montagne. Les données peuvent être incomplètes ou fausses : ne pas
+> l'utiliser pour préparer une sortie réelle, surtout en hors-piste.
+
+**Sommaire** : [Installer](#installer) · [Le jeu](#le-jeu) · [Commandes](#commandes) · [Les 30 stations](#les-30-stations) ·
+[Versions](#versions) · [Technologies](#technologies) · [Développer](#développer) · [Limites connues](#limites-connues) ·
+[Crédits](#données-et-crédits) · [English](#in-english)
+
+## Installer
+
+1. Télécharger [`GrandDomaine-Installation.exe`](https://github.com/mlelanno/ski-game/releases/latest/download/GrandDomaine-Installation.exe).
+2. Le lancer, puis choisir le disque et le dossier, les raccourcis et, si besoin, une ancienne partie à reprendre.
+3. Jouer.
+
+<img src="docs/images/installateur.jpg" width="820" alt="Deux pages de l'installateur : accueil et choix du dossier">
+
+- **Avertissement de Windows** : le jeu n'est pas signé. Cliquer sur « Informations complémentaires », puis
+  « Exécuter quand même ».
+- **Configuration** : Windows 10 ou 11 en 64 bits, carte graphique compatible Vulkan, environ 1 Go libre.
+  Le lanceur vérifie la carte graphique et donne sinon les liens des pilotes.
+- **Aucun droit administrateur.** Sauvegardes, photos et cache restent dans le dossier du jeu.
+- **Mises à jour** : une version déjà installée est remplacée et la partie est gardée. Le jeu peut aussi
+  chercher et installer lui-même les versions suivantes.
+- **Désinstaller** : Paramètres de Windows, Applications. La partie est gardée ou effacée, au choix.
+
+`GrandDomaine-windows.zip` contient le même jeu sans installateur (`Jouer.bat` le lance directement) et sert
+à la mise à jour en jeu.
+
+## Le jeu
+
+### Une saison de compétition
+
+Le **Grand Circuit** compte 11 étapes, 36 coureurs, un classement général et un classement par discipline.
+
+| Discipline | Format |
+|---|---|
+| Descente | une manche, du portillon à l'arrivée |
+| Slalom et géant | deux manches, la seconde en ordre inverse pour les 30 premiers |
+| Skicross | qualification, puis tableau à élimination par séries de 4 |
+| Slopestyle et big air | trois passages notés par trois juges ; au big air, les deux meilleurs sauts comptent |
+| Freeride | une ligne libre, notée |
+
+Tous les départs sont arrêtés : on attend derrière le portillon et on pousse au signal. En dehors du circuit,
+chaque station propose des épreuves différentes chaque jour, avec trois niveaux de difficulté, des médailles et
+le fantôme de ton record.
+
+| | |
+|---|---|
+| ![Départ de skicross à huit, derrière les portillons](docs/images/skicross-depart.jpg) | ![Skicross juste après le départ](docs/images/skicross.jpg) |
+| ![Départ de slalom devant le public](docs/images/slalom.jpg) | ![Ligne de freeride à Chamonix](docs/images/freeride.jpg) |
+| ![Notes des trois juges au big air](docs/images/concours.jpg) | ![Classement du Grand Circuit](docs/images/grand-circuit.jpg) |
+
+### Figures et snowparks
+
+Saltos, vrilles, rotations désaxées, grabs et butters, au clavier et à la souris. La rotation suit une vraie
+physique : se grouper fait tourner plus vite, et la réception compte. Chaque station a son snowpark.
+
+![Saut dans le snowpark de Tignes](docs/images/figures.jpg)
+
+### Exploration
+
+- **Ski, snowboard, peaux de phoque ou à pied**, avec toutes les remontées à emprunter.
+- **Motoneige et parapente**, disponibles partout.
+- **Une station qui vit** : skieurs, piétons, files d'attente, circulation, animaux, nuit éclairée.
+- **Objectifs, objets cachés, skieurs légendaires et carnet** à compléter.
+- **Neige, météo et avalanches**, avec recherche et secours. La météo réelle du jour est une option.
+- **Vestiaire** : le matériel change la tenue et la glisse.
+- **Photos, ralentis et vidéos.**
+
+| | |
+|---|---|
+| ![Carte du monde des stations](docs/images/monde.jpg) | ![Plan des pistes de Zermatt](docs/images/plan.jpg) |
+| ![Vestiaire, choix des skis](docs/images/vestiaire.jpg) | ![Parapente au-dessus de Tignes](docs/images/parapente.jpg) |
+
+### L'auberge et la Logan
+
+À La Bresse, l'auberge du Kastelberg est refaite d'après photos. On y croise ses gérants, en buggy, à ski
+et en snowboard. Sur le parking attend une Logan break bleu très foncé de 2009 : clé sur le
+contact, et elle roule sur la neige.
+
+| | |
+|---|---|
+| ![L'auberge du Kastelberg de jour](docs/images/auberge.jpg) | ![L'auberge de nuit](docs/images/auberge-nuit.jpg) |
+| ![La Logan break devant l'auberge](docs/images/logan.jpg) | ![La Logan de nuit, phares allumés](docs/images/logan-nuit.jpg) |
+
+### Sept langues
+
+Français, anglais, espagnol, allemand, italien, russe et chinois simplifié, dans le jeu et dans l'installateur.
+
+## Commandes
+
+Clavier AZERTY. Toutes les touches se changent dans Réglages, Commandes. Une manette est prise en charge,
+mais la V4 n'a pas été essayée avec.
+
+**Sur la neige**
+
+| Touche | Action |
+|---|---|
+| Q / D ou flèches | tourner |
+| Z / S | pousser / freiner |
+| Espace | sauter (garder pour plus haut) |
+| E | prendre une remontée, agir |
+| F / T | peaux de phoque / enlever les skis |
+| G | motoneige, ou la Logan quand on est à côté |
+| N | parapente |
+| R | revenir sur la piste ; recommencer une épreuve |
+
+**En l'air**
+
+| Touche | Action |
+|---|---|
+| Z / S | frontflip / backflip |
+| Q / D | vrilles |
+| S + Q ou S + D | rotation désaxée |
+| Clic gauche / droit | grabs |
+| Espace, puis Z ou S maintenu | butter sur les spatules ou les talons ; Q / D pour pivoter |
+
+**Le reste**
+
+| Touche | Action |
+|---|---|
+| M / J | plan des pistes / carnet |
+| C / P / V | caméra / photo / revoir et filmer |
+| L / B | lampe frontale / sac airbag |
+| H / Échap | conseils / pause |
+
+## Les 30 stations
 
 | Station | Pays | Relief |
 |---|---|---|
@@ -81,43 +190,83 @@ Domaines représentés en partie seulement : Val Thorens, Alpe d'Huez, Kitzbühe
 Val Gardena, Wengen, Åre et Hakuba. Là où aucun relevé laser libre n'existe, le
 relief vient d'une grille de 30 m, moins précise.
 
-Les écarts avec les chiffres officiels sont dans
-[docs/VALIDATION.md](docs/VALIDATION.md).
+## Versions
+
+Le détail complet est dans le [journal des versions](CHANGELOG.md).
+
+| Version | Date | L'essentiel |
+|---|---|---|
+| **V4** | 1er janvier 2027 | Grand Circuit, figures refaites, butters, snowparks, auberge et Logan, 7 langues, installateur |
+| V3.1 | 30 décembre 2026 | 24 nouvelles stations, carte du monde, épreuves du jour, avalanches |
+| V3 | 30 décembre 2026 | monde semi-réaliste, marche, motoneige, parapente, skieurs et circulation, vestiaire, carnet |
+| V2 | 29 décembre 2026 | relief à l'échelle 1, plan peint, neige, eau et forêts refaites |
+| V1 | 29 décembre 2026 | premières descentes, six stations |
+
+| V1 | V4 |
+|---|---|
+| ![La V1 : neige lisse et skieur très simple](docs/images/v1.jpg) | ![La V4 : départ d'une course](docs/images/skicross-depart.jpg) |
+
+**Retiré ou remplacé en route** : le relief exagéré de la V1, l'aspect peint du monde de la V2 (gardé pour le
+plan), les courants d'air et le décrochage du parapente, les départs lancés et l'ancien système de figures.
+
+## Technologies
+
+| Outil | Rôle |
+|---|---|
+| [Godot 4.8](https://godotengine.org/) et GDScript | moteur, physique du ski écrite sur mesure, interface |
+| Shaders Godot, rendu Vulkan | neige, traces, eau, forêts, ciel |
+| Python (NumPy, SciPy, Rasterio, Shapely, PyProj) | fabrication des stations à partir des données ouvertes |
+| [Blender](https://www.blender.org/), piloté en Python | modèles 3D : skieur, bâtiments, remontées, arbres, animaux |
+| [OpenStreetMap](https://www.openstreetmap.org/) et relevés d'altitude publics | pistes, remontées, bâtiments et relief |
+| [Open-Meteo](https://open-meteo.com/) | météo réelle, en option |
+| [Inno Setup 7](https://jrsoftware.org/isinfo.php), C# et PowerShell | installateur, lanceur et fabrication du paquet |
+
+```text
+configuration de station -> pipeline Python -> fichiers de station -> jeu Godot
+                            (hors du jeu)     (relief, pistes, eau)   (lecture seule)
+```
+
+Ajouter une station commence par un fichier dans `stations/` : le pipeline fabrique le reste du terrain.
 
 ## Développer
 
-Ouvrir le dossier `game/` avec Godot 4.8. Les stations générées sont dans le
-dépôt, rien à télécharger.
+Ouvrir le dossier `game/` avec Godot 4.8. Les stations générées sont dans le dépôt, rien à télécharger.
 
 ```powershell
+git clone https://github.com/mlelanno/ski-game.git
 pip install -r pipeline/requirements.txt
 python -m pipeline.build markstein     # régénère une station
 python -m pipeline.validate            # compare aux chiffres officiels
-python -m pytest tests                 # tests des données
-godot --headless --path game res://tests/run_tests.tscn   # tests du jeu
-powershell -File outils/paquet.ps1 -Godot <godot>  # zip et installateur Windows (Inno Setup 7)
+python -m pytest tests                 # essais des données
+godot --headless --path game res://tests/run_tests.tscn       # essais du jeu
+powershell -File outils/paquet.ps1 -Godot <godot_console.exe> # zip et installateur (Inno Setup 7)
 ```
 
-Ajouter une station revient à ajouter un fichier dans `stations/`.
+| Dossier | Contenu |
+|---|---|
+| `game/` | le jeu Godot, ses stations générées et ses essais |
+| `pipeline/`, `stations/`, `tests/` | fabrication et contrôle des stations |
+| `outils/` | modèles Blender, installateur, traductions, paquet |
+| `docs/` | données, validation, crédits et historique |
 
-## Documentation
+À lire : [architecture](ARCHITECTURE.md) · [conventions](CONTRIBUTING.md) · [données](docs/DONNEES.md) ·
+[écarts avec les chiffres officiels](docs/VALIDATION.md) · [documents de travail](docs/historique/)
 
-- [Brief d'origine](docs/BRIEF.md)
-- [Étape 0 : outils et corrections du brief](docs/ETAPE_00_VERIFICATION.md)
-- [Architecture](ARCHITECTURE.md)
-- [Conventions de travail](CONTRIBUTING.md)
+## Limites connues
 
-## Installation sous Windows (disque D)
+- Les traductions n'ont pas été relues par des personnes dont c'est la langue.
+- La compétition a été vérifiée étape par étape par un pilote automatique, pas sur une saison complète.
+- À Sierra Nevada, frôler un certain escalier peut faire tomber.
+- À Wengen, pousser tout droit contre une gare dans une forte pente bloque l'avancée : il suffit de tourner.
+- Deux façades de l'auberge (sud-ouest et nord-ouest) sont supposées, faute de photos.
 
-```powershell
-git clone https://github.com/mlelanno/ski-game.git D:\ski-game
-```
+## Données et crédits
 
-Le projet, l'environnement Python et le cache de données restent dans
-`D:\ski-game`. Les réglages à faire pour ne rien écrire sur C sont dans
-[CONTRIBUTING.md](CONTRIBUTING.md#travailler-sur-le-disque-d).
+Sons, textures et modèles : [crédits détaillés](docs/CREDITS_V3.md). Les mentions ci-dessous sont aussi dans
+l'écran « Crédits » du jeu.
 
-## Données et attributions
+<details>
+<summary><b>Sources et licences des données</b></summary>
 
 | Source | Stations | Licence | Mention |
 |---|---|---|---|
@@ -140,11 +289,22 @@ Le projet, l'environnement Python et le cache de données restent dans
 | [Sofia Sans](https://github.com/lettersoup/Sofia-Sans) | police du jeu | SIL OFL 1.1 | licence jointe dans `game/fonts/OFL-SofiaSans.txt` |
 | [Godot](https://godotengine.org/license/) | moteur | MIT | licence MIT |
 
-Les données ont été transformées (grille, découpage, damage léger).
-FABDEM interdit tout usage commercial.
+</details>
 
-Ces mentions sont affichées dans l'écran « Crédits » du jeu.
+- Les données ont été transformées : grille, découpage, damage léger.
+- **FABDEM interdit tout usage commercial.** Le jeu reste donc gratuit et non commercial.
+- Les données dérivées d'OpenStreetMap sont sous ODbL ; celles du jeu sont dans `game/data/stations/`
+  ([FAQ de la fondation OSM](https://osmfoundation.org/wiki/Licence/Licence_and_Legal_FAQ)).
+- Les marques, modèles et noms cités appartiennent à leurs propriétaires. Le projet n'est lié à aucun d'eux,
+  ni aux stations, et n'utilise aucun de leurs fichiers ou logos.
+- Le code n'a pas de licence de réutilisation pour le moment.
 
-Le jeu reste personnel et ce dépôt privé. S'il est un jour partagé, il faudra
-garder ces mentions et fournir sur demande les données dérivées d'OSM sous ODbL
-([FAQ de la fondation OSM](https://osmfoundation.org/wiki/Licence/Licence_and_Legal_FAQ)).
+## In English
+
+Grand Domaine is a free, non-commercial solo ski game for Windows, set in 30 real resorts rebuilt at 1:1 scale
+from open data. It features free exploration, a full competition season, tricks and snowparks, snowmobile and
+paragliding, and is available in seven languages.
+
+[Download the installer](https://github.com/mlelanno/ski-game/releases/latest/download/GrandDomaine-Installation.exe),
+run it and choose where to install the game. It is not signed: if Windows warns you, choose "More info", then
+"Run anyway". A Vulkan-capable graphics card is required. This is not a mountain guide: never use it to plan a real outing.
