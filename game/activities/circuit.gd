@@ -466,7 +466,7 @@ func _manche(l: Array, numero: int, manches: int, derniere: bool) -> void:
 		lignes.append({"nom": q.nom, "pays": q.pays, "dossard": int(c.dossards[x.id]), "moi": x.id == MOI, "valeur": x.valeur,
 			"ecart": 0.0 if x.sorti else snappedf(absf(float(x.valeur) - tete), 0.01), "points": int(x.get("points", 0)), "sorti": x.sorti})
 	s.derniere = {"genre": public(c.genre), "lieu": c.lieu, "numero": numero, "manches": manches,
-		"unite": "points" if c.genre in ["freeride", "sauts"] else "temps", "lignes": lignes, "derniere": derniere}
+		"unite": "points" if c.genre in ["freeride", "sauts"] else "temps", "sur": 200 if CALENDRIER[int(s.etape)][3] == "big_air" else 100, "lignes": lignes, "derniere": derniere}
 
 
 ## Le concours classe dix finalistes ; ceux qui n'y étaient pas suivent, selon leur niveau.

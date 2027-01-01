@@ -6,7 +6,7 @@ extends RefCounted
 
 # --- couleurs
 const INK := Palette.INK
-const INK_DEEP := Color(Palette.INK, 0.94)        ## fond des volets
+const INK_DEEP := Color(Palette.INK, 0.97)        ## fond des volets
 const PLATE := Color(Palette.INK, 0.86)           ## plaques posées sur le jeu
 const SNOW := Color("f2f6ff")                     ## texte principal sur encre
 const SNOW_SOFT := Color("b9c6e6")                ## texte secondaire sur encre (7,6:1)
@@ -218,7 +218,8 @@ static func button(content: String, action: Callable, primary := false, icon := 
 	if primary:
 		b.theme_type_variation = "Primary"
 	if icon != "":
-		b.text = "        " + content
+		b.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
+		Langue.suivre(b, func() -> void: b.text = "        " + Langue.t(content))
 		var i := Icon.new(icon, 26.0)
 		i.position = Vector2(16, (TARGET - 26) * 0.5)
 		b.add_child(i)
@@ -304,7 +305,7 @@ static func metres(n: float) -> String:
 static func length_text(m: float) -> String:
 	if m < 1000.0:
 		return metres(m)
-	return ("%.1f" % (m / 1000.0)).replace(".", ",") + "\u00a0km"
+	return Langue.decimal(m / 1000.0, 1) + "\u00a0km"
 
 
 # ---------------------------------------------------------------- pistes : couleur et forme
@@ -428,6 +429,36 @@ class Icon extends Control:
 		UiKit.draw_icon(self, kind, Vector2.ZERO, size.x, color)
 
 
+## Champ de saisie du jeu.
+static func champ(content: String, attente := "", longueur := 0) -> LineEdit:
+	var c := LineEdit.new()
+	c.text = content
+	c.placeholder_text = attente
+	c.max_length = longueur
+	c.custom_minimum_size.y = TARGET
+	c.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	for s: String in ["normal", "focus"]:
+		var box := flat(WELL, RADIUS, Vector2(18, 8))
+		if s == "focus":
+			box.bg_color = Color.TRANSPARENT
+			box.border_color = HERE
+			box.set_border_width_all(3)
+		c.add_theme_stylebox_override(s, box)
+	c.add_theme_color_override("font_color", SNOW)
+	c.add_theme_color_override("font_placeholder_color", SNOW_SOFT)
+	c.add_theme_color_override("caret_color", HERE)
+	c.gui_input.connect(func(e: InputEvent) -> void:       # haut et bas changent de ligne, Échap ferme l'écran
+		if e.is_action_pressed("ui_cancel"):
+			c.unedit()
+		for s: Side in [SIDE_TOP, SIDE_BOTTOM]:
+			if e.is_action_pressed("ui_up" if s == SIDE_TOP else "ui_down"):
+				var n := c.find_valid_focus_neighbor(s)
+				if n:
+					n.grab_focus()
+					c.accept_event())
+	return c
+
+
 # Traits : suites de x, y sur 24. "f" = plein.
 const ICONS := {
 	"telesiege": [[3, 4, 21, 2], [12, 3, 12, 9, 7, 9, 7, 17, 18, 17], [7, 13, 16, 13], [17, 17, 17, 21]],
@@ -450,6 +481,7 @@ const ICONS := {
 	"neige": [[12, 2, 12, 22], [3.3, 7, 20.7, 17], [20.7, 7, 3.3, 17], [9, 3.5, 12, 6.5, 15, 3.5], [9, 20.5, 12, 17.5, 15, 20.5]],
 	"brouillard": [[2, 7, 15, 7], [18, 7, 22, 7], [2, 12, 5, 12], [8, 12, 22, 12], [2, 17, 12, 17], [15, 17, 20, 17]],
 	"vent": [[2, 9, 15, 9, 18, 6, 15, 3, 12, 4.5], [2, 14, 19, 14, 22, 17, 19, 20.5, 16, 19]],
+	"voyageur": [[12, 2, 15.5, 4.5, 15.5, 8.5, 12, 11, 8.5, 8.5, 8.5, 4.5, 12, 2], [3, 22, 4.5, 16, 9, 13.5, 15, 13.5, 19.5, 16, 21, 22, 3, 22]],
 	"nuage": [[5, 19, 2, 15, 5, 11, 8, 11, 11, 6, 16, 6.5, 18.5, 11, 22, 14, 20, 19, 5, 19]],
 	"plan": [[2, 6, 9, 3, 15, 6, 22, 3, 22, 18, 15, 21, 9, 18, 2, 21, 2, 6], [9, 3, 9, 18], [15, 6, 15, 21]],
 	"carnet": [[5, 2, 19, 2, 19, 22, 5, 22, 5, 2], [9, 2, 9, 22], [12, 7, 16, 7], [12, 11, 16, 11]],
@@ -464,6 +496,13 @@ const ICONS := {
 	"repere": [[6, 22, 6, 2, 19, 7, 6, 12]],
 	"nord": [[12, 2, 18, 21, 12, 17, 6, 21, 12, 2]],
 }
+
+
+## Écrit une ligne en la réduisant s'il le faut : les autres langues sont souvent plus longues.
+static func draw_fit(c: CanvasItem, f: Font, at: Vector2, texte: String, w: float, taille: int, color: Color, mini := 14) -> void:
+	while taille > mini and f.get_string_size(texte, HORIZONTAL_ALIGNMENT_LEFT, -1, taille).x > w:
+		taille -= 1
+	c.draw_string(f, at, texte, HORIZONTAL_ALIGNMENT_LEFT, w, taille, color)
 
 
 static func draw_icon(c: CanvasItem, kind: String, at: Vector2, size: float, color: Color) -> void:
@@ -544,8 +583,12 @@ class Dial extends Control:
 			resized.connect(_measure)
 		_measure()
 
+	func _notification(what: int) -> void:
+		if what == NOTIFICATION_TRANSLATION_CHANGED and help != "":
+			_measure()
+
 	func _measure() -> void:
-		var tall := UiKit.font(500).get_multiline_string_size(help, HORIZONTAL_ALIGNMENT_LEFT, maxf(size.x - 54.0, 200.0), UiKit.T_SMALL).y
+		var tall := UiKit.font(500).get_multiline_string_size(Langue.t(help), HORIZONTAL_ALIGNMENT_LEFT, maxf(size.x - 54.0, 200.0), UiKit.T_SMALL).y
 		custom_minimum_size.y = UiKit.TARGET + tall + 10.0
 		queue_redraw()
 
@@ -595,9 +638,9 @@ class Dial extends Control:
 		var f := UiKit.font(600)
 		var base := _line() * 0.5 + 8.0
 		var z := _zone()
-		draw_string(f, Vector2(18, base), label, HORIZONTAL_ALIGNMENT_LEFT, z.position.x - 24.0, UiKit.T_BODY, ink)
+		UiKit.draw_fit(self, f, Vector2(18, base), Langue.t(label), z.position.x - 24.0, UiKit.T_BODY, ink)
 		if help != "":
-			draw_multiline_string(UiKit.font(500), Vector2(18, UiKit.TARGET + 16), help, HORIZONTAL_ALIGNMENT_LEFT, size.x - 54.0, UiKit.T_SMALL, -1, UiKit.INK if on else UiKit.SNOW_SOFT)
+			draw_multiline_string(UiKit.font(500), Vector2(18, UiKit.TARGET + 16), Langue.t(help), HORIZONTAL_ALIGNMENT_LEFT, size.x - 54.0, UiKit.T_SMALL, -1, UiKit.INK if on else UiKit.SNOW_SOFT)
 		if names.is_empty():
 			var t := _track()
 			var y := _line() * 0.5
@@ -610,7 +653,7 @@ class Dial extends Control:
 			var w := f.get_string_size(s, HORIZONTAL_ALIGNMENT_LEFT, -1, UiKit.T_BODY).x
 			draw_string(f, Vector2(z.end.x - w, base), s, HORIZONTAL_ALIGNMENT_LEFT, -1, UiKit.T_BODY, ink)
 		else:
-			var s: String = names[int(value)] + suffix
+			var s: String = Langue.t(names[int(value)]) + suffix
 			var w := f.get_string_size(s, HORIZONTAL_ALIGNMENT_LEFT, -1, UiKit.T_BODY).x
 			var fit := minf(1.0, (z.size.x - 48.0) / w)        # un nom long rapetisse au lieu de toucher les flèches
 			draw_string(f, Vector2(z.get_center().x - w * fit * 0.5, base), s, HORIZONTAL_ALIGNMENT_LEFT, -1, floori(UiKit.T_BODY * fit), ink)

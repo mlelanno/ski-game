@@ -28,6 +28,7 @@ var horizon_tex: ImageTexture
 var runs: Array[Dictionary] = []      ## {name, difficulty, tracked, lines, lod, box, info, top, bottom, mean}
 var lifts: Array[Dictionary] = []     ## {name, kind, points, info}
 var places: Array[Dictionary] = []    ## {name, kind, pos, alt}
+var liaisons: Array[PackedVector3Array] = []    ## itinéraires balisés propres au jeu
 var water_tex: ImageTexture           ## lacs réels (OpenStreetMap), absent si la station n'a pas de fichier
 var streams: Array[Dictionary] = []   ## {name, river, points, box}
 
@@ -125,7 +126,7 @@ static func from_station(s: StationData) -> PlanData:
 
 
 static func _gz(station_id: String, file: String) -> PackedByteArray:
-	return FileAccess.get_file_as_bytes("%s/%s/%s" % [StationData.ROOT, station_id, file]).decompress_dynamic(-1, FileAccess.COMPRESSION_GZIP)
+	return StationData.octets("%s/%s/%s" % [StationData.ROOT, station_id, file])
 
 
 func _finish(h: Image, s: Image, far: Image) -> void:
@@ -143,6 +144,11 @@ func _finish(h: Image, s: Image, far: Image) -> void:
 		for q: Array in l.points:
 			pts.append(Vector3(q[0], height(q[0], q[2]) + 6.0, q[2]))
 		lifts.append({"name": l.name, "kind": l.kind, "points": pts, "info": l})
+	for l: Dictionary in doc.get("liaisons", []):
+		var pts := PackedVector3Array()
+		for q: Array in l.line:
+			pts.append(Vector3(q[0], height(q[0], q[1]) + 3.0, q[1]))
+		liaisons.append(pts)
 	for q: Dictionary in doc.poi:
 		places.append({"name": q.name, "kind": q.kind, "pos": Vector3(q.x, height(q.x, q.z) + 4.0, q.z), "alt": float(q.alt)})
 	for q: Dictionary in Parc.fiches(id):
@@ -152,12 +158,7 @@ func _finish(h: Image, s: Image, far: Image) -> void:
 
 ## Lacs et torrents réels. Fichier absent ou vide : le plan se contente de la couche satellite.
 func _read_water() -> void:
-	var path := "%s/%s/water.json" % [StationData.ROOT, id]
-	if not FileAccess.file_exists(path):
-		return
-	var w: Variant = JSON.parse_string(FileAccess.get_file_as_string(path))
-	if not w is Dictionary:
-		return
+	var w := StationData.document("%s/%s/water.bin" % [StationData.ROOT, id])
 	var lakes: Array = w.get("lakes", [])
 	if not lakes.is_empty():
 		var mask := PackedByteArray()

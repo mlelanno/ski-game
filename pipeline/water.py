@@ -1,4 +1,4 @@
-"""Eau réelle : lacs, cours d'eau et cascades d'OpenStreetMap posés sur le relief -> water.json.
+"""Eau réelle : lacs, cours d'eau et cascades d'OpenStreetMap posés sur le relief -> water.bin.
 
 Contrat : docs/DIRECTION.md, chapitre 8. Champs ajoutés en complément : `intermittent` (lacs),
 `waterway`, `width_estimated`, `crossings`.
@@ -316,7 +316,7 @@ def crossings(lakes: list[dict], streams: list[dict], runs: list[dict]) -> list[
 
 
 def build_water(st: Station, raw: list[dict], relief: np.ndarray, base: float, runs: list[dict]) -> tuple[dict, list[dict]]:
-    """Renvoie le document water.json et les lacs avec leur polygone (pour le relief et la carte)."""
+    """Renvoie le document water.bin et les lacs avec leur polygone (pour le relief et la carte)."""
     lakes = build_lakes(st, raw, relief, base)
     streams = build_streams(st, raw, relief, base, lakes)
     falls = build_falls(st, raw, streams, relief, base)

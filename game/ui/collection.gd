@@ -17,7 +17,7 @@ static func objectifs(main: Node, act: Activities) -> Control:
 	for lot: String in ["station", Objectifs.PARTOUT]:
 		var ici := tous.filter(func(o: Dictionary) -> bool: return o.portee == lot)
 		var faits := ici.filter(func(o: Dictionary) -> bool: return obj.est_fini(o)).size()
-		Screens._group(v, "%s, %d sur %d" % [act.station.doc.short_name if lot == "station" else "Toute la partie", faits, ici.size()])
+		Screens._group(v, Langue.t("%s, %d sur %d", [act.station.doc.short_name if lot == "station" else Langue.t("Toute la partie"), faits, ici.size()]))
 		ici.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
 			return tous.find(a) + 1000 * int(obj.est_fini(a)) < tous.find(b) + 1000 * int(obj.est_fini(b)))
 		for o: Dictionary in ici:
@@ -59,7 +59,7 @@ class Rang extends Button:
 			draw_rect(Rect2(0, size.y - 1, size.x, 1), UiKit.RULE)
 		UiKit.draw_icon(self, o.icone, Vector2(14, 12), 26.0, encre)
 		var bas := size.y * 0.5 + 8.0
-		draw_string(UiKit.font(700), Vector2(56, bas), o.titre, HORIZONTAL_ALIGNMENT_LEFT, size.x - 330, UiKit.T_BODY, encre)
+		UiKit.draw_fit(self, UiKit.font(700), Vector2(56, bas), Langue.t(o.titre), size.x - 330, UiKit.T_BODY, encre)
 		if fini:
 			UiKit.draw_icon(self, "fait", Vector2(size.x - 46, 12), 26.0, encre)
 			return
@@ -112,7 +112,7 @@ static func page(main: Node, act: Activities) -> Control:
 		for id: String in ids:
 			var ici := toutes.filter(func(f: Dictionary) -> bool: return f.station == id)
 			var n := ici.filter(func(f: Dictionary) -> bool: return Save.done("partout", lot, f.id)).size()
-			Screens._group(liste, "%s, %d sur %d" % [PlanData.header(id).short_name, n, ici.size()])
+			Screens._group(liste, Langue.t("%s, %d sur %d", [PlanData.header(id).short_name, n, ici.size()]))
 			var grille := GridContainer.new()
 			grille.columns = 3
 			grille.add_theme_constant_override("h_separation", UiKit.S2)
@@ -138,7 +138,7 @@ static func _vide(v: VBoxContainer) -> void:
 
 static func _accueil(v: VBoxContainer, quoi: int, n: int, total: int) -> void:
 	_vide(v)
-	v.add_child(UiKit.figure("%d sur %d" % [n, total], "objets trouvés" if quoi == 0 else "légendes croisées", UiKit.T_SCREEN))
+	v.add_child(UiKit.figure(Langue.t("%d sur %d", [n, total]), "objets trouvés" if quoi == 0 else "légendes croisées", UiKit.T_SCREEN))
 	v.add_child(UiKit.rule())
 	v.add_child(UiKit.wrapped("Des répliques liées à l'histoire du lieu, posées loin des pistes. Un reflet les trahit de près." if quoi == 0
 		else "De vrais skieurs, chacun à son départ. Suis-les ou prends-les en photo.", UiKit.T_BODY))
@@ -156,11 +156,11 @@ static func _fiche(v: VBoxContainer, f: Dictionary, lot: String, main: Node) -> 
 			v.add_child(UiKit.wrapped(Legendes.quand(f)))
 		return
 	if lot == "objets":
-		v.add_child(UiKit.soft("%s, %s" % [f.annee, f.lieu]))
+		v.add_child(UiKit.soft("%s, %s" % [f.annee, Langue.t(f.lieu)]))
 		v.add_child(UiKit.wrapped(f.texte, UiKit.T_BODY))
 		_source(v, [f.source])
 	else:
-		v.add_child(UiKit.soft("%s. %s" % [f.vie, f.specialite]))
+		v.add_child(UiKit.soft("%s. %s" % [Langue.t(f.vie), Langue.t(f.specialite)]))
 		if f.get("memoire", false):
 			v.add_child(UiKit.text("En souvenir", UiKit.T_BODY, 700))
 		var sources := []
@@ -178,7 +178,7 @@ static func _source(v: VBoxContainer, liens: Array) -> void:
 		var hote := l.get_slice("/", 2).trim_prefix("www.")
 		if not hote in noms:
 			noms.append(hote)
-	v.add_child(UiKit.wrapped("D'après " + ", ".join(noms)))
+	v.add_child(UiKit.wrapped(Langue.t("D'après %s", [", ".join(noms)])))
 
 
 ## Vitrine : l'objet éclairé s'il est trouvé, sa silhouette sinon.

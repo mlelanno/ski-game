@@ -10,6 +10,7 @@ const PATIENCE := 300.0          ## avant de redemander après un échec
 
 var main: Node
 var adresse := ADRESSE           ## remplacée par les tests
+var vue := ""                    ## station regardée au menu, dont on veut le temps
 var releves := {}                ## station -> relevé (`lire`), avec « recu »
 var _http := HTTPRequest.new()
 var _demande := ""               ## station attendue
@@ -45,6 +46,8 @@ func _process(delta: float) -> void:
 ## Une fois par seconde : demander, appliquer ou rendre la main.
 func suivre() -> void:
 	var w: World = main.get("world") if main else null
+	if vue != "" and not Save.settings.get("hors_connexion", false):
+		_rafraichir(vue)
 	if w == null:
 		return
 	if _applique != "" and w.station.id != _applique:   # l'ancien monde est parti avec son ciel
@@ -59,10 +62,8 @@ func suivre() -> void:
 			rendre(w.sky)
 		return
 	var id := w.station.id
-	var t := Time.get_ticks_msec() / 1000.0
+	_rafraichir(id)
 	var r: Dictionary = releves.get(id, {})
-	if (r.is_empty() or t - float(r.recu) > FRAICHEUR) and _demande == "" and t - _refus > PATIENCE:
-		_demander(w.station)
 	if r.is_empty():
 		return
 	if _applique != id or _recu != float(r.recu):
@@ -73,10 +74,24 @@ func suivre() -> void:
 	_horloge(w.sky, r)
 
 
-func _demander(s: StationData) -> void:
-	_demande = s.id
-	var haut := int((float(s.doc.alt_min) + float(s.doc.alt_max)) * 0.5)
-	if _http.request(adresse % [float(s.doc.lat), float(s.doc.lon), haut]) != OK:
+func _rafraichir(id: String) -> void:
+	var t := Time.get_ticks_msec() / 1000.0
+	var r: Dictionary = releves.get(id, {})
+	if (r.is_empty() or t - float(r.recu) > FRAICHEUR) and _demande == "" and t - _refus > PATIENCE:
+		_demander(id)
+
+
+## Vrai quand la dernière demande a échoué il y a peu : inutile d'attendre une réponse.
+func en_panne() -> bool:
+	return _demande == "" and Time.get_ticks_msec() / 1000.0 - _refus < PATIENCE
+
+
+func _demander(id: String) -> void:
+	_demande = id
+	var d := PlanData.brief(id)
+	var f := PlanData.facts(id)
+	var haut := int((float(d.get("alt_min", f.low)) + float(d.get("alt_max", f.top))) * 0.5)
+	if _http.request(adresse % [float(d.lat), float(d.lon), haut]) != OK:
 		_echec()
 
 
@@ -94,14 +109,14 @@ func _reponse(resultat: int, code: int, _entetes: PackedStringArray, corps: Pack
 func _echec() -> void:
 	_demande = ""
 	_refus = Time.get_ticks_msec() / 1000.0
-	if _applique == "":
+	if _applique == "" and Save.settings.get("meteo_reelle", false):
 		_dire("Météo réelle indisponible", "La météo du jeu continue.")
 
 
 func _dire(titre: String, texte: String) -> void:
 	var hud: Object = main.get("hud") if main else null
 	if hud and hud.has_method("toast"):
-		hud.call("toast", titre, texte, Color("4a7fb5"))
+		hud.call("toast", titre, texte, Color("4a7fb5"), false)
 
 
 # ---------------------------------------------------------------- conversion
@@ -188,7 +203,7 @@ func appliquer(w: World, r: Dictionary, mois := 0) -> void:
 	sky.weather = r.temps
 	var ciel := "nuages %d %%, vent %d km/h" % [roundi(r.nuages * 100.0), roundi(r.vent * 3.6)]
 	if ferme:
-		_dire("Météo réelle : ciel et vent", "C'est l'été là-bas, la vraie station est fermée : la neige reste celle du jeu (%s)." % ciel)
+		_dire("Météo réelle : ciel et vent", "Été là-bas : la neige reste celle du jeu, %s." % ciel)
 	else:
 		_dire("Météo réelle", "%d °C, %s%s." % [roundi(r.degres), ciel, ", %s cm de neige au sol" % roundi(r.sol * 100.0) if r.sol >= 0.0 else ""])
 

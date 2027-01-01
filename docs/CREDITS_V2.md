@@ -2,7 +2,7 @@
 
 ## Eau et glace
 
-- Tracés des lacs, rivières, ruisseaux et cascades : © les contributeurs d'OpenStreetMap, licence ODbL, via `water.json`.
+- Tracés des lacs, rivières, ruisseaux et cascades : © les contributeurs d'OpenStreetMap, licence ODbL, via `water.bin`.
 - Rochers, blocs, plaques et stalactites : modèles originaux, produits par `outils/blender/eau.py`.
 - Texture `glace.png` (fissures, bulles, congères) : originale, produite par `outils/glace.py`.
 - Aucune ressource d'un jeu du commerce.
@@ -43,6 +43,8 @@ Mentions à afficher dans le jeu. Les données ont été transformées (grille, 
 Aucune ressource extérieure.
 
 - Skieur, tenues, skis, planche et bâtons : modèle original, fabriqué par `outils/blender/skieur.py`.
+- Coloris du vestiaire marqués `"jeu": true` dans `game/data/materiel.json` : imaginés pour le jeu (`outils/coloris_jeu.py`), ils n'existent pas forcément en magasin. Forme, fiche et source restent celles du vrai modèle.
+- Vue de la page d'accueil : image rendue par le jeu lui-même.
 - Sons de `game/audio/` : vrais enregistrements libres depuis la V3, voir [credits/v3_son.md](credits/v3_son.md).
 - Gerbes de neige, givre sur l'objectif et animation : calculés par les scripts et shaders du projet.
 

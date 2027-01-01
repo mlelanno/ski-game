@@ -4,7 +4,6 @@ Usage : python -m pipeline.build [station ...]   (toutes par défaut)
 """
 from __future__ import annotations
 
-import gzip
 import json
 import math
 import sys
@@ -20,6 +19,7 @@ from shapely.ops import substring
 
 from . import landcover, nature, osm, relief
 from .config import OUTPUT, Station, all_ids, load_station, sample
+from .formats import ecrire_grille, ecrire_gz, ecrire_json
 from .network import build_lifts, build_runs, clean_name, densify
 from .rivers import carve, freedom
 from .water import build_water, carve_lakes, number, polygons, raster
@@ -296,10 +296,6 @@ def bounds(h: np.ndarray) -> np.ndarray:
     return out
 
 
-def gz(path: Path, data: bytes) -> None:
-    path.write_bytes(gzip.compress(data, 9, mtime=0))
-
-
 def u8(a: np.ndarray) -> np.ndarray:
     return np.clip(np.round(a * 255), 0, 255).astype(np.uint8)
 
@@ -374,8 +370,8 @@ def build(station_id: str) -> dict:
 
     out = OUTPUT / st.id
     out.mkdir(parents=True, exist_ok=True)
-    gz(out / "height.bin", game.astype("<f4").tobytes())
-    gz(out / "bounds.bin", bounds(game).astype("<f4").tobytes())
+    ecrire_grille(out / "height.bin", game.astype("<f4"))
+    ecrire_gz(out / "bounds.bin", bounds(game).astype("<f4").tobytes())
     built = np.zeros_like(real)
     if buildings:
         b = np.array(buildings)
@@ -385,12 +381,12 @@ def build(station_id: str) -> dict:
     surf = np.stack([u8(field.sdf / (2 * SDF_RANGE) + 0.5), u8(cover["forest"]), u8(cover["water"]), u8(cover["ice"])], -1)
     detail = np.stack([u8(np.cos(2 * field.angle) / 2 + 0.5), u8(np.sin(2 * field.angle) / 2 + 0.5), u8(built),
                        np.zeros_like(surf[..., 0])], -1)
-    gz(out / "surface.bin", surf.tobytes())
-    gz(out / "detail.bin", detail.tobytes())
+    ecrire_grille(out / "surface.bin", surf)
+    ecrire_grille(out / "detail.bin", detail)
     horizon = relief.fetch_horizon(st) - base
-    gz(out / "horizon.bin", (np.round(horizon * 4) / 4).astype("<f4").tobytes())
+    ecrire_grille(out / "horizon.bin", (np.round(horizon * 4) / 4).astype("<f4"))
     map_image(st, game, cover, field).save(out / "map.jpg", quality=86)
-    write_json(out / "water.json", water)
+    ecrire_json(out / "water.bin", water)
 
     def pts(line: LineString, tol: float = 0.4) -> list[list[float]]:
         return [[round(x, 1), round(z, 1)] for x, z in line.simplify(tol).coords]
@@ -411,6 +407,7 @@ def build(station_id: str) -> dict:
         "spawn": [round(sx, 1), round(sz, 1), round(sa, 3)],
         "pistes": [{**{k: v for k, v in r.items() if k not in ("main", "lines")}, "lines": [pts(l) for l in r["lines"]]} for r in runs],
         "areas": [zone(a) for a in areas],
+        "liaisons": liaisons(st),
         "lifts": [{k: v for k, v in l.items() if k != "line"} for l in lifts],
         "buildings": buildings, "poi": poi, "slaloms": build_slaloms(st, runs), "kickers": [], "secrets": secrets, "fauna": fauna,
     }
@@ -420,6 +417,11 @@ def build(station_id: str) -> dict:
     print(f"   {len(runs)} pistes dont {sum(r['tracked'] for r in runs)} suivies, {len(lifts)} remontées, {len(water['lakes'])} plans d'eau, "
           f"{len(water['streams'])} cours d'eau, {len(buildings)} bâtiments, {len(poi)} lieux, {size:.1f} Mo, {time.time() - t0:.0f} s", flush=True)
     return doc
+
+
+def liaisons(st: Station) -> list[dict]:
+    """Itinéraires balisés propres au jeu, donnés en latitude et longitude : jamais mêlés aux pistes réelles."""
+    return [{"name": l["name"], "line": [[round(float(v), 1) for v in st.to_xz(lon, lat)] for lat, lon in l["latlon"]]} for l in st.raw.get("liaisons", [])]
 
 
 def write_json(path: Path, doc: dict) -> None:

@@ -673,11 +673,11 @@ static func chrono(v: float) -> String:
 	return "%d:%s" % [int(v) / 60, Langue.decimal(fmod(v, 60.0), 2).lpad(5, "0")] if v >= 60.0 else Langue.decimal(v, 2) + " s"
 
 
-static func valeur_texte(genre: String, v: float) -> String:
+static func valeur_texte(genre: String, v: float, sur := 100) -> String:
 	if genre in CHRONO:
 		return chrono(v)
 	match genre:
-		"freeride", "sauts": return Langue.t("%d sur 100", [roundi(v)])
+		"freeride", "sauts": return Langue.t("%d sur %d", [roundi(v), sur])
 		"course": return Direct.rang(int(v + 0.5))
 		"flambeaux": return Langue.n("%d porte", "%d portes", int(v))
 	return Langue.n("%d balise", "%d balises", int(v))

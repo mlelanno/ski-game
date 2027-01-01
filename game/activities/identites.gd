@@ -78,11 +78,12 @@ static func _plat(t: String) -> String:
 
 
 static func joueur() -> Dictionary:
-	var d := {"nom": "Toi", "pays": "fr", "dossard": 7}
+	var d := {"nom": "Toi", "pays": "fr", "dossard": 7, "silhouette": 1, "peau": 1, "cheveux": 1}
 	var j: Variant = Save.settings.get("joueur")
 	if j is Dictionary:
 		d.merge(j, true)
-	d.dossard = int(d.dossard)
+	for k: String in ["dossard", "silhouette", "peau", "cheveux"]:
+		d[k] = int(d[k])
 	if str(d.nom).strip_edges() == "":
 		d.nom = "Toi"
 	return d

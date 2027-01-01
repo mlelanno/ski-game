@@ -111,7 +111,7 @@ func _carte(ici: String) -> void:
 			ou = g.at - Vector2(0, 12)
 	_souris(ou, MOUSE_BUTTON_LEFT)
 	await wait(0.2)
-	check(menu.current == autre and menu._page == "depart", "un clic sur l'épingle choisit %s" % autre)
+	check(menu.current == autre and menu._page == "jouer", "un clic sur l'épingle choisit %s" % autre)
 	menu.select(ici)
 	while not main.loaded() or main.world.station.id != ici:
 		await get_tree().process_frame
@@ -348,7 +348,7 @@ func _images_jeu(dir: String, tag: String) -> void:
 	toutes_les_epreuves()
 	Save.items("zermatt", "epreuves")[co.liste()[0].id] = {"valeur": 97.4, "medaille": 2, "essais": 3}
 	Save.settings.presentation_tele = false
-	main._push(CoursesUi.identite(main))
+	main._push(Identite.new(main))
 	await wait(0.4)
 	_fits(tag + " identité", main._stack[-1])
 	await _garde(dir, tag + "_jeu_identite")
