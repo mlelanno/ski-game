@@ -132,16 +132,29 @@ static func ampleur(d: Dictionary) -> float:
 	return 1.5 if d.kind == "telecabine" and places >= 16 else 1.0
 
 
+## Point vers lequel part la ligne : un appui relevé trop près de la gare ne compte pas, il disparaît à la pose.
+static func depart(d: Dictionary, bout: int) -> Vector2:
+	var points: Array = d.points
+	var n := points.size()
+	var p := Vector2(points[0 if bout == 0 else n - 1][0], points[0 if bout == 0 else n - 1][2])
+	var q := p
+	for k in range(1, n):
+		var a: Array = points[k if bout == 0 else n - 1 - k]
+		q = Vector2(a[0], a[2])
+		if not HANG.has(d.kind) or p.distance_to(q) >= QUAI + 9.0:
+			break
+	return q
+
+
 ## Points du plan couverts par une gare, tous les 3 m au plus : aucun bâtiment ne doit s'y trouver.
 static func emprise(d: Dictionary, bout: int) -> Array[Vector2]:
 	var r: Array[Vector2] = []
 	if not EMPRISE.has(d.kind):
 		return r
 	var a: Array = d.points[0] if bout == 0 else d.points[-1]
-	var b: Array = d.points[1] if bout == 0 else d.points[-2]
 	var e: Vector3 = EMPRISE[d.kind] * ampleur(d)
 	var p := Vector2(a[0], a[2])
-	var f := (Vector2(b[0], b[2]) - p).normalized()
+	var f := (depart(d, bout) - p).normalized()
 	var nx := ceili(e.x * 2.0 / 3.0)
 	var nz := ceili((e.y + e.z) / 3.0)
 	for i in nx + 1:
@@ -203,14 +216,25 @@ func _besoin(station: StationData, p: Vector3, travers: Vector3, bord: float) ->
 			sol = maxf(sol, station.height_at(q.x, q.z))
 	var ligne := float(DESSOUS[kind]) + float(MARGE[kind])
 	var haut := sol + lerpf(minf(float(EN_GARE[kind]) - 0.05, ligne), ligne, smoothstep(11.0, 26.0, bord))
-	if bord > SORTIE - 2.0 and _batis.is_valid():
+	if _batis.is_valid():
 		for b: Array in _batis.call(p):
-			if b[-1] is int and b[-1] == index:
+			var ouvrage := b[-1] is bool
+			if (b[-1] is int and b[-1] == index) or (bord <= SORTIE - 2.0 and not ouvrage):
 				continue
 			var e := (Vector2(p.x, p.z) - Vector2(b[0], b[1])).rotated(-float(b[4]))
 			if absf(e.x) < float(b[2]) * 0.5 + large + 0.5 and absf(e.y) < float(b[3]) * 0.5 + large + 0.5:
-				haut = maxf(haut, maxf(sol, station.height_at(b[0], b[1])) + float(b[5]) + float(DESSOUS[kind]) + 1.0 + minf(float(b[3]) * 0.2, 3.0))   # le faîte dépasse la hauteur des murs
+				if ouvrage:    # voie ou pont : même au quai, les véhicules passent au-dessus
+					haut = maxf(haut, float(b[6]) + float(DESSOUS[kind]) + lerpf(0.3, 1.2, smoothstep(11.0, 26.0, bord)))
+					continue
+				haut = maxf(haut, maxf(sol, station.height_at(b[0], b[1])) + float(b[5]) + float(DESSOUS[kind]) + 1.0 + _comble(b))
 	return haut
+
+
+## Ce que le toit ajoute aux murs : rien pour une gare, dont la hauteur compte déjà le toit, ni pour un bâtiment large, en terrasse.
+static func _comble(b: Array) -> float:
+	if b[-1] is int:
+		return 0.0
+	return 0.7 if minf(b[2], b[3]) > 34.0 else minf(float(b[3]) * 0.3, 6.0)
 
 
 ## Fait glisser le long de sa ligne un pylône planté dans le passage d'une autre.
@@ -244,14 +268,17 @@ func _croiser(station: StationData) -> void:
 		supports[k] = _hors_passage(station, supports[k], supports[k - 1], supports[k + 1], calcule)
 
 
-## `calcule` : sa place ne vient pas d'un relevé ; il évite aussi l'axe des pistes, sauf là où la ligne tourne.
+## `calcule` : sa place ne vient pas d'un relevé ; il évite aussi les bâtiments et l'axe des pistes, sauf là où la ligne tourne.
 func _hors_passage(station: StationData, p: Vector3, avant: Vector3, apres: Vector3, calcule: bool) -> Vector3:
-	var pistes := calcule and not _axes.is_empty() and Vector2(p.x - avant.x, p.z - avant.z).normalized().dot(Vector2(apres.x - p.x, apres.z - p.z).normalized()) > 0.9995
-	if _voisines.is_empty() and not pistes:
+	var droit := calcule and Vector2(p.x - avant.x, p.z - avant.z).normalized().dot(Vector2(apres.x - p.x, apres.z - p.z).normalized()) > 0.9995
+	var pistes := droit and not _axes.is_empty()
+	if _voisines.is_empty() and not droit:
 		return p
 	var choix := p
 	var mieux := -INF
-	for pas: float in [0.0, 2.0, -2.0, 4.0, -4.0, 6.0, -6.0, 9.0, -9.0, 12.0, -12.0, 16.0, -16.0, 22.0, -22.0, 28.0, -28.0]:
+	for pas: float in [0.0, 2.0, -2.0, 4.0, -4.0, 6.0, -6.0, 9.0, -9.0, 12.0, -12.0, 16.0, -16.0, 22.0, -22.0, 28.0, -28.0, 36.0, -36.0, 46.0, -46.0]:
+		if absf(pas) > 30.0 and mieux > -50.0:    # si loin, seulement pour sortir d'un bâtiment
+			break
 		var vers := apres if pas > 0.0 else avant
 		if _plan(p, vers) < absf(pas) + 6.0:
 			continue
@@ -265,10 +292,9 @@ func _hors_passage(station: StationData, p: Vector3, avant: Vector3, apres: Vect
 			for a in _axes:
 				loin = minf(loin, _ecart_ligne(a, Vector2(q.x, q.z)))
 			marge += loin - AXE
-			for v: Array in _batis.call(q) if _batis.is_valid() else []:
-				var e := (Vector2(q.x, q.z) - Vector2(v[0], v[1])).rotated(-float(v[4]))
-				if absf(e.x) < float(v[2]) * 0.5 + 2.0 and absf(e.y) < float(v[3]) * 0.5 + 2.0:
-					marge -= 100.0
+		if droit:
+			marge = minf(marge, 0.0)
+			marge -= 100.0 * _murs(q)
 		if marge > mieux + 0.05:
 			mieux = marge
 			choix = q
@@ -277,6 +303,16 @@ func _hors_passage(station: StationData, p: Vector3, avant: Vector3, apres: Vect
 		if marge >= 0.0:
 			break
 	return choix    # entre deux lignes côte à côte : au plus loin des deux
+
+
+## Nombre de bâtiments sur lesquels tomberait un pylône planté là.
+func _murs(q: Vector3) -> int:
+	var n := 0
+	for v: Array in _batis.call(q) if _batis.is_valid() else []:
+		var e := (Vector2(q.x, q.z) - Vector2(v[0], v[1])).rotated(-float(v[4]))
+		if absf(e.x) < float(v[2]) * 0.5 + 2.0 and absf(e.y) < float(v[3]) * 0.5 + 2.0:
+			n += 1
+	return n
 
 
 static func _ecart_ligne(plan: PackedVector2Array, q: Vector2) -> float:
@@ -336,20 +372,23 @@ func _degager(station: StationData) -> void:
 		var trop := maxf(da, db) > 9.0 or (libre_a and a.y + da - station.height_at(a.x, a.z) > haut) \
 			or (libre_b and b.y + db - station.height_at(b.x, b.z) > haut)
 		var place := minf(part, 1.0 - part) * span
+		var p := a.lerp(b, part)
 		if trop and place > 9.0:
-			var p := a.lerp(b, part)
-			var travers := Vector3(b.x - a.x, 0, b.z - a.z).normalized().cross(Vector3.UP)
 			p = _hors_passage(station, p, a, b, true)
+			if maxf(da, db) <= 9.0 and _murs(p) > 0:    # aucune place libre : plutôt deux pylônes un peu plus hauts
+				trop = false
+		if trop and place > 9.0:
+			var travers := Vector3(b.x - a.x, 0, b.z - a.z).normalized().cross(Vector3.UP)
 			p.y = _besoin(station, p, travers, INF) + 0.5
 			supports.insert(ou + 1, p)
 			besoins[ou] = PackedFloat32Array()
 			besoins.insert(ou, PackedFloat32Array())
-		elif force > 0.0:      # pas la place d'un pylône : on relève tout de même
+		elif force > 0.05:     # pas la place d'un pylône : on relève tout de même
 			if libre_a:
 				supports[ou].y += pire * wa / force + 0.05
 			if libre_b:
 				supports[ou + 1].y += pire * wb / force + 0.05
-		else:                  # entre deux appuis de gare : c'est le quai entier qui monte
+		else:                  # contre un appui de gare : c'est le quai entier qui monte, pas l'autre bout de la portée
 			for k in range(ou, ou + 2):
 				if k < fixes:
 					for m in fixes:
@@ -415,9 +454,9 @@ func _quai(station: StationData, p: Vector3, vers: Vector3) -> Array[Vector3]:
 ## Point le plus haut que survolent les véhicules au quai, demi-tour compris.
 static func _sol_quai(station: StationData, d: Dictionary, bout: int) -> float:
 	var a: Array = d.points[0] if bout == 0 else d.points[-1]
-	var b: Array = d.points[1] if bout == 0 else d.points[-2]
+	var b := depart(d, bout)
 	var p := Vector3(a[0], 0, a[2])
-	var f := Vector3(b[0] - p.x, 0, b[2] - p.z).normalized()
+	var f := Vector3(b.x - p.x, 0, b.y - p.z).normalized()
 	var large := (float(SIDE[d.kind]) + float(DEMI[d.kind])) * ampleur(d)
 	var sol := -INF
 	for i in 5:

@@ -185,10 +185,11 @@ func _set_ranges(d: int) -> void:
 	_far[0].set_shader_parameter("band", Vector4(last * 0.84, last * 0.92, far * 0.92, far))
 	_far[0].set_shader_parameter("cast_from", shade - 3.0)
 	_far[1].set_shader_parameter("band", Vector4(far * 0.85, far * 0.92, end * 0.85, end))
-	var margin := float(station.nature.block) * 1.5
 	for lod in 2:
 		for node: MultiMeshInstance3D in _far_nodes[lod]:
-			node.visibility_range_begin = 0.0 if lod == 0 else far * 0.85 - margin
+			# Godot mesure jusqu'au centre du bloc : son demi-encombrement suffit pour ne perdre aucun arbre.
+			var margin := node.custom_aabb.size.length() * 0.5
+			node.visibility_range_begin = 0.0 if lod == 0 else maxf(far * 0.85 - margin, 0.0)
 			node.visibility_range_end = ([far, end][lod] as float) + margin
 			if lod == 0:
 				node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if _quality > 1 else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF

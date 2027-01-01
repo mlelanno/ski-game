@@ -140,6 +140,8 @@ func _lampadaire(l: Array, lot: Dictionary) -> void:
 	var c := cos(l[2])
 	var s := sin(l[2])
 	var xf := Transform3D(Basis(Vector3(c, 0, s), Vector3.UP, Vector3(-s, 0, c)), p)
+	if Volumes.monde(&"lampadaire", xf).any(monde.lifts.gene):
+		return
 	_poser(&"lampadaire", xf, lot)
 	_ajouter(xf * Vector3(0.5, 3.05, 0.0), Vector3.ZERO, CHAUD, 15.0, 0.55)
 
@@ -164,7 +166,8 @@ func _mat(m: Array, lot: Dictionary) -> void:
 func _place(q: Vector2) -> bool:
 	if station.piste_distance(q.x, q.y) > -1.2 or not station.inside(q.x, q.y, 20.0) or station.is_water(q.x, q.y):
 		return false
-	return solids.touch(station.ground(q.x, q.y) + Vector3(0, 0.1, 0), 0.5, 9.0) == null
+	var p := station.ground(q.x, q.y)
+	return solids.touch(p + Vector3(0, 0.1, 0), 0.5, 9.0) == null and not Volumes.monde(&"projecteur", Transform3D(Basis(), p)).any(monde.lifts.gene)
 
 
 ## Un halo par ampoule, en un seul appel de dessin.

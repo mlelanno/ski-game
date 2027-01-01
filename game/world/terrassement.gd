@@ -12,21 +12,23 @@ const QUAIS := {"telesiege": Vector3(6.5, 14.0, 8.0), "telecabine": Vector3(8.0,
 
 static func gares(s: StationData) -> void:
 	var somme := {}     # case -> [poids, poids * niveau visé, poids le plus fort]
+	var plafond := {}   # case -> niveau à ne pas dépasser dans une halle et contre ses murs
 	for l: Dictionary in s.doc.lifts:
 		if not QUAIS.has(l.kind):
 			continue
 		var q: Vector3 = QUAIS[l.kind] * (Lift.ampleur(l) if l.kind != "tapis" else 1.0)
-		var n: int = l.points.size()
-		for bout: Array in [[l.points[0], l.points[1]], [l.points[n - 1], l.points[n - 2]]]:
-			var p := Vector2(bout[0][0], bout[0][2])
-			var f := (Vector2(bout[1][0], bout[1][2]) - p).normalized()
-			_quai(s, p, f, q, somme)
+		for bout in 2:
+			var a: Array = l.points[0 if bout == 0 else -1]
+			var p := Vector2(a[0], a[2])
+			var f := (Lift.depart(l, bout) - p).normalized()
+			_quai(s, p, f, q, somme, plafond if l.kind in ["telecabine", "telepherique"] else {})
 	var bc := int(s.doc.bounds_cells)
 	var large := ceili((s.cols - 1) / float(bc))
 	for k: int in somme:
 		var e: Array = somme[k]
 		var h := s.heights[k]
 		h += clampf(e[1] / e[0] - h, -MAXI, MAXI) * float(e[2])
+		h = minf(h, plafond.get(k, h))
 		s.heights[k] = h
 		var i := k % s.cols
 		var j := k / s.cols
@@ -38,7 +40,7 @@ static func gares(s: StationData) -> void:
 					s.block_bounds[b + 1] = maxf(s.block_bounds[b + 1], h)
 
 
-static func _quai(s: StationData, p: Vector2, f: Vector2, q: Vector3, somme: Dictionary) -> void:
+static func _quai(s: StationData, p: Vector2, f: Vector2, q: Vector3, somme: Dictionary, plafond: Dictionary) -> void:
 	var niveau := 0.0
 	var n := 0
 	for i in 5:
@@ -65,3 +67,4 @@ static func _quai(s: StationData, p: Vector2, f: Vector2, q: Vector3, somme: Dic
 			e[0] += w
 			e[1] += w * niveau
 			e[2] = maxf(e[2], w)
+			plafond[k] = minf(plafond.get(k, INF), niveau + maxf(dehors - s.cell * sqrt(2.0), 0.0))    # la butte est déblayée, coins de maille compris, son talus part à 45°
