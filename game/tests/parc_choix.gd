@@ -49,6 +49,8 @@ func _ready() -> void:
 			f.erase("pipe")
 			_pipe(f)
 			print("%s : half-pipe %s" % [id, f.get("pipe", "aucun")])
+		if id == "alpe_dhuez" and f and not f.has("pipe"):      # « Halfpipe de Marcel » sans half-pipe
+			f.nom = "Snowpark de l'Alpe d'Huez"
 		if not f.is_empty():
 			doc[id] = [f]
 		w.queue_free()

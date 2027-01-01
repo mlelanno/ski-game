@@ -1013,7 +1013,7 @@ class Ecran extends Control:
 			Drapeaux.peindre(self, pays[0], Vector2(586, 15), 32.0)
 		var y := 118.0
 		if grand != "":
-			draw_string(f, Vector2(20, 176), grand, HORIZONTAL_ALIGNMENT_LEFT, 600, 112, Color.WHITE)
+			UiKit.draw_fit(self, f, Vector2(20, 176), grand, 600, 112, Color.WHITE, 40)
 			y = 228.0
 		var taille := 34 if lignes.size() < 6 else 28
 		for l: Variant in lignes:
