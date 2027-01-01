@@ -255,6 +255,8 @@ class KeysPage extends Page:
 		_aide([UiKit.key_name("jump", false)], "Garder puis lâcher pour sauter. En l'air :")
 		_aide([UiKit.key_name("steer_left", false), UiKit.key_name("steer_right", false)], "Tourner à plat (360, 540…)")
 		_aide([UiKit.key_name("tuck", false), UiKit.key_name("brake", false)], "Saut périlleux avant, arrière")
+		_aide([UiKit.key_name("jump", false), UiKit.key_name("tuck", false)], "Petit saut, touche tenue : glisser sur les spatules (nose butter)")
+		_aide([UiKit.key_name("jump", false), UiKit.key_name("brake", false)], "Petit saut, touche tenue : glisser sur les talons (tail butter)")
 		_aide(["Clic gauche", "Clic droit"], "Attraper les skis ou la planche (grab)")
 		add_child(UiKit.wrapped("Repose-toi droit, dans la pente : une figure compte seulement si tu restes debout."))
 		Screens._group(self, "Touches")

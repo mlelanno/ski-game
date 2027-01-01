@@ -286,7 +286,8 @@ func _drop(height: float, deg: float, kind: String, turned: float) -> Array:
 
 func _falls() -> void:
 	check((_drop(1.5, 0.0, "damée", 0.0)[1] as Array).is_empty(), "petit saut à plat : debout")
-	check(not (_drop(9.0, 0.0, "damée", 0.0)[1] as Array).is_empty(), "neuf mètres à plat : chute")
+	check((_drop(9.0, 0.0, "damée", 0.0)[1] as Array).is_empty(), "neuf mètres à plat, bien droit : debout")
+	check(not (_drop(9.0, 0.0, "damée", 1.13)[1] as Array).is_empty(), "neuf mètres à plat, de travers : chute")
 	check((_drop(4.0, 30.0, "damée", 0.0)[1] as Array).is_empty(), "quatre mètres dans la pente : debout")
 	check(not (_drop(3.0, 20.0, "damée", PI * 0.5)[1] as Array).is_empty(), "réception de travers : chute")
 	check((_drop(3.0, 20.0, "damée", PI)[1] as Array).is_empty(), "réception en arrière : ça passe")
