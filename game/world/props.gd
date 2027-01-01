@@ -42,6 +42,7 @@ var solids: Solids                        ## registre commun : tout ce que le mo
 var engins: Array = []                    ## ancien registre des engins et abris, au format des bâtiments
 var poses: Array[Array] = []              ## [nom, repère] de chaque exemplaire fixe, pour les tests
 var panneaux: Array[Dictionary] = []     ## {nom, p} : pied de chaque panneau, pour les tests
+var remontees: LiftSystem                 ## fournies par World : leurs abords et le passage des véhicules restent libres
 var parc: Parc                            ## sa place est gardée, et les passants montent sur ses modules
 var _ponts: Array[Dictionary] = []
 var kastelberg: Kastelberg   ## fournie par World, à La Bresse
@@ -178,7 +179,7 @@ func _assise(nom: String, xf: Transform3D) -> Vector2:
 func _passe(v: Dictionary, sauf: Array = []) -> bool:
 	var sol := station.height_at(v.x, v.z)
 	var portee := Vector2(v.long, v.large).length() * 0.5
-	if station.is_water(v.x, v.z) or _dans_mur(v) or _sous_cable(v, float(v.haut) - sol):
+	if station.is_water(v.x, v.z) or _dans_mur(v) or _sous_cable(v, float(v.haut) - sol) or remontees.reservee(v):
 		return false
 	if float(v.bas) - sol < 2.2 and not "piste" in sauf:
 		for q in Volumes.contour(v):
@@ -817,27 +818,44 @@ func _au_pied(repere: Transform3D, ecart: Vector3) -> Transform3D:
 # ------------------------------------------------------------------- ponts
 
 ## Ponts skiables d'OSM : le tablier relie les deux rives du relief réel et suit leur dévers.
-func _lire_ponts() -> void:
-	var chemin := "%s/%s/bridges.json" % [StationData.ROOT, station.id]
+## Ponts relevés de la station : bouts a et b, leurs altitudes, largeur et creux franchi.
+## Sans creux, le relief porte déjà le chemin ; à moins de 14 m du bout d'une remontée, c'est la gare qui tient la place.
+static func ponts(s: StationData) -> Array[Dictionary]:
+	var r: Array[Dictionary] = []
+	var chemin := "%s/%s/bridges.json" % [StationData.ROOT, s.id]
 	if not FileAccess.file_exists(chemin):
-		return
+		return r
 	for p: Dictionary in JSON.parse_string(FileAccess.get_file_as_string(chemin)).bridges:
 		var a := Vector2(p.line[0][0], p.line[0][1])
 		var b := Vector2(p.line[-1][0], p.line[-1][1])
 		var d := (b - a).normalized()
 		a -= d * 1.5
 		b += d * 1.5
-		var large: float = p.width_m
-		var ya := station.height_at(a.x, a.y)
-		var yb := station.height_at(b.x, b.y)
-		var creux := 0.0
-		var bute := false
+		var pont := {"a": a, "b": b, "large": float(p.width_m), "ya": s.height_at(a.x, a.y), "yb": s.height_at(b.x, b.y), "creux": 0.0}
 		for i in 9:
 			var q := a.lerp(b, i / 8.0)
-			bute = bute or not _batiment(q.x, q.y, large * 0.5).is_empty() or not _seul(q.x, q.y, 0.0)
-			creux = maxf(creux, lerpf(ya, yb, i / 8.0) - station.height_at(q.x, q.y))
-		if creux < 0.7 or bute:
-			continue  # le relief porte déjà le chemin, ou le tablier entrerait dans un mur ou une gare
+			pont.creux = maxf(pont.creux, lerpf(pont.ya, pont.yb, i / 8.0) - s.height_at(q.x, q.y))
+		if pont.creux >= 0.7 and (s.doc.lifts as Array).all(func(l: Dictionary) -> bool:
+				return [l.points[0], l.points[-1]].all(func(g: Array) -> bool:
+					var q := Vector2(g[0], g[2])
+					return Geometry2D.get_closest_point_to_segment(q, a, b).distance_to(q) > (9.0 if l.kind in ["teleski", "tapis"] else 14.0))):
+			r.append(pont)
+	return r
+
+
+func _lire_ponts() -> void:
+	for p in ponts(station):
+		var a: Vector2 = p.a
+		var b: Vector2 = p.b
+		var d := (b - a).normalized()
+		var large: float = p.large
+		var ya: float = p.ya
+		var yb: float = p.yb
+		var creux: float = p.creux
+		if range(9).any(func(i: int) -> bool:
+				var q := a.lerp(b, i / 8.0)
+				return not _batiment(q.x, q.y, large * 0.5).is_empty() or not _seul(q.x, q.y, 0.0)):
+			continue  # le tablier entrerait dans un mur
 		var long := a.distance_to(b)
 		var da := _devers(a, d, large)
 		var db := _devers(b, d, large)

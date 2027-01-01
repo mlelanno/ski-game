@@ -203,13 +203,17 @@ func _besoin(station: StationData, p: Vector3, travers: Vector3, bord: float) ->
 			sol = maxf(sol, station.height_at(q.x, q.z))
 	var ligne := float(DESSOUS[kind]) + float(MARGE[kind])
 	var haut := sol + lerpf(minf(float(EN_GARE[kind]) - 0.05, ligne), ligne, smoothstep(11.0, 26.0, bord))
-	if bord > SORTIE - 2.0 and _batis.is_valid():
+	if _batis.is_valid():
 		for b: Array in _batis.call(p):
-			if b[-1] is int and b[-1] == index:
+			var ouvrage := b[-1] is bool
+			if (b[-1] is int and b[-1] == index) or (bord <= SORTIE - 2.0 and not ouvrage):
 				continue
 			var e := (Vector2(p.x, p.z) - Vector2(b[0], b[1])).rotated(-float(b[4]))
 			if absf(e.x) < float(b[2]) * 0.5 + large + 0.5 and absf(e.y) < float(b[3]) * 0.5 + large + 0.5:
-				haut = maxf(haut, maxf(sol, station.height_at(b[0], b[1])) + float(b[5]) + float(DESSOUS[kind]) + 1.0 + minf(float(b[3]) * 0.2, 3.0))   # le faîte dépasse la hauteur des murs
+				if ouvrage:    # voie ou pont : même au quai, les véhicules passent au-dessus
+					haut = maxf(haut, float(b[6]) + float(DESSOUS[kind]) + lerpf(0.3, 1.2, smoothstep(11.0, 26.0, bord)))
+					continue
+				haut = maxf(haut, maxf(sol, station.height_at(b[0], b[1])) + float(b[5]) + float(DESSOUS[kind]) + 1.0 + minf(float(b[3]) * 0.3, 6.0))   # le faîte dépasse la hauteur des murs
 	return haut
 
 
