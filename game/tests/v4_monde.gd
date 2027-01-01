@@ -124,8 +124,6 @@ func _v_michel() -> void:
 
 func _v_michel_pres() -> void:
 	await _suivre(func(g: Gerants) -> Transform3D: return g.buggy.transform, 12.0, Vector3(-2.0, 1.25, -3.0))
-	for m: Mesh in [Buggy._pneu(), Buggy._carrosserie()]:
-		print(m.get_faces().size() / 3, " triangles")
 
 
 func _v_michel_cote() -> void:

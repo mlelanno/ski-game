@@ -576,7 +576,9 @@ func _gares(l: Lift, pres: Dictionary, loin: Dictionary) -> void:
 				else:
 					_pose(lp, ll, "gare_cabine", xg, g, _teinte(l, 1 if l.index % 2 == 0 else 3, 2))
 					_volumes("gare_cabine", xg, sol.y)
-					_soubassement(lp, xg, Vector3(0, -8.5, -0.5), Vector2(14.0, 18.0), g, l)
+					_soubassement(lp, xg, Vector3(0, -6.75, 0.58), Vector2(13.1, 16.06), g, l)    # au ras du plancher : rien ne dépasse devant l'entrée
+					for x: float in [-6.8, 6.8]:
+						_soubassement(lp, xg, Vector3(x, -8.5, -0.5), Vector2(0.6, 18.0), g, l)
 					_nom(l, Transform3D(b, xg * Vector3(0, 2.75, -9.78)), 9.0, 0.9)
 				enseigne = Vector3(9.4 * ampleur, 0, -9.0)
 			"telepherique" when nue:
