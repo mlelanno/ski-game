@@ -139,7 +139,7 @@ static func resultat(main: Main, r: Dictionary) -> Control:
 	var h := UiKit.hbox(UiKit.S4)
 	if r.medaille > 0:
 		h.add_child(Medal.new(r.medaille, 64.0))
-	h.add_child(UiKit.figure(Courses.valeur_texte(e.genre, r.valeur), "nouveau record" if r.record else Langue.t("record : %s", Courses.valeur_texte(e.genre, r.avant)), UiKit.T_TITLE))
+	h.add_child(UiKit.figure(Courses.valeur_texte(e.genre, r.valeur, r.get("sur", 100)), "nouveau record" if r.record else Langue.t("record : %s", [Courses.valeur_texte(e.genre, r.avant, r.get("sur", 100))]), UiKit.T_TITLE))
 	v.add_child(h)
 	if r.manquees > 0 and Courses.AMENDE.has(e.genre):
 		v.add_child(UiKit.wrapped(Langue.n("%d porte manquée : %d s ajoutées.", "%d portes manquées : %d s ajoutées.", r.manquees, [r.manquees, int(r.manquees * Courses.AMENDE[e.genre])])))
@@ -150,7 +150,7 @@ static func resultat(main: Main, r: Dictionary) -> Control:
 		row.add_child(UiKit.text(Langue.t("%d sur %d", [l[1], l[2]]), UiKit.T_SMALL, 700))
 		v.add_child(row)
 	if rank:
-		var t := Ranking.new(r.tableau, e.genre)
+		var t := Ranking.new(r.tableau, e.genre, r.get("sur", 100))
 		cols.add_child(t)
 	else:
 		_medals(v, e)
@@ -167,8 +167,10 @@ static func resultat(main: Main, r: Dictionary) -> Control:
 class Ranking extends Control:
 	var _rows: Array = []
 	var _genre := ""
+	var _sur := 100
 
-	func _init(rows: Array, genre: String) -> void:
+	func _init(rows: Array, genre: String, sur := 100) -> void:
+		_sur = sur
 		_rows = rows
 		_genre = "descente" if genre == "course" else genre
 		size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -201,7 +203,7 @@ class Ranking extends Control:
 			while t_nom > 17 and f.get_string_size(l.nom, HORIZONTAL_ALIGNMENT_LEFT, -1, t_nom).x > gap - 122.0 - 132.0:
 				t_nom -= 1
 			draw_string(f, Vector2(132, base), l.nom, HORIZONTAL_ALIGNMENT_LEFT, -1, t_nom, ink)
-			draw_string(f, Vector2(gap - 170, base), Courses.valeur_texte(_genre, l.v), HORIZONTAL_ALIGNMENT_RIGHT, 160, UiKit.T_SMALL, ink)
+			draw_string(f, Vector2(gap - 170, base), Courses.valeur_texte(_genre, l.v, _sur), HORIZONTAL_ALIGNMENT_RIGHT, 160, UiKit.T_SMALL, ink)
 			if i > 0:
 				var d: float = l.ecart
 				var t := "+ " + (Courses.chrono(d) if Courses.moins_est_mieux(_genre) else str(roundi(d)))

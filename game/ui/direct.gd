@@ -164,7 +164,7 @@ func _poursuite(bas: String) -> String:
 
 
 static func rang(n: int) -> String:
-	return "1er" if n == 1 else "%de" % n
+	return Langue.t("1er") if n == 1 else Langue.t("%de", [n])
 
 
 ## Un temps ou des points, dans l'unité du classement (une course en ligne se classe au temps).
@@ -193,7 +193,7 @@ func _draw() -> void:
 	draw_string(f, Vector2(bout - 330, y + 42), l[0], HORIZONTAL_ALIGNMENT_RIGHT, 240, 38, UiKit.SNOW)
 	UiKit.draw_fit(self, UiKit.font(600), Vector2(x + 14, y + 83), l[1], BANDEAU.x - (290 if l[3] else 28), UiKit.T_SMALL, UiKit.SNOW)
 	if l[3]:
-		draw_string(f, Vector2(bout - 270, y + 83), l[3][0], HORIZONTAL_ALIGNMENT_RIGHT, 270, UiKit.T_SMALL, l[3][1])
+		draw_string(f, Vector2(bout - 270, y + 83), Langue.t(l[3][0]), HORIZONTAL_ALIGNMENT_RIGHT, 270, UiKit.T_SMALL, l[3][1])
 
 
 # ---------------------------------------------------------------- dessin commun
@@ -267,6 +267,7 @@ class Film extends Control:
 		draw_rect(r, Color(UiKit.INK, 0.90 * k))
 
 	func _dit(s: String, at: Vector2, taille := UiKit.T_BODY, couleur := UiKit.SNOW, large := -1.0, gras := 700, cote := HORIZONTAL_ALIGNMENT_LEFT) -> void:
+		s = Langue.t(s)
 		while large > 0.0 and taille > 17 and UiKit.font(gras).get_string_size(s, HORIZONTAL_ALIGNMENT_LEFT, -1, taille).x > large:
 			taille -= 1
 		draw_string(UiKit.font(gras), at, s, cote, large, taille, couleur)

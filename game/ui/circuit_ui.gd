@@ -140,7 +140,7 @@ static func manche(main: Main) -> Control:
 		var b := UiKit.text(bilan, UiKit.T_STRONG, 700, UiKit.HERE)
 		b.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
 		ou.add_child(b)
-	var t := Table.new(["Temps" if temps else "Note", "Écart"] + (["Points"] if r.derniere else []), r.lignes, func(l: Dictionary) -> Array:
+	var t := Table.new(["Temps" if temps else Langue.t("Note sur %d", [r.get("sur", 100)]), "Écart"] + (["Points"] if r.derniere else []), r.lignes, func(l: Dictionary) -> Array:
 		var valeur: String = Langue.t("sorti") if l.sorti else (_chrono(l.valeur) if temps else str(roundi(l.valeur)))
 		var ecart: String = "" if l.sorti or l.ecart == 0.0 else ("+ " + _chrono(l.ecart) if temps else "- %d" % roundi(absf(l.ecart)))
 		return [valeur, ecart] + ([str(l.points) if l.points > 0 else ""] if r.derniere else []))
