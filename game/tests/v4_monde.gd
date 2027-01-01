@@ -122,6 +122,14 @@ func _v_michel() -> void:
 	await _suivre(func(g: Gerants) -> Transform3D: return g.buggy.transform, 12.0, Vector3(-3.6, 1.7, -4.8))
 
 
+func _v_michel_pres() -> void:
+	await _suivre(func(g: Gerants) -> Transform3D: return g.buggy.transform, 12.0, Vector3(-2.0, 1.25, -3.0))
+
+
+func _v_michel_cote() -> void:
+	await _suivre(func(g: Gerants) -> Transform3D: return g.buggy.transform, 12.0, Vector3(-4.2, 0.9, 0.5))
+
+
 func _v_prenom() -> void:
 	await _suivre(func(g: Gerants) -> Transform3D: return _skieur(g, g.sabine), 32.0, Vector3(-2.6, 1.6, -5.0))
 	var g := main.world.gerants

@@ -20,7 +20,8 @@ const REPETE := 0.6                ## big air : une figure déjà posée à un s
 const ELAN := 12.0                 ## big air : départ lancé, à cette distance du tremplin (m)
 const JUGES := ["Difficulté", "Hauteur et style", "Propreté (double)"]
 ## Ce que montrent les rivaux, de la meilleure note à la plus basse : flips, vrille en degrés, grab.
-const FIGURES := [[1.0, 720.0, "a"], [1.0, 360.0, "b"], [0.0, 720.0, "a"], [1.0, 0.0, "b"]]
+## Rien que le joueur ne puisse poser lui-même sur le même tremplin.
+const FIGURES := [[1.0, 360.0, "a"], [1.0, 360.0, ""], [1.0, 0.0, "b"], [0.0, 360.0, "a"]]
 
 var main: Main
 var e: Dictionary
@@ -45,6 +46,8 @@ var _rival := 0
 var _skieur: Skier
 var _corps: SkierModel
 var _repos := Skier.Controls.new()
+var _touches := Skier.Controls.new()   ## celles du rival
+var _vol := 0.0                    ## durée du vol des rivaux (s)
 var _saut := {}
 var _pose := 0.0                   ## temps écoulé depuis la réception du rival
 var _vue := Vector3.ZERO
@@ -73,7 +76,7 @@ func commencer() -> void:
 	big = e.get("format", "") == "big_air"
 	main.skier.connect("figure", noter)
 	main.skier.crashed.connect(_tombe)
-	stade = Stade.monter(main, e.depart, e.cap, e.arrivee, e.titre, "sauts")
+	stade = Stade.monter(main, e.depart, e.cap, e.arrivee, e.titre, "sauts", [], e.cap, 0.0, _degager())
 	_toile.layer = 2
 	add_child(_toile)
 	_carte = Affiche.new(self)
@@ -83,6 +86,21 @@ func commencer() -> void:
 			_saut = x                          # le plus gros : celui des rivaux et du big air
 	_tirer()
 	_partir()
+
+
+## Ce que le stade laisse libre : la ligne, de l'élan au freinage, et tous les modules du parc.
+func _degager() -> Array:
+	var bas := Vector2(e.arrivee.x, e.arrivee.z)
+	var out: Array = []
+	for x: float in [-5.0, 0.0, 5.0]:
+		var c: Vector2 = (e.cap as Vector2).orthogonal() * x
+		out.append(PackedVector2Array([e.depart - e.cap * 5.0 + c, bas + e.cap * 26.0 + c]))
+	for m: Dictionary in main.world.parc.sites()[0].modules:
+		var n := ceili(float(m.demi) / 2.0)
+		for i in range(-n, n + 1):
+			var c: Vector2 = (m.cap as Vector2).orthogonal() * (float(m.demi) * i / n)
+			out.append(PackedVector2Array([m.o + c, m.o + m.cap * float(m.long) + c]))
+	return out
 
 
 func arreter() -> void:
@@ -422,16 +440,16 @@ func _inviter() -> void:
 	phase = Phase.RIVAUX
 	_pose = 0.0
 	var qui := _file[_rival]
-	_skieur = Skier.new()
-	_skieur.station = main.world.station
-	_skieur.snow = main.world.snow
-	_skieur.solids = main.world.solids
-	_skieur.props = main.world.props
-	_skieur.parc = main.world.parc
+	_skieur = _elancer()
+	if _vol == 0.0:                       # un saut pour rien, calculé d'un coup : la figure finira à l'heure
+		var s := _elancer()
+		for i in 600:
+			_avancer(s, 1.0 / 60.0)
+			if s.airborne:
+				_vol = s.air_time
+			elif _passe(s) > 2.0:
+				break
 	var cap: Vector2 = _saut.cap
-	var o: Vector2 = _saut.o - cap * ELAN
-	_skieur.place(o.x, o.y, Vector3(cap.x, 0.0, cap.y))
-	_skieur.vel = _lance()
 	_corps = SkierModel.new(true)
 	add_child(_corps)
 	_habiller(str(qui.pays))
@@ -447,6 +465,32 @@ func _inviter() -> void:
 	_carte.queue_redraw()
 
 
+func _elancer() -> Skier:
+	var s := Skier.new()
+	s.station = main.world.station
+	s.snow = main.world.snow
+	s.solids = main.world.solids
+	s.props = main.world.props
+	s.parc = main.world.parc
+	var cap: Vector2 = _saut.cap
+	var o: Vector2 = _saut.o - cap * ELAN
+	s.place(o.x, o.y, Vector3(cap.x, 0.0, cap.y))
+	s.vel = _lance()
+	return s
+
+
+## Le rival appuie sur saut avant la lèvre, comme le joueur.
+func _avancer(s: Skier, delta: float) -> void:
+	var d := _passe(s)
+	_touches.jump_held = d > -4.0 and not (s.airborne and d > 0.0)
+	s.step(delta, _touches)
+
+
+## Mètres parcourus depuis la lèvre du gros tremplin.
+func _passe(s: Skier) -> float:
+	return (Vector2(s.pos.x, s.pos.z) - (_saut.o as Vector2)).dot(_saut.cap) - float(_saut.levre)
+
+
 func _habiller(pays: String) -> void:
 	var c := str(Identites.TEINTES.get(pays, "2f7ec2 f0f0f0")).split(" ")
 	_corps.wear({"veste": "arcteryx_sabre", "pantalon": "arcteryx_sabre_pant_noir", "casque": "atomic_four"})
@@ -456,12 +500,12 @@ func _habiller(pays: String) -> void:
 
 func _montrer(delta: float) -> void:
 	var volait := _skieur.airborne
-	_skieur.step(delta, _repos)
-	_corps.pose_from(_skieur, _repos, delta)
+	_avancer(_skieur, delta)
+	_corps.pose_from(_skieur, _touches, delta)
 	var fig: Array = FIGURES[clampi((95 - _note(_file[_rival])) / 8, 0, 3)]
-	var passe := (Vector2(_skieur.pos.x, _skieur.pos.z) - (_saut.o as Vector2)).dot(_saut.cap) > float(_saut.levre)
+	var passe := _passe(_skieur) > 0.0
 	if _skieur.airborne and passe and _pose == 0.0:
-		var k := smoothstep(0.06, 0.9, _skieur.air_time / float(_saut.air))
+		var k := smoothstep(0.06, 0.9, _skieur.air_time / _vol)
 		_corps.montrer_figure(fig[0] * k, fig[1] * k, fig[2] if k > 0.25 and k < 0.8 else "")
 	if volait and not _skieur.airborne and passe and _pose == 0.0:
 		stade.acclamer(0.6)

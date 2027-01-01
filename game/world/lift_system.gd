@@ -46,6 +46,7 @@ var _voies := {}      ## case de 4 m -> tronçons de voie déjà posés
 var _abords: Array[Callable] = []   ## panneaux et cabanes, placés quand toutes les gares sont inscrites
 var _nues := {}       ## 2 x remontée + bout : gares sans halle, parce que celle d'une voisine est déjà là
 var _maisons := {}    ## bâtiments par case de 64 m
+var _reserves := {}   ## places gardées par les abords des gares, au format de Volumes, par case de 64 m
 
 
 func setup(data: StationData) -> void:
@@ -61,8 +62,14 @@ func setup(data: StationData) -> void:
 		"niseko": [Palette.SNOW_DEEP, Palette.STEEL, Palette.VERMILION, Palette.SPRUCE_LIT],
 		"markstein": [Palette.SPRUCE_LIT, Palette.YELLOW, Palette.VERMILION, Palette.SNOW_DEEP],
 	}.get(Palette.modele(data.id), PAINTS)
-	for i in (data.doc.lifts as Array).size():
-		lifts.append(Lift.create(data.doc.lifts[i], i, data, _batis))
+	var fiches: Array = data.doc.lifts
+	lifts.resize(fiches.size())
+	for voie: bool in [true, false]:    # les voies d'abord : les câbles passent au-dessus de leur hauteur réelle
+		for i in fiches.size():
+			if (fiches[i].kind == "funiculaire") == voie:
+				lifts[i] = Lift.create(fiches[i], i, data, _batis)
+				if voie:
+					_ouvrage_voie(lifts[i])
 	var pres := {}   # case de 160 m -> Lot détaillé
 	var loin := {}   # case de 640 m -> Lot léger
 	_survoler()
@@ -155,6 +162,8 @@ func _pylon(pres: Modeles.Lot, loin: Modeles.Lot, l: Lift, k: int) -> void:
 	var serre := 1.0
 	if fut == "fut_treillis":
 		serre = clampf((sommet - sol) / 20.0, 0.5, 1.0)    # un pylône bas s'écarte moins : la cabine passe entre les pieds
+		var part := clampf((haut.y - float(Lift.DESSOUS[l.kind]) - sol) / (sommet - sol), 0.0, 1.0)
+		serre = minf(serre, (l.side - float(Lift.DEMI[l.kind]) * Lift.ampleur(l.info) - 0.3) / (3.6 - 2.3 * part))    # il s'affine vers le haut : jugé au bas de la cabine
 		for sx: float in [-3.6, 3.6]:
 			for sz: float in [-3.0, 3.0]:
 				pieds.append(Vector3(sx, 0, sz) * serre)
@@ -567,7 +576,9 @@ func _gares(l: Lift, pres: Dictionary, loin: Dictionary) -> void:
 				else:
 					_pose(lp, ll, "gare_cabine", xg, g, _teinte(l, 1 if l.index % 2 == 0 else 3, 2))
 					_volumes("gare_cabine", xg, sol.y)
-					_soubassement(lp, xg, Vector3(0, -8.3, -0.5), Vector2(14.0, 18.0), g, l)
+					_soubassement(lp, xg, Vector3(0, -6.75, 0.58), Vector2(13.1, 16.06), g, l)    # au ras du plancher : rien ne dépasse devant l'entrée
+					for x: float in [-6.8, 6.8]:
+						_soubassement(lp, xg, Vector3(x, -8.5, -0.5), Vector2(0.6, 18.0), g, l)
 					_nom(l, Transform3D(b, xg * Vector3(0, 2.75, -9.78)), 9.0, 0.9)
 				enseigne = Vector3(9.4 * ampleur, 0, -9.0)
 			"telepherique" when nue:
@@ -732,6 +743,27 @@ func _reserver(b: Basis, o: Vector3, taille: Vector2) -> void:
 	for i: int in [-1, 0, 1]:
 		for j: int in [-1, 0, 1]:
 			_maisons.get_or_add(c + Vector2i(i, j), []).append(v)
+			_reserves.get_or_add(c + Vector2i(i, j), []).append({"rond": false, "x": o.x, "z": o.z, "long": taille.x, "large": taille.y, "angle": v[4],
+				"bas": o.y - 5.0, "haut": o.y + 5.0})
+
+
+## Vrai si ce volume (format de Volumes) entre dans une place gardée : file d'attente, panneau ou cabane d'une gare.
+func reservee(v: Dictionary) -> bool:
+	return _reserves.get(Vector2i(floori(float(v.x) / 64.0), floori(float(v.z) / 64.0)), []).any(func(r: Dictionary) -> bool: return Volumes.croise(v, r))
+
+
+## Vrai si ce volume gêne une remontée : place gardée, ou passage des véhicules d'une ligne aérienne.
+func gene(v: Dictionary) -> bool:
+	if reservee(v):
+		return true
+	for l in lifts:
+		if not l.aerial() or not l.boite.grow(20.0).intersects(AABB(Vector3(v.x, l.boite.position.y, v.z), Vector3.ONE)):
+			continue
+		for q in Volumes.contour(v):
+			var n := l.nearest(Vector3(q.x, 0, q.y))
+			if n.y < l.side + (float(Lift.DEMI[l.kind]) + 0.8) * Lift.ampleur(l.info) and v.haut > l.at(n.x).origin.y - float(Lift.DESSOUS[l.kind]) - 0.3:
+				return true
+	return false
 
 
 ## Le rectangle est vide : on le couvre de disques, pour ne pas exiger tout le cercle autour.
@@ -827,17 +859,42 @@ func _batis(o: Vector3) -> Array:
 			var d: Dictionary = station.doc.lifts[i]
 			for bout in (2 if Lift.EMPRISE.has(d.kind) else 0):
 				var a: Array = d.points[0] if bout == 0 else d.points[-1]
-				var z: Array = d.points[1] if bout == 0 else d.points[-2]
-				var f := (Vector2(z[0], z[2]) - Vector2(a[0], a[2])).normalized()
+				var f := (Lift.depart(d, bout) - Vector2(a[0], a[2])).normalized()
 				var e: Vector3 = Lift.EMPRISE[d.kind] * Lift.ampleur(d)
 				var c := Vector2(a[0], a[2]) + f * (e.y - e.z) * 0.5
 				liste.append([c.x, c.y, e.y + e.z, e.x * 2.0, f.angle(), 12.5 if d.kind == "telepherique" else 9.0, i])
 		for v: Array in liste:
-			var r := Vector2(v[2], v[3]).length() * 0.5 + 6.0
-			for i in range(floori((v[0] - r) / 64.0), floori((v[0] + r) / 64.0) + 1):
-				for j in range(floori((v[1] - r) / 64.0), floori((v[1] + r) / 64.0) + 1):
-					_maisons.get_or_add(Vector2i(i, j), []).append(v)
+			_batir(v)
+		for p in Props.ponts(station):
+			var n := ceili(p.a.distance_to(p.b) / 4.0)
+			for i in n:
+				var t := (i + 0.5) / n
+				var m: Vector2 = p.a.lerp(p.b, t)
+				_ouvrage(m, Vector2(4.0, p.large), (p.b - p.a).angle(), lerpf(p.ya, p.yb, t) + 1.5)
 	return _maisons.get(Vector2i(floori(o.x / 64.0), floori(o.z / 64.0)), [])
+
+
+func _batir(v: Array) -> void:
+	var r := Vector2(v[2], v[3]).length() * 0.5 + 6.0
+	for i in range(floori((v[0] - r) / 64.0), floori((v[0] + r) / 64.0) + 1):
+		for j in range(floori((v[1] - r) / 64.0), floori((v[1] + r) / 64.0) + 1):
+			_maisons.get_or_add(Vector2i(i, j), []).append(v)
+
+
+## Tronçon de voie ou de pont, au format des bâtiments suivi de l'altitude de son dessus et de `true`.
+func _ouvrage(m: Vector2, taille: Vector2, angle: float, dessus: float) -> void:
+	_batir([m.x, m.y, taille.x, taille.y, angle, dessus - station.height_at(m.x, m.y), dessus, true])
+
+
+func _ouvrage_voie(l: Lift) -> void:
+	var n := maxi(1, int(l.length / 5.0))
+	_batis(l.bottom)    # le registre d'abord
+	for k in n:
+		var d := l.length * (k + 0.5) / n
+		if not _sous_terre(l, d):
+			var a := _sur_rail(l, l.length * k / n)
+			var b := _sur_rail(l, l.length * (k + 1) / n)
+			_ouvrage(_plat((a + b) * 0.5), Vector2(5.0, 2.4), (_plat(b) - _plat(a)).angle(), maxf(a.y, b.y) + 0.3)
 
 
 func _au_sol(lot: Modeles.Lot, nom: String, b: Basis, sol: Vector3, ecart: Vector3, tour: float, graine: float, t: float) -> Transform3D:

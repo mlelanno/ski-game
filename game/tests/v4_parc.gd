@@ -20,7 +20,11 @@ func _ready() -> void:
 	if not a.is_empty():
 		ids.assign(Array(a[0].split(",")))
 	for id in ids:
-		w = World.build(id)
+		var fil := Thread.new()  # comme le jeu
+		fil.start(World.build.bind(id))
+		while fil.is_alive():
+			await get_tree().process_frame
+		w = fil.wait_to_finish()
 		add_child(w)
 		await get_tree().process_frame
 		var l := w.parc.sites()
@@ -235,6 +239,14 @@ func _pipe(site: Dictionary) -> void:
 		if m.genre != "pipe":
 			continue
 		var r := Vector2(-m.cap.y, m.cap.x)
+		var pris := 0
+		for i in 26:                       # de quoi s'arrêter après la sortie
+			for x: float in [-6.0, -3.0, 0.0, 3.0, 6.0]:
+				var q: Vector2 = m.o + m.cap * (float(m.long) + i * 2.0) + r * x
+				pris += int(w.solids.blocks(w.station.ground(q.x, q.y) + Vector3.UP, 0.5))
+				for a: Vector3 in w.station.solids_near(q.x, q.y):
+					pris += int(Vector2(a.x, a.y).distance_to(q) < a.z + 0.5)
+		check(pris == 0, "pipe : sortie encombrée sur 50 m (%d)" % pris)
 		var s := _skieur(m.o + m.cap * 14.0, (m.cap * 0.55 + r).normalized(), 11.0)
 		var c := Skier.Controls.new()
 		var etat := {"chute": 0, "par": ""}

@@ -5,6 +5,7 @@ extends Node3D
 ## vérifiée avec la caisse entière ; une voie sans passage est fermée. L'essieu avant suit la voie, l'arrière est tiré.
 
 const CASE := 256.0
+const LOT := 64.0                 ## carré de voitures garées : assez petit pour que les lointaines s'allègent
 const LOIN_ROUTE := 1100.0
 const NOMBRE := 6                 ## voitures en route autour du joueur, en plein jour
 const LOIN := 420.0
@@ -286,7 +287,7 @@ func _garer(places: Array) -> void:
 		for v in Volumes.monde(StringName(nom), xf):
 			solids.add_box(v.x, v.z, v.long, v.large, v.angle, v.bas - 0.3, v.haut, v.nom)
 		garees.append(xf)
-		var cle := Vector2i((q / CASE).floor())
+		var cle := Vector2i((q / LOT).floor())
 		if not lots.has(cle):
 			lots[cle] = Modeles.Lot.new()
 		lots[cle].pose(StringName(nom), xf, q, _r.randf() * 8.0, Modeles.teintes(0, _teinte()))
