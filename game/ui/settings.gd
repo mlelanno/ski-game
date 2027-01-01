@@ -284,7 +284,7 @@ class KeysPage extends Page:
 		var h := UiKit.hbox(UiKit.S2)
 		for t: String in touches:
 			h.add_child(UiKit.KeyCap.new(t))
-		var mot := UiKit.text(quoi, UiKit.T_SMALL)
+		var mot := UiKit.wrapped(quoi, UiKit.T_SMALL, UiKit.SNOW)
 		mot.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		h.add_child(mot)
 		var m := UiKit.margins(18, 0, 0, 0)

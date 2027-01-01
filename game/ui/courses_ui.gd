@@ -99,7 +99,7 @@ static func _detail(v: VBoxContainer, main: Main, e: Dictionary) -> void:
 		v.remove_child(c)
 		c.queue_free()
 	v.add_child(UiKit.wrapped(e.titre, UiKit.T_STRONG, UiKit.SNOW))
-	v.add_child(UiKit.wrapped(e.lieu, UiKit.T_BODY, UiKit.SNOW))
+	v.add_child(UiKit.wrapped(Langue.lieu(e.lieu), UiKit.T_BODY, UiKit.SNOW))
 	v.add_child(UiKit.wrapped(niveaux(e)))
 	v.add_child(UiKit.wrapped(Courses.GENRES[e.genre][1]))
 	v.add_child(UiKit.soft(Langue.t("%s, %d m de dénivelé", [UiKit.length_text(e.long), int(e.chute)])))
@@ -134,7 +134,7 @@ static func resultat(main: Main, r: Dictionary) -> Control:
 	var v := UiKit.vbox(UiKit.S2)
 	v.custom_minimum_size.x = 290
 	cols.add_child(v)
-	v.add_child(UiKit.wrapped("%s, %s" % [Langue.t(e.titre), e.lieu], UiKit.T_BODY))
+	v.add_child(UiKit.wrapped("%s, %s" % [Langue.t(e.titre), Langue.lieu(e.lieu)], UiKit.T_BODY))
 	v.add_child(UiKit.soft(niveaux(e)))
 	var h := UiKit.hbox(UiKit.S4)
 	if r.medaille > 0:
@@ -183,7 +183,7 @@ class Ranking extends Control:
 		var row := minf(size.y / (_rows.size() + 0.8), 50.0)
 		var end := size.x - 14.0
 		var gap := end - 112.0
-		for c: Array in [["Dossard", 58.0, 90.0, 0], ["Écart", gap, 112.0, 2]]:
+		for c: Array in [["Dossard", 58.0, 200.0, 0], ["Écart", gap, 112.0, 2]]:
 			draw_string(g, Vector2(c[1], 16), Langue.t(c[0]), c[3], c[2], 18, UiKit.SNOW_SOFT)
 		for i in _rows.size():
 			var l: Dictionary = _rows[i]
@@ -199,10 +199,11 @@ class Ranking extends Control:
 			draw_string(f, Vector2(6, base), str(l.place), HORIZONTAL_ALIGNMENT_CENTER, 40, UiKit.T_SMALL, UiKit.INK if i < 3 else ink)
 			draw_string(g, Vector2(58, base), str(l.dossard), HORIZONTAL_ALIGNMENT_LEFT, 60, UiKit.T_SMALL, ink)
 			Drapeaux.peindre(self, l.pays, Vector2(94, y + row * 0.5 - 10.0), 20.0)
+			var nom := Langue.t(l.nom)
 			var t_nom := UiKit.T_BODY
-			while t_nom > 17 and f.get_string_size(l.nom, HORIZONTAL_ALIGNMENT_LEFT, -1, t_nom).x > gap - 122.0 - 132.0:
+			while t_nom > 17 and f.get_string_size(nom, HORIZONTAL_ALIGNMENT_LEFT, -1, t_nom).x > gap - 122.0 - 132.0:
 				t_nom -= 1
-			draw_string(f, Vector2(132, base), l.nom, HORIZONTAL_ALIGNMENT_LEFT, -1, t_nom, ink)
+			draw_string(f, Vector2(132, base), nom, HORIZONTAL_ALIGNMENT_LEFT, -1, t_nom, ink)
 			draw_string(f, Vector2(gap - 170, base), Courses.valeur_texte(_genre, l.v, _sur), HORIZONTAL_ALIGNMENT_RIGHT, 160, UiKit.T_SMALL, ink)
 			if i > 0:
 				var d: float = l.ecart
@@ -262,7 +263,7 @@ class Row extends Button:
 			_line(Langue.t("à suivre"), Vector2(12, 34), 96, 600, UiKit.T_SMALL, soft)
 		_line(Langue.t(_e.titre), Vector2(112, 3), w, 700, UiKit.T_BODY, ink)
 		UiKit.draw_difficulty(self, _e.niveau, Vector2(121, 48), 8.0)
-		_line(_e.lieu, Vector2(138, 34), w - 26, 600, UiKit.T_SMALL, soft)
+		_line(Langue.lieu(_e.lieu), Vector2(138, 34), w - 26, 600, UiKit.T_SMALL, soft)
 		_line(best, Vector2(size.x - 52 - bw, 20), bw + 4, 600, UiKit.T_SMALL, ink)
 		Medal.paint(self, Vector2(size.x - 26, 33), 12.0, int(_best.get("medaille", 0)))
 		if not on:

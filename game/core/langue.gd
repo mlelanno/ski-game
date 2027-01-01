@@ -79,6 +79,11 @@ static func bas(texte: String, contexte := "") -> String:
 	return s if actuelle == "de" else s.left(1).to_lower() + s.substr(1)
 
 
+## Lieu d'une épreuve. Une pente sans nom, « Sous le sommet voisin », est gardée en français dans la partie.
+static func lieu(nom: String) -> String:
+	return t("Sous %s", [nom.trim_prefix("Sous ")]) if nom.begins_with("Sous ") else nom
+
+
 ## Fiche technique, « Slalom, 172 cm, 68 mm au patin » : chaque morceau est traduit, nombres mis à part.
 static func fiche(texte: String) -> String:
 	var morceaux := PackedStringArray()

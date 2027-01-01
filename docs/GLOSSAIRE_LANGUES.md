@@ -27,6 +27,16 @@ Ces traductions n'ont pas été relues par des personnes dont c'est la langue.
 | porte | gate | puerta | Tor | porta | ворота | 旗门 |
 | dossard | bib | dorsal | Startnummer | pettorale | стартовый номер | 号码布 |
 | carnet | logbook | cuaderno | Pistenbuch | taccuino | дневник | 手账 |
+| épreuve | event | prueba | Rennen | gara | гонка | 比赛 |
+| manche | run | manga | Lauf | manche | заезд | 轮 |
+| descente (course) | downhill | descenso | Abfahrt | discesa | скоростной спуск | 滑降 |
+| géant | giant slalom | eslalon gigante | Riesenslalom | slalom gigante | слалом-гигант | 大回转 |
+| skicross | ski cross | skicross | Skicross | skicross | ски-кросс | 障碍追逐赛 |
+| Grand Circuit | Grand Tour | Gran Circuito | Große Tour | Grande Circuito | Большой тур | 大巡回赛 |
+| étape | stage | etapa | Etappe | tappa | этап | 站 |
+| globe (trophée) | globe | globo | Kugel | coppa di cristallo | хрустальный глобус | 水晶球 |
+| figure | trick | truco | Trick | trick | трюк | 动作 |
+| tenue | outfit | conjunto | Outfit | completo | комплект | 套装 |
 | risque 1 à 5 | Low, Moderate, Considerable, High, Very high | Débil, Limitado, Notable, Fuerte, Muy fuerte | Gering, Mäßig, Erheblich, Groß, Sehr groß | Debole, Moderato, Marcato, Forte, Molto forte | Низкая, Умеренная, Значительная, Высокая, Очень высокая | 低、中等、显著、高、极高 |
 
 Ajouter une langue ou un texte : voir l'en-tête de `outils/langues.py`.

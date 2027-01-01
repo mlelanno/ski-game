@@ -224,7 +224,7 @@ class Vitrine extends Button:
 		if ici:
 			draw_rect(Rect2(0, size.y - 42, size.x, 42), UiKit.HERE)
 			draw_rect(Rect2(Vector2(1.5, 1.5), size - Vector2(3, 3)), UiKit.HERE, false, 3.0)
-		var nom: String = f.nom if trouve else "À trouver"
+		var nom := Langue.t(f.nom if trouve else "À trouver")
 		var police := UiKit.font(700)
 		var corps := UiKit.T_SMALL
 		while corps > 15 and police.get_string_size(nom, HORIZONTAL_ALIGNMENT_LEFT, -1, corps).x > size.x - 16:
