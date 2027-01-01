@@ -71,7 +71,7 @@ func parapente() -> void:
 		if s.airborne:
 			_dire("En plein vol", "Pose-toi avant de replier la voile.")
 		else:
-			_dire("Voile repliée", "Elle est dans ton sac.")
+			_dire("Voile repliée", "Elle est dans ton sac.", false)
 			quitter()
 	elif s.engin:
 		_dire("Sur la motoneige" if s.engin == moto else "Au volant", Langue.t("Descends d'abord : touche %s.", UiKit.key_name("machine", main._pad)))
@@ -127,7 +127,7 @@ func _deployer() -> void:
 	voile.deployer()
 	_prevenu = not _face_pente() and s.speed() < 4.0
 	if _prevenu:
-		_dire("Voile étalée", "Tourne-toi vers la descente et prends de l'élan.")
+		_dire("Voile étalée", "Tourne-toi vers la descente et prends de l'élan.", false)
 	s.engin = voile
 	Sfx.play("voile_claque", 0.8)
 
@@ -140,7 +140,7 @@ func _appeler() -> void:
 		var p := main.world.station.ground(s.pos.x + d.x, s.pos.z + d.z)
 		if absf(p.y - s.pos.y) < 3.0 and _place_libre(p, s.yaw):
 			_garer(p, s.yaw)
-			_dire("Motoneige", "Elle est à côté de toi.")
+			_dire("Motoneige", "Elle est à côté de toi.", false)
 			main.spray.burst(s, 0.5)
 			Sfx.play("land_soft", 0.7)
 			return
@@ -374,7 +374,7 @@ func suivre(delta: float) -> void:
 		if s.fall_timer > 0.0 and not s.airborne:
 			chute()
 		elif voile.a_vole and not s.airborne and s.speed() < 0.6 and voile.gonfle < 0.05:
-			_dire("Beau vol", Langue.t("%d min %02d s en l'air. Voile repliée.", [int(voile.duree / 60.0), int(voile.duree) % 60]))
+			_dire("Beau vol", Langue.t("%d min %02d s en l'air. Voile repliée.", [int(voile.duree / 60.0), int(voile.duree) % 60]), false)
 			quitter()
 	if s.engin:
 		if s.engin != logan:
@@ -444,5 +444,5 @@ func _lecon(delta: float) -> void:
 		Save.settings.hints[cle] = i + 1
 
 
-func _dire(titre: String, texte: String) -> void:
-	main.hud.toast(titre, texte, UiKit.TEAL)
+func _dire(titre: String, texte: String, essentiel := true) -> void:
+	main.hud.toast(titre, texte, UiKit.TEAL, essentiel)

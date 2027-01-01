@@ -44,6 +44,8 @@ Mentions à afficher dans le jeu. Les données ont été transformées (grille, 
 Aucune ressource extérieure.
 
 - Skieur, tenues, skis, planche et bâtons : modèle original, fabriqué par `outils/blender/skieur.py`.
+- Coloris du vestiaire marqués `"jeu": true` dans `game/data/materiel.json` : imaginés pour le jeu (`outils/coloris_jeu.py`), ils n'existent pas forcément en magasin. Forme, fiche et source restent celles du vrai modèle.
+- Vue de la page d'accueil : image rendue par le jeu lui-même.
 - Sons de `game/audio/` : vrais enregistrements libres depuis la V3, voir [credits/v3_son.md](credits/v3_son.md).
 - Gerbes de neige, givre sur l'objectif et animation : calculés par les scripts et shaders du projet.
 
@@ -75,3 +77,5 @@ Lectures sur l'architecture (aucune image reprise) :
 - Poiana Brașov : https://cronicabrasovului.blogspot.com/2022/12/poiana-brasov-in-timp-galerie-foto.html
 - Niseko : https://archello.com/project/muwa-niseko et https://abd-architecture.com/abd-architecture-llc-wins-finland-arch-design-golden-award-2022/
 - Markstein : https://fr.wikipedia.org/wiki/Habitat_lorrain et https://berianasso.wordpress.com/tag/vosges/
+
+Stades de course (V4) : foule, clameurs, cloches et bips du décompte sont synthétisés par `pipeline/sons_stade.py`, sans enregistrement extérieur. Maillages, public et pavillons : créés en code ; drapeaux nationaux dessinés par `ui/drapeaux.gd`.

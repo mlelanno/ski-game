@@ -18,6 +18,7 @@ const HEIGHT := 1.75
 const EDGE_FADE := Vector2(320.0, 60.0)   ## distance au bord : début puis plein effet du vent
 const EDGE_STOP := 25.0
 const NET := "Un filet"      ## il arrête, mais amortit
+const SOUPLES := [NET, "Une barrière", "Le public"]
 
 enum Mode { GLISSE, PEAUX, MARCHE }   ## MARCHE : skis sur l'épaule ou au dos
 enum Wet { NONE, ICE, THIN, OPEN }   ## même ordre que Water.Surface.kind
@@ -1043,6 +1044,15 @@ func _hit_solids(from: Vector3) -> void:
 func _renverse(hit: Solids.Hit) -> bool:
 	if engin is Motoneige or engin is Logan:
 		return engin.renverser(self, hit)
+	var autre: Pnj = hit.solid.qui
+	if autre.en_course and mode != Mode.MARCHE and fall_timer <= 0.0 and autre.s.fall_timer <= 0.0:
+		var fort := -(vel - autre.s.vel).dot(hit.normal)      # entre coureurs, seul l'écart de vitesse compte
+		if fort < Tuning.HIT_FALL:
+			pos += hit.normal * hit.push.length() * 0.6
+			vel += hit.normal * maxf(fort, 0.0) * 0.6
+			autre.epaule(-hit.normal, hit.push.length() * 0.45, maxf(fort, 0.0))
+			_wobble(maxf(fort, 0.0) * 0.03)
+			return true
 	var into := -vel.dot(hit.normal)
 	if mode == Mode.MARCHE or into < Tuning.HIT_PERSON or fall_timer > 0.0 or not hit.solid.qui.renverser(vel, 0.6, 0.06):
 		return false
@@ -1079,7 +1089,7 @@ func _bump(n: Vector3, much: float, reason: String) -> void:
 	pos.y = ground(pos.x, pos.z) if not airborne and _deck == -INF else maxf(pos.y, ground(pos.x, pos.z))
 	var into := -vel.dot(n)
 	var before := vel
-	if into > Tuning.HIT_DEATH and reason != NET:
+	if into > Tuning.HIT_DEATH and not reason in SOUPLES:
 		_die(reason)
 		into *= 0.35
 	if mode == Mode.MARCHE and into <= Tuning.HIT_FALL:      # à pied on s'appuie au mur et on le longe
@@ -1087,7 +1097,7 @@ func _bump(n: Vector3, much: float, reason: String) -> void:
 		return
 	if into > 0.0:
 		vel += n * into * 1.15
-		if into > Tuning.HIT_FALL:
+		if into > Tuning.HIT_FALL * (1.6 if reason in SOUPLES else 1.0):      # une barrière plie : en biais, on la longe
 			vel *= 0.5
 			_crash(reason, before)
 		else:

@@ -38,8 +38,8 @@ func _init(main: Main, talks: bool) -> void:
 	_stop = UiKit.button("Annuler", _cancel)
 	add_child(_stop)
 	_get.trouvee.connect(_on_found)
-	_get.a_jour.connect(func() -> void: _put("", "Tu as la dernière version, la %s." % MiseAJour.actuelle()))
-	_get.prete.connect(func() -> void: _put("prete", "La version %s est prête. Ta partie est enregistrée avant l'installation." % _get.version))
+	_get.a_jour.connect(func() -> void: _put("", Langue.t("Tu as la dernière version, la %s.", MiseAJour.actuelle())))
+	_get.prete.connect(func() -> void: _put("prete", Langue.t("La version %s est prête. Ta partie est enregistrée avant l'installation.", _get.version)))
 	_get.echec.connect(func(why: String) -> void:
 		_put("" if _step == "cherche" else "trouvee", why if loud or _step != "cherche" else ""))
 	_put("", "")
@@ -52,7 +52,7 @@ func _ready() -> void:
 
 
 func _on_found(version: String, notes: String, size_: int) -> void:
-	_put("trouvee", "Version %s disponible (%d\u00a0Mo)." % [version, ceili(size_ / 1e6)])
+	_put("trouvee", Langue.t("Version %s disponible (%d\u00a0Mo).", [version, ceili(size_ / 1e6)]))
 	var lines := PackedStringArray()
 	for l in notes.split("\n"):
 		l = l.strip_edges().lstrip("#-* ").replace("**", "")
@@ -64,7 +64,7 @@ func _on_found(version: String, notes: String, size_: int) -> void:
 
 func _put(step: String, words: String) -> void:
 	_step = step
-	_text.text = words if words != "" else "Version %s" % MiseAJour.actuelle()
+	_text.text = words if words != "" else Langue.t("Version %s", MiseAJour.actuelle())
 	_go.text = {"trouvee": "Mettre à jour", "prete": "Installer et relancer"}.get(step, "Chercher maintenant")
 	_go.disabled = step == "" and not MiseAJour.possible()
 	_go.focus_mode = Control.FOCUS_NONE if _go.disabled else Control.FOCUS_ALL
@@ -80,7 +80,7 @@ func _put(step: String, words: String) -> void:
 func _press() -> void:
 	match _step:
 		"trouvee":
-			_put("charge", "Téléchargement de la version %s…" % _get.version)
+			_put("charge", Langue.t("Téléchargement de la version %s…", _get.version))
 			_get.telecharger()
 		"prete":
 			_main.save_now()
@@ -92,7 +92,7 @@ func _press() -> void:
 
 func _cancel() -> void:
 	_get.annuler()
-	_put("trouvee", "Version %s disponible." % _get.version)
+	_put("trouvee", Langue.t("Version %s disponible.", _get.version))
 
 
 func _process(_d: float) -> void:

@@ -1,17 +1,19 @@
 extends "res://tests/ui_check.gd"
-## Concours de figures, joué en entier : godot res://tests/v4_concours.tscn -- <station> [dossier de captures]
-## Passage 1 : sauts sur place, sur une lèvre (0). Passage 2 : figures. Passage 3 : figure et chute. Puis le tableau final.
+## Concours de figures, joué en entier : godot res://tests/v4_concours.tscn -- <station> [dossier de captures ou -] [big_air]
+## Passage 1 : sauts sur place, sur une lèvre (0). Passage 2 : figures. Passage 3 : figure et chute, ou la même figure en big air. Puis le tableau final.
 
 const PAS := 1.0 / 60.0
 
 var fin := {}
 var vues := {}
+var big := false
 var tombe := false                ## chute au dernier passage
 
 
 func _ready() -> void:
 	var a := OS.get_cmdline_user_args()
-	out = a[1] if a.size() > 1 else ""
+	out = a[1] if a.size() > 1 and a[1] != "-" else ""
+	big = a.size() > 2
 	Save.persistent = false
 	Save.settings = Save.DEFAULTS.duplicate(true)
 	Save.settings.presentation_tele = false
@@ -65,6 +67,7 @@ func _jouer() -> void:
 	if l.is_empty():
 		return
 	co.finie.connect(func(r: Dictionary) -> void: fin = r)
+	l[0].format = "big_air" if big else "slopestyle"
 	co.lancer(l[0])
 	main.skier.crashed.connect(func(r: String) -> void: print("  chute : ", r, " en ", main.skier.pos - Vector3(l[0].depart.x, 0, l[0].depart.y)))
 	await wait(1.5)
@@ -73,6 +76,10 @@ func _jouer() -> void:
 	var c: Concours = co.concours
 	for n in 3:
 		await _passage(co, c, n)
+		if n == 0:
+			check(c.refaire() and c.phase == Concours.Phase.ATTENTE and c.totaux.is_empty(), "une manche se refait")
+			await _passage(co, c, n)
+			check(not c.refaire(), "mais une seule fois")
 		tombe = c.chutes > 0
 		check(c.phase == Concours.Phase.NOTES, "passage %d noté : %s, total %d, figures %s, chutes %d" % [n + 1, c.notes, c.totaux[-1],
 			c.figures.map(func(f: Dictionary) -> String: return "%s (%.1f m, propreté %.2f)" % [f.nom, f.hauteur, f.proprete]), c.chutes])
@@ -82,17 +89,19 @@ func _jouer() -> void:
 			t += PAS
 			if t > 3.0:
 				await _garde("notes%d" % (n + 1))
-		if n < 2:
+		if n < 2 or (is_instance_valid(c) and c.phase == Concours.Phase.RIVAUX):
 			await _rivaux(co, c)
 	check(not fin.is_empty(), "le concours se termine")
 	if fin.is_empty():
 		return
-	print("  tableau : ", fin.tableau.map(func(x: Dictionary) -> String: return "%d %s %s %d" % [x.place, x.nom, x.pays, x.v]), " médaille ", fin.medaille)
+	print("  tableau : ", fin.tableau.map(func(x: Dictionary) -> String: return "%d %s %s %d %s" % [x.place, x.nom, x.pays, x.v, x.passages]), " médaille ", fin.medaille)
 	check(c.totaux[0] == 0, "sauter sur place vaut 0")
-	check(c.totaux[1] > 45, "de vraies figures sont payées : %d" % c.totaux[1])
-	if tombe:                              # l'aide rattrape parfois le salto tenu trop longtemps
-		check(c.totaux[2] < c.totaux[1] * 0.6, "une chute coûte cher : %d" % c.totaux[2])
-	check(int(fin.valeur) == c.totaux.max(), "la meilleure note compte")
+	check(c.totaux[1] > (35 if big else 45), "de vraies figures sont payées : %d" % c.totaux[1])
+	if big:
+		check(c.repete and int(fin.valeur) == c.totaux[1] + c.totaux[2], "deux meilleurs additionnés, figure répétée réduite : %s" % [c.totaux])
+	elif tombe:                              # l'aide rattrape parfois le salto tenu trop longtemps
+		check(c.totaux[2] > 0 and c.totaux[2] < c.totaux[1] * 0.6, "une chute coûte cher, sans tomber à zéro : %d" % c.totaux[2])
+	check(big or int(fin.valeur) == c.totaux.max(), "la meilleure note compte")
 	main.set_process(true)
 	await wait(1.0)
 	await _garde("tableau")
@@ -100,7 +109,7 @@ func _jouer() -> void:
 
 ## Les rivaux : le premier passage se regarde, le second se coupe d'une touche.
 func _rivaux(co: Courses, c: Concours) -> void:
-	check(c.phase == Concours.Phase.RIVAUX, "les rivaux passent")
+	print("  provisoire : ", c.classer(mini(c.passage, 3)).map(func(x: Dictionary) -> String: return "%s %s=%d" % [x.nom, x.passages, x.v]))
 	var t := 0.0
 	var vol := 0
 	var avant := false
@@ -119,7 +128,7 @@ func _rivaux(co: Courses, c: Concours) -> void:
 			if avant and c._skieur.air_time > float(c._saut.air) * 0.5:
 				await _garde("rival%d" % c._rival)
 			check(c._skieur.fall_timer <= 0.0 or avant, "rival debout") if c._skieur.fall_timer > 0.0 else null
-	check(c.phase == Concours.Phase.ATTENTE, "retour au départ après %.1f s, %d envols de rivaux" % [t, vol])
+	check(c.phase == (Concours.Phase.ATTENTE if c.passage < 3 else Concours.Phase.FINI), "la suite après %.1f s, %d envols de rivaux, %s" % [t, vol, c._but() if c.passage < 3 else "fin"])
 
 
 ## Un passage. 0 : sauts sur place ; 1 : une figure par tremplin ; 2 : tête en bas à la réception.
@@ -155,7 +164,10 @@ func _passage(co: Courses, c: Concours, n: int) -> void:
 					saut += 1
 				if s.airborne:
 					var r := s.air_time
-					if n == 2:
+					if big:
+						k.brake = float(r > 0.03 and r < 0.5)
+						k.grab_a = r > 0.5 and r < 0.9
+					elif n == 2:
 						k.brake = 1.0       # salto tenu jusqu'au sol
 					elif saut == 1:
 						k.grab_a = r > 0.05 and r < 0.45
@@ -165,7 +177,7 @@ func _passage(co: Courses, c: Concours, n: int) -> void:
 						k.brake = float(r > 0.03 and r < 0.8)
 						k.steer = k.brake
 						k.grab_a = r > 0.3 and r < 0.9
-					if r > 0.45 and saut == n + 1:
+					if r > 0.45 and saut == (1 if big else n + 1):
 						await _garde("passage%d" % (n + 1))
 				else:
 					k.tuck = 1.0

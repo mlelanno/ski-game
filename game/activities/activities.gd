@@ -2,7 +2,7 @@ class_name Activities
 extends Node
 ## Suit la progression : pistes, remontées, lieux, bonshommes, slaloms, photos, sauts.
 
-signal toast(title: String, text: String, color: Color)
+signal toast(title: String, text: String, color: Color, essentiel: bool)
 signal progressed
 
 const CHECK := 55.0       ## un point de passage tous les 55 m
@@ -45,15 +45,15 @@ func setup(data: StationData, p: Props) -> void:
 	add_child(legendes)
 	legendes.setup(data, sky)
 	legendes.vue.connect(func(f: Dictionary) -> void:
-		toast.emit(f.nom, "En souvenir. Suis sa trace." if f.get("memoire", false) else "Suis sa trace ou prends une photo.", UiKit.ACCENT)
+		toast.emit(f.nom, "En souvenir. Suis sa trace." if f.get("memoire", false) else "Suis sa trace ou prends une photo.", UiKit.ACCENT, false)
 		Sfx.play("secret"))
 	legendes.croisee.connect(func(f: Dictionary) -> void:
-		toast.emit("Dans la collection", f.nom, UiKit.TEAL)
+		toast.emit("Dans la collection", f.nom, UiKit.TEAL, false)
 		Sfx.play("chime")
 		progressed.emit())
 	add_child(secours)
 	secours.setup(data, sky, solids)
-	secours.annonce.connect(func(t: String, d: String, c: Color) -> void: toast.emit(t, d, c))
+	secours.annonce.connect(func(t: String, d: String, c: Color) -> void: toast.emit(t, d, c, true))
 	secours.sauve.connect(func(_exercice: bool, minutes: float) -> void:
 		if minutes <= Secours.BUT:
 			objectifs.ajoute("dva", 1.0)
@@ -88,7 +88,7 @@ func setup(data: StationData, p: Props) -> void:
 	add_child(objectifs)
 	objectifs.setup(self)
 	objectifs.fini.connect(func(o: Dictionary) -> void:
-		toast.emit("Objectif atteint", o.titre, UiKit.TEAL)
+		toast.emit("Objectif atteint", o.titre, UiKit.TEAL, true)
 		Sfx.play("chime")
 		progressed.emit())
 
@@ -125,7 +125,7 @@ func update(delta: float, s: Skier, riding: bool) -> void:
 	_pas += delta
 	secours.update(delta, s, riding)
 	if repere.follow(station, s.pos):
-		toast.emit("Repère atteint", "Pose le suivant sur le plan.", UiKit.ACCENT)
+		toast.emit("Repère atteint", "Pose le suivant sur le plan.", UiKit.ACCENT, false)
 		Sfx.play("chime")
 	if slalom >= 0:
 		_slalom_step(s)
@@ -159,7 +159,7 @@ func _check_runs(p: Vector2, s: Skier) -> void:
 						if run.seen.size() == ceili(run.points.size() * NEEDED):
 							objectifs.piste_finie()
 						if run.seen.size() >= ceili(run.points.size() * NEEDED) and Save.complete(station.id, "pistes", run.key):
-							toast.emit("Piste descendue", run.name, StationData.DIFF_COLORS[run.difficulty])
+							toast.emit("Piste descendue", run.name, StationData.DIFF_COLORS[run.difficulty], true)
 							Sfx.play("chime")
 							progressed.emit()
 				if d < best:
@@ -174,7 +174,7 @@ func _check_places(s: Skier) -> void:
 	for p: Dictionary in station.doc.poi:
 		if absf(float(p.x) - s.pos.x) < 45.0 and absf(float(p.z) - s.pos.z) < 45.0:
 			if Save.complete(station.id, "lieux", "%s : %s" % [p.kind, p.name]):
-				toast.emit(DECOUVERTES.get(p.kind, "Lieu découvert"), "%s, %d m" % [p.name, int(p.alt)], Color("2e9e9b"))
+				toast.emit(DECOUVERTES.get(p.kind, "Lieu découvert"), "%s, %d m" % [p.name, int(p.alt)], Color("2e9e9b"), false)
 				Sfx.play("chime")
 				progressed.emit()
 
@@ -182,13 +182,13 @@ func _check_places(s: Skier) -> void:
 func _check_secrets(s: Skier) -> void:
 	var rare := objets.cherche(s.pos)
 	if not rare.is_empty():
-		toast.emit("Objet rare", Langue.t("%s, %d sur %d ici", [Langue.t(rare.nom), Objets.trouves(station.id), objets.poses.size()]), UiKit.TEAL)
+		toast.emit("Objet rare", Langue.t("%s, %d sur %d ici", [Langue.t(rare.nom), Objets.trouves(station.id), objets.poses.size()]), UiKit.TEAL, false)
 		Sfx.play("secret")
 		progressed.emit()
 	for i in props.snowmen.size():
 		var n := props.snowmen[i]
 		if n.position.distance_squared_to(s.pos) < 16.0 and Save.complete(station.id, "bonshommes", str(i)):
-			toast.emit("Bonhomme de neige trouvé", Langue.t("%d sur %d", [count("bonshommes"), total("bonshommes")]), Color("4aa8d8"))
+			toast.emit("Bonhomme de neige trouvé", Langue.t("%d sur %d", [count("bonshommes"), total("bonshommes")]), Color("4aa8d8"), false)
 			Sfx.play("secret")
 			var tw := n.create_tween()
 			tw.tween_property(n, "position:y", n.position.y + 1.2, 0.22).set_ease(Tween.EASE_OUT)
@@ -204,7 +204,7 @@ func _check_slalom_start(p: Vector2, s: Skier) -> void:
 			slalom_gate = 0
 			slalom_ok = 0
 			props.reset_gates(i)
-			toast.emit(station.doc.slaloms[i].name, "Passe entre les piquets, à ton rythme.", Color("ff8a4c"))
+			toast.emit(station.doc.slaloms[i].name, "Passe entre les piquets, à ton rythme.", Color("ff8a4c"), true)
 			Sfx.play("click")
 			return
 
@@ -216,7 +216,7 @@ func _slalom_step(s: Skier) -> void:
 	var dir := Vector2(cos(g[2]), sin(g[2]))
 	var off := Vector2(s.pos.x - float(g[0]), s.pos.z - float(g[1]))
 	if off.length() > 160.0 or not a_ski(s):
-		toast.emit("Slalom abandonné", "Tu peux repartir du portique quand tu veux.", Color("8a97a8"))
+		toast.emit("Slalom abandonné", "Tu peux repartir du portique quand tu veux.", Color("8a97a8"), true)
 		_end_slalom()
 		return
 	if off.dot(dir) > 0.0:
@@ -234,7 +234,7 @@ func _slalom_step(s: Skier) -> void:
 				Save.complete(station.id, "slaloms", str(slalom), maxi(best, slalom_ok))
 				Save.store()
 				progressed.emit()
-			toast.emit("Slalom parfait" if perfect else "Slalom terminé", Langue.t("%d portes sur %d", [slalom_ok, gates.size()]), Color("ff8a4c"))
+			toast.emit("Slalom parfait" if perfect else "Slalom terminé", Langue.t("%d portes sur %d", [slalom_ok, gates.size()]), Color("ff8a4c"), true)
 			Sfx.play("chime")
 			_end_slalom()
 
@@ -259,7 +259,7 @@ func photo_taken(cam: Camera3D) -> Array[String]:
 			found.append(a.kind)
 	for k in found:
 		if Save.complete(station.id, "photos", k):
-			toast.emit("Belle rencontre", Langue.t("Tu as photographié %s.", Langue.t(Props.FAUNA_LABELS[k])), Color("8a6bbf"))
+			toast.emit("Belle rencontre", Langue.t("Tu as photographié %s.", Langue.t(Props.FAUNA_LABELS[k])), Color("8a6bbf"), false)
 			progressed.emit()
 	if legendes.dans_le_cadre(cam) and legendes.prendre():
 		found.append(str(legendes.fiche.id))
@@ -274,7 +274,7 @@ func landed(air: float, spin: float) -> void:
 	var text := Langue.t("%.1f s en l'air, rotation %d°", [air, turns]) if turns >= 180 else Langue.t("%.1f s en l'air", air)
 	if air > best + 0.05:
 		Save.items(station.id, "records")["saut"] = snappedf(air, 0.01)
-		toast.emit("Plus long saut ici", text, Color("e84f7a"))
+		toast.emit("Plus long saut ici", text, Color("e84f7a"), false)
 
 
 ## Point de piste le plus proche : {pos, heading, run}. Sert au bouton « revenir sur la piste ».

@@ -45,6 +45,7 @@ var panneaux: Array[Dictionary] = []     ## {nom, p} : pied de chaque panneau, p
 var parc: Parc                            ## sa place est gardée, et les passants montent sur ses modules
 var _ponts: Array[Dictionary] = []
 var kastelberg: Kastelberg   ## fournie par World, à La Bresse
+var rampe := Callable()        ## rampe de départ du stade : épaisseur de neige en (x, z)
 var _planchers: Array[Dictionary] = []   ## volumes des terrasses, dont le dessus se foule
 var _cables := {}                         ## Vector2i(32 m) -> tronçons de remontée [a, b, au ras du sol]
 var _souples := {}                        ## Vector2i(8 m) -> balises : {mm, i, xf, t, axe}
@@ -951,6 +952,10 @@ func _neige_pont(p: Dictionary) -> void:
 
 ## Hauteur d'un tablier de pont ou d'une terrasse au-dessus du sol. Avec `y` (pieds du skieur), rien pour qui passe dessous.
 func ramp_height(x: float, z: float, y := INF) -> float:
+	if rampe.is_valid():
+		var h: float = rampe.call(x, z)
+		if h > 0.0:
+			return h
 	for v in _planchers:
 		var l := Vector2(x - float(v.x), z - float(v.z)).rotated(-float(v.angle)).abs()
 		if l.x < float(v.long) * 0.5 and l.y < float(v.large) * 0.5:
@@ -1049,15 +1054,6 @@ func _slalom(s: Dictionary) -> void:
 		n.set_meta("pose", n.transform)
 		portes.append(n)
 	gates.append(portes)
-	var xf := _pente(s.start[0], s.start[1], -Vector2.from_angle(s.start[2]), 5.0)
-	xf.basis.x = xf.basis.x * Vector3(1, 0, 1)  # le portique reste d'aplomb
-	var assise := _assise("depart", xf)
-	xf.origin.y += assise.x + assise.y  # au niveau du pied le plus haut : les caissons rattrapent la pente
-	_pose("depart", xf, VERMILLON, "grand")
-	_inscrire(Volumes.monde(&"depart", xf))
-	_tas("depart", xf)
-	_texte(s.name, xf.translated_local(Vector3(0, 3.72, 0.035)), 6.4, 0.72, Palette.PAPER, 260.0)
-	_texte(s.name, xf.translated_local(Vector3(0, 3.72, -0.035)).rotated_local(Vector3.UP, PI), 6.4, 0.72, Palette.PAPER, 260.0)
 
 
 func reset_gates(index: int) -> void:
