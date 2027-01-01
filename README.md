@@ -204,7 +204,7 @@ Le détail complet est dans le [journal des versions](CHANGELOG.md).
 
 | V1 | V4 |
 |---|---|
-| ![La V1 : neige lisse et skieur très simple](docs/images/v1.jpg) | ![La V4 : départ d'une course](docs/images/skicross-depart.jpg) |
+| <img src="docs/images/v1.jpg" width="400" alt="La V1 : neige lisse et skieur très simple"> | <img src="docs/images/skicross-depart.jpg" width="400" alt="La V4 : départ d'une course"> |
 
 **Retiré ou remplacé en route** : le relief exagéré de la V1, l'aspect peint du monde de la V2 (gardé pour le
 plan), les courants d'air et le décrochage du parapente, les départs lancés et l'ancien système de figures.
