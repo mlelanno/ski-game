@@ -1,4 +1,5 @@
 GRAND DOMAINE {VERSION}
+Français. English, Español, Deutsch, Italiano, Русский, 简体中文 : plus bas / below.
 
 INSTALLER
 Double-cliquer sur GrandDomaine-Installation.exe et suivre les étapes.
@@ -68,4 +69,45 @@ Météo réelle, en option : Open-Meteo.com, https://open-meteo.com/, CC BY 4.0
 Drapeaux : flag-icons, (c) 2013 Panayiotis Lipiridis, licence MIT
 Les données dérivées d'OpenStreetMap sont fournies sur demande sous ODbL.
 Le texte complet des crédits est dans le jeu, menu « Crédits ».
-Licences du moteur Godot et de la police Sofia Sans : dossier « licences ».
+Licences du moteur Godot et des polices Sofia Sans et Noto Sans SC : dossier « licences ».
+
+ENGLISH
+Install: double-click GrandDomaine-Installation.exe, or extract the zip and run
+Installer.bat. The game is not signed: if Windows warns you, choose "More info",
+then "Run anyway". The game follows the language of Windows; change it in Settings.
+Stuttering? Lower "Overall quality" in Settings. Saved games and photos are in the
+"sauvegarde" folder. W A S D or a gamepad to ski, Esc for the pause menu.
+
+ESPAÑOL
+Instalar: doble clic en GrandDomaine-Installation.exe, o extrae el zip y abre
+Installer.bat. El juego no está firmado: si Windows avisa, elige «Más información»
+y «Ejecutar de todas formas». El juego usa el idioma de Windows; se cambia en Ajustes.
+Las partidas y fotos están en la carpeta «sauvegarde». W A S D o un mando para
+esquiar, Esc para la pausa.
+
+DEUTSCH
+Installieren: GrandDomaine-Installation.exe doppelklicken, oder das Zip entpacken
+und Installer.bat starten. Das Spiel ist nicht signiert: Bei einer Warnung von Windows
+„Weitere Informationen“, dann „Trotzdem ausführen“ wählen. Das Spiel folgt der Sprache
+von Windows; ändern in den Einstellungen. Spielstände und Fotos liegen im Ordner
+„sauvegarde“. W A S D oder ein Gamepad zum Fahren, Esc für die Pause.
+
+ITALIANO
+Installare: doppio clic su GrandDomaine-Installation.exe, oppure estrai lo zip e apri
+Installer.bat. Il gioco non è firmato: se Windows avvisa, scegli «Ulteriori informazioni»
+e «Esegui comunque». Il gioco segue la lingua di Windows; si cambia nelle Impostazioni.
+Partite e foto sono nella cartella «sauvegarde». W A S D o un controller per sciare,
+Esc per la pausa.
+
+РУССКИЙ
+Установка: дважды щёлкни GrandDomaine-Installation.exe или распакуй архив и запусти
+Installer.bat. Игра не подписана: если Windows предупреждает, выбери «Подробнее»,
+затем «Выполнить в любом случае». Язык игры берётся из Windows и меняется в настройках.
+Сохранения и фото лежат в папке «sauvegarde». Управление: W A S D или геймпад,
+Esc открывает паузу.
+
+简体中文
+安装：双击 GrandDomaine-Installation.exe，或解压压缩包后运行 Installer.bat。
+游戏没有数字签名：如果 Windows 弹出警告，请点“更多信息”，再点“仍要运行”。
+游戏默认使用 Windows 的语言，可在设置中更改。
+存档和照片在“sauvegarde”文件夹中。用 W A S D 或手柄滑雪，Esc 暂停。

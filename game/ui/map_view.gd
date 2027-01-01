@@ -97,7 +97,7 @@ func _ready() -> void:
 		if has:
 			var h := UiKit.hbox(UiKit.S2)
 			h.add_child(UiKit.DiffIcon.new(d, 24))
-			h.add_child(UiKit.soft(str(UiKit.run_label(d)).trim_prefix("Piste ").to_upper().left(1) + str(UiKit.run_label(d)).trim_prefix("Piste ").substr(1)))
+			h.add_child(UiKit.soft(str(UiKit.run_label(d)).to_upper().left(1) + str(UiKit.run_label(d)).substr(1)))
 			_legend.add_child(h)
 
 	_compass.custom_minimum_size = Vector2(64, 64)
@@ -568,7 +568,7 @@ func _place_card(p: Dictionary) -> void:
 # ---------------------------------------------------------------- épreuves
 
 func _event_card(e: Dictionary) -> void:
-	_card_head(UiKit.DiffIcon.new(e.niveau, 40), Langue.t(e.titre), "%s, %s, %s" % [e.lieu, Courses.heure_texte(e.heure), Langue.bas(str(Courses.NIVEAUX.get(e.niveau, "Moyen")))])
+	_card_head(UiKit.DiffIcon.new(e.niveau, 40), Langue.t(e.titre), "%s, %s, %s" % [Langue.lieu(e.lieu), Courses.heure_texte(e.heure), Langue.bas(str(Courses.NIVEAUX.get(e.niveau, "Moyen")))])
 	_card_box.add_child(UiKit.wrapped(Courses.GENRES[e.genre][1]))
 	var non := courses.annulee(e)
 	if non != "":

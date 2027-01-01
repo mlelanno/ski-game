@@ -25,5 +25,14 @@ static func ajuster(l: Label3D, texte: Variant, gras: int, corps: int, haut: flo
 	l.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
 	Langue.suivre(l, func() -> void:
 		var s := str((texte as Callable).call() if texte is Callable else texte)
+		var h := haut * (0.8 if _chinois(s) else 1.0)
 		var x := UiKit.font(gras).get_string_size(s, HORIZONTAL_ALIGNMENT_CENTER, -1, corps).x
-		regler(l, {text = s, pixel_size = minf(haut / corps, large / maxf(x, 1.0))}))
+		regler(l, {text = s, pixel_size = minf(h / corps, large / maxf(x, 1.0))}))
+
+
+## Un caractère chinois remplit toute sa hauteur, une capitale latine les trois quarts.
+static func _chinois(s: String) -> bool:
+	for i in s.length():
+		if s.unicode_at(i) >= 0x2e80:
+			return true
+	return false

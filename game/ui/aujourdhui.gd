@@ -159,7 +159,7 @@ class Ligne extends Button:
 		_e = e
 		_best = best
 		custom_minimum_size.y = UiKit.TARGET
-		tooltip_text = e.lieu
+		tooltip_text = Langue.lieu(e.lieu)
 		for s: String in ["normal", "hover", "pressed", "focus", "hover_pressed"]:
 			add_theme_stylebox_override(s, StyleBoxEmpty.new())
 		mouse_entered.connect(grab_focus)

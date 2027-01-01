@@ -13,11 +13,11 @@ func _ready() -> void:
 	add_child(bouton)
 	var suivi := Label.new()
 	add_child(suivi)
-	Langue.suivre(suivi, func() -> void: suivi.text = Langue.n("%d point", "%d points", 5))
+	Langue.suivre(suivi, func() -> void: suivi.text = Langue.n("%d balise", "%d balises", 5))
 
 	Langue.poser("fr")
 	_egal("français, texte source", Langue.t("Retour"), "Retour")
-	_egal("français, zéro au singulier", Langue.n("%d point", "%d points", 0), "0 point")
+	_egal("français, zéro au singulier", Langue.n("%d balise", "%d balises", 0), "0 balise")
 	_egal("français, virgule", Langue.decimal(3.5), "3,5")
 
 	var vus := {}
@@ -25,7 +25,7 @@ func _ready() -> void:
 		Langue.poser(code)
 		_egal(code + ", texte inconnu rendu tel quel", Langue.t(INCONNU), INCONNU)
 		_egal(code + ", bouton traduit seul", bouton.atr(bouton.text), Langue.t("Retour"))
-		_egal(code + ", texte suivi refait", suivi.text, Langue.n("%d point", "%d points", 5))
+		_egal(code + ", texte suivi refait", suivi.text, Langue.n("%d balise", "%d balises", 5))
 		_egal(code + ", nombre à virgule", Langue.decimal(3.5), "3.5" if code in Langue.POINT else "3,5")
 		vus[bouton.atr(bouton.text)] = true
 		_couverture(code)
@@ -34,7 +34,7 @@ func _ready() -> void:
 	Langue.poser("ru")
 	var formes := {}
 	for i: int in [1, 2, 5, 21]:
-		formes[i] = Langue.n("%d point", "%d points", i).trim_prefix("%d " % i)
+		formes[i] = Langue.n("%d balise", "%d balises", i).trim_prefix("%d " % i)
 	_vrai("russe, trois formes %s" % formes, formes[1] != formes[2] and formes[2] != formes[5] and formes[1] == formes[21])
 	(TranslationServer.get_translation_object("ru") as Translation).erase_message("Retour")
 	_egal("russe incomplet, repli anglais", Langue.t("Retour"), "Back")

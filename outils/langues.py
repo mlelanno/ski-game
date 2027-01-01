@@ -6,7 +6,7 @@
   langues.py police           réduit Noto Sans SC aux caractères utilisés
   langues.py verifier         échoue s'il manque une traduction ou si un repère diffère
 """
-import argparse, collections, json, pathlib, re, struct, sys, zipfile
+import argparse, collections, ctypes, json, pathlib, re, struct, sys, zipfile
 
 RACINE = pathlib.Path(__file__).resolve().parent.parent
 JEU = RACINE / "game"
@@ -17,9 +17,6 @@ PLURIELS = {
     "it": "nplurals=2; plural=(n != 1);", "zh": "nplurals=1; plural=0;",
     "ru": "nplurals=3; plural=(n%10==1 && n%100!=11 ? 0 : n%10>=2 && n%10<=4 && (n%100<10 || n%100>=20) ? 1 : 2);",
 }
-# Fichiers en plein travail ailleurs : signalés, sans faire échouer le contrôle.
-CHANTIER = ("ui/", "activities/courses", "activities/concours", "activities/direct", "activities/identites", "activities/depart",
-            "activities/stade", "activities/dossard", "player/figures", "core/replay", "world/pnj")
 JETON = re.compile(r'#[^\n]*|&?\^?"""(?:[^\\]|\\.)*?"""|[&^$r]?"(?:[^"\\\n]|\\.)*"', re.S)
 REPERE = re.compile(r"%%|%[+\-0-9.]*[sdfx]|\{\w+\}")
 SEP = "\x04"        # contexte + SEP + texte, comme gettext
@@ -243,6 +240,15 @@ def dbf(chemin):
         yield r
 
 
+def simplifie(s):
+    """Caractères chinois simplifiés : Natural Earth mélange les deux écritures."""
+    def un(c):
+        b = ctypes.create_unicode_buffer(2)
+        ctypes.windll.kernel32.LCMapStringW(0x804, 0x02000000, c, 1, b, 2)
+        return b.value
+    return "".join(c if c < "\u4e00" or c == "著" else un(c) for c in s)
+
+
 def monde(a):
     tous, _ = textes()
     fait = {c: lire_po(c) for c in LANGUES}
@@ -253,7 +259,7 @@ def monde(a):
             if fr in tous:
                 for c in LANGUES:
                     v = r["NAME_" + c.upper()] or r["NAME_EN"] or fr
-                    fait[c].setdefault(fr, [v])
+                    fait[c].setdefault(fr, [simplifie(v) if c == "zh" else v])
     for c in LANGUES:
         ecrire_po(c, fait[c], tous)
 
@@ -285,16 +291,15 @@ def reperes(s):
 
 def verifier(_a):
     tous, soucis = textes()
-    fautes, chantier = [], []
+    fautes = []
     for rel, ligne, cle, pb in soucis:
-        (chantier if rel.startswith(CHANTIER) else fautes).append("%s:%d %s : %s" % (rel, ligne, pb, cle))
+        fautes.append("%s:%d %s : %s" % (rel, ligne, pb, cle))
     trad = {c: lire_po(c) for c in LANGUES}
     for c in LANGUES:
         for cle, e in tous.items():
             fr = cle.split(SEP)[-1]
             if cle not in trad[c]:
-                ici = chantier if all(o.startswith(CHANTIER) for o in e["ou"]) else fautes
-                ici.append("%s : manque « %s » (%s)" % (c, fr, e["ou"][0]))
+                fautes.append("%s : manque « %s » (%s)" % (c, fr, e["ou"][0]))
                 continue
             formes = trad[c][cle]
             if e["pluriel"] and len(formes) != int(PLURIELS[c][9]):
@@ -302,6 +307,8 @@ def verifier(_a):
             for v in formes:
                 if not v.strip():
                     fautes.append("%s : vide « %s »" % (c, fr))
+                if c == "zh" and simplifie(v) != v:
+                    fautes.append("zh : caractères traditionnels dans « %s »" % v)
                 if reperes(v) != reperes(e["pluriel"] or fr):
                     fautes.append("%s : repères %s au lieu de %s dans « %s » (%s)" % (c, reperes(v), reperes(e["pluriel"] or fr), v, fr))
                 if v.count("\\n") != fr.count("\\n"):
@@ -318,10 +325,8 @@ def verifier(_a):
                     noms["%s (%s, %s)" % (x["name"], k, p.parent.name)] += 1
     for f in fautes:
         print("FAUTE", f)
-    print("%d textes, %d langues, %d fautes. En chantier : %d. Noms propres semblables à un texte : %s"
-          % (len(tous), len(LANGUES) + 1, len(fautes), len(chantier), ", ".join(noms) or "aucun"))
-    if _a.tout:
-        print("\n".join(chantier))
+    print("%d textes, %d langues, %d fautes. Noms propres semblables à un texte : %s"
+          % (len(tous), len(LANGUES) + 1, len(fautes), ", ".join(noms) or "aucun"))
     sys.exit(1 if fautes else 0)
 
 
@@ -332,6 +337,5 @@ if __name__ == "__main__":
     a.add_argument("--vers", default="", help="fichier qui garde les numéros entre « liste » et « ajouter »")
     a.add_argument("--cache", default="D:/OpenSkiTour/cache-donnees")
     a.add_argument("--source", default="", help="NotoSansSC.ttf complet")
-    a.add_argument("--tout", action="store_true", help="montre aussi les fichiers en chantier")
     a = a.parse_args()
     globals()[a.commande](a)

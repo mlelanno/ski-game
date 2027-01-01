@@ -100,7 +100,7 @@ msgstr "%s, %d di %d qui"
 msgid "Bonhomme de neige trouvé"
 msgstr "Pupazzo di neve trovato"
 
-#: activities/activities.gd ui/collection.gd ui/courses_ui.gd ui/screens.gd
+#: activities/activities.gd activities/courses.gd ui/collection.gd ui/courses_ui.gd ui/screens.gd
 msgid "%d sur %d"
 msgstr "%d di %d"
 
@@ -140,7 +140,7 @@ msgstr "Hai fotografato %s."
 msgid "%.1f s en l'air, rotation %d°"
 msgstr "%.1f s in aria, rotazione di %d°"
 
-#: activities/activities.gd activities/courses.gd
+#: activities/activities.gd
 msgid "%.1f s en l'air"
 msgstr "%.1f s in aria"
 
@@ -148,25 +148,81 @@ msgstr "%.1f s in aria"
 msgid "Plus long saut ici"
 msgstr "Salto più lungo qui"
 
+#: activities/circuit.gd
+msgid "Étape annulée"
+msgstr "Tappa annullata"
+
+#: activities/circuit.gd
+msgid "Le terrain ne permet pas de courir ici."
+msgstr "Qui il terreno non permette di gareggiare."
+
+#: activities/circuit.gd activities/courses.gd
+msgid "Temps à battre"
+msgstr "Tempo da battere"
+
+#: activities/circuit.gd
+msgid "%s mène. Il te faut moins de %s dans cette manche."
+msgstr "%s è in testa. Ti serve meno di %s in questa manche."
+
+#: activities/circuit.gd
+msgid "Skicross, %s"
+msgstr "Skicross, %s"
+
+#: activities/circuit.gd
+msgid "huitième de finale"
+msgstr "ottavo di finale"
+
+#: activities/circuit.gd
+msgid "quart de finale"
+msgstr "quarto di finale"
+
+#: activities/circuit.gd
+msgid "petite finale"
+msgstr "finale di consolazione"
+
+#: activities/circuit.gd
+msgid "grande finale"
+msgstr "finalissima"
+
+#: activities/circuit.gd
+msgid "%s, seconde manche"
+msgstr "%s, seconda manche"
+
+#: activities/circuit.gd
+msgid "%s, première manche"
+msgstr "%s, prima manche"
+
+#: activities/circuit.gd
+msgid "Skicross, qualification"
+msgstr "Skicross, qualificazione"
+
 #: activities/concours.gd
 msgid "Difficulté"
 msgstr "Difficoltà"
 
 #: activities/concours.gd
-msgid "Hauteur et variété"
-msgstr "Altezza e varietà"
+msgid "Hauteur et style"
+msgstr "Altezza e stile"
 
 #: activities/concours.gd
-msgid "Réception"
-msgstr "Atterraggio"
+msgid "Propreté (double)"
+msgstr "Pulizia (doppia)"
+
+#: activities/concours.gd
+msgid "Tu es en tête"
+msgstr "Sei in testa"
+
+#: activities/concours.gd
+msgid "Pour prendre la tête : %d"
+msgstr "Per andare in testa: %d"
+
+#: activities/concours.gd
+msgid "À battre : %d"
+msgstr "Da battere: %d"
 
 #: activities/concours.gd
 msgid "Passage %d sur %d"
 msgstr "Passaggio %d di %d"
-
-#: activities/concours.gd
-msgid "Prêt au départ"
-msgstr "Pronto alla partenza"
 
 #: activities/concours.gd
 msgid "Concours abandonné"
@@ -204,7 +260,7 @@ msgstr "%s: salta"
 msgid "Juge %d"
 msgstr "Giudice %d"
 
-#: activities/concours.gd activities/courses.gd
+#: activities/concours.gd
 msgid "%d sur 100"
 msgstr "%d su 100"
 
@@ -217,16 +273,32 @@ msgid "Une chute coûte plus de la moitié de la note."
 msgstr "Una caduta costa più di metà del punteggio."
 
 #: activities/concours.gd
-msgid "Meilleure note : %d.   %s : continuer"
-msgstr "Miglior punteggio: %d.   %s: continua"
+msgid "Figure déjà posée : la note baisse de 60 %. Varie pour gagner plus."
+msgstr "Trick già fatto: il voto scende del 60 %. Varia per guadagnare di più."
+
+#: activities/concours.gd
+msgid "Deux meilleurs sauts : %d sur 200"
+msgstr "Due salti migliori: %d su 200"
+
+#: activities/concours.gd
+msgid "Meilleure note : %d"
+msgstr "Voto migliore: %d"
+
+#: activities/concours.gd
+msgid "%s : continuer"
+msgstr "%s: continua"
+
+#: activities/concours.gd
+msgid "%s : refaire cette manche (une seule fois)"
+msgstr "%s: ripeti questa manche (una sola volta)"
 
 #: activities/courses.gd
 msgid "Descente chronométrée"
 msgstr "Discesa cronometrata"
 
 #: activities/courses.gd
-msgid "Franchis les portes jusqu'à l'arrivée. Une porte manquée coûte 5 s."
-msgstr "Passa le porte fino al traguardo. Una porta mancata costa 5 s."
+msgid "Une porte manquée coûte 5 s."
+msgstr "Una porta saltata costa 5 s."
 
 #: activities/courses.gd activities/identites.gd data/legendes.json data/materiel.json
 msgid "Slalom"
@@ -234,73 +306,73 @@ msgstr "Slalom"
 
 #: activities/courses.gd
 msgid "Passe entre les piquets. Une porte manquée coûte 3 s."
-msgstr "Passa tra i pali. Una porta mancata costa 3 s."
+msgstr "Passa tra i pali. Una porta mancata costa 3 s."
 
 #: activities/courses.gd activities/identites.gd
 msgid "Slalom géant"
 msgstr "Slalom gigante"
 
 #: activities/courses.gd
-msgid "De grands virages de porte en porte. Une porte manquée coûte 3 s."
-msgstr "Grandi curve di porta in porta. Una porta mancata costa 3 s."
+msgid "De grands virages. Une porte manquée coûte 3 s."
+msgstr "Curve ampie. Una porta saltata costa 3 s."
 
 #: activities/courses.gd
 msgid "Slalom parallèle"
 msgstr "Slalom parallelo"
 
 #: activities/courses.gd
-msgid "Deux tracés côte à côte, un adversaire. Une porte manquée coûte 3 s."
-msgstr "Due tracciati affiancati, un avversario. Una porta mancata costa 3 s."
+msgid "Un duel, deux tracés. Une porte manquée coûte 3 s."
+msgstr "Un duello, due tracciati. Una porta saltata costa 3 s."
 
 #: activities/courses.gd activities/identites.gd
 msgid "Course en ligne"
 msgstr "Gara in linea"
 
 #: activities/courses.gd
-msgid "Sept adversaires partent avec toi. Une porte manquée coûte 5 s."
-msgstr "Sette avversari partono con te. Una porta mancata costa 5 s."
+msgid "Sept adversaires. Une porte manquée coûte 5 s."
+msgstr "Sette avversari. Una porta saltata costa 5 s."
 
 #: activities/courses.gd
 msgid "Freeride à points"
 msgstr "Freeride a punti"
 
 #: activities/courses.gd
-msgid "Ligne libre jusqu'à l'arrivée. Pente, fluidité, sauts et contrôle font une note sur 100. Une chute coûte cher."
-msgstr "Linea libera fino al traguardo. Pendenza, fluidità, salti e controllo danno un punteggio su 100. Una caduta costa cara."
+msgid "Pente, fluidité, figures et contrôle : note sur 100."
+msgstr "Pendenza, fluidità, trick e controllo: voto su 100."
 
 #: activities/courses.gd
 msgid "Montée à motoneige"
 msgstr "Salita in motoslitta"
 
 #: activities/courses.gd
-msgid "Remonte la piste en motoneige, de porte en porte. Une porte manquée coûte 5 s."
-msgstr "Risali la pista in motoslitta, di porta in porta. Una porta mancata costa 5 s."
+msgid "De porte en porte. Une porte manquée coûte 5 s."
+msgstr "Di porta in porta. Una porta saltata costa 5 s."
 
 #: activities/courses.gd
 msgid "Concours de sauts"
 msgstr "Gara di salti"
 
 #: activities/courses.gd
-msgid "Deux minutes : le temps en l'air et les rotations donnent des points. Une chute n'en donne pas."
-msgstr "Due minuti: tempo in aria e rotazioni danno punti. Una caduta non ne dà."
+msgid "Tes meilleures figures sur les modules du parc."
+msgstr "I tuoi trick migliori sulle strutture del park."
 
 #: activities/courses.gd
 msgid "Descente aux flambeaux"
 msgstr "Fiaccolata"
 
 #: activities/courses.gd
-msgid "De nuit, suis les flambeaux avec le groupe. Seul le nombre de portes compte."
-msgstr "Di notte, segui le fiaccole con il gruppo. Conta solo il numero di porte."
+msgid "Suis les flambeaux avec le groupe."
+msgstr "Segui le fiaccole con il gruppo."
 
 #: activities/courses.gd
 msgid "Vol balisé"
 msgstr "Volo tra le boe"
 
 #: activities/courses.gd
-msgid "Sors la voile face à la pente, puis passe dans les anneaux."
-msgstr "Apri la vela verso valle, poi passa negli anelli."
+msgid "Sors la voile face à la pente, passe dans les anneaux."
+msgstr "Apri la vela verso valle e passa negli anelli."
 
-#: activities/courses.gd
+#: activities/courses.gd ui/settings.gd
 msgid "Facile"
 msgstr "Facile"
 
@@ -308,7 +380,7 @@ msgstr "Facile"
 msgid "Moyen"
 msgstr "Medio"
 
-#: activities/courses.gd
+#: activities/courses.gd ui/settings.gd
 msgid "Difficile"
 msgstr "Difficile"
 
@@ -324,21 +396,85 @@ msgstr "Argento"
 msgid "Or"
 msgstr "Oro"
 
-#: activities/courses.gd ui/courses_ui.gd ui/direct.gd
-msgid "%d points"
-msgstr "%d punti"
+#: activities/courses.gd ui/settings.gd
+msgid "Normal"
+msgstr "Normale"
+
+#: activities/courses.gd ui/direct.gd
+msgid "%s s"
+msgstr "%s s"
 
 #: activities/courses.gd
-msgid "%d portes"
-msgstr "%d porte"
+msgid "%d porte"
+msgid_plural "%d portes"
+msgstr[0] "%d porta"
+msgstr[1] "%d porte"
 
 #: activities/courses.gd
-msgid "%d balises"
-msgstr "%d boe"
+msgid "%d balise"
+msgid_plural "%d balises"
+msgstr[0] "%d boa"
+msgstr[1] "%d boe"
 
 #: activities/courses.gd
 msgid "Annulée : risque d'avalanche %d sur 5."
 msgstr "Annullata: pericolo valanghe %d su 5."
+
+#: activities/courses.gd
+msgid "%d h %02d"
+msgstr "%d:%02d"
+
+#: activities/courses.gd
+msgid "Pas de nouvel essai"
+msgstr "Nessun altro tentativo"
+
+#: activities/courses.gd
+msgid "Cette étape n'en permet plus."
+msgstr "Questa tappa non ne permette altri."
+
+#: activities/courses.gd ui/courses_ui.gd
+msgid "Prêts"
+msgstr "Pronti"
+
+#: activities/courses.gd
+msgid "Rythme or"
+msgstr "Ritmo oro"
+
+#: activities/courses.gd
+msgid "Rythme argent"
+msgstr "Ritmo argento"
+
+#: activities/courses.gd
+msgid "Rythme bronze"
+msgstr "Ritmo bronzo"
+
+#: activities/courses.gd
+msgid "Pas pendant l'épreuve"
+msgstr "Non durante la gara"
+
+#: activities/courses.gd
+msgid "La motoneige attendra l'arrivée."
+msgstr "La motoslitta aspetterà l'arrivo."
+
+#: activities/courses.gd
+msgid "Le parapente attendra l'arrivée."
+msgstr "Il parapendio aspetterà l'arrivo."
+
+#: activities/courses.gd
+msgid "Les remontées attendront l'arrivée."
+msgstr "Gli impianti aspetteranno l'arrivo."
+
+#: activities/courses.gd ui/courses_ui.gd
+msgid "Attention"
+msgstr "Attenzione"
+
+#: activities/courses.gd ui/courses_ui.gd
+msgid "Partez"
+msgstr "Via"
+
+#: activities/courses.gd
+msgid "Départ normal"
+msgstr "Partenza normale"
 
 #: activities/courses.gd
 msgid "Épreuve abandonnée"
@@ -357,36 +493,80 @@ msgid "Tu es passé trop bas. Relance l'épreuve pour réessayer."
 msgstr "Sei sceso troppo. Ripeti la prova per riprovare."
 
 #: activities/courses.gd
-msgid "Ligne et pente"
-msgstr "Linea e pendenza"
+msgid "Disqualifié"
+msgstr "Squalificato"
+
+#: activities/courses.gd
+msgid "Porte manquée."
+msgstr "Porta saltata."
+
+#: activities/courses.gd
+msgid "Ligne et technique"
+msgstr "Linea e tecnica"
 
 #: activities/courses.gd ui/replay_view.gd
 msgid "Fluidité"
 msgstr "Fluidità"
 
-#: activities/courses.gd activities/identites.gd player/gear_stats.gd
-msgid "Sauts"
-msgstr "Salti"
+#: activities/courses.gd
+msgid "Sauts et style"
+msgstr "Salti e stile"
 
 #: activities/courses.gd
 msgid "Contrôle"
 msgstr "Controllo"
 
 #: activities/courses.gd
-msgid "+ %d points"
-msgstr "+ %d punti"
+msgid "Nouveau record"
+msgstr "Nuovo record"
 
-#: activities/courses.gd
-msgid "ARRIVÉE"
-msgstr "ARRIVO"
+#: activities/courses.gd ui/courses_ui.gd ui/direct.gd
+msgid "Arrivée"
+msgstr "Arrivo"
 
-#: activities/courses.gd
+#: activities/courses.gd ui/aujourdhui.gd
 msgid "Épreuves du jour"
 msgstr "Gare del giorno"
 
 #: activities/courses.gd
+msgid "Départ à %s"
+msgstr "Partenza alle %s"
+
+#: activities/courses.gd
 msgid "%s, %s. Voir le carnet."
 msgstr "%s, %s. Guarda il taccuino."
+
+#: activities/depart.gd
+msgid "Trop tôt"
+msgstr "Troppo presto"
+
+#: activities/depart.gd
+msgid "Départ tardif"
+msgstr "Partenza in ritardo"
+
+#: activities/depart.gd
+msgid "Bon départ"
+msgstr "Buona partenza"
+
+#: activities/depart.gd
+msgid "Départ parfait"
+msgstr "Partenza perfetta"
+
+#: activities/fantome.gd ui/settings.gd
+msgid "Aucun"
+msgstr "Nessuna"
+
+#: activities/fantome.gd
+msgid "Ton record"
+msgstr "Il tuo record"
+
+#: activities/fantome.gd
+msgid "Meneur"
+msgstr "Leader"
+
+#: activities/fantome.gd
+msgid "Les deux"
+msgstr "Entrambi"
 
 #: activities/identites.gd
 msgid "Régulier"
@@ -420,7 +600,11 @@ msgstr "Discesa libera"
 msgid "Freeride"
 msgstr "Freeride"
 
-#: activities/identites.gd core/save.gd
+#: activities/identites.gd player/gear_stats.gd
+msgid "Sauts"
+msgstr "Salti"
+
+#: activities/identites.gd core/save.gd ui/identite.gd
 msgid "Toi"
 msgstr "Tu"
 
@@ -590,15 +774,75 @@ msgstr "Tutti i versanti"
 msgid "Versants : %s"
 msgstr "Versanti: %s"
 
+#: activities/stade.gd
+msgid "Prêts au départ"
+msgstr "Pronti alla partenza"
+
+#: activities/stade.gd
+msgid "La grille de départ"
+msgstr "La griglia di partenza"
+
+#: activities/stade.gd
+msgid "Le portillon"
+msgstr "Il cancelletto"
+
+#: activities/stade.gd
+msgid "La rampe"
+msgstr "La rampa"
+
+#: activities/stade.gd
+msgid "DÉPART"
+msgstr "PARTENZA"
+
+#: activities/stade.gd
+msgid "La cabane de départ"
+msgstr "La cabina di partenza"
+
+#: activities/stade.gd
+msgid "ARRIVÉE"
+msgstr "ARRIVO"
+
+#: activities/stade.gd
+msgid "La tribune"
+msgstr "La tribuna"
+
+#: activities/stade.gd
+msgid "Le portique"
+msgstr "L'arco"
+
+#: activities/stade.gd player/skier.gd world/kastelberg.gd world/volumes.gd
+msgid "Une barrière"
+msgstr "Una recinzione"
+
+#: activities/stade.gd
+msgid "Un mât"
+msgstr "Un palo"
+
+#: activities/stade.gd
+msgid "Une oriflamme"
+msgstr "Una bandiera"
+
+#: activities/stade.gd
+msgid "L'écran géant"
+msgstr "Il maxischermo"
+
+#: activities/stade.gd
+msgid "Un projecteur"
+msgstr "Un faro"
+
+#: activities/stade.gd player/skier.gd
+msgid "Le public"
+msgstr "Il pubblico"
+
+#: activities/stade.gd audio/sfx.gd ui/replay_view.gd
+msgid "Ambiance"
+msgstr "Ambiente"
+
 #: audio/sfx.gd ui/replay_view.gd
 msgid "Glisse"
 msgstr "Sciata"
 
-#: audio/sfx.gd ui/replay_view.gd
-msgid "Ambiance"
-msgstr "Ambiente"
-
-#: audio/sfx.gd player/motoneige.gd player/parapente.gd ui/replay_view.gd
+#: audio/sfx.gd player/motoneige.gd player/parapente.gd player/voiture_modele.gd ui/replay_view.gd world/buggy.gd
 msgid "Effets"
 msgstr "Effetti"
 
@@ -1004,6 +1248,10 @@ msgctxt "touche"
 msgid "Bouton %d"
 msgstr "Pulsante %d"
 
+#: core/langue.gd
+msgid "Sous %s"
+msgstr "Sotto %s"
+
 #: core/meteo_reelle.gd
 msgid "Données météo : Open-Meteo.com (https://open-meteo.com/), CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/), converties pour le jeu"
 msgstr "Dati meteo: Open-Meteo.com (https://open-meteo.com/), CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/), convertiti per il gioco"
@@ -1025,8 +1273,8 @@ msgid "Météo réelle : ciel et vent"
 msgstr "Meteo reale: cielo e vento"
 
 #: core/meteo_reelle.gd
-msgid "C'est l'été là-bas, la vraie station est fermée : la neige reste celle du jeu (%s)."
-msgstr "Lì è estate e la vera stazione è chiusa: la neve resta quella del gioco (%s)."
+msgid "Été là-bas : la neige reste celle du jeu, %s."
+msgstr "Là è estate: la neve resta quella del gioco, %s."
 
 #: core/meteo_reelle.gd ui/screens.gd
 msgid "Météo réelle"
@@ -1084,7 +1332,7 @@ msgstr "Verde"
 msgid "Bleue"
 msgstr "Blu"
 
-#: core/station_data.gd
+#: core/station_data.gd data/materiel.json
 msgid "Rouge"
 msgstr "Rossa"
 
@@ -1105,20 +1353,18 @@ msgid "Difficulté non renseignée"
 msgstr "Difficoltà non indicata"
 
 #: main.gd
-msgid "Station illisible"
-msgstr "Stazione illeggibile"
-
-#: main.gd player/figures.gd
-msgid "Saut"
-msgstr "Salto"
+msgid "On trace les épreuves du jour"
+msgstr "Si tracciano le gare di oggi"
 
 #: main.gd
-msgid "%d point"
-msgid_plural "%d points"
-msgstr[0] "%d punto"
-msgstr[1] "%d punti"
+msgid "Le skieur rejoint le départ"
+msgstr "Lo sciatore raggiunge la partenza"
 
-#: main.gd player/motoneige.gd player/parapente.gd player/skier.gd
+#: main.gd
+msgid "On prépare les pistes"
+msgstr "Prepariamo le piste"
+
+#: main.gd player/motoneige.gd player/parapente.gd player/skier.gd player/voiture.gd
 msgid "Un arbre"
 msgstr "Un albero"
 
@@ -1159,8 +1405,8 @@ msgid "Skis aux pieds"
 msgstr "Sci ai piedi"
 
 #: main.gd
-msgid "Télésièges et téléskis se prennent chaussé. À pied : télécabine ou téléphérique."
-msgstr "Seggiovie e skilift si prendono con gli sci. A piedi: cabinovia o funivia."
+msgid "Télésièges et téléskis se prennent chaussé."
+msgstr "Seggiovie e skilift si prendono con gli sci ai piedi."
 
 #: main.gd player/engins.gd
 msgid "Un peu vite"
@@ -1187,8 +1433,8 @@ msgid "À pied"
 msgstr "A piedi"
 
 #: main.gd
-msgid "Garde la touche de saut pour courir. Télécabines et téléphériques restent ouverts."
-msgstr "Tieni premuto il salto per correre. Cabinovie e funivie restano aperte."
+msgid "Garde la touche de saut pour courir."
+msgstr "Tieni premuto il tasto salto per correre."
 
 #: main.gd
 msgid "%d images/s"
@@ -1206,7 +1452,7 @@ msgstr "Scendere"
 msgid "Monter"
 msgstr "Salire"
 
-#: main.gd ui/menu.gd
+#: main.gd ui/accueil.gd
 msgid "Quitter"
 msgstr "Esci"
 
@@ -1258,7 +1504,7 @@ msgstr "Da fermo, scendere"
 msgid "Glisser dans la pente : la voile décolle seule"
 msgstr "Scivolare in discesa: la vela decolla da sola"
 
-#: player/engins.gd ui/hud.gd ui/wardrobe.gd
+#: player/engins.gd ui/hud.gd
 msgid "Tourner"
 msgstr "Girare"
 
@@ -1293,6 +1539,10 @@ msgstr "È nel tuo zaino."
 #: player/engins.gd
 msgid "Sur la motoneige"
 msgstr "Sulla motoslitta"
+
+#: player/engins.gd
+msgid "Au volant"
+msgstr "Al volante"
 
 #: player/engins.gd
 msgid "Descends d'abord : touche %s."
@@ -1347,8 +1597,8 @@ msgid "La motoneige a besoin d'un endroit dégagé et peu raide."
 msgstr "La motoslitta ha bisogno di un posto libero e poco ripido."
 
 #: player/engins.gd
-msgid "Arrête la motoneige avant d'en descendre."
-msgstr "Ferma la motoslitta prima di scendere."
+msgid "Arrête-toi avant de descendre."
+msgstr "Fermati prima di scendere."
 
 #: player/engins.gd
 msgid "Pas ici"
@@ -1357,6 +1607,22 @@ msgstr "Non qui"
 #: player/engins.gd
 msgid "Il n'y a pas la place de poser le pied."
 msgstr "Non c'è posto per mettere il piede."
+
+#: player/engins.gd
+msgid "La clé était sur le contact"
+msgstr "La chiave era nel quadro"
+
+#: player/engins.gd
+msgid "Elle démarre au quart de tour, comme en 2009."
+msgstr "Parte al primo colpo, come nel 2009."
+
+#: player/engins.gd world/volumes.gd
+msgid "Une voiture"
+msgstr "Un'auto"
+
+#: player/engins.gd world/gerants.gd world/props.gd
+msgid "Kastelberg"
+msgstr "Kastelberg"
 
 #: player/engins.gd
 msgid "Pas assez de pente"
@@ -1375,6 +1641,22 @@ msgid "La motoneige"
 msgstr "La motoslitta"
 
 #: player/engins.gd
+msgid "Remettre sur ses roues"
+msgstr "Rimetti sulle ruote"
+
+#: player/engins.gd
+msgid "Dégager la voiture"
+msgstr "Libera l'auto"
+
+#: player/engins.gd player/motoneige.gd
+msgid "Marche arrière"
+msgstr "Retromarcia"
+
+#: player/engins.gd
+msgid "Prendre le volant"
+msgstr "Mettiti al volante"
+
+#: player/engins.gd
 msgid "Relever la motoneige"
 msgstr "Raddrizzare la motoslitta"
 
@@ -1386,9 +1668,9 @@ msgstr "Prendere la motoslitta"
 msgid "Enlisée : recule, ou secoue avec le saut"
 msgstr "Bloccata: retromarcia, o scuotila con il salto"
 
-#: player/engins.gd player/motoneige.gd
-msgid "Marche arrière"
-msgstr "Retromarcia"
+#: player/figures.gd ui/hud.gd
+msgid "Saut"
+msgstr "Salto"
 
 #: player/gear_stats.gd world/snow_field.gd
 msgid "Poudreuse"
@@ -1538,9 +1820,457 @@ msgstr "Scarponi"
 msgid "Sac"
 msgstr "Zaino"
 
+#: player/skier_gear.gd
+msgid "Fine"
+msgstr "Snella"
+
+#: player/skier_gear.gd ui/settings.gd
+msgid "Moyenne"
+msgstr "Media"
+
+#: player/skier_gear.gd
+msgid "Large"
+msgstr "Larga"
+
+#: player/skier_gear.gd
+msgid "Cintrée"
+msgstr "Sinuosa"
+
 #: player/skier_model.gd world/silhouettes.gd data/materiel.json
 msgid "Gants"
 msgstr "Guanti"
+
+#: ui/accueil.gd ui/circuit_ui.gd ui/courses_ui.gd
+msgid "Continuer"
+msgstr "Continua"
+
+#: ui/accueil.gd
+msgid "Jouer"
+msgstr "Gioca"
+
+#: ui/accueil.gd ui/menu.gd ui/screens.gd ui/wardrobe.gd
+msgid "Vestiaire"
+msgstr "Spogliatoio"
+
+#: ui/accueil.gd ui/screens.gd ui/settings.gd
+msgid "Réglages"
+msgstr "Impostazioni"
+
+#: ui/accueil.gd
+msgid "Crédits"
+msgstr "Crediti"
+
+#: ui/accueil.gd
+msgid "%s, %d h %02d"
+msgstr "%s, %d:%02d"
+
+#: ui/accueil.gd
+msgid "Modifier mon skieur"
+msgstr "Modifica il mio sciatore"
+
+#: ui/accueil.gd
+msgid "Nom, pays, dossard, silhouette, peau et cheveux"
+msgstr "Nome, Paese, pettorale, corporatura, pelle e capelli"
+
+#: ui/accueil.gd
+msgid "N° %d"
+msgstr "N. %d"
+
+#: ui/aujourdhui.gd
+msgid "Aujourd'hui sur %s"
+msgstr "Oggi a %s"
+
+#: ui/aujourdhui.gd
+msgid "Aucune épreuve ici aujourd'hui."
+msgstr "Oggi qui non ci sono gare."
+
+#: ui/aujourdhui.gd ui/menu.gd
+msgid "Les pistes se préparent."
+msgstr "Si preparano le piste."
+
+#: ui/aujourdhui.gd
+msgid "Le temps est celui du jeu"
+msgstr "Il meteo è quello del gioco"
+
+#: ui/aujourdhui.gd
+msgid "Jeu hors connexion"
+msgstr "Gioco offline"
+
+#: ui/aujourdhui.gd
+msgid "Météo réelle indisponible pour le moment"
+msgstr "Meteo reale non disponibile al momento"
+
+#: ui/aujourdhui.gd
+msgid "Lecture de la météo réelle"
+msgstr "Lettura del meteo reale"
+
+#: ui/aujourdhui.gd
+msgid "%s, vent %d km/h"
+msgstr "%s, vento %d km/h"
+
+#: ui/aujourdhui.gd
+msgid "%d cm de neige au sol"
+msgstr "%d cm di neve al suolo"
+
+#: ui/aujourdhui.gd
+msgid "En direct, Open-Meteo"
+msgstr "In diretta, Open-Meteo"
+
+#: ui/aujourdhui.gd
+msgid "Il neige"
+msgstr "Nevica"
+
+#: ui/aujourdhui.gd
+msgid "Tempête de neige"
+msgstr "Tempesta di neve"
+
+#: ui/aujourdhui.gd world/sky.gd
+msgid "Brouillard"
+msgstr "Nebbia"
+
+#: ui/aujourdhui.gd
+msgid "Couvert"
+msgstr "Coperto"
+
+#: ui/aujourdhui.gd
+msgid "Nuageux"
+msgstr "Nuvoloso"
+
+#: ui/aujourdhui.gd
+msgid "Grand ciel bleu"
+msgstr "Cielo sereno"
+
+#: ui/chargement.gd
+msgid "En poudreuse, reste centré sur tes skis et laisse les spatules flotter, légères."
+msgstr "In neve fresca resta centrato sugli sci e lascia galleggiare le punte, leggere."
+
+#: ui/chargement.gd
+msgid "Regarde toujours où tu veux aller : le corps suit les yeux."
+msgstr "Guarda sempre dove vuoi andare: il corpo segue gli occhi."
+
+#: ui/chargement.gd
+msgid "Le skieur en aval est prioritaire : c'est à celui qui arrive par le haut de l'éviter."
+msgstr "Chi sta a valle ha la precedenza: tocca a chi arriva da monte evitarlo."
+
+#: ui/chargement.gd
+msgid "Genoux et chevilles souples : ce sont tes amortisseurs."
+msgstr "Ginocchia e caviglie morbide: sono i tuoi ammortizzatori."
+
+#: ui/chargement.gd
+msgid "Sur la glace, pas de gestes brusques. Attends que la carre morde."
+msgstr "Sul ghiaccio niente gesti bruschi. Aspetta che la lamina morda."
+
+#: ui/chargement.gd
+msgid "Pour freiner fort, mets les skis en travers et garde le buste face à la pente."
+msgstr "Per frenare forte metti gli sci di traverso e tieni il busto rivolto a valle."
+
+#: ui/chargement.gd
+msgid "Le virage finit ta vitesse : plus tu le prolonges, plus tu ralentis."
+msgstr "La curva controlla la velocità: più la prolunghi, più rallenti."
+
+#: ui/chargement.gd
+msgid "Mains devant et visibles : l'équilibre vient tout seul."
+msgstr "Mani avanti e visibili: l'equilibrio viene da sé."
+
+#: ui/chargement.gd
+msgid "À l'approche d'une bosse, plie les jambes pour l'absorber."
+msgstr "Vicino a una gobba piega le gambe per assorbirla."
+
+#: ui/chargement.gd
+msgid "À la réception d'un saut, atterris dans la pente et amortis avec les jambes."
+msgstr "Dopo un salto atterra in pendenza e ammortizza con le gambe."
+
+#: ui/chargement.gd
+msgid "Au soleil, la neige du matin est dure. Elle ramollit au fil des heures."
+msgstr "Al sole la neve del mattino è dura. Si ammorbidisce con le ore."
+
+#: ui/chargement.gd
+msgid "Au printemps, le bon moment, c'est quand la surface vient juste de ramollir."
+msgstr "In primavera il momento giusto è quando la superficie ha appena iniziato ad ammorbidirsi."
+
+#: ui/chargement.gd
+msgid "Dans le brouillard, longe les piquets de la piste : ils donnent la distance."
+msgstr "Nella nebbia segui le paline della pista: danno la distanza."
+
+#: ui/chargement.gd
+msgid "Les piquets orange plus hauts marquent le bord droit de la piste, en France."
+msgstr "In Francia le paline arancioni più alte segnano il bordo destro della pista."
+
+#: ui/chargement.gd
+msgid "Vert, bleu, rouge, noir : en France, la difficulté monte dans cet ordre."
+msgstr "Verde, blu, rosso, nero: in Francia la difficoltà sale in quest'ordine."
+
+#: ui/chargement.gd
+msgid "En hors-piste, sortez à plusieurs, avec DVA, pelle et sonde, et sachez vous en servir."
+msgstr "In fuoripista andate in gruppo, con ARTVA, pala e sonda, e sapendoli usare."
+
+#: ui/chargement.gd
+msgid "Le risque d'avalanche va de 1 à 5. À 3, il est déjà marqué."
+msgstr "Il pericolo di valanghe va da 1 a 5. A 3 è già marcato."
+
+#: ui/chargement.gd
+msgid "Après une chute de neige avec du vent, méfie-toi des pentes chargées."
+msgstr "Dopo una nevicata con vento, diffida dei pendii carichi."
+
+#: ui/chargement.gd
+msgid "La plupart des plaques partent dans des pentes de plus de 30 degrés."
+msgstr "La maggior parte dei lastroni si stacca su pendii oltre i 30 gradi."
+
+#: ui/chargement.gd
+msgid "Un seul skieur à la fois dans une pente douteuse, les autres en lieu sûr."
+msgstr "Uno sciatore alla volta su un pendio dubbio, gli altri al sicuro."
+
+#: ui/chargement.gd
+msgid "Pour t'arrêter, choisis le bord de la piste et un endroit bien visible d'en haut."
+msgstr "Per fermarti scegli il bordo della pista e un punto ben visibile dall'alto."
+
+#: ui/chargement.gd
+msgid "Sur le plat, garde ta vitesse : skis à plat et position ramassée."
+msgstr "Sul piano mantieni la velocità: sci piatti e posizione raccolta."
+
+#: ui/chargement.gd
+msgid "Un ski large flotte mieux. Un ski étroit change de carre plus vite."
+msgstr "Uno sci largo galleggia meglio. Uno stretto cambia lamina più in fretta."
+
+#: ui/chargement.gd
+msgid "Plus le rayon est court, plus le ski aime les petits virages."
+msgstr "Più il raggio è corto, più lo sci ama le curve strette."
+
+#: ui/chargement.gd
+msgid "En snowboard, regarde par-dessus l'épaule avant : la planche tournera."
+msgstr "In snowboard guarda oltre la spalla anteriore: la tavola girerà."
+
+#: ui/chargement.gd
+msgid "À la montée, les peaux tiennent mieux si le talon appuie bien sur la neige."
+msgstr "In salita le pelli tengono meglio se il tallone preme bene sulla neve."
+
+#: ui/chargement.gd
+msgid "Au téléski, laisse-toi tirer debout, sans t'asseoir sur la perche."
+msgstr "Sullo skilift lasciati tirare in piedi, senza sederti sul piattello."
+
+#: ui/chargement.gd
+msgid "Lève la barre du télésiège au panneau, spatules hautes à l'arrivée."
+msgstr "Alza la barra della seggiovia al cartello, punte alte all'arrivo."
+
+#: ui/chargement.gd
+msgid "Le froid gagne avec l'altitude : environ 6 degrés de moins tous les 1 000 mètres."
+msgstr "Il freddo cresce con la quota: circa 6 gradi in meno ogni 1000 metri."
+
+#: ui/chargement.gd
+msgid "Fatigué, on tombe plus. La dernière descente n'est jamais obligatoire."
+msgstr "Da stanchi si cade di più. L'ultima discesa non è mai obbligatoria."
+
+#: ui/chargement.gd
+msgid "En carving, incline les skis et laisse-les tailler la courbe, sans déraper."
+msgstr "Nel carving inclina gli sci e lasciali incidere la curva, senza derapare."
+
+#: ui/chargement.gd
+msgid "Entre deux arbres, regarde l'espace libre, jamais le tronc."
+msgstr "Tra due alberi guarda lo spazio libero, mai il tronco."
+
+#: ui/chargement.gd
+msgid "Conseil"
+msgstr "Consiglio"
+
+#: ui/chargement.gd ui/replay_view.gd ui/update_box.gd
+msgid "Annuler"
+msgstr "Annulla"
+
+#: ui/chargement.gd ui/menu.gd
+msgid "au plus bas"
+msgstr "punto più basso"
+
+#: ui/chargement.gd ui/menu.gd
+msgid "au plus haut"
+msgstr "punto più alto"
+
+#: ui/chargement.gd
+msgid "de pistes"
+msgstr "di piste"
+
+#: ui/chargement.gd
+msgid "là-bas en ce moment"
+msgstr "lì in questo momento"
+
+#: ui/choix_langue.gd
+msgid "Choisis ta langue"
+msgstr "Scegli la tua lingua"
+
+#: ui/choix_langue.gd
+msgid "Tu pourras la changer dans les réglages."
+msgstr "Potrai cambiarla nelle impostazioni."
+
+#: ui/circuit_ui.gd
+msgid "Grand Circuit"
+msgstr "Grande Circuito"
+
+#: ui/circuit_ui.gd
+msgid "Skicross"
+msgstr "Skicross"
+
+#: ui/circuit_ui.gd
+msgid "Slopestyle"
+msgstr "Slopestyle"
+
+#: ui/circuit_ui.gd
+msgid "Big air"
+msgstr "Big air"
+
+#: ui/circuit_ui.gd
+msgid "Huitièmes de finale"
+msgstr "Ottavi di finale"
+
+#: ui/circuit_ui.gd
+msgid "Quarts de finale"
+msgstr "Quarti di finale"
+
+#: ui/circuit_ui.gd
+msgid "Demi-finales"
+msgstr "Semifinali"
+
+#: ui/circuit_ui.gd
+msgid "Finales"
+msgstr "Finali"
+
+#: ui/circuit_ui.gd
+msgid "Une saison entière, de station en station. Chaque épreuve donne des points, sur le même barème pour toutes. Le meilleur total gagne le globe."
+msgstr "Un'intera stagione, di stazione in stazione. Ogni gara dà punti, con la stessa scala per tutte. Il totale migliore vince la coppa di cristallo."
+
+#: ui/circuit_ui.gd
+msgid "Commencer la saison"
+msgstr "Inizia la stagione"
+
+#: ui/circuit_ui.gd ui/courses_ui.gd ui/map_view.gd ui/screens.gd
+msgid "Fermer"
+msgstr "Chiudi"
+
+#: ui/circuit_ui.gd
+msgid "Étape %d sur %d : %s, %s"
+msgstr "Tappa %d di %d: %s, %s"
+
+#: ui/circuit_ui.gd
+msgid "Classement"
+msgstr "Classifica"
+
+#: ui/circuit_ui.gd
+msgid "Général"
+msgstr "Generale"
+
+#: ui/circuit_ui.gd ui/courses_ui.gd ui/map_view.gd
+msgid "Pas encore courue."
+msgstr "Non ancora corsa."
+
+#: ui/circuit_ui.gd
+msgid "Points"
+msgstr "Punti"
+
+#: ui/circuit_ui.gd ui/courses_ui.gd
+msgid "Écart"
+msgstr "Distacco"
+
+#: ui/circuit_ui.gd ui/menu.gd
+msgid "Prendre le départ"
+msgstr "Vai alla partenza"
+
+#: ui/circuit_ui.gd
+msgid "Voir le globe"
+msgstr "Guarda la coppa"
+
+#: ui/circuit_ui.gd
+msgid "Abandonner la saison"
+msgstr "Abbandona la stagione"
+
+#: ui/circuit_ui.gd
+msgid "Tout effacer ?"
+msgstr "Cancellare tutto?"
+
+#: ui/circuit_ui.gd
+msgid "%s, manche %d sur %d"
+msgstr "%s, manche %d di %d"
+
+#: ui/circuit_ui.gd
+msgid "Hors course"
+msgstr "Fuori gara"
+
+#: ui/circuit_ui.gd
+msgid "Place %d sur %d"
+msgstr "Posto %d su %d"
+
+#: ui/circuit_ui.gd
+msgid "%s, %d point"
+msgid_plural "%s, %d points"
+msgstr[0] "%s, %d punto"
+msgstr[1] "%s, %d punti"
+
+#: ui/circuit_ui.gd
+msgid "Temps"
+msgstr "Tempo"
+
+#: ui/circuit_ui.gd
+msgid "Note sur %d"
+msgstr "Voto su %d"
+
+#: ui/circuit_ui.gd
+msgid "sorti"
+msgstr "fuori"
+
+#: ui/circuit_ui.gd
+msgid "Refaire la manche"
+msgstr "Ripeti la manche"
+
+#: ui/circuit_ui.gd
+msgid "Tu regardes la suite : ton skicross est fini."
+msgstr "Guardi il seguito: il tuo skicross è finito."
+
+#: ui/circuit_ui.gd
+msgid "%s : les deux premiers de ta série passent au tour suivant."
+msgstr "%s: i primi due della tua batteria passano al turno successivo."
+
+#: ui/circuit_ui.gd
+msgid "Petite finale : pour les places 5 à 8."
+msgstr "Finale di consolazione: per i posti dal 5 all'8."
+
+#: ui/circuit_ui.gd
+msgid "Grande finale : pour la victoire."
+msgstr "Finalissima: per la vittoria."
+
+#: ui/circuit_ui.gd
+msgid "Skicross terminé : place %d sur %d"
+msgstr "Skicross finito: posto %d su %d"
+
+#: ui/circuit_ui.gd
+msgid "Petite finale"
+msgstr "Finale di consolazione"
+
+#: ui/circuit_ui.gd
+msgid "Grande finale"
+msgstr "Finalissima"
+
+#: ui/circuit_ui.gd
+msgid "Le globe est à toi"
+msgstr "La coppa è tua"
+
+#: ui/circuit_ui.gd
+msgid "Fin de saison"
+msgstr "Fine della stagione"
+
+#: ui/circuit_ui.gd
+msgid "Place %d sur %d, avec %d point."
+msgid_plural "Place %d sur %d, avec %d points."
+msgstr[0] "Posto %d su %d, con %d punto."
+msgstr[1] "Posto %d su %d, con %d punti."
+
+#: ui/circuit_ui.gd
+msgid "Tu n'as marqué aucun point cette saison."
+msgstr "Non hai fatto punti in questa stagione."
+
+#: ui/circuit_ui.gd
+msgid "Petit globe : %s"
+msgstr "Coppa di specialità: %s"
+
+#: ui/circuit_ui.gd
+msgid "Nouvelle saison"
+msgstr "Nuova stagione"
 
 #: ui/collection.gd ui/screens.gd
 msgid "Objectifs"
@@ -1611,6 +2341,10 @@ msgid "Tenue et matériel choisis pour le jeu."
 msgstr "Abbigliamento e attrezzatura scelti per il gioco."
 
 #: ui/collection.gd
+msgid "D'après %s"
+msgstr "Basato su %s"
+
+#: ui/collection.gd
 msgid "À trouver"
 msgstr "Da trovare"
 
@@ -1618,7 +2352,15 @@ msgstr "Da trovare"
 msgid "Épreuves, %s"
 msgstr "Gare, %s"
 
+#: ui/courses_ui.gd ui/menu.gd ui/settings.gd
+msgid "Niveau des rivaux"
+msgstr "Livello dei rivali"
+
 #: ui/courses_ui.gd
+msgid "Fantômes"
+msgstr "Fantasmi"
+
+#: ui/courses_ui.gd ui/menu.gd
 msgid "Aucune piste assez longue pour une épreuve ici."
 msgstr "Qui nessuna pista è abbastanza lunga per una gara."
 
@@ -1626,41 +2368,27 @@ msgstr "Qui nessuna pista è abbastanza lunga per una gara."
 msgid "Partir tout de suite"
 msgstr "Partire subito"
 
-#: ui/courses_ui.gd
-msgid "Mon identité"
-msgstr "La mia identità"
+#: ui/courses_ui.gd ui/menu.gd
+msgid "Compétition"
+msgstr "Competizione"
 
-#: ui/courses_ui.gd ui/map_view.gd ui/screens.gd
-msgid "Fermer"
-msgstr "Chiudi"
-
-#: ui/courses_ui.gd
-msgid "Nom"
-msgstr "Nome"
+#: ui/courses_ui.gd ui/identite.gd ui/menu.gd ui/wardrobe.gd
+msgid "Mon skieur"
+msgstr "Il mio sciatore"
 
 #: ui/courses_ui.gd
-msgid "Dossard"
-msgstr "Pettorale"
-
-#: ui/courses_ui.gd
-msgid "Pays : %s"
-msgstr "Paese: %s"
-
-#: ui/courses_ui.gd
-msgid "Valider"
-msgstr "Conferma"
+msgid "Piste %s, rivaux : %s"
+msgstr "Pista: %s, rivali: %s"
 
 #: ui/courses_ui.gd ui/direct.gd ui/map_view.gd
 msgid "%s, %d m de dénivelé"
 msgstr "%s, %d m di dislivello"
 
-#: ui/courses_ui.gd ui/map_view.gd
-msgid "Pas encore courue."
-msgstr "Non ancora corsa."
-
-#: ui/courses_ui.gd ui/direct.gd
-msgid "Arrivée"
-msgstr "Arrivo"
+#: ui/courses_ui.gd
+msgid "Ton meilleur : %s, en %d essai"
+msgid_plural "Ton meilleur : %s, en %d essais"
+msgstr[0] "Il tuo migliore: %s, in %d tentativo"
+msgstr[1] "Il tuo migliore: %s, in %d tentativi"
 
 #: ui/courses_ui.gd
 msgid "Médaille de bronze"
@@ -1678,9 +2406,15 @@ msgstr "Medaglia d'oro"
 msgid "nouveau record"
 msgstr "nuovo record"
 
-#: ui/courses_ui.gd ui/menu.gd
-msgid "Continuer"
-msgstr "Continua"
+#: ui/courses_ui.gd
+msgid "record : %s"
+msgstr "record: %s"
+
+#: ui/courses_ui.gd
+msgid "%d porte manquée : %d s ajoutées."
+msgid_plural "%d portes manquées : %d s ajoutées."
+msgstr[0] "%d porta saltata: %d s aggiunti."
+msgstr[1] "%d porte saltate: %d s aggiunti."
 
 #: ui/courses_ui.gd
 msgid "Recommencer"
@@ -1690,9 +2424,9 @@ msgstr "Ricomincia"
 msgid "Programme"
 msgstr "Programma"
 
-#: ui/courses_ui.gd
-msgid "Écart"
-msgstr "Distacco"
+#: ui/courses_ui.gd ui/identite.gd
+msgid "Dossard"
+msgstr "Pettorale"
 
 #: ui/courses_ui.gd
 msgid "égalité"
@@ -1703,36 +2437,44 @@ msgid "à suivre"
 msgstr "prossima"
 
 #: ui/courses_ui.gd ui/direct.gd
-msgid "%s %d sur %d"
-msgstr "%s %d di %d"
+msgid "Balise %d sur %d"
+msgstr "Boa %d di %d"
 
-#: ui/courses_ui.gd ui/direct.gd data/materiel.json
-msgid "Balise"
-msgstr "Boa"
-
-#: ui/courses_ui.gd ui/direct.gd
-msgid "Porte"
-msgstr "Porta"
+#: ui/courses_ui.gd ui/direct.gd ui/hud.gd
+msgid "Porte %d sur %d"
+msgstr "Porta %d di %d"
 
 #: ui/courses_ui.gd ui/direct.gd
 msgid "Ligne libre jusqu'à l'arrivée"
 msgstr "Linea libera fino al traguardo"
 
-#: ui/courses_ui.gd ui/direct.gd
-msgid "Encore %d s"
-msgstr "Ancora %d s"
-
 #: ui/courses_ui.gd
-msgid "Partez"
-msgstr "Via"
+msgid "%s au signal pour pousser"
+msgstr "%s al segnale per spingere"
 
 #: ui/courses_ui.gd
 msgid "%s : sortir la voile"
 msgstr "%s: aprire la vela"
 
+#: ui/courses_ui.gd
+msgid "%s : recommencer     %s : quitter"
+msgstr "%s: ricomincia     %s: esci"
+
+#: ui/courses_ui.gd
+msgid "%s : recommencer ou quitter"
+msgstr "%s: ricomincia o esci"
+
+#: ui/courses_ui.gd
+msgid "%s : refaire la manche, une fois par étape     %s : abandonner la manche"
+msgstr "%s: ripeti la manche, una volta per tappa     %s: abbandona la manche"
+
 #: ui/direct.gd
 msgid "Grand Domaine en direct"
 msgstr "Grand Domaine in diretta"
+
+#: ui/direct.gd
+msgid "Porte manquée : +%d s"
+msgstr "Porta saltata: +%d s"
 
 #: ui/direct.gd
 msgid "Intermédiaire %d : %s"
@@ -1745,6 +2487,30 @@ msgstr "Vincitore"
 #: ui/direct.gd
 msgid "Arrivée, à %s du premier"
 msgstr "Arrivo, a %s dal primo"
+
+#: ui/direct.gd
+msgid "Photo-finish, %s sur %s"
+msgstr "Fotofinish, %s su %s"
+
+#: ui/direct.gd
+msgid "%s, %d s de pénalité"
+msgstr "%s, %d s di penalità"
+
+#: ui/direct.gd
+msgid "%s, %s à %d m devant"
+msgstr "%s, %s %d m avanti"
+
+#: ui/direct.gd
+msgid "%s, %s à %d m derrière"
+msgstr "%s, %s %d m indietro"
+
+#: ui/direct.gd
+msgid "1er"
+msgstr "1º"
+
+#: ui/direct.gd
+msgid "%de"
+msgstr "%dº"
 
 #: ui/direct.gd
 msgid "Passer : n'importe quelle touche"
@@ -1839,10 +2605,6 @@ msgid "Repartir"
 msgstr "Ripartire"
 
 #: ui/hud.gd
-msgid "Porte %d sur %d"
-msgstr "Porta %d di %d"
-
-#: ui/hud.gd
 msgid "Fin du domaine"
 msgstr "Fine del comprensorio"
 
@@ -1862,9 +2624,101 @@ msgstr "%s, %s di dislivello"
 msgid "Neige naturelle"
 msgstr "Neve naturale"
 
+#: ui/hud.gd
+msgid "%s points"
+msgstr "%s punti"
+
+#: ui/identite.gd
+msgid "Très claire"
+msgstr "Molto chiara"
+
+#: ui/identite.gd
+msgid "Claire"
+msgstr "Chiara"
+
+#: ui/identite.gd
+msgid "Mate"
+msgstr "Olivastra"
+
+#: ui/identite.gd
+msgid "Brune"
+msgstr "Bruna"
+
+#: ui/identite.gd
+msgid "Foncée"
+msgstr "Scura"
+
+#: ui/identite.gd
+msgid "Très foncée"
+msgstr "Molto scura"
+
+#: ui/identite.gd
+msgid "Noirs"
+msgstr "Neri"
+
+#: ui/identite.gd
+msgid "Bruns"
+msgstr "Bruni"
+
+#: ui/identite.gd
+msgid "Châtains"
+msgstr "Castani"
+
+#: ui/identite.gd
+msgid "Blond foncé"
+msgstr "Biondo scuro"
+
+#: ui/identite.gd
+msgid "Blonds"
+msgstr "Biondi"
+
+#: ui/identite.gd
+msgid "Roux"
+msgstr "Rossi"
+
+#: ui/identite.gd
+msgid "Gris"
+msgstr "Grigi"
+
+#: ui/identite.gd
+msgid "Nom"
+msgstr "Nome"
+
+#: ui/identite.gd
+msgid "Ton nom"
+msgstr "Il tuo nome"
+
+#: ui/identite.gd
+msgid "Silhouette"
+msgstr "Corporatura"
+
+#: ui/identite.gd
+msgid "Peau"
+msgstr "Pelle"
+
+#: ui/identite.gd ui/replay_view.gd
+msgid "Cheveux"
+msgstr "Capelli"
+
+#: ui/identite.gd
+msgid "Chercher un pays"
+msgstr "Cerca un Paese"
+
+#: ui/identite.gd
+msgid "Terminé"
+msgstr "Fatto"
+
 #: ui/kit.gd ui/wardrobe.gd world/props.gd
 msgid "Piste"
 msgstr "Pista"
+
+#: ui/kit.gd
+msgid "%s m"
+msgstr "%s m"
+
+#: ui/kit.gd
+msgid "%s km"
+msgstr "%s km"
 
 #: ui/map_view.gd
 msgid "Remettre le nord en haut"
@@ -1891,6 +2745,14 @@ msgid "Y aller"
 msgstr "Vai"
 
 #: ui/map_view.gd
+msgid "%s, déjà descendue"
+msgstr "%s, già scesa"
+
+#: ui/map_view.gd
+msgid "%s, à descendre"
+msgstr "%s, da scendere"
+
+#: ui/map_view.gd
 msgid "Piste sans nom"
 msgstr "Pista senza nome"
 
@@ -1905,6 +2767,14 @@ msgstr "pendenza max."
 #: ui/map_view.gd
 msgid "Pente moyenne : %d %%"
 msgstr "Pendenza media: %d %%"
+
+#: ui/map_view.gd
+msgid "%s, gare de départ"
+msgstr "%s, stazione di partenza"
+
+#: ui/map_view.gd
+msgid "%s, gare d'arrivée"
+msgstr "%s, stazione di arrivo"
 
 #: ui/map_view.gd
 msgid "altitude ici"
@@ -1933,6 +2803,14 @@ msgstr "Vera area snowpark, strutture del gioco."
 #: ui/map_view.gd
 msgid "Ajouté pour le jeu."
 msgstr "Aggiunto per il gioco."
+
+#: ui/map_view.gd
+msgid "Ton meilleur : %s"
+msgstr "Il tuo migliore: %s"
+
+#: ui/map_view.gd
+msgid "%s, à suivre"
+msgstr "%s, da seguire"
 
 #: ui/map_view.gd
 msgid "Ton repère"
@@ -1982,37 +2860,17 @@ msgstr "Mezzogiorno"
 msgid "Couchant"
 msgstr "Tramonto"
 
-#: ui/menu.gd
+#: ui/menu.gd data/materiel.json
 msgid "Nuit"
 msgstr "Notte"
 
 #: ui/menu.gd
+msgid "Chercher une station, un pays"
+msgstr "Cerca una stazione o un paese"
+
+#: ui/menu.gd
 msgid "Aucune station de ce nom."
 msgstr "Nessuna stazione con questo nome."
-
-#: ui/menu.gd
-msgid "Jouer"
-msgstr "Gioca"
-
-#: ui/menu.gd ui/screens.gd
-msgid "Carte du monde"
-msgstr "Mappa del mondo"
-
-#: ui/menu.gd ui/screens.gd ui/wardrobe.gd
-msgid "Vestiaire"
-msgstr "Spogliatoio"
-
-#: ui/menu.gd ui/screens.gd ui/settings.gd
-msgid "Réglages"
-msgstr "Impostazioni"
-
-#: ui/menu.gd
-msgid "Crédits"
-msgstr "Crediti"
-
-#: ui/menu.gd
-msgid "Chausser les skis"
-msgstr "Metti gli sci"
 
 #: ui/menu.gd
 msgid "Station"
@@ -2022,37 +2880,61 @@ msgstr "Stazione"
 msgid "Choisir sur la carte"
 msgstr "Scegli sulla mappa"
 
+#: ui/menu.gd ui/replay_view.gd
+msgid "Libre"
+msgstr "Libera"
+
+#: ui/menu.gd
+msgid "Toute la station, à ton rythme"
+msgstr "Tutta la stazione, al tuo ritmo"
+
+#: ui/menu.gd ui/screens.gd ui/settings.gd
+msgid "Épreuves"
+msgstr "Gare"
+
+#: ui/menu.gd
+msgid "Courses du jour et médailles"
+msgstr "Gare di oggi e medaglie"
+
+#: ui/menu.gd
+msgid "Le Grand Circuit, une saison entière"
+msgstr "Il Grande Circuito, un'intera stagione"
+
+#: ui/menu.gd
+msgid "Chausser les skis"
+msgstr "Metti gli sci"
+
 #: ui/menu.gd ui/screens.gd
 msgid "Heure"
 msgstr "Ora"
-
-#: ui/menu.gd ui/screens.gd ui/settings.gd
-msgid "Météo"
-msgstr "Meteo"
-
-#: ui/menu.gd ui/screens.gd
-msgid "Changeante"
-msgstr "Variabile"
 
 #: ui/menu.gd
 msgid "Matériel"
 msgstr "Attrezzatura"
 
-#: ui/menu.gd data/materiel.json
+#: ui/menu.gd ui/wardrobe.gd data/materiel.json
 msgid "Skis"
 msgstr "Sci"
 
-#: ui/menu.gd data/legendes.json
+#: ui/menu.gd ui/wardrobe.gd data/legendes.json
 msgid "Snowboard"
 msgstr "Snowboard"
 
 #: ui/menu.gd
-msgid "Chausser le snowboard"
-msgstr "Metti lo snowboard"
+msgid "Changeante"
+msgstr "Variabile"
+
+#: ui/menu.gd ui/settings.gd
+msgid "Réelle"
+msgstr "Reale"
+
+#: ui/menu.gd ui/settings.gd
+msgid "Météo"
+msgstr "Meteo"
 
 #: ui/menu.gd
-msgid "Chercher une station, un pays"
-msgstr "Cerca una stazione o un paese"
+msgid "Chausser le snowboard"
+msgstr "Metti lo snowboard"
 
 #: ui/menu.gd
 msgid "pistes nommées"
@@ -2067,14 +2949,6 @@ msgid "remontées"
 msgstr "impianti"
 
 #: ui/menu.gd
-msgid "au plus bas"
-msgstr "punto più basso"
-
-#: ui/menu.gd
-msgid "au plus haut"
-msgstr "punto più alto"
-
-#: ui/menu.gd
 msgid "Pas encore explorée"
 msgstr "Non ancora esplorata"
 
@@ -2087,8 +2961,8 @@ msgid "%d sur %d pistes descendues"
 msgstr "%d piste percorse su %d"
 
 #: ui/menu.gd
-msgid "On prépare les pistes"
-msgstr "Prepariamo le piste"
+msgid "Cette station n'a pas pu être lue. Choisis-en une autre."
+msgstr "Impossibile leggere questa stazione. Scegline un'altra."
 
 #: ui/menu.gd
 msgid "%d sur %d pistes"
@@ -2110,17 +2984,9 @@ msgstr "Bordo pista"
 msgid "Vue du skieur"
 msgstr "Vista dello sciatore"
 
-#: ui/replay_view.gd
-msgid "Libre"
-msgstr "Libera"
-
 #: ui/replay_view.gd world/silhouettes.gd
 msgid "Bonnet"
 msgstr "Berretto"
-
-#: ui/replay_view.gd
-msgid "Cheveux"
-msgstr "Capelli"
 
 #: ui/replay_view.gd
 msgid "Lunettes"
@@ -2190,7 +3056,7 @@ msgstr "Vola"
 msgid "Descendre, monter"
 msgstr "Scendi, sali"
 
-#: ui/replay_view.gd
+#: ui/replay_view.gd ui/settings.gd
 msgid "Clic droit"
 msgstr "Clic destro"
 
@@ -2213,10 +3079,6 @@ msgstr "Estratto di %s s"
 #: ui/replay_view.gd
 msgid "Lecture"
 msgstr "Riproduzione"
-
-#: ui/replay_view.gd ui/update_box.gd
-msgid "Annuler"
-msgstr "Annulla"
 
 #: ui/replay_view.gd
 msgid "Image %d sur %d. Encore %d s environ."
@@ -2241,6 +3103,10 @@ msgstr "Rilievo, piste e impianti vengono da dati reali, in scala 1:1. Questo gi
 #: ui/screens.gd
 msgid "Données météo : Open-Meteo.com (https://open-meteo.com/), CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/), converties pour le jeu."
 msgstr "Dati meteo: Open-Meteo.com (https://open-meteo.com/), CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/), convertiti per il gioco."
+
+#: ui/screens.gd
+msgid "Carte du monde"
+msgstr "Mappa del mondo"
 
 #: ui/screens.gd
 msgid "Côtes, lacs, fleuves, glaciers et frontières : Natural Earth, domaine public. Relief et fonds marins : NOAA, ETOPO 2022, domaine public. naturalearthdata.com, doi.org/10.25921/fd45-gt74"
@@ -2301,6 +3167,14 @@ msgstr "Natural Resources Canada, HRDEM, via Mapterhorn, Open Government Licence
 #: ui/screens.gd
 msgid "Neal et Hawker (2023), FABDEM V1-2, CC BY-NC-SA 4.0, usage non commercial. doi.org/10.5523/bris.s5hqmjcdj8yo2ibzi9b4ew3sn"
 msgstr "Neal e Hawker (2023), FABDEM V1-2, CC BY-NC-SA 4.0, uso non commerciale. doi.org/10.5523/bris.s5hqmjcdj8yo2ibzi9b4ew3sn"
+
+#: ui/screens.gd
+msgid "Police chinoise"
+msgstr "Carattere cinese"
+
+#: ui/screens.gd
+msgid "Noto Sans SC, Google et Adobe, licence SIL OFL 1.1"
+msgstr "Noto Sans SC, Google e Adobe, licenza SIL OFL 1.1"
 
 #: ui/screens.gd
 msgid "Drapeaux"
@@ -2375,18 +3249,22 @@ msgid "Reprendre"
 msgstr "Riprendi"
 
 #: ui/screens.gd
-msgid "Menu principal"
-msgstr "Menu principale"
+msgid "Recommencer l'épreuve"
+msgstr "Ricomincia la gara"
 
 #: ui/screens.gd
-msgid "Météo réelle : elle suit le temps de la vraie station. À changer dans Réglages, Jeu."
-msgstr "Meteo reale: segue il tempo della vera stazione. Si cambia in Impostazioni, Gioco."
+msgid "Quitter l'épreuve"
+msgstr "Esci dalla gara"
+
+#: ui/screens.gd
+msgid "Menu principal"
+msgstr "Menu principale"
 
 #: ui/screens.gd
 msgid "Carnet, %s"
 msgstr "Taccuino, %s"
 
-#: ui/screens.gd
+#: ui/screens.gd ui/settings.gd
 msgid "Toutes"
 msgstr "Tutte"
 
@@ -2406,10 +3284,6 @@ msgstr "Nessuna pista percorsa per ora. Una pista conta quando ne hai seguito la
 msgid "Tout est descendu dans cette station."
 msgstr "Hai percorso tutto in questa stazione."
 
-#: ui/screens.gd ui/settings.gd
-msgid "Épreuves"
-msgstr "Gare"
-
 #: ui/screens.gd
 msgid "pistes descendues"
 msgstr "piste percorse"
@@ -2421,6 +3295,14 @@ msgstr "Leggende incontrate"
 #: ui/screens.gd
 msgid "Plus long saut"
 msgstr "Salto più lungo"
+
+#: ui/screens.gd
+msgid "%.1f s"
+msgstr "%.1f s"
+
+#: ui/screens.gd
+msgid "descendue"
+msgstr "scesa"
 
 #: ui/screens.gd
 msgid "à descendre"
@@ -2438,7 +3320,7 @@ msgstr "Vedi sulla mappa"
 msgid "Données et crédits"
 msgstr "Dati e crediti"
 
-#: ui/screens.gd
+#: ui/screens.gd world/world.gd
 msgid "Relief"
 msgstr "Rilievo"
 
@@ -2541,10 +3423,6 @@ msgstr "Dimensione a cui viene calcolata la montagna. Sotto il 100 % è più sf
 #: ui/settings.gd
 msgid "Lissage des bords"
 msgstr "Levigatura dei bordi"
-
-#: ui/settings.gd
-msgid "Aucun"
-msgstr "Nessuna"
 
 #: ui/settings.gd
 msgid "Léger"
@@ -2672,7 +3550,7 @@ msgstr "Semplice"
 
 #: ui/settings.gd
 msgid "Fin"
-msgstr "Fine"
+msgstr "Alta"
 
 #: ui/settings.gd
 msgid "Très fin"
@@ -2689,10 +3567,6 @@ msgstr "Vegetazione al suolo"
 #: ui/settings.gd
 msgid "Rare"
 msgstr "Rada"
-
-#: ui/settings.gd
-msgid "Moyenne"
-msgstr "Media"
 
 #: ui/settings.gd
 msgid "Dense"
@@ -2819,8 +3693,20 @@ msgid "Annuler mes ajustements"
 msgstr "Annulla le mie modifiche"
 
 #: ui/settings.gd
+msgid "%s (ajustée)"
+msgstr "%s (modificata)"
+
+#: ui/settings.gd
 msgid "images par seconde dans ce menu. Pour juger la fluidité, ouvre cette page depuis la pause, sur la montagne."
 msgstr "fotogrammi al secondo in questo menu. Per giudicare la fluidità, apri questa pagina dalla pausa, in montagna."
+
+#: ui/settings.gd
+msgid "images par seconde, montagne calculée en %d × %d."
+msgstr "fotogrammi al secondo, montagna calcolata a %d × %d."
+
+#: ui/settings.gd
+msgid "Image la plus lente : %d ms."
+msgstr "Fotogramma più lento: %d ms."
 
 #: ui/settings.gd
 msgid "Volume général"
@@ -2859,6 +3745,50 @@ msgid "La manette vibre sur la neige dure, dans les dérapages et aux réception
 msgstr "Il controller vibra sulla neve dura, nelle derapate e agli atterraggi."
 
 #: ui/settings.gd
+msgid "Engins et figures"
+msgstr "Mezzi e trick"
+
+#: ui/settings.gd
+msgid "Appeler la motoneige, y monter ou en descendre"
+msgstr "Chiama la motoslitta, sali o scendi"
+
+#: ui/settings.gd
+msgid "Déployer ou replier le parapente"
+msgstr "Apri o ripiega il parapendio"
+
+#: ui/settings.gd
+msgid "Garder puis lâcher pour sauter. En l'air :"
+msgstr "Tieni premuto e rilascia per saltare. In aria:"
+
+#: ui/settings.gd
+msgid "Tourner à plat (360, 540…)"
+msgstr "Rotazione piatta (360, 540…)"
+
+#: ui/settings.gd
+msgid "Saut périlleux avant, arrière"
+msgstr "Salto mortale avanti, indietro"
+
+#: ui/settings.gd
+msgid "Petit saut, touche tenue : glisser sur les spatules (nose butter)"
+msgstr "Piccolo salto, tasto premuto: scivola sulle punte (nose butter)"
+
+#: ui/settings.gd
+msgid "Petit saut, touche tenue : glisser sur les talons (tail butter)"
+msgstr "Piccolo salto, tasto premuto: scivola sulle code (tail butter)"
+
+#: ui/settings.gd
+msgid "Clic gauche"
+msgstr "Clic sinistro"
+
+#: ui/settings.gd
+msgid "Attraper les skis ou la planche (grab)"
+msgstr "Afferra gli sci o la tavola (grab)"
+
+#: ui/settings.gd
+msgid "Repose-toi droit, dans la pente : une figure compte seulement si tu restes debout."
+msgstr "Atterra dritto, in pendenza: un trick conta solo se resti in piedi."
+
+#: ui/settings.gd
 msgid "Touches"
 msgstr "Tasti"
 
@@ -2882,7 +3812,7 @@ msgstr "Controller"
 msgid "Fixe"
 msgstr "Fisso"
 
-#: ui/settings.gd
+#: ui/settings.gd data/materiel.json
 msgid "D'origine"
 msgstr "Predefinito"
 
@@ -2907,8 +3837,16 @@ msgid "Ne rien changer"
 msgstr "Non cambiare nulla"
 
 #: ui/settings.gd
-msgid "« %s »"
-msgstr "«%s»"
+msgid "%s : touches d'origine."
+msgstr "%s: tasti originali."
+
+#: ui/settings.gd
+msgid "%s : touches d'origine. Échange fait avec : %s."
+msgstr "%s: tasti originali. Scambio con: %s."
+
+#: ui/settings.gd
+msgid "manette"
+msgstr "controller"
 
 #: ui/settings.gd
 msgid "clavier ou souris"
@@ -2951,6 +3889,18 @@ msgid "Toujours"
 msgstr "Sempre"
 
 #: ui/settings.gd
+msgid "Annonces sur le côté"
+msgstr "Avvisi laterali"
+
+#: ui/settings.gd
+msgid "« Essentielles » : la sécurité, les épreuves et ce que tu viens de réussir. « Toutes » ajoute les découvertes et les petites aides."
+msgstr "«Essenziali»: la sicurezza, le gare e ciò che hai appena fatto. «Tutte» aggiunge le scoperte e i piccoli aiuti."
+
+#: ui/settings.gd
+msgid "Essentielles"
+msgstr "Essenziali"
+
+#: ui/settings.gd
 msgid "Symboles sur le plan des pistes"
 msgstr "Simboli sulla mappa delle piste"
 
@@ -2973,6 +3923,14 @@ msgstr "Scosse della camera"
 #: ui/settings.gd
 msgid "L'image tremble aux réceptions de saut et aux chutes."
 msgstr "L'immagine trema agli atterraggi e alle cadute."
+
+#: ui/settings.gd
+msgid "Langue"
+msgstr "Lingua"
+
+#: ui/settings.gd
+msgid "Change tous les textes tout de suite."
+msgstr "Cambia subito tutti i testi."
 
 #: ui/settings.gd
 msgid "Vitesse de la journée"
@@ -3011,16 +3969,16 @@ msgid "Du jeu"
 msgstr "Del gioco"
 
 #: ui/settings.gd
-msgid "Réelle"
-msgstr "Reale"
-
-#: ui/settings.gd
 msgid "Heure de la station"
 msgstr "Ora della stazione"
 
 #: ui/settings.gd
 msgid "« Réelle » suit l'heure locale de la vraie station. Agit seulement avec la météo réelle."
 msgstr "«Reale» segue l'ora locale della vera stazione. Agisce solo con il meteo reale."
+
+#: ui/settings.gd
+msgid "Dans les épreuves : la force de tes adversaires et les temps des médailles."
+msgstr "Nelle gare: la forza degli avversari e i tempi delle medaglie."
 
 #: ui/settings.gd
 msgid "Présentation télé"
@@ -3103,8 +4061,44 @@ msgid "Ensembles"
 msgstr "Completi"
 
 #: ui/wardrobe.gd
+msgid "Mes tenues"
+msgstr "I miei completi"
+
+#: ui/wardrobe.gd
 msgid "Fiche"
 msgstr "Scheda"
+
+#: ui/wardrobe.gd
+msgid "Garde ici la tenue que tu portes : écris son nom, puis « Enregistrer ». Tu la retrouveras d'un appui."
+msgstr "Conserva qui il completo che indossi: scrivi il nome, poi «Salva». Lo ritroverai con un tocco."
+
+#: ui/wardrobe.gd
+msgid "Tenue %d"
+msgstr "Completo %d"
+
+#: ui/wardrobe.gd
+msgid "Nom de la tenue"
+msgstr "Nome del completo"
+
+#: ui/wardrobe.gd
+msgid "Enregistrer"
+msgstr "Salva"
+
+#: ui/wardrobe.gd
+msgid "Supprimer"
+msgstr "Elimina"
+
+#: ui/wardrobe.gd
+msgid "Appuie encore pour supprimer"
+msgstr "Premi ancora per eliminare"
+
+#: ui/wardrobe.gd
+msgid "Remplacer par la tenue portée"
+msgstr "Sostituisci con il completo attuale"
+
+#: ui/wardrobe.gd
+msgid "La tenue que tu portes en ce moment."
+msgstr "Il completo che indossi ora."
 
 #: ui/wardrobe.gd
 msgid "Trait jaune : ce que tu portes."
@@ -3115,12 +4109,20 @@ msgid "Coloris"
 msgstr "Colori"
 
 #: ui/wardrobe.gd
+msgid "Couleur propre au jeu"
+msgstr "Colore creato per il gioco"
+
+#: ui/wardrobe.gd
 msgid "Collection %s"
 msgstr "Collezione %s"
 
 #: ui/wardrobe.gd
 msgid "Stick D"
 msgstr "Stick des."
+
+#: ui/wardrobe.gd
+msgid "Faire tourner"
+msgstr "Ruotare"
 
 #: ui/wardrobe.gd
 msgid "Approcher"
@@ -3152,7 +4154,7 @@ msgstr "America del Nord"
 
 #: ui/world_map.gd data/monde/stations.json
 msgid "Amérique du Sud"
-msgstr "America meridionale"
+msgstr "America del Sud"
 
 #: ui/world_map.gd data/monde/stations.json
 msgid "Asie"
@@ -3190,7 +4192,7 @@ msgstr "Un gradino d'ingresso"
 msgid "Un sas d'entrée"
 msgstr "Una bussola d'ingresso"
 
-#: world/architecture.gd
+#: world/architecture.gd world/kastelberg.gd
 msgid "Un poteau"
 msgstr "Un palo"
 
@@ -3299,6 +4301,10 @@ msgstr "Fuori dalla valanga"
 #: world/avalanche.gd
 msgid "Le dépôt est resté plus bas."
 msgstr "Il deposito è rimasto più in basso."
+
+#: world/buggy.gd
+msgid "Le buggy de Michel"
+msgstr "Il buggy di Michel"
 
 #: world/etiquette.gd
 msgid "%s, %d ans"
@@ -3455,6 +4461,38 @@ msgstr "Un tronco a terra"
 #: world/foule.gd world/trafic.gd
 msgid "Quelqu'un"
 msgstr "Qualcuno"
+
+#: world/gerants.gd
+msgid "Michel"
+msgstr "Michel"
+
+#: world/gerants.gd
+msgid "Sabine"
+msgstr "Sabine"
+
+#: world/gerants.gd
+msgid "Jérémie"
+msgstr "Jérémie"
+
+#: world/kastelberg.gd
+msgid "L'auberge du Kastelberg"
+msgstr "La locanda del Kastelberg"
+
+#: world/kastelberg.gd
+msgid "KASTELBERG"
+msgstr "KASTELBERG"
+
+#: world/kastelberg.gd
+msgid "FERME AUBERGE"
+msgstr "FERME AUBERGE"
+
+#: world/kastelberg.gd
+msgid "La terrasse"
+msgstr "La terrazza"
+
+#: world/kastelberg.gd
+msgid "Une clôture"
+msgstr "Una recinzione"
 
 #: world/lift.gd
 msgid "Télésiège"
@@ -3628,6 +4666,10 @@ msgstr "Ghiacciaio"
 msgid "Chapelle"
 msgstr "Cappella"
 
+#: world/props.gd
+msgid "Des fanions"
+msgstr "Bandierine"
+
 #: world/props.gd world/volumes.gd
 msgid "Une terrasse"
 msgstr "Una terrazza"
@@ -3644,13 +4686,9 @@ msgstr "L'impalcato del ponte"
 msgid "Grand beau"
 msgstr "Sereno"
 
-#: world/sky.gd
+#: world/sky.gd world/world.gd
 msgid "Neige"
 msgstr "Neve"
-
-#: world/sky.gd
-msgid "Brouillard"
-msgstr "Nebbia"
 
 #: world/sky.gd
 msgid "Voile"
@@ -3725,10 +4763,6 @@ msgid "Un pont"
 msgstr "Un ponte"
 
 #: world/volumes.gd
-msgid "Une voiture"
-msgstr "Un'auto"
-
-#: world/volumes.gd
 msgid "Une navette"
 msgstr "Una navetta"
 
@@ -3739,10 +4773,6 @@ msgstr "Un palo della luce"
 #: world/volumes.gd
 msgid "Le plan des pistes"
 msgstr "La mappa delle piste"
-
-#: world/volumes.gd
-msgid "Une barrière"
-msgstr "Una recinzione"
 
 #: world/volumes.gd
 msgid "Un enneigeur"
@@ -3835,6 +4865,46 @@ msgstr "La ringhiera del ponte"
 #: world/water_reach.gd
 msgid "Un bloc de glace"
 msgstr "Un blocco di ghiaccio"
+
+#: world/world.gd
+msgid "Forêts"
+msgstr "Boschi"
+
+#: world/world.gd
+msgid "Remontées"
+msgstr "Impianti"
+
+#: world/world.gd
+msgid "Village"
+msgstr "Paese"
+
+#: world/world.gd
+msgid "Pistes"
+msgstr "Le piste"
+
+#: world/world.gd
+msgid "Activités"
+msgstr "Attività"
+
+#: world/world.gd
+msgid "Eau"
+msgstr "Acqua"
+
+#: world/world.gd
+msgid "Routes"
+msgstr "Strade"
+
+#: world/world.gd
+msgid "Skieurs"
+msgstr "Sciatori"
+
+#: world/world.gd
+msgid "Lumières"
+msgstr "Luci"
+
+#: world/world.gd
+msgid "Assemblage"
+msgstr "Assemblaggio"
 
 #: data/legendes.json
 msgid "Né en 1982"
@@ -5151,6 +6221,14 @@ msgid "%s mm au patin"
 msgstr "%s mm al centro"
 
 #: data/materiel.json
+msgid "Bleu"
+msgstr "Blu"
+
+#: data/materiel.json
+msgid "Violet"
+msgstr "Viola"
+
+#: data/materiel.json
 msgid "Géant"
 msgstr "Gigante"
 
@@ -5159,8 +6237,32 @@ msgid "double spatule"
 msgstr "doppia spatola"
 
 #: data/materiel.json
+msgid "Lagon"
+msgstr "Laguna"
+
+#: data/materiel.json
+msgid "Forêt"
+msgstr "Foresta"
+
+#: data/materiel.json
+msgid "Bleu ciel"
+msgstr "Azzurro"
+
+#: data/materiel.json
+msgid "Jaune"
+msgstr "Giallo"
+
+#: data/materiel.json
 msgid "Toute montagne"
 msgstr "All-mountain"
+
+#: data/materiel.json
+msgid "Cuivre"
+msgstr "Rame"
+
+#: data/materiel.json
+msgid "Braise"
+msgstr "Brace"
 
 #: data/materiel.json
 msgid "Fixations"
@@ -5231,8 +6333,20 @@ msgid "Polyvalent"
 msgstr "Polivalente"
 
 #: data/materiel.json
+msgid "Pêche"
+msgstr "Pesca"
+
+#: data/materiel.json
 msgid "cambre inversé"
 msgstr "camber inverso"
+
+#: data/materiel.json
+msgid "Sorbet"
+msgstr "Sorbetto"
+
+#: data/materiel.json
+msgid "Soleil"
+msgstr "Sole"
 
 #: data/materiel.json
 msgid "Casques"
@@ -5339,8 +6453,40 @@ msgid "Isolée"
 msgstr "Isolata"
 
 #: data/materiel.json
+msgid "Bleu nuit"
+msgstr "Blu notte"
+
+#: data/materiel.json
+msgid "Vert sapin"
+msgstr "Verde abete"
+
+#: data/materiel.json
+msgid "Prune"
+msgstr "Prugna"
+
+#: data/materiel.json
+msgid "Rouille"
+msgstr "Ruggine"
+
+#: data/materiel.json
+msgid "Sable et sapin"
+msgstr "Sabbia e abete"
+
+#: data/materiel.json
+msgid "Nuit et jaune"
+msgstr "Notte e giallo"
+
+#: data/materiel.json
 msgid "Pantalons"
 msgstr "Pantaloni"
+
+#: data/materiel.json
+msgid "Écru"
+msgstr "Écru"
+
+#: data/materiel.json
+msgid "Gris clair"
+msgstr "Grigio chiaro"
 
 #: data/materiel.json
 msgid "Zip intégral"
@@ -5549,6 +6695,10 @@ msgstr "Navetta elettrica di Zermatt"
 #: data/materiel.json
 msgid "ligne rouge"
 msgstr "linea rossa"
+
+#: data/materiel.json
+msgid "Balise"
+msgstr "Boa"
 
 #: data/materiel.json
 msgid "Mélèze"

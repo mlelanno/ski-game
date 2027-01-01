@@ -727,6 +727,10 @@ func _on_shown() -> void:
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_RESIZED and is_node_ready():
 		_fit.call_deferred()
+	elif what == NOTIFICATION_TRANSLATION_CHANGED and _shown != "":    # les unités des chiffres changent
+		var id := _shown
+		_shown = ""
+		_describe(id)
 
 
 func _fit() -> void:
