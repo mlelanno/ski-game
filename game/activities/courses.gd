@@ -49,6 +49,7 @@ const RYTHMES := [0.90, 1.0, 1.04]                ## vitesse des rivaux en piste
 const CHUTES := [0.09, 0.05, 0.03]
 const SANS_FANTOME := ["motoneige", "vol", "sauts"]
 const ABRI := 0.35                    ## part de l'air épargnée derrière un autre coureur
+const STADE := 50.0                   ## m avant que les couloirs de la grille se mêlent
 const QUESTION := 3.0                 ## s pour confirmer
 const DECOMPTE := 3.0
 const PRETS := 0.9                   ## s entre « Prêts » et « Attention » sur la grille
@@ -187,7 +188,9 @@ func _relever() -> void:
 		while ligne.size() > 6 and _baisse(ligne, 0) < 3.0:      # on part là où ça glisse, pas sur un replat
 			ligne = ligne.slice(1)
 		ligne = ligne.slice(0, 56)               # trois kilomètres suffisent
-		if parc and parc.has_method("sur_ligne") and parc.sur_ligne(ligne):
+		if parc:
+			ligne = _hors_parc(ligne, parc)
+		if ligne.size() < 7:
 			continue
 		var d := {"nom": r.name, "niveau": r.difficulty, "ligne": ligne, "long": (ligne.size() - 1) * Activities.CHECK,
 			"chute": st.height_at(ligne[0].x, ligne[0].y) - st.height_at(ligne[-1].x, ligne[-1].y)}
@@ -201,6 +204,18 @@ func _relever() -> void:
 		par[r.difficulty].append(d)
 	for n: String in par:
 		par[n].sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return a.note > b.note)
+
+
+## Le plus long morceau de piste sans module de snowpark.
+func _hors_parc(ligne: PackedVector2Array, parc: Object) -> PackedVector2Array:
+	var bon := PackedVector2Array()
+	var a := 0
+	for i in ligne.size():
+		if i == ligne.size() - 1 or parc.sur_ligne(ligne.slice(i, i + 2)):
+			if i - a + 1 > bon.size():
+				bon = ligne.slice(a, i + 1)
+			a = i + 1
+	return bon
 
 
 ## Le programme du jour `j` : cinq épreuves au plus, toutes différentes, départs bien séparés.
@@ -334,8 +349,30 @@ func _tracer(g: String, ou: Variant) -> Dictionary:
 			metres.append(metres[-1] + e.ligne[i].distance_to(e.ligne[i + 1]))
 		e.metres = metres
 		_adversaires(e)
+		if not _nette(e):
+			e = {}
 	_prets[id] = e
 	return e
+
+
+## Dernière vérification une fois tout posé : départ et arrivée dégagés, de la pente devant, pas de dévers en bas.
+func _nette(e: Dictionary) -> bool:
+	if e.genre in ["sauts", "slalom", "vol"]:
+		return true
+	var w := main.world
+	var st := w.station
+	var o: Vector2 = e.depart
+	var c: Vector2 = e.cap
+	if not (Stade.degage(w, o, 1.6, 5.0) and Stade.degage(w, o + c * 10.0, 1.6, 4.0) and Stade.degage(w, o + c * 20.0, 1.6, 4.0)):
+		return false
+	var q := o + c * 25.0
+	if e.genre != "motoneige" and st.height_at(o.x, o.y) - st.height_at(q.x, q.y) < 2.0:
+		return false
+	var b := Vector2(e.arrivee.x, e.arrivee.z)
+	var f := sortie(e)
+	var r := f.orthogonal() * 8.0
+	return Stade.degage(w, b, 2.0, 5.0) and Stade.degage(w, b + f * 15.0, 1.6, 3.0) \
+			and absf(st.height_at(b.x + r.x, b.y + r.y) - st.height_at(b.x - r.x, b.y - r.y)) < 16.0 * 0.29
 
 
 ## Mètres perdus d'un point de passage au suivant.
@@ -476,6 +513,18 @@ func _allure(l: PackedVector2Array, posture: float, tenue: float, porte_v := 0.0
 	return {"temps": t, "bornes": bornes, "vitesses": vitesses}
 
 
+## Part du temps écoulée tous les 5 m de l'épreuve, de 0 à 1 : la pente fait la vitesse.
+func profil(e: Dictionary) -> PackedFloat32Array:
+	var l := _par_portes(e.ligne[0], e.portes) if PAR_PORTES.has(e.genre) else e.ligne as PackedVector2Array
+	var out := PackedFloat32Array([0.0])
+	for v in _allure(l, 0.8, 1.0, PAR_PORTES.get(e.genre, 0.0)).vitesses as PackedFloat32Array:
+		out.append(out[-1] + 1.0 / maxf(v, 1.0))
+	for i in out.size():
+		out[i] /= out[-1] if i < out.size() - 1 else 1.0
+	out[-1] = 1.0
+	return out
+
+
 func _piste(genre: String, d: Dictionary) -> Dictionary:
 	var l := sites.tailler(d.ligne, 0.55, _court if _court > 0.0 else INF)
 	if l.size() < 6:
@@ -588,6 +637,9 @@ func _slalom(i: int) -> Dictionary:
 		long += ligne[-1].distance_to(ligne[-2])
 		if _court > 0.0 and long > _court:
 			break
+	var parc: Object = main.world.get("parc")
+	if parc and parc.sur_ligne(ligne):
+		return {}
 	if portes.is_empty() or st.height_at(ligne[0].x, ligne[0].y) - portes[-1].p.y < long * 0.18:
 		return {}                             # trop plat : on y pousserait sur les bâtons
 	var axe := PackedVector2Array([ligne[0]])
@@ -812,6 +864,8 @@ func lancer(e: Dictionary) -> void:
 	var j := Identites.joueur()
 	_dossards.mettre(main.model, int(j.dossard), str(j.pays), str(e.get("couleur", "")))
 	_eclairer(_avant)
+	if not e.genre in SANS_FANTOME:
+		main.world.foule.fermer(e.ligne)
 	if e.genre in ["course", "flambeaux", "parallele"]:
 		_inviter(e)
 	for i in 3:
@@ -1152,6 +1206,7 @@ func _disqualifier() -> void:
 	main.hud.toast("Disqualifié", "Porte manquée.", UiKit.ACCENT)
 	if e.has("circuit"):
 		arreter(true)
+		circuit.s.derniere.motif = "Disqualifié, porte manquée"
 	else:
 		lancer(e)
 
@@ -1281,6 +1336,8 @@ func arreter(attarde := false) -> void:
 		circuit.sortir()
 	epreuve = {}
 	question = 0.0
+	if is_instance_valid(main.world):
+		main.world.foule.fermer([])
 	fantome.vider()
 	_retenu = []
 	Depart.finir(main.model)
@@ -1373,7 +1430,7 @@ func _inviter(e: Dictionary) -> void:
 			p.en_course = true
 			p.glisse = Tuning.by_hardness(Tuning.GLIDE, 0.55)
 		rivaux.append({"id": id, "qui": qui[i], "pnj": p, "pose": pose, "k": 0, "d": 0.0, "temps": 0.0, "vite": vite, "rang": i, "fige": 0.0, "voie": p.voie, "chute": chute,
-			"reflexe": randf_range(Depart.REFLEXES[niveau()].x, Depart.REFLEXES[niveau()].y), "force": randf_range(0.95, 1.04)})
+			"reflexe": randf_range(Depart.REFLEXES[niveau()].x, Depart.REFLEXES[niveau()].y), "force": Depart.ELANS[niveau()] * randf_range(0.97, 1.03)})
 		p.geste = _geste.bind(rivaux[-1])
 		if e.genre == "flambeaux":
 			corps.add_child(_flambeau(Vector3(0.45, 1.5, 0.0)))
@@ -1431,8 +1488,14 @@ func _mener_rivaux(delta: float) -> void:
 			var neige := main.world.snow.sample(p.s.pos.x, p.s.pos.z)           # la même neige que le joueur
 			if epreuve.genre == "course":     # de courbe en courbe, chacun sa trajectoire
 				p.voie = r.voie + 2.0 * sin(float(r.d) / 58.0 * TAU + r.rang * 1.7) * clampf(float(r.d) / 60.0, 0.0, 1.0)
+				var d := (Vector2(p.s.pos.x, p.s.pos.z) - (epreuve.depart as Vector2)).dot(epreuve.cap)
+				if d < STADE:                  # entre les barrières, droit dans son couloir même si la piste tourne
+					var axe: Vector2 = p.trace.pts[mini(p.k + 1, p.trace.pts.size() - 1)] - epreuve.depart
+					p.voie = lerpf(r.voie + axe.dot((epreuve.cap as Vector2).orthogonal()), p.voie, smoothstep(STADE * 0.6, STADE, d))
 			p.glisse = Tuning.by_hardness(Tuning.GLIDE, neige.hardness) + Tuning.WET_GLIDE * float(neige.wet)
 			p.air = lerpf(Tuning.AIR_STAND, Tuning.AIR_TUCK, clampf(_posture(r.rang), 0.0, 1.0)) * (1.0 - ABRI * float(_abrite(p.s.pos, p.s.vel, p)))
+			if epreuve.genre == "course":     # en schuss la vitesse visée ne freine personne : le niveau joue sur l'air
+				p.air /= pow(RYTHMES[niveau()] * float(r.qui.get("rythme", 0.98 - 0.012 * int(r.rang))), 2.0)
 			p.croisiere = b[clampi(int(part * b.size()) + int(p.v * 0.05), 0, b.size() - 1)] * RYTHMES[niveau()] * float(r.qui.get("rythme", 0.98 - 0.012 * int(r.rang))) * minf(Identites.rythme(r.qui.id, part), 1.03)
 
 
@@ -1671,7 +1734,7 @@ func _animer(delta: float) -> void:
 	var ici := main.skier.pos
 	if phase == Phase.COURSE and ici.distance_to(_bas) < 260.0:
 		stade.ecran(e.titre, chrono(temps) if e.genre != "freeride" else "%d" % roundi(score()), [e.lieu])
-	if e.genre in SANS_FANTOME or not e.has("adversaires"):
+	if e.genre in SANS_FANTOME or (e.get("adversaires", []) as Array).is_empty():
 		return
 	var a := main.world.station.ground(e.depart.x, e.depart.y)
 	var site: Vector3 = a if ici.distance_to(a) <= ici.distance_to(_bas) else _bas
@@ -1761,7 +1824,7 @@ func pres_du_tableau() -> bool:
 
 ## Un mot un quart d'heure de jeu avant chaque épreuve.
 func _prevenir() -> void:
-	if main.world.activities.secours.occupe():         # enseveli ou en recherche : rien à annoncer
+	if stade != null or main.world.activities.secours.occupe():         # en épreuve, enseveli ou en recherche : rien à annoncer
 		return
 	var h := main.world.sky.hour
 	for e in _liste:

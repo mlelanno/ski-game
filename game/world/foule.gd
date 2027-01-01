@@ -45,6 +45,7 @@ var _matiere := ShaderMaterial.new()
 var _tour := 0
 var _nouveau := 0.0
 var _part := 1.0                          ## réglage « Fréquentation »
+var _ferme := []                          ## tracé d'une épreuve : le public n'y skie pas
 
 
 func setup(data: StationData) -> void:
@@ -344,6 +345,28 @@ func _peupler(delta: float, saut: bool) -> void:
 		_naitre(25.0 if saut else 60.0, soir, voulu, saut)
 
 
+## Ferme un tracé au public, le temps d'une épreuve ; vide : tout rouvre.
+func fermer(ligne: Array) -> void:
+	_ferme = ligne
+	for i in range(_pnjs.size() - 1, -1, -1):
+		var p := _pnjs[i]
+		if _gene(p.trace, p.k):
+			_rendre_modele(p)
+			sillons.lacher(p)
+			_pnjs.remove_at(i)
+
+
+## Sa descente croise-t-elle le tracé fermé, dans les 600 m qui viennent ?
+func _gene(t: Pnj.Trace, k: int) -> bool:
+	if _ferme.is_empty():
+		return false
+	for i in range(k, mini(t.pts.size(), k + int(600.0 / Pnj.PAS)), 2):
+		for j in _ferme.size() - 1:
+			if Geometry2D.get_closest_point_to_segment(t.pts[i], _ferme[j], _ferme[j + 1]).distance_squared_to(t.pts[i]) < 900.0:
+				return true
+	return false
+
+
 ## Un skieur de plus, hors de vue ou au loin.
 func _naitre(proche: float, soir: bool, voulu: int, saut: bool) -> void:
 	var q := Vector2(_joueur.x, _joueur.z) + Vector2.from_angle(randf() * TAU) * lerpf(proche, LOIN, pow(randf(), 2.0))   # plutôt près
@@ -372,6 +395,8 @@ func _naitre(proche: float, soir: bool, voulu: int, saut: bool) -> void:
 	var o := station.ground(t.pts[k].x, t.pts[k].y)
 	var d := o.distance_to(_joueur)
 	if d < proche or (not saut and d < 330.0 and _visible(o) and not _masque(o)) or obstacle(o, 1.0) != Vector3.ZERO:
+		return
+	if _gene(t, k):
 		return
 	for p in _pnjs:
 		if p.s.pos.distance_squared_to(o) < 400.0:

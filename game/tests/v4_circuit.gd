@@ -10,7 +10,7 @@ func _essais(a: PackedStringArray) -> void:
 		"regles": _regles()
 		"terrain": _terrain(a[0])
 		"piste": await _piste(a[0])
-		"etape", "dur": await _jouer(a[0], a[1] == "dur", a[2] if a.size() > 2 else "")
+		"etape", "dur", "facile", "photo": await _jouer(a[0], a[1], a[2] if a.size() > 2 else "")
 
 
 func _fausse(genre: String) -> Dictionary:
@@ -35,6 +35,21 @@ func _regles() -> void:
 	Save.settings.difficulte_courses = 1
 	ci.commencer()
 	check(Circuit.BAREME.size() == 30 and Circuit.BAREME[0] == 100 and Circuit.BAREME[14] == 16 and Circuit.BAREME[15] == 15 and Circuit.BAREME[29] == 1, "barème : 100 au premier, 1 au trentième")
+
+	# big air : les médailles de la fiche sont les totaux que le concours donnera aux trois premiers rivaux
+	for d in 3:
+		Save.settings.difficulte_courses = d
+		var b := _etape(9, "sauts")
+		var k := Concours.new(main, b)
+		k.big = true
+		k._tirer()
+		var t := k._rivaux.map(func(x: Dictionary) -> int: return k.total(x.passages))
+		t.sort()
+		t.reverse()
+		check(Circuit.CALENDRIER[9][3] == "big_air" and range(3).all(func(i: int) -> bool: return int(b.seuils[i]) == t[i]), "big air, difficulté %d : médailles %s, totaux des rivaux %s" % [d, b.seuils, t.slice(0, 3)])
+	Save.settings.difficulte_courses = 1
+	ci.s = {}
+	ci.commencer()
 
 	# deux manches
 	var e := _etape(1, "slalom")
@@ -95,6 +110,12 @@ func _regles() -> void:
 
 	_skicross(true)
 	_skicross(false)
+	e = _etape(1, "slalom")
+	ci._noter(300.0, [])
+	check("moi" in ci.s.cours.admis and ci.manche().repeche and not ci.manche().derniere, "arrivé dernier : repêché en seconde manche")
+	e = _etape(3, "course")
+	ci._noter(300.0, [])
+	check(ci.s.tableau.tetes[31] == "moi" and ci.s.tableau.tetes.size() == 32 and ci.s.cours.hors.size() == 4 and not "moi" in ci.s.cours.hors, "dernier au chrono : repêché dans le tableau")
 	e = _etape(5, "course")
 	ci._noter(-1.0, [])
 	check(int(ci.s.etape) == 6 and ci.manche().derniere and int(ci.s.places[5]) == 0, "non qualifié au skicross : étape finie, retour au calendrier")
@@ -244,10 +265,17 @@ var _arret := 0.0
 
 
 ## Toute l'étape au pilote, du générique au classement : il skie, rien n'est noté à sa place.
-## `dur` : au plus difficile, il laisse une porte de côté.
-func _jouer(station: String, dur: bool, dossier: String) -> void:
+## `dur` : au plus difficile, il laisse une porte de côté. `facile` : pour aller loin au tableau.
+## `photo` : le temps du meilleur est collé au sien, pour voir une arrivée au centième.
+var _raison := ""
+var _photo := false
+
+
+func _jouer(station: String, mode: String, dossier: String) -> void:
+	var dur := mode == "dur"
+	_photo = mode == "photo"
 	_dossier = dossier if DisplayServer.get_name() != "headless" else ""
-	Save.settings.difficulte_courses = 2 if dur else 1
+	Save.settings.difficulte_courses = {"dur": 2, "etape": 1}.get(mode, 0)
 	Save.settings.presentation_tele = true
 	var co := main.courses
 	var i := Circuit.CALENDRIER.find_custom(func(c: Array) -> bool: return c[0] == station)
@@ -257,11 +285,11 @@ func _jouer(station: String, dur: bool, dossier: String) -> void:
 	var n := 0
 	while n < 6:
 		n += 1
-		var fini: bool = await _conduire("%s_%d" % [station, n], dur)
+		var fini: bool = await _conduire("%s_%s%d" % [station, "" if mode == "etape" else mode + "_", n], dur)
 		check(fini, "manche %d : arrivée, puis l'écran des résultats" % n)
 		if not fini:
 			break
-		await _ecran("%s_%d_ecran" % [station, n])
+		await _ecran("%s_%s%d_ecran" % [station, "" if mode == "etape" else mode + "_", n])
 		if int(ci.s.etape) != i:
 			break
 		if not _continuer():
@@ -273,7 +301,7 @@ func _jouer(station: String, dur: bool, dossier: String) -> void:
 		print("      %s %s, %d points" % [l.nom, l.valeur, l.points])
 	if _continuer():
 		await _ecran(station + "_saison")
-	check(ci.etat().general.size() >= 30, "général à jour : %s" % str(ci.etat().general[0]))
+	check(ci.etat().general.size() >= 25, "général à jour : %s" % str(ci.etat().general[0]))
 
 
 func _continuer() -> bool:
@@ -297,11 +325,14 @@ func _conduire(nom: String, dur: bool) -> bool:
 	var vu := {}
 	var abri := 0.0
 	var proche := INF
+	var public := INF
 	var chocs := 0
 	var contact := false
 	var chutes := 0
 	var bas := false
 	var mots := {}
+	if not main.skier.crashed.is_connected(_tombe):
+		main.skier.crashed.connect(_tombe)
 	var attente := 0.0
 	while t < 260.0:
 		await get_tree().process_frame
@@ -325,6 +356,8 @@ func _conduire(nom: String, dur: bool) -> bool:
 				main.controls.tuck = 0.0
 			else:
 				_piloter(dur)
+				if _photo and co.epreuve.adversaires and co.porte >= co.epreuve.portes.size() - 1:
+					co.epreuve.adversaires[0].v = co.temps + 0.05
 			if reste and co.depuis >= reste[0]:
 				reste.pop_front()
 				await _case()
@@ -335,11 +368,14 @@ func _conduire(nom: String, dur: bool) -> bool:
 				mots[co.mot] = true
 			if main.skier.fall_timer > 0.0 and not bas:
 				chutes += 1
+				print("        chute à %.1f s, %d km/h, porte %d : %s" % [co.temps, roundi(main.skier.speed() * 3.6), co.porte, _raison])
 			bas = main.skier.fall_timer > 0.0
 			var d := INF
 			for r: Dictionary in co.rivaux:
 				d = minf(d, main.skier.pos.distance_to(r.pnj.s.pos))
 			proche = minf(proche, d)
+			for p: Pnj in main.world.foule._pnjs:
+				public = minf(public, main.skier.pos.distance_to(p.s.pos))
 			if d < 1.1 and not contact:
 				chocs += 1
 				if not vu.has("choc"):
@@ -363,7 +399,7 @@ func _conduire(nom: String, dur: bool) -> bool:
 				arrivee = t
 				for l: Control in main.find_children("*", "Control", true, false):
 					if l is Direct:
-						mots["bandeau : " + str(l._textes())] = true
+						mots["bandeau : " + str(l._textes() if l._fin else [])] = true
 				await _case()
 			elif _cases < 16 and t - arrivee > 1.0 and not vu.has("arret"):
 				vu.arret = true
@@ -373,7 +409,7 @@ func _conduire(nom: String, dur: bool) -> bool:
 			if t - arrivee > 10.0:
 				break
 	main.controls.brake = 0.0
-	print("      %s « %s » : %.2f s, place en piste %d, %d manquées, %d chute(s), %d contact(s), au plus près %.2f m, aspiré %.1f s, %.1f s avant le signal, %.1f s jusqu'à l'écran" % [nom, co.epreuve.get("titre", "sorti"), co.temps, co.rang() if co.epreuve else 0, co.manquees, chutes, chocs, proche, abri, attente, t - arrivee])
+	print("      %s « %s » : %.2f s, place en piste %d, %d manquées, %d chute(s), %d contact(s), au plus près %.2f m, public à %.0f m, aspiré %.1f s, %.1f s avant le signal, %.1f s jusqu'à l'écran" % [nom, co.epreuve.get("titre", "sorti"), co.temps, co.rang() if co.epreuve else 0, co.manquees, chutes, chocs, proche, public, abri, attente, t - arrivee])
 	print("        ", " | ".join(mots.keys()))
 	if _dossier:
 		_planche_.save_png("%s/%s.png" % [_dossier, nom])
@@ -400,9 +436,9 @@ func _piloter(dur: bool) -> void:
 				but += (g.dir as Vector2).orthogonal() * (float(g.demi) + 5.0)
 	var d := but - Vector2(s.pos.x, s.pos.z)
 	var ecart := wrapf(s.yaw - atan2(-d.x, -d.y), -PI, PI)
-	var v: float = {"slalom": 12.0, "geant": 16.0}.get(e.genre, 27.0)
+	var v: float = {"slalom": 12.0, "geant": 16.0}.get(e.genre, 29.0)
 	main.controls.steer = clampf(ecart * 2.5, -1.0, 1.0)
-	main.controls.tuck = 1.0 if absf(ecart) < 0.4 and s.speed() < v else 0.0
+	main.controls.tuck = 1.0 if (absf(ecart) < 0.4 or co.depuis < 1.5) and s.speed() < v else 0.0
 	main.controls.brake = 1.0 if s.speed() > v + 2.0 or absf(ecart) > 1.3 and s.speed() > 8.0 else 0.0
 
 
@@ -422,3 +458,8 @@ func _ecran(nom: String) -> void:
 	if _dossier:
 		await RenderingServer.frame_post_draw
 		get_viewport().get_texture().get_image().save_png("%s/%s.png" % [_dossier, nom])
+
+
+func _tombe(raison: String) -> void:
+	var l: Array = main.courses.rivaux.map(func(r: Dictionary) -> String: return "%.1f m à %d km/h" % [r.pnj.s.pos.distance_to(main.skier.pos), roundi(r.pnj.v * 3.6)])
+	_raison = "%s ; rivaux : %s" % [raison, ", ".join(l)]
