@@ -29,7 +29,7 @@ func _ready() -> void:
 		ids.assign(Array(a[0].split(",")))
 	var total := {}
 	for id in ids:
-		fautes = {"sol": [], "câble": [], "pied": [], "solide": [], "quai": [], "pylône": [], "choc": [], "bâti": [], "voie": [], "tête": [], "abords": [], "halles": [], "lignes": [], "mobile": []}
+		fautes = {"sol": [], "câble": [], "pied": [], "solide": [], "quai": [], "pylône": [], "choc": [], "bâti": [], "voie": [], "tête": [], "abords": [], "halles": [], "lignes": [], "mobile": [], "butte": []}
 		LiftSystem.releve = []
 		var debut := Time.get_ticks_msec()
 		var w := World.build(id)
@@ -49,6 +49,7 @@ func _ready() -> void:
 		_bati(w)
 		_lignes(w)
 		_abords(w)
+		_buttes(w)
 		_mobiles(w)
 		for l in w.lifts.lifts:
 			_ligne(w, l)
@@ -122,7 +123,7 @@ func _poses(w: World) -> void:
 	var pieces := []
 	for lot: Modeles.Lot in LiftSystem.releve:
 		for nom: StringName in lot.pieces:
-			if String(nom).ends_with("_m") or not (nom.begins_with("viaduc") or AU_SOL.any(func(p: String) -> bool: return String(nom).begins_with(p))):
+			if String(nom).trim_suffix("_bloc").ends_with("_m") or not (nom.begins_with("viaduc") or AU_SOL.any(func(p: String) -> bool: return String(nom).begins_with(p))):
 				continue
 			_mesurer(nom)
 			var b: PackedFloat32Array = lot.pieces[nom]
@@ -314,6 +315,24 @@ func _bati(w: World) -> void:
 			if not _batiment(w, q, 0.6).is_empty():
 				_faute("bâti", "%s en (%.0f, %.0f) dans un bâtiment" % [nom, xf.origin.x, xf.origin.z])
 				break
+
+
+## Le sol d'une halle fermée reste sous le quai : ni butte de neige, ni talus.
+func _buttes(w: World) -> void:
+	for p: Array in _poses_faites:
+		var nom := String(p[0]).trim_suffix("_bloc")
+		if nom not in ["gare_cabine", "gare_tram"]:
+			continue
+		comptes["halles fermées"] = int(comptes.get("halles fermées", 0)) + 1
+		var xf: Transform3D = p[1]
+		var quai := xf.origin.y - float(Lift.EN_GARE.telecabine if nom == "gare_cabine" else Lift.EN_GARE.telepherique)
+		var pire := 0.0
+		for i in 9:
+			for j in 9:
+				var q := xf * (Vector3(lerpf(-6.4, 6.4, i / 8.0), 0, lerpf(-9.0, 8.0, j / 8.0)) if nom == "gare_cabine" else Vector3(lerpf(-8.6, 8.6, i / 8.0), 0, lerpf(-5.0, 11.4, j / 8.0)))
+				pire = maxf(pire, w.station.height_at(q.x, q.z) - quai)
+		if pire > 0.5:
+			_faute("butte", "%s en (%.0f, %.0f) : neige à %.1f m au-dessus du quai" % [nom, xf.origin.x, xf.origin.z, pire])
 
 
 ## Cabanes, panneaux et portillons ne se mêlent ni entre eux ni aux gares ni aux pylônes.

@@ -50,6 +50,7 @@ static func build(id: String) -> World:
 	_noter(0.52, "Pistes")
 	w.parc.setup(data)
 	w.props.parc = w.parc
+	w.props.remontees = w.lifts
 	w.props.kastelberg = w.village.kastelberg
 	w.props.setup(data)
 	w.village.add_solids(w.props.engins)
