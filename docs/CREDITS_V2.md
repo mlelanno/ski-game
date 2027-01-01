@@ -18,6 +18,7 @@ et les panaches sont dessinés par les shaders du projet.
 | Élément | Auteur | Licence | Source |
 | --- | --- | --- | --- |
 | Sofia Sans, Sofia Sans Italic, Sofia Sans Extra Condensed | Lettersoup | SIL OFL 1.1, jointe dans `game/fonts/OFL-SofiaSans.txt` | https://github.com/lettersoup/Sofia-Sans, fichiers de https://github.com/google/fonts/tree/main/ofl |
+| Noto Sans SC, graisses 500 et 800, réduite aux caractères du jeu | Google, Adobe | SIL OFL 1.1, jointe dans `game/fonts/OFL-NotoSansSC.txt` | https://github.com/google/fonts/tree/main/ofl/notosanssc |
 
 Icônes, signes de difficulté, plan peint, mise en page et shaders : dessinés pour le jeu, sans ressource externe.
 Le plan est calculé à partir des fichiers de chaque station : ses sources sont celles des données, affichées dans l'écran « Données et crédits ».
@@ -43,6 +44,8 @@ Mentions à afficher dans le jeu. Les données ont été transformées (grille, 
 Aucune ressource extérieure.
 
 - Skieur, tenues, skis, planche et bâtons : modèle original, fabriqué par `outils/blender/skieur.py`.
+- Coloris du vestiaire marqués `"jeu": true` dans `game/data/materiel.json` : imaginés pour le jeu (`outils/coloris_jeu.py`), ils n'existent pas forcément en magasin. Forme, fiche et source restent celles du vrai modèle.
+- Vue de la page d'accueil : image rendue par le jeu lui-même.
 - Sons de `game/audio/` : vrais enregistrements libres depuis la V3, voir [credits/v3_son.md](credits/v3_son.md).
 - Gerbes de neige, givre sur l'objectif et animation : calculés par les scripts et shaders du projet.
 
@@ -74,3 +77,5 @@ Lectures sur l'architecture (aucune image reprise) :
 - Poiana Brașov : https://cronicabrasovului.blogspot.com/2022/12/poiana-brasov-in-timp-galerie-foto.html
 - Niseko : https://archello.com/project/muwa-niseko et https://abd-architecture.com/abd-architecture-llc-wins-finland-arch-design-golden-award-2022/
 - Markstein : https://fr.wikipedia.org/wiki/Habitat_lorrain et https://berianasso.wordpress.com/tag/vosges/
+
+Stades de course (V4) : foule, clameurs, cloches et bips du décompte sont synthétisés par `pipeline/sons_stade.py`, sans enregistrement extérieur. Maillages, public et pavillons : créés en code ; drapeaux nationaux dessinés par `ui/drapeaux.gd`.

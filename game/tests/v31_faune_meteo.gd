@@ -9,7 +9,7 @@ class Faux extends Node:       ## tient la place de Main
 	var skier := Skier.new()
 	var hud := self
 	var dits: Array[String] = []
-	func toast(titre: String, texte: String, _c: Color) -> void:
+	func toast(titre: String, texte: String, _c: Color, _essentiel := true) -> void:
 		dits.append(titre + " | " + texte)
 
 var ok := 0
@@ -170,7 +170,7 @@ func _meteo(main: Faux) -> void:
 	var loose := w.snow.loose
 	doc.lat = -45.0
 	m.appliquer(w, neige, 12)
-	check(sky.reel[SkyCycle.SNOW] == 0.0 and w.snow.loose == loose and sky.climate.temp == climat.temp and "fermée" in main.dits[-1], "sud en été : ciel et vent seulement, et c'est dit")
+	check(sky.reel[SkyCycle.SNOW] == 0.0 and w.snow.loose == loose and sky.climate.temp == climat.temp and "Été" in main.dits[-1], "sud en été : ciel et vent seulement, et c'est dit")
 	doc.lat = lat
 	m.rendre(sky)
 	check(sky.reel.is_empty() and sky.climate == climat and sky.wind_axis == cap and sky.auto_weather, "retour au temps du jeu")

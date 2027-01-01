@@ -10,7 +10,7 @@ const WAYS: Array[Vector2] = [Vector2(0, 0), Vector2(0, 0.24), Vector2(0, 0.48),
 		Vector2(1.2, 0.15), Vector2(-1.2, 0.15), Vector2(1.9, 0.15), Vector2(-1.9, 0.15), Vector2(0, 0.8)]
 const EAVES := 0.9      ## débord des toits au-delà des murs
 const CAM_KEEP := deg_to_rad(Tuning.CAM_KEEP)
-const AIR := Vector2(2.4, 0.9)   ## en l'air : recul et hauteur en plus, pour voir toute la figure
+const AIR := Vector2(3.2, 1.2)   ## en l'air : recul et hauteur en plus, pour voir toute la figure
 const AIR_T := Vector2(0.2, 0.8) ## après ce temps de vol (s) : une bosse ne fait pas reculer la caméra
 const PREVOIR := Vector2(0.28, 0.42)   ## secondes d'avance du regard, au pas puis à pleine vitesse
 const MOVING := ["Une cabine", "Un train"]   ## volumes mobiles : jamais retenus dans _clear
@@ -24,6 +24,8 @@ var solids: Solids
 var skier: Skier               ## donne vitesse, virage et inclinaison ; facultatif
 var preset := 1
 var orbit := Vector2.ZERO      ## décalage lacet, tangage
+var pres := 0.0                ## 1 : basse et tout près, avant un départ
+var cote := 0.0                ## alors, décalée d'autant (rad)
 var fov_goal := Tuning.CAM_FOV
 
 var _focus := Vector3.ZERO
@@ -155,9 +157,10 @@ func follow(target: Vector3, yaw: float, speed: float, delta: float) -> void:
 	if riding:
 		_y = Vector2(target.y, 0.0)
 
-	_back = _spring(_back, float(view[0]) + Tuning.CAM_SPEED_BACK * smoothstep(Tuning.CAM_FAST.x, Tuning.CAM_FAST.y, speed) + (skier.engin.camera.x if skier.engin else AIR.x * figure), 3.0, delta)
-	_high = _spring(_high, float(view[1]) + (skier.engin.camera.y if skier.engin else AIR.y * figure), 3.0, delta)
-	var a := _yaw.x + orbit.x
+	var suit := 7.0 if pres > 0.0 else 3.0
+	_back = _spring(_back, lerpf(float(view[0]), 2.9, pres) + Tuning.CAM_SPEED_BACK * smoothstep(Tuning.CAM_FAST.x, Tuning.CAM_FAST.y, speed) + (skier.engin.camera.x if skier.engin else AIR.x * figure), suit, delta)
+	_high = _spring(_high, lerpf(float(view[1]), 0.85, pres) + (skier.engin.camera.y if skier.engin else AIR.y * figure), suit, delta)
+	var a := _yaw.x + orbit.x + cote * pres
 	var behind := Vector3(sin(a), 0, cos(a))
 	var hill := station.height_at(_focus.x + behind.x * _back.x, _focus.z + behind.z * _back.x) - station.height_at(_focus.x, _focus.z)
 	_rise = _spring(_rise, clampf(hill, -0.45 * _back.x, 0.9 * _back.x) * (0.85 if hill > 0.0 else 0.5) * (1.0 - libre), 4.0, delta)

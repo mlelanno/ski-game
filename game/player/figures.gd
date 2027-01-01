@@ -16,6 +16,8 @@ static func nom_grab(k: String, board: bool) -> String:
 static func nom(f: Dictionary) -> String:
 	var n := absi(roundi(f.flips))
 	var tour := roundi(absf(f.vrilles) / 180.0) * 180
+	if f.has("butter"):
+		return ("Nose butter" if f.butter == "nose" else "Tail butter") + (" %d" % tour if tour else "")
 	var base := ""
 	if n > 0:
 		base = FOIS[mini(n, 4)]
@@ -39,6 +41,11 @@ static func points(f: Dictionary, deja: Array) -> int:
 		return 0
 	var n := absi(roundi(f.flips))
 	var tour := roundi(absf(f.vrilles) / 180.0)
+	if f.has("butter"):
+		if float(f.duree) < 0.4 or float(f.distance) < SUR_PLACE:
+			return 0
+		var b := 15.0 + 10.0 * minf(f.duree, 4.0) + 30.0 * mini(tour, 6)
+		return roundi(b * (0.08 if str(f.nom) in deja else 1.0) / 5.0) * 5
 	var dur := 260.0 * n + 90.0 * maxi(n - 1, 0) + 70.0 * tour + 8.0 * tour * tour
 	if n > 0 and tour > 0:
 		dur *= 1.15

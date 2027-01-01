@@ -57,6 +57,7 @@ var teintes := Vector3.ZERO    ## couleurs codées pour les silhouettes
 var dette := 0.0               ## temps écoulé depuis la dernière pose, et place à ce moment
 var vu := Vector3.ZERO
 var retard := 0.0              ## temps écoulé depuis le dernier pas de calcul
+var geste := Callable()        ## épreuves : retouche la posture juste avant de la montrer
 var bloque := 0.0              ## temps passé à l'arrêt
 var v := 0.0
 var courbe := 0.0              ## courbure (1/m), > 0 à droite
@@ -67,6 +68,7 @@ var _couleurs: Array[Color] = []
 var _tient := 0.0              ## temps de traversée entre deux virages
 var _souffle := 60.0           ## temps avant la prochaine pause
 var _ordre := NAN              ## courbure imposée pour éviter quelqu'un
+var lance := false             ## élan du départ : il patine quelle que soit la pente
 var en_course := false         ## engagé dans une épreuve : ligne directe, frottements et poussée du joueur
 var air := AIR
 var glisse := GLISSE
@@ -76,7 +78,7 @@ var _bord := 1.0
 var _temps := 0.0
 var _vy := 0.0
 var _tour := 0.0               ## rotation en l'air
-var _vrille := false
+var _vrille := 0.0             ## durée du saut si les skis partent en travers
 var _figure := 9.0
 var _chute := 0.0              ## écart à la ligne de pente, > 0 à droite
 var _cherche := 0.0            ## temps laissé pour gagner le bord
@@ -224,7 +226,7 @@ func avancer(dt: float, joueur: Vector3) -> void:
 		if cible < 0.1 and v < 0.6:
 			frein = maxf(frein, acc + 1.5)
 		acc -= frein
-		s.pushing = float(cible > 0.5 and pente < 0.10 and v < minf(cible, 9.5 if en_course else 4.5) - 0.2)
+		s.pushing = 1.0 if lance else float(cible > 0.5 and pente < 0.10 and v < minf(cible, 9.5 if en_course else 4.5) - 0.2)
 		if s.pushing > 0.0 and en_course:
 			acc += minf(Tuning.PUSH_FORCE, Tuning.PUSH_POWER / maxf(v, 1.0)) * Gait.skate_beat(s.push_phase)
 		elif s.pushing > 0.0:
@@ -237,6 +239,16 @@ func avancer(dt: float, joueur: Vector3) -> void:
 		p += bute
 		p += foule.obstacle(p, 0.40)            # entre deux volumes, sortir aussi du second
 		v *= exp(-4.0 * dt)
+	if en_course:                               # ni à travers le joueur
+		var vers := Vector3(p.x - joueur.x, 0.0, p.z - joueur.z)
+		if vers.length() < 0.9 and vers.length() > 0.01 and absf(p.y - joueur.y) < 1.7:
+			p += vers.normalized() * (0.9 - vers.length())
+		for autre: Pnj in foule._invites.values():      # ni les uns à travers les autres : chacun cède sa part
+			if autre == self or not autre.en_course or autre.s.fall_timer > 0.0:
+				continue
+			vers = Vector3(p.x - autre.s.pos.x, 0.0, p.z - autre.s.pos.z)
+			if vers.length() < 0.9 and absf(p.y - autre.s.pos.y) < 1.7:
+				p += (vers.normalized() if vers.length() > 0.01 else Vector3(f.y, 0.0, -f.x)) * (0.9 - vers.length()) * 0.6
 	s.normal = n.lerp(foule.station.normal_at(p.x, p.z), 1.0 - exp(-10.0 * dt)).normalized()
 	p.y = _hauteur(dt, foule.sol(p.x, p.z), pente)
 	s.vel = (p - s.pos) / maxf(dt, 0.001)
@@ -257,6 +269,13 @@ func _patiner(dt: float) -> void:
 		s.gait.marks.clear()
 	if patine:
 		s.push_phase = s.gait.phase
+
+
+## Épaule contre épaule avec le joueur : il s'écarte du côté `n`, perd un peu d'élan et change de ligne.
+func epaule(n: Vector3, loin: float, fort: float) -> void:
+	s.pos += n * loin
+	v *= 1.0 - clampf(fort * 0.03, 0.02, 0.12)
+	voie = clampf(voie - Vector2(n.x, n.z).dot(trace.sens(k).orthogonal()) * 0.8, -trace.demi * 0.8, trace.demi * 0.8)
 
 
 ## Percuté à la vitesse `choc`, dont il prend la part `part` ; `haut` : ce qui le soulève. Faux s'il est déjà à terre
@@ -453,14 +472,15 @@ func _hauteur(dt: float, y: float, pente: float) -> float:
 		_figure = randf_range(12.0, 30.0)
 		s.airborne = true
 		s.air_time = 0.0
-		_vy = randf_range(2.6, 4.2) - v * pente
-		_vrille = "freestyle" in style and randf() < 0.7
+		var elan := randf_range(2.6, 4.2)
+		_vy = elan - v * pente
+		_vrille = 2.0 * elan / G if "freestyle" in style and randf() < 0.7 else 0.0
 		return y
 	s.air_time += dt
 	_vy -= G * dt
 	var h := s.pos.y + _vy * dt
-	if _vrille:                                # un 360, terminé avant de toucher
-		_tour = TAU * smoothstep(0.05, 0.6, s.air_time)
+	if _vrille > 0.0:                          # trop court pour un tour : skis en travers, puis dans l'axe
+		_tour = 1.25 * sin(PI * smoothstep(0.0, 1.0, s.air_time / _vrille))
 	if h <= y:
 		s.airborne = false
 		_vy = 0.0
@@ -582,6 +602,8 @@ func elan() -> float:
 func montrer(dt: float) -> void:
 	if model == null:
 		return
+	if geste.is_valid():
+		geste.call(dt)
 	if assis:
 		model.perche.assign(perche if tire else [])
 		model.pose_seated(siege, tire)

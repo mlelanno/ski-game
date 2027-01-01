@@ -227,14 +227,14 @@ func _degage() -> void:
 	if is_instance_valid(_sonde):
 		_sonde.queue_free()
 	var vite := minutes <= BUT
-	var temps := "En %d minutes." % maxi(ceili(minutes), 1)
+	var temps := Langue.n("En %d minute.", "En %d minutes.", maxi(ceili(minutes), 1))
 	if exercice:
-		annonce.emit("Mannequin dégagé", temps + ("" if vite else " Vise moins de 10."), UiKit.TEAL)
+		annonce.emit("Mannequin dégagé", temps if vite else temps + " " + Langue.t("Vise moins de 10."), UiKit.TEAL)
 	elif vite:
 		_debout = 0.0
 		annonce.emit("Skieur sauvé", temps, UiKit.TEAL)
 	else:
-		annonce.emit("Skieur dégagé", temps + " Les secours le prennent en charge.", UiKit.TEAL)
+		annonce.emit("Skieur dégagé", temps + " " + Langue.t("Les secours le prennent en charge."), UiKit.TEAL)
 	Sfx.play("chime")
 	sauve.emit(exercice, minutes)
 
@@ -431,6 +431,8 @@ static func _texte(n: Node3D, contenu: String, ou: Vector3, haut: float, gras :=
 	l.position = ou
 	l.rotation.y = PI
 	l.visibility_range_end = 160.0
+	if contenu:
+		Texte3D.ajuster(l, func() -> String: return Langue.t(contenu), gras, 96, haut, 1.36)
 	n.add_child(l)
 	return l
 
@@ -445,8 +447,8 @@ func _actualise(s: Skier) -> void:
 		return
 	var j := avalanche.du_jour()
 	var d: int = j.degre
-	var ou: Array = j.versants
-	var ligne := "Tous versants" if ou.size() >= 7 else "Versants " + ", ".join(ou)
+	var ou: Array = j.versants.map(func(v: String) -> String: return Langue.t(v))
+	var ligne := Langue.t("Tous versants") if ou.size() >= 7 else Langue.t("Versants : %s", ", ".join(ou))
 	if ligne.length() > 34:
 		ligne = ligne.replace(", " + str(ou[ceili(ou.size() / 2.0)]), ",\n" + str(ou[ceili(ou.size() / 2.0)]))
 	Texte3D.regler(_pentes, {text = ligne})
@@ -455,7 +457,8 @@ func _actualise(s: Skier) -> void:
 	_vu = d
 	var encre := Palette.INK if d < 5 else Palette.PAPER
 	Texte3D.regler(_chiffre, {text = str(d), modulate = encre})
-	Texte3D.regler(_nom, {text = Avalanche.NOMS[d], pixel_size = (0.21 if d != 5 else 0.18) / 96.0, modulate = encre})
+	Texte3D.regler(_nom, {modulate = encre})
+	Texte3D.ajuster(_nom, func() -> String: return Langue.t(Avalanche.NOMS[d], null, "risque"), 900, 96, 0.21, 0.92)
 	for n: Variant in [_bande, _drapeau]:
 		if is_instance_valid(n):
 			(n as Node).queue_free()

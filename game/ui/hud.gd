@@ -44,8 +44,15 @@ var _slalom := PanelContainer.new()
 var _slalom_text := UiKit.title("", 40)
 var _toasts := UiKit.vbox(UiKit.S2)
 var _toast_queue: Array[Array] = []
+var _dite := ""                ## dernière annonce, pour ne pas la répéter aussitôt
+var _dite_a := -1e9
+var _figure := VBoxContainer.new()
+var _figure_nom := UiKit.title("", 58)
+var _figure_points := UiKit.title("", 40, UiKit.HERE)
+var _figure_tw: Tween
 var _map := MiniMap.new()
 var _but := Buts.new()
+var en_epreuve := false       ## ni objectifs ni conseils pendant une épreuve
 var _legende: Legendes
 var _cap := Control.new()       ## fanion et distance du repère, posés sur la vue
 var _cap_at := Vector3.INF
@@ -142,6 +149,21 @@ func _ready() -> void:
 	ph.add_child(_prompt_text)
 	_prompt.visible = false
 
+	_figure.add_theme_constant_override("separation", -10)
+	_figure.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_figure.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM)
+	_figure.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	_figure.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	_figure.offset_bottom = -150        # au-dessus des invites
+	_figure.offset_top = -150
+	for l: Label in [_figure_nom, _figure_points]:
+		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		l.add_theme_color_override("font_outline_color", UiKit.INK)
+		l.add_theme_constant_override("outline_size", 14)
+		_figure.add_child(l)
+	_figure.visible = false
+	layer.add_child(_figure)
+
 	_plate(_end, layer, Control.PRESET_CENTER)
 	_end.grow_horizontal = Control.GROW_DIRECTION_BOTH
 	_end.grow_vertical = Control.GROW_DIRECTION_BOTH
@@ -215,7 +237,7 @@ func refresh(s: Skier, act: Activities, sky: SkyCycle, station: StationData, rid
 	_show_run(s, act.current_run, riding)
 	_slalom.visible = act.slalom >= 0
 	if _slalom.visible:
-		_slalom_text.text = "Porte %d sur %d" % [act.slalom_gate + 1, (station.doc.slaloms[act.slalom].gates as Array).size()]
+		_slalom_text.text = Langue.t("Porte %d sur %d", [act.slalom_gate + 1, (station.doc.slaloms[act.slalom].gates as Array).size()])
 
 	if riding or s.airborne:
 		Trail.cut()
@@ -246,7 +268,7 @@ func refresh(s: Skier, act: Activities, sky: SkyCycle, station: StationData, rid
 	_run.modulate.a = move_toward(_run.modulate.a, full if _shown != "" else 0.0, rate)
 	_sky.modulate.a = move_toward(_sky.modulate.a, full, rate)
 	_but.suivre(act.objectifs, delta, pace)
-	_but.modulate.a = move_toward(_but.modulate.a, full if _but.reste > 0.0 else 0.0, rate)
+	_but.modulate.a = move_toward(_but.modulate.a, full if _but.reste > 0.0 and not en_epreuve else 0.0, rate)
 	var some := 0.0 if mode == Mode.RIEN else 1.0
 	_speed.get_parent().modulate.a = some
 	_map.visible = some > 0.0
@@ -274,12 +296,12 @@ func _show_run(s: Skier, run: Dictionary, riding: Lift) -> void:
 	_run_name.text = name_
 	if riding:
 		_lift_icon.put(riding.kind)
-		_run_sub.text = "%s, %s de dénivelé" % [UiKit.length_text(riding.info.length_m), UiKit.metres(riding.info.vertical_m)]
+		_run_sub.text = Langue.t("%s, %s de dénivelé", [UiKit.length_text(riding.info.length_m), UiKit.metres(riding.info.vertical_m)])
 	elif run.is_empty():
 		_run_sub.text = "Neige naturelle"
 	else:
 		_run_icon.set_difficulty(run.difficulty)
-		_run_sub.text = "%s, %s" % [UiKit.run_label(run.difficulty), UiKit.length_text(run.info.length_m)]
+		_run_sub.text = "%s, %s" % [Langue.t(UiKit.run_label(run.difficulty)), UiKit.length_text(run.info.length_m)]
 	_run.reset_size()
 
 
@@ -326,7 +348,7 @@ class Buts extends Control:
 	func suivre(obj: Objectifs, delta: float, allure: float) -> void:
 		reste = RESTE if allure < 1.0 else reste - delta
 		var neuves := obj.suivis().map(func(o: Dictionary) -> Array:
-			return [o.icone, o.titre, obj.avancee(o), clampf(obj.valeur(o) / float(o.but), 0.0, 1.0)])
+			return [o.icone, Langue.t(o.titre), obj.avancee(o), clampf(obj.valeur(o) / float(o.but), 0.0, 1.0)])
 		if neuves != _lignes:
 			var etape := ""                 # par dixième : le dénivelé avance sans arrêt
 			for l: Array in neuves:
@@ -362,6 +384,11 @@ func prompt(action: String, content: String) -> void:
 	_action_text = content
 
 
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_TRANSLATION_CHANGED:
+		_shown = ""
+
+
 func _step_hint(delta: float, pace: float, riding: bool) -> void:
 	var known: Dictionary = Save.settings.hints
 	for h: Array in HINTS:
@@ -393,7 +420,7 @@ func _step_hint(delta: float, pace: float, riding: bool) -> void:
 func _show_prompt() -> void:
 	var action := _action
 	var content := _action_text
-	if content == "" and _hint >= 0:
+	if content == "" and _hint >= 0 and not en_epreuve:
 		action = HINTS[_hint][0]
 		content = HINTS[_hint][1]
 	_prompt.visible = content != ""
@@ -409,13 +436,45 @@ func _show_prompt() -> void:
 	_prompt.reset_size()
 
 
-## Deux annonces à la fois au plus : les suivantes attendent leur tour.
-## `vite` : affiché tout de suite, même si d'autres messages attendent.
-func toast(title: String, content: String, color: Color, vite := false) -> void:
-	if _toasts.get_child_count() >= 2 and not vite:
-		if _toast_queue.size() < 6:
-			_toast_queue.append([title, content, color])
+## Nom et points d'une figure, au bas de l'écran, le temps de les lire.
+func figure(f: Dictionary) -> void:
+	var nom := str(f.get("nom", ""))
+	var points := int(f.get("points", 0))
+	if nom in ["", "Saut"] or points <= 0 or not f.get("reussie", true):
 		return
+	_figure_nom.text = nom
+	_figure_points.text = Langue.t("%s points", [UiKit.number(points)])
+	if _figure_tw:
+		_figure_tw.kill()
+	_figure.visible = true
+	_figure.modulate.a = 1.0
+	_figure.reset_size()
+	_figure_tw = create_tween()
+	_figure_tw.tween_interval(1.7)
+	_figure_tw.tween_property(_figure, "modulate:a", 0.0, UiKit.time(UiKit.D_LONG))
+	_figure_tw.tween_callback(_figure.hide)
+
+
+## Une annonce à la fois. `essentiel` faux : une découverte ou une petite aide, montrée seulement si le joueur
+## a choisi « Toutes ». Au plus deux attendent ; une annonce déjà dite à l'instant ne revient pas.
+func toast(title: String, content: String, color: Color, essentiel := true) -> void:
+	var choix := int(Save.settings.notifications)
+	if choix == 2 or (choix == 1 and not essentiel):
+		return
+	var t := Time.get_ticks_msec() / 1000.0
+	if title + content == _dite and t - _dite_a < 8.0:
+		return
+	_dite = title + content
+	_dite_a = t
+	if _toasts.get_child_count() >= 1:
+		if _toast_queue.size() >= 2:
+			_toast_queue.pop_front()
+		_toast_queue.append([title, content, color])
+		return
+	_annoncer(title, content, color)
+
+
+func _annoncer(title: String, content: String, color: Color) -> void:
 	var p := PanelContainer.new()
 	p.tree_exited.connect(_next_toast, CONNECT_DEFERRED)
 	p.add_theme_stylebox_override("panel", UiKit.flat(UiKit.PLATE, UiKit.RADIUS, Vector2(UiKit.S4, UiKit.S3)))
@@ -431,17 +490,19 @@ func toast(title: String, content: String, color: Color, vite := false) -> void:
 	var v := UiKit.vbox(-6)
 	h.add_child(v)
 	v.add_child(UiKit.title(title, 32))
-	v.add_child(UiKit.soft(content))
+	var mot := UiKit.wrapped(content)
+	mot.custom_minimum_size.x = minf(UiKit.font(600).get_string_size(Langue.t(content), HORIZONTAL_ALIGNMENT_LEFT, -1, UiKit.T_SMALL).x + 6.0, 380.0)
+	v.add_child(mot)
 	_toasts.add_child(p)
 	p.modulate.a = 0.0
 	var tw := p.create_tween()
 	tw.tween_property(p, "modulate:a", 1.0, UiKit.time(UiKit.D_SHORT))
-	tw.tween_interval(3.6 if _toast_queue.is_empty() else 2.4)
+	tw.tween_interval(2.6 if _toast_queue.is_empty() else 1.8)
 	tw.tween_property(p, "modulate:a", 0.0, UiKit.time(UiKit.D_LONG))
 	tw.tween_callback(p.queue_free)
 
 
 func _next_toast() -> void:
-	if is_inside_tree() and not _toast_queue.is_empty() and _toasts.get_child_count() < 2:
+	if is_inside_tree() and not _toast_queue.is_empty() and _toasts.get_child_count() < 1:
 		var t: Array = _toast_queue.pop_front()
-		toast(t[0], t[1], t[2])
+		_annoncer(t[0], t[1], t[2])

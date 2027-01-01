@@ -32,6 +32,7 @@ const RELIEF := {
 	"fabdem": "Neal et Hawker (2023), FABDEM V1-2, CC BY-NC-SA 4.0, usage non commercial. doi.org/10.5523/bris.s5hqmjcdj8yo2ibzi9b4ew3sn",
 }
 const GAME_CREDITS := [
+	["Police chinoise", "Noto Sans SC, Google et Adobe, licence SIL OFL 1.1"],
 	["Drapeaux", "flag-icons, © 2013 Panayiotis Lipiridis, licence MIT."],
 	["Moteur", "Godot Engine, licence MIT. godotengine.org"],
 	["Polices", "Sofia Sans, © The Sofia Sans Project Authors, SIL Open Font License 1.1"],
@@ -56,6 +57,8 @@ static func sheet(title: String, width: float, scroll := true) -> Array:
 	side.set_anchors_and_offsets_preset(Control.PRESET_LEFT_WIDE)
 	side.custom_minimum_size.x = width
 	root.add_child(side)
+	# Un texte à la ligne se mesure en deux temps : le panneau grandit puis doit revenir à la hauteur de l'écran.
+	side.minimum_size_changed.connect(func() -> void: side.set_deferred("size", Vector2(side.size.x, root.size.y)))
 	var all := UiKit.vbox(UiKit.S4)
 	side.add_child(all)
 	all.add_child(UiKit.title(title, UiKit.T_SCREEN))
@@ -115,6 +118,14 @@ static func pause(main: Node) -> Control:
 	var m := sheet("Pause", 560)
 	var v: VBoxContainer = m[1]
 	v.add_child(UiKit.button("Reprendre", main.close_screen, true))
+	var co: Courses = main.courses
+	if co.phase != Courses.Phase.LIBRE:
+		var e := co.epreuve
+		v.add_child(UiKit.button("Recommencer l'épreuve", co.lancer.bind(e), false, "horloge"))
+		v.add_child(UiKit.button("Quitter l'épreuve", func() -> void:
+			co.arreter()
+			main.close_screen(), false, "quitter"))
+		v.add_child(UiKit.rule())
 	v.add_child(UiKit.button("Plan des pistes", main.open_map, false, "plan"))
 	v.add_child(UiKit.button("Carnet", main.open_journal, false, "carnet"))
 	v.add_child(UiKit.button("Revoir et filmer", main.open_replay, false, "reprendre"))
@@ -132,14 +143,11 @@ static func pause(main: Node) -> Control:
 	hours.changed.connect(func(x: float) -> void:
 		main.change_sky(Menu.HOURS[int(x)][1], -1 if sky.auto_weather else int(sky.weather)))
 	v.add_child(hours)
-	var w := UiKit.Dial.new("Météo", 0 if sky.auto_weather else int(sky.weather) + 1, ["Changeante"] + SkyCycle.WEATHER_NAMES)
+	var w := Menu.meteo_dial(main, 0 if sky.auto_weather else int(sky.weather) + 1)
 	w.changed.connect(func(x: float) -> void:
-		main.change_sky(-1.0, int(x) - 1))
-	if bool(Save.settings.meteo_reelle) and not bool(Save.settings.hors_connexion):   # le vrai temps commande
-		v.add_child(UiKit.wrapped("Météo réelle : elle suit le temps de la vraie station. À changer dans Réglages, Jeu."))
-		w.free()
-	else:
-		v.add_child(w)
+		if x <= SkyCycle.WEATHER_NAMES.size():
+			main.change_sky(-1.0, int(x) - 1))
+	v.add_child(w)
 	return m[0]
 
 
@@ -190,7 +198,7 @@ class Tabs extends HBoxContainer:
 # ---------------------------------------------------------------- carnet
 
 static func journal(main: Node, act: Activities) -> Control:
-	var m := sheet("Carnet, %s" % act.station.doc.short_name, 1080, false)
+	var m := sheet(Langue.t("Carnet, %s", [act.station.doc.short_name]), 1080, false)
 	var body: VBoxContainer = m[1]
 	var cols := UiKit.hbox(UiKit.S6)
 	cols.size_flags_vertical = Control.SIZE_EXPAND_FILL
@@ -237,7 +245,7 @@ static func journal(main: Node, act: Activities) -> Control:
 
 
 static func _day_summary(v: VBoxContainer, act: Activities, done: int) -> void:
-	v.add_child(UiKit.figure("%d sur %d" % [done, act.runs.size()], "pistes descendues", UiKit.T_SCREEN))
+	v.add_child(UiKit.figure(Langue.t("%d sur %d", [done, act.runs.size()]), "pistes descendues", UiKit.T_SCREEN))
 	v.add_child(UiKit.rule())
 	for c: String in Activities.CATEGORIES:
 		if c == "pistes" or act.total(c) == 0:
@@ -245,21 +253,21 @@ static func _day_summary(v: VBoxContainer, act: Activities, done: int) -> void:
 		var h := UiKit.hbox(UiKit.S2)
 		h.add_child(UiKit.soft(Activities.CATEGORIES[c]))
 		h.add_child(UiKit.spacer())
-		h.add_child(UiKit.text("%d sur %d" % [act.count(c), act.total(c)], UiKit.T_SMALL, 700))
+		h.add_child(UiKit.text(Langue.t("%d sur %d", [act.count(c), act.total(c)]), UiKit.T_SMALL, 700))
 		v.add_child(h)
 	for c: Array in [["Objets rares", Objets.trouves(act.station.id), Objets.de(act.station.id).size()],
 			["Légendes croisées", Legendes.trouvees(act.station.id), Legendes.de(act.station.id).size()]]:
 		var h := UiKit.hbox(UiKit.S2)
 		h.add_child(UiKit.soft(c[0]))
 		h.add_child(UiKit.spacer())
-		h.add_child(UiKit.text("%d sur %d" % [c[1], c[2]], UiKit.T_SMALL, 700))
+		h.add_child(UiKit.text(Langue.t("%d sur %d", [c[1], c[2]]), UiKit.T_SMALL, 700))
 		v.add_child(h)
 	var jump := float(Save.items(act.station.id, "records").get("saut", 0.0))
 	if jump > 0.0:
 		var h := UiKit.hbox(UiKit.S2)
 		h.add_child(UiKit.soft("Plus long saut"))
 		h.add_child(UiKit.spacer())
-		h.add_child(UiKit.text(("%.1f\u00a0s" % jump).replace(".", ","), UiKit.T_SMALL, 700))
+		h.add_child(UiKit.text(Langue.t("%.1f\u00a0s", [jump]), UiKit.T_SMALL, 700))
 		v.add_child(h)
 
 
@@ -275,7 +283,7 @@ static func _run_detail(v: VBoxContainer, r: Dictionary, ok: bool, main: Node, a
 	t.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	h.add_child(t)
 	var part := mini(99, roundi(100.0 * r.seen.size() / maxf(1.0, r.points.size() * Activities.NEEDED)))
-	v.add_child(UiKit.soft("%s, %s" % [UiKit.run_label(r.difficulty), "descendue" if ok else ("à descendre" if part == 0 else "parcourue à %d\u00a0%%" % part)]))
+	v.add_child(UiKit.soft("%s, %s" % [Langue.t(UiKit.run_label(r.difficulty)), Langue.t("descendue") if ok else (Langue.t("à descendre") if part == 0 else Langue.t("parcourue à %d\u00a0%%", [part]))]))
 	var f := UiKit.hbox(UiKit.S5)
 	v.add_child(f)
 	f.add_child(UiKit.figure(UiKit.length_text(r.info.length_m), "longueur", 38))

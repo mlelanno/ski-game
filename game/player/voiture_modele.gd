@@ -105,7 +105,7 @@ func _lumieres() -> void:
 	_phare.visible = false
 	corps.add_child(_phare)
 	_rouge.position = Vector3(0, 0.75, 2.55)
-	_rouge.omni_range = 3.6
+	_rouge.omni_range = 2.0
 	_rouge.light_color = Color("ff3020")
 	_rouge.visible = false
 	corps.add_child(_rouge)
@@ -204,7 +204,7 @@ func animer(e: Dictionary, delta: float) -> void:
 	_eclaire("compteurs", Vector3(0.9, 0.6, 0.3) if nuit else Vector3.ZERO)
 	_phare.visible = nuit
 	_rouge.visible = nuit
-	_rouge.light_energy = 0.10 + 0.35 * _stop
+	_rouge.light_energy = 0.10 if e.recul else 0.02 + 0.05 * _stop
 	_rouge.light_color = Color("ff3020") if not e.recul else Color("fff2dc")
 	var souffle := clampf(1.0 - e.vite / 14.0, 0.0, 1.0)
 	_fumee.emitting = _marche and souffle > 0.05

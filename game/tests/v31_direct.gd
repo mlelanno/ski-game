@@ -49,9 +49,11 @@ func pilote(vite: float) -> void:
 
 
 func epreuve(genre: String) -> Dictionary:
-	for e in main.courses.liste():
-		if e.genre == genre:
-			return e
+	for j in 6:                            # le programme tourne : on cherche sur plusieurs jours
+		for e in main.courses.liste():
+			if e.genre == genre:
+				return e
+		main.courses.composer(j)
 	return {}
 
 

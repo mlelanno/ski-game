@@ -45,7 +45,7 @@ const LOOK := {
 	"look_up": AXIS + JOY_AXIS_RIGHT_Y * 2, "look_down": AXIS + JOY_AXIS_RIGHT_Y * 2 + 1,
 }
 
-const KEY_NAMES := {
+const KEY_NAMES := {       # contexte : touche
 	KEY_SPACE: "Espace", KEY_ESCAPE: "Échap", KEY_TAB: "Tab", KEY_ENTER: "Entrée", KEY_KP_ENTER: "Entrée pavé",
 	KEY_BACKSPACE: "Retour", KEY_SHIFT: "Maj", KEY_CTRL: "Ctrl", KEY_ALT: "Alt", KEY_META: "Windows", KEY_CAPSLOCK: "Verr. maj",
 	KEY_LEFT: "Gauche", KEY_RIGHT: "Droite", KEY_UP: "Haut", KEY_DOWN: "Bas", KEY_DELETE: "Suppr", KEY_INSERT: "Inser",
@@ -53,20 +53,23 @@ const KEY_NAMES := {
 	KEY_NUMLOCK: "Verr. num", KEY_SCROLLLOCK: "Arrêt défil.", KEY_PAUSE: "Pause", KEY_MENU: "Menu",
 	KEY_KP_ADD: "Pavé +", KEY_KP_SUBTRACT: "Pavé -", KEY_KP_MULTIPLY: "Pavé *", KEY_KP_DIVIDE: "Pavé /", KEY_KP_PERIOD: "Pavé .",
 }
-const MOUSE_NAMES := {
+const MOUSE_NAMES := {     # contexte : touche
 	MOUSE_BUTTON_LEFT: "Clic gauche", MOUSE_BUTTON_RIGHT: "Clic droit", MOUSE_BUTTON_MIDDLE: "Clic molette",
 	MOUSE_BUTTON_XBUTTON1: "Souris 4", MOUSE_BUTTON_XBUTTON2: "Souris 5",
 }
-const PAD_NAMES := {
+const PAD_NAMES := {       # contexte : touche
 	JOY_BUTTON_A: "A", JOY_BUTTON_B: "B", JOY_BUTTON_X: "X", JOY_BUTTON_Y: "Y", JOY_BUTTON_BACK: "Vue", JOY_BUTTON_GUIDE: "Guide",
 	JOY_BUTTON_START: "Menu", JOY_BUTTON_LEFT_STICK: "L3", JOY_BUTTON_RIGHT_STICK: "R3", JOY_BUTTON_LEFT_SHOULDER: "LB",
 	JOY_BUTTON_RIGHT_SHOULDER: "RB", JOY_BUTTON_DPAD_UP: "Croix haut", JOY_BUTTON_DPAD_DOWN: "Croix bas",
 	JOY_BUTTON_DPAD_LEFT: "Croix gauche", JOY_BUTTON_DPAD_RIGHT: "Croix droite", JOY_BUTTON_MISC1: "Partage",
 }
-const SONY_NAMES := {
+const SONY_NAMES := {      # contexte : touche
 	JOY_BUTTON_A: "Croix", JOY_BUTTON_B: "Rond", JOY_BUTTON_X: "Carré", JOY_BUTTON_Y: "Triangle", JOY_BUTTON_BACK: "Create",
 	JOY_BUTTON_START: "Options", JOY_BUTTON_LEFT_SHOULDER: "L1", JOY_BUTTON_RIGHT_SHOULDER: "R1", JOY_BUTTON_DPAD_UP: "Flèche haut",
 	JOY_BUTTON_DPAD_DOWN: "Flèche bas", JOY_BUTTON_DPAD_LEFT: "Flèche gauche", JOY_BUTTON_DPAD_RIGHT: "Flèche droite", JOY_BUTTON_MISC1: "Micro",
+}
+const STICK_NAMES := {     # contexte : touche
+	0: "Stick gauche", 1: "Stick droite", 2: "Stick haut", 3: "Stick bas",
 }
 
 static var _shock := 0.0
@@ -302,15 +305,15 @@ static func name_of(action: String, pad: bool) -> String:
 static func key_name(ev: InputEvent) -> String:
 	if ev is InputEventMouseButton:
 		var b := (ev as InputEventMouseButton).button_index
-		return MOUSE_NAMES.get(b, "Souris %d" % b)
+		return Langue.t(MOUSE_NAMES[b], null, "touche") if MOUSE_NAMES.has(b) else Langue.t("Souris %d", b, "touche")
 	var e := ev as InputEventKey
 	var code := int(e.keycode)
 	if e.physical_keycode != 0:
 		code = e.physical_keycode if DisplayServer.get_name() == "headless" else int(DisplayServer.keyboard_get_label_from_physical(e.physical_keycode))
 	if KEY_NAMES.has(code):
-		return KEY_NAMES[code]
+		return Langue.t(KEY_NAMES[code], null, "touche")
 	if code >= KEY_KP_0 and code <= KEY_KP_9:
-		return "Pavé %d" % (code - KEY_KP_0)
+		return Langue.t("Pavé %d", code - KEY_KP_0, "touche")
 	if code > 32 and code < KEY_SPECIAL:
 		return String.chr(code).to_upper()
 	return OS.get_keycode_string(code as Key)
@@ -326,8 +329,9 @@ static func pad_name(code: int) -> String:
 	if code == AXIS + JOY_AXIS_TRIGGER_RIGHT * 2 + 1:
 		return "R2" if sony else "RT"
 	if code >= AXIS:
-		return {0: "Stick gauche", 1: "Stick droite", 2: "Stick haut", 3: "Stick bas"}.get(code - AXIS, "Axe %d" % ((code - AXIS) >> 1))
-	return (SONY_NAMES if sony and SONY_NAMES.has(code) else PAD_NAMES).get(code, "Bouton %d" % code)
+		return Langue.t(STICK_NAMES[code - AXIS], null, "touche") if code - AXIS < 4 else Langue.t("Axe %d", (code - AXIS) >> 1, "touche")
+	var noms: Dictionary = SONY_NAMES if sony and SONY_NAMES.has(code) else PAD_NAMES
+	return Langue.t(noms[code], null, "touche") if noms.has(code) else Langue.t("Bouton %d", code, "touche")
 
 
 # ---------------------------------------------------------------- vibrations

@@ -18,6 +18,7 @@ const HEIGHT := 1.75
 const EDGE_FADE := Vector2(320.0, 60.0)   ## distance au bord : début puis plein effet du vent
 const EDGE_STOP := 25.0
 const NET := "Un filet"      ## il arrête, mais amortit
+const SOUPLES := [NET, "Une barrière", "Le public"]
 
 enum Mode { GLISSE, PEAUX, MARCHE }   ## MARCHE : skis sur l'épaule ou au dos
 enum Wet { NONE, ICE, THIN, OPEN }   ## même ordre que Water.Surface.kind
@@ -71,6 +72,10 @@ var airborne := false
 var air_time := 0.0
 var spin := 0.0
 var figure_air := SkierAir.new()   ## le corps en l'air : saltos, vrilles, grabs
+var butter := SkierButter.new()     ## appui sur les spatules ou les talons après un petit saut
+var recu := Vector2.ZERO           ## corps penché au moment de toucher, vu des skis : à droite, en arrière
+var recu_age := 9.0                ## temps depuis cette réception (s)
+var recu_main := 0.0               ## 1 = une main à la neige pour se rattraper
 var arriere := false     ## on glisse en marche arrière
 var fall_timer := 0.0
 var fall_age := 0.0
@@ -82,6 +87,7 @@ var turn := 0.0          ## vitesse de rotation (rad/s, positif = droite)
 var lean := 0.0          ## inclinaison d'équilibre (rad)
 var crouch := 0.0
 var braking := 0.0
+var _au_bord := false          ## S tenu au bord d'un tremplin : c'est l'élan d'une figure, plus un freinage
 var leg := 0.0           ## flexion (-) ou extension (+) des jambes (m)
 var load_ := 1.0         ## appui en g : > 1 compression, < 1 allègement
 var slip := 0.0          ## vitesse de dérapage (m/s)
@@ -240,6 +246,8 @@ func place(x: float, z: float, heading: Vector3 = Vector3.ZERO) -> void:
 	fall_timer = 0.0
 	spin = 0.0
 	figure_air.reset()
+	butter.reset()
+	recu_age = 9.0
 	arriere = false
 	_demi = false
 	_rampe = -100000
@@ -299,6 +307,8 @@ func _tick(dt: float, c: Controls) -> void:
 			return
 	if fall_timer > 0.0:
 		c = _fall(dt)
+	if butter.sens != 0.0:
+		c = butter.tick(self, dt, c)
 	var from := pos
 	if _ticks % 3 == 0:
 		_read_snow(0.3)
@@ -326,8 +336,9 @@ func _tick(dt: float, c: Controls) -> void:
 	distance += v * dt
 	top_speed = maxf(top_speed, v)
 	balance = minf(balance + dt * 0.45, 1.0)
+	recu_age += dt
 	crouch = lerpf(crouch, maxf(c.tuck if pushing < 0.1 and mode == Mode.GLISSE else 0.0, charge), minf(dt * 7.0, 1.0))
-	braking = lerpf(braking, c.brake, minf(dt * 9.0, 1.0))
+	braking = lerpf(braking, c.brake * float(airborne or not _au_bord), minf(dt * 9.0, 1.0))      # au bord du tremplin, on ne dérape plus
 	var want := atan2(v * turn, G * maxf(normal.y, 0.4)) if not airborne else 0.0
 	lean = lerpf(lean, clampf(want, -0.96, 0.96), minf(dt * 9.0, 1.0))
 
@@ -584,7 +595,7 @@ func _glide(dt: float, c: Controls) -> void:
 	if water_kind == Wet.OPEN:
 		_splash(dt, c)
 	elif parc and parc.rail(self, dt, c):
-		pass
+		butter.finir(self)
 	elif mode == Mode.PEAUX and fall_timer <= 0.0:
 		_climb(dt, c)
 	elif mode == Mode.MARCHE and fall_timer <= 0.0:
@@ -713,7 +724,8 @@ func _slide(dt: float, v: float, c: Controls) -> void:
 	vs = move_toward(vs, 0.0, minf(absf(vs) * Tuning.by_hardness(Tuning.BITE, hardness) + slope_side, grip) * dt)
 	slip = absf(vs) + pushing * absf(sin(push_phase * TAU)) * smoothstep(1.0, 3.0, v)     # la carre qui pousse racle
 	vel = f * vf + side * vs
-	if c.brake > 0.0:
+	_au_bord = c.brake > 0.0 and not _levre().is_empty()
+	if c.brake > 0.0 and not _au_bord:
 		var stop := c.brake * (Tuning.by_hardness(Tuning.BRAKE, hardness) * lerpf(slick, 1.0, 0.3) * weight + 0.4 + sink * 3.0)
 		vel = vel.move_toward(Vector3.ZERO, stop * dt)
 		slip += c.brake * minf(v, 9.0) * 0.7
@@ -811,8 +823,8 @@ func _mark(dt: float, v: float) -> void:
 	if fall_timer > Tuning.RISE_TIME:   # le corps creuse une large marque
 		snow.carve(pos, Vector3(vel.z, 0, -vel.x).normalized(), 0.0, minf(0.10 + depth * 0.6, 0.45), true)
 		return
-	var a := yaw - braking * 1.1 * signf(edge if absf(edge) > 0.05 else fall_side)
-	snow.carve(pos, Vector3(cos(a), 0, -sin(a)), edge, maxf(sink, 0.012 + 0.03 * absf(edge) * (1.0 - smoothstep(0.6, 0.95, hardness))), board)
+	var a := yaw - butter.tour - braking * 1.1 * signf(edge if absf(edge) > 0.05 else fall_side)
+	snow.carve(butter.contact(self), Vector3(cos(a), 0, -sin(a)), edge, maxf(sink, 0.012 + 0.03 * absf(edge) * (1.0 - smoothstep(0.6, 0.95, hardness))), board)
 
 
 ## Avance les pieds, puis dessine leurs contacts : traits de ski, empreintes, trous de bâton.
@@ -880,6 +892,7 @@ func _take_off(up: float, saute := false) -> void:
 	if saute:
 		_saut = _ticks
 	figure_air.partir(self, _ticks - _saut < 40)      # la lèvre peut retoucher les skis juste après le saut
+	butter.envol(self, saute)
 
 
 func _air(dt: float, c: Controls) -> void:
@@ -900,14 +913,17 @@ func _air(dt: float, c: Controls) -> void:
 	var g := _support()
 	if pos.y <= g:
 		pos.y = g
+		butter.avant_sol(self)
 		_land()
+		butter.apres_sol(self)
 
 
 func _land() -> void:
 	normal = _surface(pos)
 	airborne = false
-	var tour := figure_air.vrille
 	var penche := figure_air.penche()
+	var tour := figure_air.arrivee()
+	var haut := Basis(Vector3.UP, tour) * figure_air.corps_q.y      # penché vers où, vu des skis
 	yaw = wrapf(yaw - tour, -PI, PI)
 	_before_yaw = yaw
 	var impact := maxf(-vel.dot(normal), 0.0)
@@ -915,7 +931,6 @@ func _land() -> void:
 	# Une pente raide ou de la neige profonde adoucit la réception.
 	var felt := impact * (1.0 - 0.40 * softness() * clampf(depth * 2.0, 0.0, 1.0))
 	leg = minf(leg, 0.0)
-	_leg_v = -felt * 0.8
 	_sink_v = felt * 0.35
 	var flat := Vector2(vel.x, vel.z)
 	var off := 0.0
@@ -927,22 +942,31 @@ func _land() -> void:
 		if flat.length() < 5.0:
 			off = 0.0
 	turn *= 0.3
+	# Bien droit sur ses skis, on encaisse un choc bien plus fort que penché ou de travers.
+	var rate := maxf(penche / Tuning.FIG_PENCHE, off / Tuning.FALL_ANGLE)
+	var droit := 1.0 - smoothstep(0.5, 1.05, rate)
+	_leg_v = -minf(felt, lerpf(felt, Tuning.LEG_LANDING, droit)) * 0.8
 	if felt > Tuning.DEATH_LANDING and water_kind != Wet.OPEN:
 		_die("Une chute de trop haut")
 	elif fall_timer <= 0.0:
-		if felt > Tuning.FALL_LANDING * gear.choc:
+		if felt > lerpf(Tuning.FALL_LANDING, Tuning.FALL_LANDING_DROIT, droit) * gear.choc:
 			_crash("Réception trop rude")
 		elif penche > Tuning.FIG_PENCHE:
 			_crash("Réception ratée")
 		elif off > Tuning.FALL_ANGLE:
 			_crash("Réception de travers")
 		else:
-			_wobble(maxf(felt - Tuning.HARD_LANDING * gear.choc, 0.0) * 0.16 + maxf(off - 0.5, 0.0) * 0.8 + maxf(penche - 0.3, 0.0) * 1.6)
+			# Un petit écart se rattrape en fléchissant, un plus grand avec une main à la neige.
+			recu = Vector2(haut.x, haut.z)
+			recu_age = 0.0
+			recu_main = smoothstep(0.0, 0.2, rate - Tuning.FIG_MAIN / Tuning.FIG_PENCHE)
+			vel *= 1.0 - 0.3 * maxf(rate - 0.3, 0.0)
+			_wobble(maxf(felt - Tuning.HARD_LANDING * gear.choc, 0.0) * lerpf(0.16, 0.05, droit) + maxf(rate - Tuning.FIG_PROPRE / Tuning.FIG_PENCHE, 0.0) * 0.8)
 	if water and water_kind != Wet.NONE:
 		water.call("touch", pos, vel, 1.0 + impact / 3.0)
 	landed.emit(impact, air_time, spin + tour)
 	spin = 0.0
-	var net := 1.0 - 0.6 * penche / Tuning.FIG_PENCHE - 0.5 * off / Tuning.FALL_ANGLE - 0.05 * maxf(felt - 5.0, 0.0)
+	var net := 1.0 - 0.7 * maxf(penche - 0.10, 0.0) / Tuning.FIG_PENCHE - 0.5 * maxf(off - 0.10, 0.0) / Tuning.FALL_ANGLE - 0.05 * maxf(felt - 5.0, 0.0)
 	_finir_figure(fall_timer <= 0.0, clampf(net, 0.05, 1.0))
 
 
@@ -971,6 +995,7 @@ func _crash(reason: String, before := Vector3.INF) -> void:
 		return
 	if airborne:
 		_finir_figure(false)
+	butter.finir(self, false)
 	arriere = false
 	_mishap = _ticks
 	fall_impact = vel if before == Vector3.INF else before
@@ -1029,6 +1054,15 @@ func _hit_solids(from: Vector3) -> void:
 func _renverse(hit: Solids.Hit) -> bool:
 	if engin is Motoneige or engin is Logan:
 		return engin.renverser(self, hit)
+	var autre: Pnj = hit.solid.qui
+	if autre.en_course and mode != Mode.MARCHE and fall_timer <= 0.0 and autre.s.fall_timer <= 0.0:
+		var fort := -(vel - autre.s.vel).dot(hit.normal)      # entre coureurs, seul l'écart de vitesse compte
+		if fort < Tuning.HIT_FALL:
+			pos += hit.normal * hit.push.length() * 0.6
+			vel += hit.normal * maxf(fort, 0.0) * 0.6
+			autre.epaule(-hit.normal, hit.push.length() * 0.45, maxf(fort, 0.0))
+			_wobble(maxf(fort, 0.0) * 0.03)
+			return true
 	var into := -vel.dot(hit.normal)
 	if mode == Mode.MARCHE or into < Tuning.HIT_PERSON or fall_timer > 0.0 or not hit.solid.qui.renverser(vel, 0.6, 0.06):
 		return false
@@ -1065,7 +1099,7 @@ func _bump(n: Vector3, much: float, reason: String) -> void:
 	pos.y = ground(pos.x, pos.z) if not airborne and _deck == -INF else maxf(pos.y, ground(pos.x, pos.z))
 	var into := -vel.dot(n)
 	var before := vel
-	if into > Tuning.HIT_DEATH and reason != NET:
+	if into > Tuning.HIT_DEATH and not reason in SOUPLES:
 		_die(reason)
 		into *= 0.35
 	if mode == Mode.MARCHE and into <= Tuning.HIT_FALL:      # à pied on s'appuie au mur et on le longe
@@ -1073,7 +1107,7 @@ func _bump(n: Vector3, much: float, reason: String) -> void:
 		return
 	if into > 0.0:
 		vel += n * into * 1.15
-		if into > Tuning.HIT_FALL:
+		if into > Tuning.HIT_FALL * (1.6 if reason in SOUPLES else 1.0):      # une barrière plie : en biais, on la longe
 			vel *= 0.5
 			_crash(reason, before)
 		else:

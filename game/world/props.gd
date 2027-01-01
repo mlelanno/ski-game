@@ -46,6 +46,7 @@ var remontees: LiftSystem                 ## fournies par World : leurs abords e
 var parc: Parc                            ## sa place est gardée, et les passants montent sur ses modules
 var _ponts: Array[Dictionary] = []
 var kastelberg: Kastelberg   ## fournie par World, à La Bresse
+var rampe := Callable()        ## rampe de départ du stade : épaisseur de neige en (x, z)
 var _planchers: Array[Dictionary] = []   ## volumes des terrasses, dont le dessus se foule
 var _cables := {}                         ## Vector2i(32 m) -> tronçons de remontée [a, b, au ras du sol]
 var _souples := {}                        ## Vector2i(8 m) -> balises : {mm, i, xf, t, axe}
@@ -293,14 +294,14 @@ func _entre(a: Vector2, b: Vector2) -> Transform3D:
 	return Transform3D(Basis(q - p, Vector3.UP, Vector3(-d.y, 0, d.x)), (p + q) * 0.5)
 
 
-func _texte(contenu: String, xf: Transform3D, large: float, haut: float, encre := Palette.PAPER, portee := 95.0) -> void:
+## `contenu` : un nom propre, jamais traduit, ou une fonction qui donne le texte dans la langue du moment.
+func _texte(contenu: Variant, xf: Transform3D, large: float, haut: float, encre := Palette.PAPER, portee := 95.0) -> void:
 	var t := Label3D.new()
-	var place := font.get_string_size(contenu, HORIZONTAL_ALIGNMENT_CENTER, -1, 64)
 	Texte3D.regler(t, {
-		text = contenu, font = font, font_size = 64, outline_size = 0, modulate = encre,
-		pixel_size = minf(haut / place.y, large / place.x), double_sided = false, shaded = true,
+		font = font, font_size = 64, outline_size = 0, modulate = encre, double_sided = false, shaded = true,
 		texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC,
 	})
+	Texte3D.ajuster(t, contenu, 900, 64, haut * 64.0 / font.get_height(64), large)
 	t.transform = xf
 	t.visibility_range_end = portee
 	add_child(t)
@@ -554,7 +555,8 @@ func _panneau(p: Dictionary, teinte: int, demi: float, ouest: bool) -> void:
 		xf = _fin
 		var nom: String = p.name if p.name != "" else p.ref
 		panneaux.append({"nom": nom, "p": q})
-		var detail := "%s, %s" % [StationData.DIFF_LABELS.get(p.difficulty, "Piste"), UiKit.length_text(p.length_m)]
+		var detail := func() -> String:
+			return "%s, %s" % [Langue.t(StationData.DIFF_LABELS.get(p.difficulty, "Piste")), UiKit.length_text(p.length_m)]
 		if ouest:
 			_pose({"noire": "signe_losange", "bleue": "signe_carre"}.get(p.difficulty, "signe_rond") if Palette.modele(station.id) == "jackson_hole" else "signe_rond", xf.translated_local(Vector3(-1.02, 2.2, 0.06)), teinte)
 			_texte(nom, xf.translated_local(Vector3(0.18, 2.2, 0.056)), 1.95, 0.40)
@@ -568,6 +570,17 @@ func _panneau(p: Dictionary, teinte: int, demi: float, ouest: bool) -> void:
 
 
 ## Limite d'un snowpark réel. Ses modules sont dans world/parc.gd.
+## Vrai si ce segment barre l'axe d'une piste : la limite du parc y reste ouverte.
+func _coupe_piste(a: Vector2, b: Vector2) -> bool:
+	var large := (b - a) * 0.6
+	for p: Dictionary in station.doc.pistes:
+		for l: Array in p.lines:
+			for i in l.size() - 1:
+				if Geometry2D.segment_intersects_segment(a - large, b + large, Vector2(l[i][0], l[i][1]), Vector2(l[i + 1][0], l[i + 1][1])) != null:
+					return true
+	return false
+
+
 func _snowpark(zone: Dictionary) -> void:
 	for anneau: Array in zone.rings:
 		var reste := 0.0
@@ -578,8 +591,11 @@ func _snowpark(zone: Dictionary) -> void:
 			while reste + 5.0 < long:
 				var p := a.lerp(b, reste / long)
 				var q := a.lerp(b, (reste + 5.0) / long)
-				if station.inside(p.x, p.y, 20.0) and _batiment(p.x, p.y, 6.0).is_empty():
-					_pose("fanions", _entre(p, q))
+				if station.inside(p.x, p.y, 20.0) and _batiment(p.x, p.y, 6.0).is_empty() and _seul(p.x, p.y, 1.0) and _seul(q.x, q.y, 1.0) and not _coupe_piste(p, q):
+					var xf := _entre(p, q)
+					_pose("fanions", xf)
+					if solids:
+						solids.add_box(xf.origin.x, xf.origin.z, 5.0, 0.12, (q - p).angle(), xf.origin.y - 0.4, xf.origin.y + 1.0, "Des fanions")
 				reste += 15.0
 			reste = maxf(reste - long, 0.0)
 
@@ -954,6 +970,10 @@ func _neige_pont(p: Dictionary) -> void:
 
 ## Hauteur d'un tablier de pont ou d'une terrasse au-dessus du sol. Avec `y` (pieds du skieur), rien pour qui passe dessous.
 func ramp_height(x: float, z: float, y := INF) -> float:
+	if rampe.is_valid():
+		var h: float = rampe.call(x, z)
+		if h > 0.0:
+			return h
 	for v in _planchers:
 		var l := Vector2(x - float(v.x), z - float(v.z)).rotated(-float(v.angle)).abs()
 		if l.x < float(v.long) * 0.5 and l.y < float(v.large) * 0.5:
@@ -1052,15 +1072,6 @@ func _slalom(s: Dictionary) -> void:
 		n.set_meta("pose", n.transform)
 		portes.append(n)
 	gates.append(portes)
-	var xf := _pente(s.start[0], s.start[1], -Vector2.from_angle(s.start[2]), 5.0)
-	xf.basis.x = xf.basis.x * Vector3(1, 0, 1)  # le portique reste d'aplomb
-	var assise := _assise("depart", xf)
-	xf.origin.y += assise.x + assise.y  # au niveau du pied le plus haut : les caissons rattrapent la pente
-	_pose("depart", xf, VERMILLON, "grand")
-	_inscrire(Volumes.monde(&"depart", xf))
-	_tas("depart", xf)
-	_texte(s.name, xf.translated_local(Vector3(0, 3.72, 0.035)), 6.4, 0.72, Palette.PAPER, 260.0)
-	_texte(s.name, xf.translated_local(Vector3(0, 3.72, -0.035)).rotated_local(Vector3.UP, PI), 6.4, 0.72, Palette.PAPER, 260.0)
 
 
 func reset_gates(index: int) -> void:
