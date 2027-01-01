@@ -36,6 +36,21 @@ func _regles() -> void:
 	ci.commencer()
 	check(Circuit.BAREME.size() == 30 and Circuit.BAREME[0] == 100 and Circuit.BAREME[14] == 16 and Circuit.BAREME[15] == 15 and Circuit.BAREME[29] == 1, "barème : 100 au premier, 1 au trentième")
 
+	# big air : les médailles de la fiche sont les totaux que le concours donnera aux trois premiers rivaux
+	for d in 3:
+		Save.settings.difficulte_courses = d
+		var b := _etape(9, "sauts")
+		var k := Concours.new(main, b)
+		k.big = true
+		k._tirer()
+		var t := k._rivaux.map(func(x: Dictionary) -> int: return k.total(x.passages))
+		t.sort()
+		t.reverse()
+		check(Circuit.CALENDRIER[9][3] == "big_air" and range(3).all(func(i: int) -> bool: return int(b.seuils[i]) == t[i]), "big air, difficulté %d : médailles %s, totaux des rivaux %s" % [d, b.seuils, t.slice(0, 3)])
+	Save.settings.difficulte_courses = 1
+	ci.s = {}
+	ci.commencer()
+
 	# deux manches
 	var e := _etape(1, "slalom")
 	var l: Array = e.adversaires
