@@ -243,6 +243,12 @@ func avancer(dt: float, joueur: Vector3) -> void:
 		var vers := Vector3(p.x - joueur.x, 0.0, p.z - joueur.z)
 		if vers.length() < 0.9 and vers.length() > 0.01 and absf(p.y - joueur.y) < 1.7:
 			p += vers.normalized() * (0.9 - vers.length())
+		for autre: Pnj in foule._invites.values():      # ni les uns à travers les autres : chacun cède sa part
+			if autre == self or not autre.en_course or autre.s.fall_timer > 0.0:
+				continue
+			vers = Vector3(p.x - autre.s.pos.x, 0.0, p.z - autre.s.pos.z)
+			if vers.length() < 0.9 and absf(p.y - autre.s.pos.y) < 1.7:
+				p += (vers.normalized() if vers.length() > 0.01 else Vector3(f.y, 0.0, -f.x)) * (0.9 - vers.length()) * 0.6
 	s.normal = n.lerp(foule.station.normal_at(p.x, p.z), 1.0 - exp(-10.0 * dt)).normalized()
 	p.y = _hauteur(dt, foule.sol(p.x, p.z), pente)
 	s.vel = (p - s.pos) / maxf(dt, 0.001)

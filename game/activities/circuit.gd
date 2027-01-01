@@ -1,6 +1,6 @@
 class_name Circuit
 extends Node
-## Le Grand Circuit : une saison de dix étapes, un seul classement général, un par discipline.
+## Le Grand Circuit : une saison de onze étapes, un seul classement général, un par discipline.
 ## Slalom et géant en deux manches, la seconde en ordre inverse ; skicross en tableau de quatre ;
 ## descente, freeride et parc en une fois. Tout se range dans la sauvegarde entre deux manches.
 ## Les autres coureurs suivent leur niveau et leur forme, tirés d'avance : refaire une manche ne change pas leurs temps.
@@ -18,6 +18,7 @@ const CALENDRIER := [
 	["kitzbuehel", "slalom", "", ""],
 	["chamonix", "freeride", "", ""],
 	["whistler", "course", "", ""],
+	["cardrona", "sauts", "", "big_air"],
 	["zermatt", "geant", "", ""],
 ]
 const BAREME := [100, 80, 60, 50, 45, 40, 36, 32, 29, 26, 24, 22, 20, 18, 16, 15, 14, 13, 12, 11, 10, 9, 8, 7, 6, 5, 4, 3, 2, 1]
@@ -453,6 +454,7 @@ func _compter(l: Array) -> void:
 func _fermer() -> void:
 	s.etape = int(s.etape) + 1
 	s.cours = {}
+	s.derniere.derniere = true           # après elle, le calendrier et non la manche suivante
 
 
 func _manche(l: Array, numero: int, manches: int, derniere: bool) -> void:

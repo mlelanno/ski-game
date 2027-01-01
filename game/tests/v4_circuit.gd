@@ -94,6 +94,10 @@ func _regles() -> void:
 
 	_skicross(true)
 	_skicross(false)
+	e = _etape(5, "course")
+	ci._noter(-1.0, [])
+	check(int(ci.s.etape) == 6 and ci.manche().derniere and int(ci.s.places[5]) == 0, "non qualifié au skicross : étape finie, retour au calendrier")
+	check(ci.tableau().tours[3].series[0].finie, "le tableau se joue sans lui")
 
 	# freeride et parc
 	e = _etape(6, "freeride")
@@ -192,7 +196,7 @@ func _piste(station: String) -> void:
 		ci.s.etape = i
 		ci.partir()
 		await wait(0.3)
-		check(ci.en_piste and co.phase == Courses.Phase.PRET and co.epreuve.has("circuit"), "%s : manche lancée, « %s »" % [station, co.epreuve.get("titre", "")])
+		check(ci.en_piste and (co.phase == Courses.Phase.PRET or co.concours != null) and co.epreuve.has("circuit"), "%s : manche lancée, « %s »" % [station, co.epreuve.get("titre", "")])
 		co.lancer(co.epreuve)
 		await wait(0.3)
 		check(ci.en_piste and ci.s.cours.refait, "recommencer consomme la seconde chance")

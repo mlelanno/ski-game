@@ -278,7 +278,7 @@ func _choix(niveaux: Array, bonnes: bool) -> Array:
 
 ## Une épreuve du Grand Circuit : `piste` d'abord, sinon la meilleure ; parcours plus court qu'en libre.
 func pour_circuit(g: String, piste: String, format: String) -> Dictionary:
-	_court = {"slalom": 600.0, "geant": 700.0, "course": 900.0, "descente": 1500.0}.get(g, 0.0)
+	_court = {"slalom": 600.0, "geant": 700.0, "course": 1300.0, "descente": 1500.0}.get(g, 0.0)
 	var l := _candidats(g)
 	if piste != "" and g != "slalom":
 		l = l.filter(func(d: Dictionary) -> bool: return d.nom == piste) + l
@@ -670,18 +670,17 @@ func _voler(choix: Dictionary) -> Dictionary:
 # ---------------------------------------------------------------- textes
 
 static func chrono(v: float) -> String:
-	return ("%d:%05.2f" % [int(v) / 60, fmod(v, 60.0)] if v >= 60.0 else "%.2f s" % v).replace(".", ",")
+	return "%d:%s" % [int(v) / 60, Langue.decimal(fmod(v, 60.0), 2).lpad(5, "0")] if v >= 60.0 else Langue.decimal(v, 2) + " s"
 
 
 static func valeur_texte(genre: String, v: float) -> String:
 	if genre in CHRONO:
 		return chrono(v)
 	match genre:
-		"freeride": return "%d sur 100" % roundi(v)
-		"course": return "1er" if v < 1.5 else "%de" % int(v)
-		"sauts": return "%d sur 100" % roundi(v)
-		"flambeaux": return "%d portes" % int(v)
-	return "%d balises" % int(v)
+		"freeride", "sauts": return Langue.t("%d sur 100", [roundi(v)])
+		"course": return Direct.rang(int(v + 0.5))
+		"flambeaux": return Langue.n("%d porte", "%d portes", int(v))
+	return Langue.n("%d balise", "%d balises", int(v))
 
 
 static func moins_est_mieux(genre: String) -> bool:
@@ -719,7 +718,7 @@ func annulee(e: Dictionary) -> String:
 	if e.genre != "freeride":
 		return ""
 	var d := int(main.world.activities.secours.avalanche.du_jour().degre)
-	return "Annulée : risque d'avalanche %d sur 5." % d if d >= RISQUE else ""
+	return Langue.t("Annulée : risque d'avalanche %d sur 5.", [d]) if d >= RISQUE else ""
 
 
 func meilleur(e: Dictionary) -> Dictionary:
@@ -841,7 +840,7 @@ func _meneur(e: Dictionary) -> Array:
 	var but: float = e.adversaires[i].v
 	var l: PackedVector2Array = _par_portes(e.depart, e.portes) if PAR_PORTES.has(e.genre) else e.ligne
 	var a := _allure(l, 0.8, 1.0, PAR_PORTES.get(e.genre, 0.0))
-	return ["Temps à battre" if e.has("circuit") else "Rythme " + str(["or", "argent", "bronze"][i]), Fantome.calculer(main.world.station, l, a.vitesses, a.temps, but)]
+	return ["Temps à battre" if e.has("circuit") else ["Rythme or", "Rythme argent", "Rythme bronze"][i], Fantome.calculer(main.world.station, l, a.vitesses, a.temps, but)]
 
 
 func _concours_fini(r: Dictionary) -> void:
@@ -1044,15 +1043,15 @@ func _part() -> bool:
 		qualite = Depart.juger(g, _appui) if Depart.juge(g) else Depart.BON
 		if qualite == Depart.RATE and depuis < Depart.BUTE:
 			return false
-		mot = "%s  %s%s s" % [Depart.MOTS[qualite], "+" if _appui >= 0.0 else "-", ("%.2f" % absf(_appui)).replace(".", ",")]
+		mot = "%s  %s%s s" % [Langue.t(Depart.MOTS[qualite]), "+" if _appui >= 0.0 else "-", Langue.decimal(absf(_appui), 2)]
 	elif _tenait:
 		if depuis < (Depart.TENU if Depart.juge(g) else 0.0):
 			return false
 		qualite = Depart.BON
-		mot = "Départ normal"
+		mot = Langue.t("Départ normal")
 	elif depuis >= Depart.seul(g):
 		qualite = Depart.TARDIF
-		mot = Depart.MOTS[qualite]
+		mot = Langue.t(Depart.MOTS[qualite])
 	else:
 		return false
 	if not Depart.juge(g):
@@ -1754,7 +1753,7 @@ func _dresser_tableau() -> void:
 	_tableau.add_child(_mot("Épreuves du jour", Vector3(0, 2.44, 0.09), 0.24, 2.4, Palette.PAPER))
 	var y := 2.14
 	for e in _liste:
-		var l := _mot("%s   %s, %s" % [heure_texte(e.heure), e.titre, e.lieu], Vector3(-1.25, y, 0.07), 0.12, 2.5)
+		var l := _mot("%s   %s, %s" % [heure_texte(e.heure), Langue.t(e.titre), e.lieu], Vector3(-1.25, y, 0.07), 0.12, 2.5)
 		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
 		_tableau.add_child(l)
 		y -= 0.16
@@ -1772,5 +1771,5 @@ func _prevenir() -> void:
 	for e in _liste:
 		if float(e.heure) > h and float(e.heure) - h < 0.25 and _annonce != e.id:
 			_annonce = e.id
-			main.hud.toast("Départ à " + heure_texte(e.heure), "%s, %s. Voir le carnet." % [e.titre, e.lieu], UiKit.TEAL)
+			main.hud.toast(Langue.t("Départ à %s", [heure_texte(e.heure)]), Langue.t("%s, %s. Voir le carnet.", [Langue.t(e.titre), e.lieu]), UiKit.TEAL)
 			return

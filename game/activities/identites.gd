@@ -63,7 +63,7 @@ static func nom_pays(code: String) -> String:
 
 ## « Suissesse », « Écossais »…
 static func nationalite(code: String, femme := false) -> String:
-	return _lire().pays.get(code, ["", "", ""])[1 if femme else 2]
+	return Langue.t(_lire().pays.get(code, ["", "", ""])[1 if femme else 2], null, "gens")
 
 
 ## [[code, nom français]…] par ordre alphabétique, accents compris.
@@ -201,11 +201,11 @@ static func rival(e: Dictionary) -> Array:
 static func duel(id: String) -> String:
 	var b := bilan(id)
 	if int(b.courses) == 0:
-		return "Première rencontre avec toi."
+		return Langue.t("Première rencontre avec toi.")
 	if b.devant == b.derriere:
-		return "Duels : égalité, %d partout." % b.devant
-	return "Duels : %s mène %d à %d." % [fiche(id).get("prenom", "") if b.devant > b.derriere else "tu", maxi(b.devant, b.derriere), mini(b.devant, b.derriere)] \
-		if b.devant > b.derriere else "Duels : tu mènes %d à %d." % [b.derriere, b.devant]
+		return Langue.t("Duels : égalité, %d partout.", [b.devant])
+	return Langue.t("Duels : %s mène %d à %d.", [fiche(id).get("prenom", ""), b.devant, b.derriere]) \
+		if b.devant > b.derriere else Langue.t("Duels : tu mènes %d à %d.", [b.derriere, b.devant])
 
 
 # ---------------------------------------------------------------- passants
