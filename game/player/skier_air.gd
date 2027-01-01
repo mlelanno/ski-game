@@ -1,56 +1,68 @@
 class_name SkierAir
 extends RefCounted
-## Le corps en l'air : saltos et vrilles aux touches, grabs, aide à la réception.
-## Le cap du skieur (Skier.yaw) ne bouge pas pendant une figure : la caméra peut le suivre. Le corps, lui,
-## tourne de `flip` autour d'un axe couché, puis de `vrille` autour de sa propre colonne. Après un nombre
-## entier de saltos il est donc toujours debout, quelle que soit la vrille.
+## Le corps en l'air. L'impulsion à la lèvre donne un moment cinétique ; en vol il ne change plus.
+## Groupé, le corps a moins d'inertie et tourne plus vite ; ouvert, il ralentit sans s'arrêter.
+## Une vrille et un salto ensemble font un seul moment penché : le corps tourne autour de cet axe.
+## Tout est dans le repère du cap (Skier.yaw), qui ne bouge pas pendant une figure : la caméra peut le suivre.
 ## Réglages : tuning.gd, « figures ».
 
 const NOMS := ["tuck", "brake", "steer"]
 
-var flip := 0.0              ## salto (rad, + en arrière)
-var vrille := 0.0            ## vrille (rad, + à droite)
-var desaxe := 0.0            ## inclinaison de l'axe du salto (rad)
-var v_flip := 0.0            ## vitesses de rotation (rad/s)
-var v_vrille := 0.0
-var grab := ""               ## "a", "b" ou rien
-var reste := 0.0             ## secondes avant le sol, estimées
-var sol := Vector3.UP        ## pente là où l'on va se poser
-var pres := 0.0              ## 1 juste avant de toucher
-var vrai := false            ## saut voulu (Espace) ou franc (tremplin, falaise)
-var actif := false           ## une figure est à annoncer
-var tourne := false          ## le joueur a lancé une rotation
+var corps_q := Basis.IDENTITY     ## orientation du corps par rapport au cap
+var moment := Vector3.ZERO        ## moment cinétique (kg·m²/s)
+var vitesse := Vector3.ZERO       ## vitesse de rotation (rad/s)
+var groupe := 0.0                 ## 1 = genoux à la poitrine, 0 = ouvert, un peu moins = étiré
+var serre := 0.0                  ## 1 = bras près du corps, 0 = bras écartés
+var flip := 0.0                   ## salto compté (rad, + en arrière)
+var vrille := 0.0                 ## vrille comptée (rad, + à droite)
+var grab := ""                    ## "a", "b" ou rien
+var reste := 0.0                  ## secondes avant le sol, estimées
+var sol := Vector3.UP             ## pente là où l'on va se poser
+var vrai := false                 ## saut voulu (Espace) ou franc (tremplin, falaise)
+var actif := false                ## une figure est à annoncer
+var tourne := false               ## le joueur a lancé une rotation
 var tremplin := false
-var garde_vitesse := false   ## en course chronométrée, W tenu garde la recherche de vitesse
-var numero := 0              ## change à chaque envol
+var garde_vitesse := false        ## en course chronométrée, W tenu garde la recherche de vitesse
+var numero := 0                   ## change à chaque envol
+var lance := Vector2.ZERO         ## part de l'élan déjà donnée : salto (+ arrière), vrille (+ droite)
 
 var _tenu := {"tuck": true, "brake": true, "steer": true}      ## touche pas encore relâchée depuis l'envol
 var _cote := false
 var _depart := Vector3.ZERO
 var _haut := 0.0
-var _axe_max := 0.0
 var _grabs := {"a": 0.0, "b": 0.0}
-var _sens := 0.0             ## sens du salto en cours
-var _fin := INF              ## angle où le salto relâché va s'arrêter
-var _avant := Vector3.ZERO   ## flip, vrille, desaxe au pas précédent
-var _vu := Vector3.ZERO
+var _plein := Vector2.ZERO        ## moment d'un élan complet : salto, vrille
+var _refus := false               ## saut trop court pour le salto demandé : il faut relâcher
+var _tard := Vector2.ONE          ## élan maximal, plus faible s'il n'est pas pris à la lèvre
+var _but := Vector3.ZERO          ## moment demandé ; le corps met un instant à le prendre
+var _moment_v := Vector3.ZERO
+var _groupe_v := 0.0
+var _serre_v := 0.0
+var _avant := Quaternion.IDENTITY
+var _vu := Quaternion.IDENTITY
 
 
 func reset() -> void:
+	corps_q = Basis.IDENTITY
+	moment = Vector3.ZERO
+	vitesse = Vector3.ZERO
+	groupe = 0.0
+	serre = 0.0
 	flip = 0.0
 	vrille = 0.0
-	desaxe = 0.0
-	v_flip = 0.0
-	v_vrille = 0.0
 	grab = ""
-	pres = 0.0
 	tourne = false
 	actif = false
 	vrai = false
-	_sens = 0.0
-	_fin = INF
-	_avant = Vector3.ZERO
-	_vu = Vector3.ZERO
+	lance = Vector2.ZERO
+	_refus = false
+	_tard = Vector2.ONE
+	_but = Vector3.ZERO
+	_moment_v = Vector3.ZERO
+	_groupe_v = 0.0
+	_serre_v = 0.0
+	_avant = Quaternion.IDENTITY
+	_vu = Quaternion.IDENTITY
 
 
 ## La direction sert-elle à la figure ? Sinon elle oriente un peu les skis.
@@ -60,24 +72,23 @@ func pris() -> bool:
 
 ## Orientation du corps par rapport au cap du skieur, lissée entre deux pas de calcul.
 func corps() -> Basis:
-	return rotation(_vu.x, _vu.y, _vu.z)
+	return Basis(_vu)
 
 
-static func rotation(salto: float, tour: float, axe := 0.0) -> Basis:
-	return Basis(Vector3(cos(axe), 0.0, sin(axe)), salto) * Basis(Vector3.UP, -tour)
-
-
-## L'axe d'un salto désaxé penche vers le côté où l'on vrille.
-static func axe_voulu(salto: float, tour: float) -> float:
-	return -signf(salto) * signf(tour) * Tuning.FIG_AXE
+## Orientation après `salto` et `tour` (rad) d'un mouvement libre : la colonne décrit un cône autour d'un axe fixe.
+static func rotation(salto: float, tour: float, desaxe: bool) -> Basis:
+	var axe := Vector3.RIGHT
+	if desaxe:
+		axe = Vector3(cos(Tuning.FIG_AXE), -signf(salto) * signf(tour) * sin(Tuning.FIG_AXE), 0.0)
+	return Basis(axe, salto) * Basis(Vector3.UP, -tour)
 
 
 func noter() -> void:
-	_avant = Vector3(flip, vrille, desaxe)
+	_avant = corps_q.get_rotation_quaternion()
 
 
 func voir(a: float) -> void:
-	_vu = _avant.lerp(Vector3(flip, vrille, desaxe), a)
+	_vu = _avant.slerp(corps_q.get_rotation_quaternion(), a)
 
 
 # ---------------------------------------------------------------- envol
@@ -87,7 +98,6 @@ func partir(s: Skier, saute: bool) -> void:
 	numero += 1
 	_depart = s.pos
 	_haut = 0.0
-	_axe_max = 0.0
 	_grabs = {"a": 0.0, "b": 0.0}
 	for n: String in NOMS:
 		_tenu[n] = true
@@ -97,6 +107,10 @@ func partir(s: Skier, saute: bool) -> void:
 	reste = _prevoir(s)
 	tremplin = s.sur_tremplin()
 	vrai = saute or tremplin and reste > 0.4 or reste > Tuning.FIG_FRANC
+	# Plus la rampe et la détente poussent vers le haut, plus l'élan est fort.
+	var k := clampf(s.vel.y / 6.0, 0.0, 1.0)
+	_plein = Vector2(lerpf(Tuning.FIG_SALTO.x, Tuning.FIG_SALTO.y, k) * Tuning.FIG_INERTIE.y,
+			lerpf(Tuning.FIG_TOUR.x, Tuning.FIG_TOUR.y, k) * Tuning.FIG_INERTIE_TOUR.y) * s.gear.leger
 
 
 ## Temps avant le sol sur la trajectoire actuelle, et pente à l'arrivée.
@@ -133,7 +147,6 @@ func tick(s: Skier, dt: float, c: Skier.Controls) -> void:
 			vrai = true
 	else:
 		reste = maxf(reste - dt, 0.0)
-	pres = smoothstep(0.40, 0.05, reste)
 	for n: String in NOMS:
 		if absf(c.get(n)) < 0.3:
 			_tenu[n] = false
@@ -143,137 +156,155 @@ func tick(s: Skier, dt: float, c: Skier.Controls) -> void:
 	# Une touche tenue depuis l'élan ne compte que sur un vrai saut.
 	var avant := c.tuck if (vrai and not garde_vitesse if _tenu.tuck else true) else 0.0
 	var arriere := c.brake if (vrai if _tenu.brake else true) else 0.0
-	var cote := c.steer if (vrai if _tenu.steer else vrai or reste > Tuning.FIG_TEMPS_LIBRE or tourne) else 0.0
+	var cote := c.steer if (vrai if _tenu.steer else vrai or reste > Tuning.FIG_AIR_TOUR or tourne) else 0.0
+	# Corriger sa ligne sur la lèvre n'est pas lancer une vrille : il faut appuyer franchement et tenir un instant.
+	if lance.y == 0.0 and (absf(cote) < 0.3 or _tenu.steer and s.air_time < 0.05):
+		cote = 0.0
 	_cote = absf(cote) > 0.15
-	_salto(s, dt, arriere - avant, _tenu.brake if arriere > avant else _tenu.tuck, cote)
-	_vriller(s, dt, cote)
+	if not _cote:
+		cote = 0.0
+	var salto := arriere - avant
+	if absf(salto) < 0.3:
+		salto = 0.0
+		_refus = false
+	elif lance.x == 0.0 and (_refus or not _assez(s, _tenu.brake if salto > 0.0 else _tenu.tuck)):
+		_refus = true
+		salto = 0.0
+	_elan(s, dt, salto, cote)
+	_posture(s, dt, salto, cote)
+	_tourner(s, dt)
 	tourne = tourne or absf(flip) > 0.3 or absf(vrille) > 0.3
 
 
-static func _vers(v: float, but: float, rate: float, dt: float) -> float:
-	return lerpf(v, but, 1.0 - exp(-rate * dt))
+## On ne lance pas à la lèvre un salto que ce saut ne laisse pas finir ; en l'air, le joueur décide.
+func _assez(s: Skier, tenu: bool) -> bool:
+	if not tenu:
+		return reste > Tuning.FIG_AIR_SALTO
+	var duree := 0.33 + TAU * Tuning.FIG_INERTIE.y / _plein.x
+	return s.air_time + reste > duree * 0.95
 
 
-func _salto(s: Skier, dt: float, veut: float, tenu: bool, cote: float) -> void:
-	var base := Tuning.FIG_FLIP * s.gear.leger
-	var tours := roundf(flip / TAU)
-	var ecart := flip - tours * TAU            # 0 = debout
-	var debout := absf(ecart) < 0.35
-	if absf(veut) < 0.3:
-		_sens = 0.0
-	elif debout and _sens == 0.0 or debout and ecart * _sens >= 0.0 and absf(flip) > 3.0:
-		# Lancer un salto, ou enchaîner le suivant, seulement s'il reste assez d'air.
-		var assez := Tuning.FIG_TEMPS_TENU + Tuning.FIG_TEMPS_DESAXE * float(absf(cote) > 0.3) if tenu and tours == 0.0 or not vrai else Tuning.FIG_TEMPS if tours == 0.0 else Tuning.FIG_TEMPS_SUITE
-		_sens = signf(veut) if reste > assez else 0.0
-	elif signf(veut) != _sens and _sens != 0.0:
-		_sens = signf(veut)
-	if _sens != 0.0:
-		_fin = INF
-	elif not is_finite(_fin):
-		_fin = _choisir_fin(base)
-	if _sens != 0.0:
-		var fait := absf(flip) - floorf(absf(flip) / TAU + 0.02) * TAU if flip * _sens > 0.0 else 0.0
-		var besoin := (TAU - fait) / maxf(reste - 0.07, 0.05)
-		# Un saut un peu court fait tourner plus vite : le salto passe quand même.
-		var allure := clampf(besoin, base, Tuning.FIG_FLIP_MAX) if besoin < Tuning.FIG_FLIP_MAX * 1.1 else base
-		v_flip = _vers(v_flip, _sens * allure * minf(absf(veut), 1.0), 13.0, dt)
-	elif is_finite(_fin):                      # relâché : le tour se finit seul, ou à peine entamé il revient
-		var d := _fin - flip
-		var vite := clampf(maxf(minf(absf(d) * 7.0, base), absf(d) / maxf(reste - 0.07, 0.05)), 0.0, Tuning.FIG_FLIP_MAX)
-		v_flip = _vers(v_flip, signf(d) * vite, 16.0, dt)
-	elif absf(ecart) < 0.9:                    # presque debout : le corps finit et se tient droit
-		v_flip = _vers(v_flip, clampf(-ecart * 7.0, -base, base), 14.0, dt)
-	else:
-		v_flip = _vers(v_flip, signf(v_flip) * minf(absf(v_flip), Tuning.FIG_LENT), 6.0, dt)
-	# Aide à la réception.
-	if reste < (Tuning.FIG_AIDE if _sens == 0.0 else Tuning.FIG_AIDE_TENU) and not debout and not is_finite(_fin):
-		var but := _rejoindre(flip, 0.0, TAU, v_flip, base * 1.08, Tuning.FIG_RETOUR)
-		if is_finite(but):
-			v_flip = _vers(v_flip, but, 30.0, dt)
-	flip += v_flip * dt
-	# Axe couché du côté de la vrille : c'est le flip désaxé.
-	if absf(v_flip) > 1.0 and absf(cote) > 0.3:
-		desaxe = move_toward(desaxe, axe_voulu(v_flip, cote), dt * (6.0 if debout else 1.6))
-	elif debout and _sens == 0.0:
-		desaxe = move_toward(desaxe, 0.0, dt * 2.0)
-	_axe_max = maxf(_axe_max, absf(desaxe) * float(not debout))
+## Les touches donnent l'élan tant que les skis poussent, ou juste après. Plus tard, seuls les bras et
+## les hanches lancent le mouvement : c'est plus lent et plus faible.
+func _elan(s: Skier, dt: float, salto: float, cote: float) -> void:
+	var a_temps := s.air_time < Tuning.FIG_ELAN
+	var dose := dt / (0.16 if a_temps else 0.42)
+	var part := Tuning.FIG_DESAXE if (salto != 0.0 or lance.x != 0.0) and (cote != 0.0 or lance.y != 0.0) else Vector2.ONE
+	if salto != 0.0:
+		if lance.x == 0.0 and not a_temps:
+			_tard.x = Tuning.FIG_TARD
+		if lance.x * salto >= 0.0 and absf(lance.x) < _tard.x:
+			var plus := signf(salto) * minf(dose * absf(salto), _tard.x - absf(lance.x))
+			lance.x += plus
+			_but.x += plus * _plein.x * part.x
+	if cote != 0.0:
+		if lance.y == 0.0 and not a_temps:
+			_tard.y = Tuning.FIG_TARD
+		if lance.y * cote >= 0.0 and absf(lance.y) < _tard.y:
+			var plus := signf(cote) * minf(dose * absf(cote), _tard.y - absf(lance.y))
+			lance.y += plus
+			_but -= (Vector3.UP if a_temps else corps_q.y) * plus * _plein.y * part.y
+			if lance.x == 0.0:      # une vrille n'est jamais tout à fait d'aplomb
+				_but.x += absf(plus) * _plein.y * 0.08
+	var k := Tuning.FIG_PRISE
+	_moment_v += ((_but - moment) * k * k - _moment_v * 2.0 * k) * dt
+	moment += _moment_v * dt
 
 
-## Où finit un salto relâché : au bout du premier tour s'il en a le temps ; ensuite, un tour entamé de moins
-## d'un tiers revient debout. INF : plus le temps, ni de finir ni de revenir.
-func _choisir_fin(base: float) -> float:
-	var sens := signf(v_flip) if absf(v_flip) > 0.5 else signf(flip)
-	var n := flip * sens / TAU
-	var bas := floorf(n)
-	var part := n - bas
-	if absf(v_flip) < base * 0.5 and absf(n - roundf(n)) * TAU < 0.35:
-		return roundf(n) * TAU * sens
-	var t := maxf(reste - 0.07, 0.05)
-	var finit := (1.0 - part) * TAU / t < Tuning.FIG_FLIP_MAX
-	var revient := part * TAU / t < base
-	if finit and (bas == 0.0 or part > 0.33 or not revient):
-		return (bas + 1.0) * TAU * sens
-	return bas * TAU * sens if revient else INF
+## Touche gardée : on se groupe. Relâchée : on s'ouvre. Touche contraire : on s'étire pour freiner.
+func _posture(s: Skier, dt: float, salto: float, cote: float) -> void:
+	var g := 0.0
+	if salto * lance.x > 0.0:
+		g = 1.0
+	elif salto * lance.x < 0.0:
+		g = -0.35
+	if grab:
+		g = maxf(g, 0.7)
+	elif cote * lance.y > 0.0:
+		g = maxf(g, 0.25)
+	var b := 0.5 if grab else 0.0
+	if cote * lance.y > 0.0:
+		b = 1.0
+	elif cote * lance.y < 0.0:
+		b = -0.25
+	var sort := smoothstep(0.03, 0.16, s.air_time)       # d'abord l'extension, ensuite le regroupement
+	var pose := smoothstep(0.08, 0.30, reste)            # les jambes vont chercher la neige
+	var k := Tuning.FIG_GROUPE
+	_groupe_v += ((g * sort * lerpf(0.15, 1.0, pose) - groupe) * k * k - _groupe_v * 2.0 * k) * dt
+	groupe += _groupe_v * dt
+	_serre_v += ((b * sort * lerpf(0.2, 1.0, pose) - serre) * k * k - _serre_v * 2.0 * k) * dt
+	serre += _serre_v * dt
 
 
-func _vriller(s: Skier, dt: float, cote: float) -> void:
-	var base := Tuning.FIG_VRILLE * s.gear.leger
-	var plat := Vector2(s.vel.x, s.vel.z)
-	var zero := s.yaw - atan2(-s.vel.x, -s.vel.z) if plat.length() > 2.0 else 0.0      # vrille qui remet dans l'axe de la course
-	var ecart := wrapf(vrille - zero, -PI * 0.5, PI * 0.5)
-	var tenu := absf(cote) > 0.15
-	if tenu:
-		v_vrille = _vers(v_vrille, cote * base, 11.0, dt)
-	elif not tourne:
-		v_vrille = _vers(v_vrille, 0.0, 8.0, dt)
-	elif absf(ecart) < 0.75:
-		v_vrille = _vers(v_vrille, clampf(-ecart * 6.0, -base * 0.7, base * 0.7), 11.0, dt)
-	else:
-		v_vrille = _vers(v_vrille, signf(v_vrille) * minf(absf(v_vrille), Tuning.FIG_LENT), 6.0, dt)
-	if tourne and tenu and reste < Tuning.FIG_POSE:
-		# Le plus grand demi-tour qu'on peut encore finir, atteint pile à temps.
-		var sens := signf(cote)
-		var t := maxf(reste - 0.03, 0.02)
-		var vite := base * Tuning.FIG_POSE_ELAN
-		var fait := (vrille - zero) * sens
-		var but := floorf((fait + vite * t) / PI + 0.02) * PI
-		v_vrille = _vers(v_vrille, sens * clampf((but - fait) / t, -Tuning.FIG_RETOUR, vite), 30.0, dt)
-	elif tourne and reste < Tuning.FIG_AIDE:
-		var but := _rejoindre(vrille, zero, PI, v_vrille, base * 1.1, Tuning.FIG_RETOUR)
-		if is_finite(but):
-			v_vrille = _vers(v_vrille, but, 30.0, dt)
-	vrille += v_vrille * dt
+## Rotation libre d'un corps allongé : inertie forte autour des hanches, faible autour de la colonne.
+func _tourner(s: Skier, dt: float) -> void:
+	var travers := lerpf(Tuning.FIG_INERTIE.x, Tuning.FIG_INERTIE.y, groupe)
+	var long := lerpf(Tuning.FIG_INERTIE_TOUR.x, Tuning.FIG_INERTIE_TOUR.y, serre)
+	var e := corps_q.y
+	var propre := moment.dot(e) * (1.0 / long - 1.0 / travers)
+	vitesse = moment / travers + e * propre
+	var total := moment.length()
+	if total > 0.01:
+		# Axe couché : la colonne fait un tour complet, c'est un salto. Axe presque debout : c'est encore de la vrille.
+		var couche := smoothstep(0.42, 0.62, Vector2(moment.x, moment.z).length() / total)
+		flip += signf(moment.x) * total / travers * couche * dt
+		vrille -= (propre + signf(moment.y) * total / travers * (1.0 - couche)) * dt
+	var w := vitesse + _aide(s)
+	if w.length_squared() > 1e-8:
+		corps_q = (Basis(w.normalized(), w.length() * dt) * corps_q).orthonormalized()
 
 
-## Vitesse qui mène à temps à l'orientation propre la plus facile à atteindre (`zero` + n × `pas`), INF s'il n'y en a pas.
-func _rejoindre(angle: float, zero: float, pas: float, v: float, elan: float, retour: float) -> float:
-	var t := maxf(reste - 0.03, 0.02)
-	var bas := floorf((angle - zero) / pas) * pas + zero - angle
-	var mieux := INF
-	var effort := 1.0
-	for d: float in [bas, bas + pas]:
-		var e := absf(d) / (t * (elan if d * v >= 0.0 else retour))
-		if e < effort or absf(d) < 0.05:
-			effort = e
-			mieux = clampf(d / t, -elan, elan)
-	return mieux
+## Petite correction d'assiette dans le dernier quart de seconde : quelques degrés, jamais plus.
+func _aide(s: Skier) -> Vector3:
+	if not tourne or reste > Tuning.FIG_AIDE_TEMPS or reste < 0.01:
+		return Vector3.ZERO
+	var fin := corps_q
+	if vitesse.length_squared() > 1e-6:
+		fin = Basis(vitesse.normalized(), vitesse.length() * reste) * fin
+	var out := Vector3.ZERO
+	var axe := fin.y.cross(Vector3.UP)
+	if axe.length() > 0.01:
+		out = axe.normalized() * minf(fin.y.angle_to(Vector3.UP), Tuning.FIG_AIDE)
+	var e := wrapf(_cap(fin) - _course(s), -PI * 0.5, PI * 0.5)
+	out += Vector3.UP * clampf(e, -Tuning.FIG_AIDE, Tuning.FIG_AIDE)
+	return out * sin(PI * reste / Tuning.FIG_AIDE_TEMPS) * PI * 0.5 / Tuning.FIG_AIDE_TEMPS
 
 
 # ---------------------------------------------------------------- réception
 
+## Vers où pointent les skis, par rapport au cap (rad, + à droite).
+static func _cap(b: Basis) -> float:
+	return atan2(-b.z.x, b.z.z)
+
+
+## Vers où l'on va, par rapport au cap (rad, + à droite).
+static func _course(s: Skier) -> float:
+	if Vector2(s.vel.x, s.vel.z).length() < 2.0:
+		return 0.0
+	return wrapf(s.yaw - atan2(-s.vel.x, -s.vel.z), -PI, PI)
+
+
 ## Écart entre le corps et la verticale de la neige (rad).
 func penche() -> float:
-	return absf(wrapf(flip, -PI, PI))
+	return corps_q.y.angle_to(Vector3.UP)
 
 
-## Ce qui vient d'être fait, au format du contrat (docs, « Figures »). Rend le corps à la glisse.
+## Au sol : la vrille exacte, celle qui donne la direction réelle des skis.
+func arrivee() -> float:
+	if penche() < PI * 0.5:
+		var c := _cap(corps_q)
+		vrille = c + roundf((vrille - c) / TAU) * TAU
+	return vrille
+
+
+## Ce qui vient d'être fait, au format du contrat (docs, « Figures »).
 func bilan(s: Skier, reussie: bool, proprete: float) -> Dictionary:
 	var g := ""
 	for k: String in ["a", "b"]:
 		if _grabs[k] >= Tuning.FIG_GRAB and _grabs[k] >= _grabs["a" if k == "b" else "b"]:
 			g = Figures.nom_grab(k, s.board)
 	var f := {
-		"flips": flip / TAU, "vrilles": rad_to_deg(vrille), "desaxe": _axe_max > Tuning.FIG_AXE * 0.5, "grab": g,
+		"flips": flip / TAU, "vrilles": rad_to_deg(vrille), "desaxe": absf(flip) > PI and absf(vrille) > PI * 0.5, "grab": g,
 		"air": s.air_time, "hauteur": _haut, "distance": Vector2(s.pos.x - _depart.x, s.pos.z - _depart.z).length(),
 		"proprete": proprete if reussie else 0.0, "reussie": reussie, "tremplin": tremplin,
 	}

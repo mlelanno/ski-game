@@ -5,7 +5,7 @@ extends RefCounted
 
 static func programme(main: Main) -> Control:
 	var co := main.courses
-	var m := Screens.sheet(Langue.t("Épreuves, %s", [main.world.station.doc.short_name]), 1080, false)
+	var m := Screens.sheet(Langue.t("Épreuves, %s", main.world.station.doc.short_name), 1080, false)
 	var doc: Dictionary = main.world.station.doc
 	var all: Control = m[1].get_parent()
 	var name_ := all.get_child(0)
@@ -259,8 +259,8 @@ class Row extends Button:
 		var w := size.x - 178.0 - bw
 		_line(Courses.heure_texte(_e.heure), Vector2(12, 6), 96, 700, UiKit.T_SMALL, ink)
 		if _next:
-			_line("à suivre", Vector2(12, 34), 96, 600, UiKit.T_SMALL, soft)
-		_line(_e.titre, Vector2(112, 3), w, 700, UiKit.T_BODY, ink)
+			_line(Langue.t("à suivre"), Vector2(12, 34), 96, 600, UiKit.T_SMALL, soft)
+		_line(Langue.t(_e.titre), Vector2(112, 3), w, 700, UiKit.T_BODY, ink)
 		UiKit.draw_difficulty(self, _e.niveau, Vector2(121, 48), 8.0)
 		_line(_e.lieu, Vector2(138, 34), w - 26, 600, UiKit.T_SMALL, soft)
 		_line(best, Vector2(size.x - 52 - bw, 20), bw + 4, 600, UiKit.T_SMALL, ink)
@@ -304,7 +304,7 @@ class Live extends Control:
 		var top := Courses.chrono(_co.temps)
 		var low := Langue.t("Balise %d sur %d" if g == "vol" else "Porte %d sur %d", [mini(_co.porte + 1, e.portes.size()), e.portes.size()])
 		if g == "freeride":
-			low = "Ligne libre jusqu'à l'arrivée"
+			low = Langue.t("Ligne libre jusqu'à l'arrivée")
 		elif g in ["course", "parallele"]:
 			top = Courses.valeur_texte("course", _co.rang())
 			low += ",  " + Courses.chrono(_co.temps)
@@ -313,12 +313,12 @@ class Live extends Control:
 		var pret := _co.phase == Courses.Phase.PRET
 		var elan := Depart.force(g) > 0.0 and _co.main.skier.engin == null
 		if pret:
-			top = str(clampi(ceili(_co.compte), 1, 9)) if not g in Depart.GRILLE else "Prêts" if _co.compte > _co._attention else "Attention"
-			low = Langue.t("%s au signal pour pousser", [UiKit.key_name("tuck", _co.main._pad)]) if elan else Langue.t(str(Courses.GENRES[g][1]))
+			top = str(clampi(ceili(_co.compte), 1, 9)) if not g in Depart.GRILLE else Langue.t("Prêts" if _co.compte > _co._attention else "Attention")
+			low = Langue.t("%s au signal pour pousser", UiKit.key_name("tuck", _co.main._pad)) if elan else Langue.t(str(Courses.GENRES[g][1]))
 		elif _co.depuis < 0.9 or not _co._franchi:
-			top = "Partez"
+			top = Langue.t("Partez")
 		if not pret and _co.mot != "" and _co.temps < 1.8:
-			low = _co.mot
+			low = Langue.t(_co.mot)
 		var w := maxf(f.get_string_size(top, HORIZONTAL_ALIGNMENT_LEFT, -1, 46).x, f.get_string_size(low, HORIZONTAL_ALIGNMENT_LEFT, -1, UiKit.T_SMALL).x) + 56
 		if pret or _co.depuis < 1.8 or not _co._franchi or not Direct.actif(e):      # ensuite, le bandeau du direct prend la place
 			draw_rect(Rect2(mid - w * 0.5, 22, w, 92), UiKit.INK if pret else UiKit.PLATE)      # l'arche est juste derrière
@@ -332,7 +332,7 @@ class Live extends Control:
 				draw_rect(Rect2(mid - 1.5, 105, 3, 9), UiKit.SNOW)
 			return
 		if g == "vol" and _co.main.skier.engin == null and _co.porte == 0:
-			_big(f, Langue.t("%s : sortir la voile", [UiKit.key_name("glider" if InputMap.has_action("glider") else "machine", _co.main._pad)]), 156, 34)
+			_big(f, Langue.t("%s : sortir la voile", UiKit.key_name("glider" if InputMap.has_action("glider") else "machine", _co.main._pad)), 156, 34)
 		if _co.porte < e.portes.size():
 			_next(f, e.portes[_co.porte])
 
@@ -342,7 +342,7 @@ class Live extends Control:
 		var f := UiKit.font(600)
 		var r := UiKit.key_name("respawn", pad)
 		var ouvert := _co.question > 0.0
-		var mot := Langue.t("%s : recommencer     %s : quitter", [r, UiKit.key_name("interact", pad)]) if ouvert else Langue.t("%s : recommencer ou quitter", [r])
+		var mot := Langue.t("%s : recommencer     %s : quitter", [r, UiKit.key_name("interact", pad)]) if ouvert else Langue.t("%s : recommencer ou quitter", r)
 		if ouvert and _co.epreuve.has("circuit"):
 			mot = Langue.t("%s : refaire la manche, une fois par étape     %s : abandonner la manche", [r, UiKit.key_name("interact", pad)])
 		var taille := UiKit.T_BODY if ouvert else UiKit.T_SMALL

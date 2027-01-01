@@ -98,6 +98,7 @@ class Ecran extends Control:
 		mouse_filter = Control.MOUSE_FILTER_IGNORE
 
 	func _centre(texte: String, y: float, corps: int, gras: int, c: Color) -> void:
+		texte = Langue.t(texte)
 		var f := UiKit.font(gras)
 		var w := f.get_string_size(texte, HORIZONTAL_ALIGNMENT_LEFT, -1, corps).x
 		draw_string(f, Vector2((size.x - w) * 0.5, y), texte, HORIZONTAL_ALIGNMENT_LEFT, -1, corps, c)
@@ -125,10 +126,10 @@ class Ecran extends Control:
 					draw_arc(Vector2(c.x, 76), k, 0, TAU, 40, Color(encre, 0.45), 3.0, true)
 				draw_line(Vector2(c.x - 40, 76), Vector2(c.x + 40, 76), encre, 3.0)
 				draw_line(Vector2(c.x, 36), Vector2(c.x, 116), encre, 3.0)
-			_centre(("%.1f" % distance).replace(".", ",") if distance < 10.0 else str(roundi(distance)), 190, 66, 900, encre)
+			_centre(Langue.decimal(distance, 1) if distance < 10.0 else str(roundi(distance)), 190, 66, 900, encre)
 			_centre("mètres", 212, 18, 600, Color(encre, 0.7))
 		draw_line(Vector2(26, 224), Vector2(size.x - 26, 224), Color(encre, 0.3), 1.5)
-		_centre("%d min" % floori(minutes), 250, 22, 700, encre if minutes < 10.0 else Color("b3261e"))
+		_centre(Langue.t("%d min", floori(minutes)), 250, 22, 700, encre if minutes < 10.0 else Color("b3261e"))
 
 	func _fleche(c: Vector2, a: float, teinte: Color) -> void:
 		var d := Vector2.UP.rotated(a)

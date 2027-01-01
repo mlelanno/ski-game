@@ -373,7 +373,7 @@ class KeyCap extends Control:
 	func put(content: String, pad: bool) -> void:
 		label = content
 		round_ = pad
-		var w := UiKit.font(700).get_string_size(content, HORIZONTAL_ALIGNMENT_LEFT, -1, PX).x
+		var w := UiKit.font(700).get_string_size(Langue.t(content), HORIZONTAL_ALIGNMENT_LEFT, -1, PX).x
 		custom_minimum_size = Vector2(maxf(36.0, w + 20.0), 36.0)
 		queue_redraw()
 
@@ -383,8 +383,9 @@ class KeyCap extends Control:
 		s.set_corner_radius_all(18 if round_ else 4)
 		draw_style_box(s, Rect2(Vector2.ZERO, size))
 		var f := UiKit.font(700)
-		var w := f.get_string_size(label, HORIZONTAL_ALIGNMENT_LEFT, -1, PX).x
-		draw_string(f, Vector2((size.x - w) * 0.5, size.y * 0.5 + PX * 0.35), label, HORIZONTAL_ALIGNMENT_LEFT, -1, PX, UiKit.INK)
+		var mot := Langue.t(label)
+		var w := f.get_string_size(mot, HORIZONTAL_ALIGNMENT_LEFT, -1, PX).x
+		draw_string(f, Vector2((size.x - w) * 0.5, size.y * 0.5 + PX * 0.35), mot, HORIZONTAL_ALIGNMENT_LEFT, -1, PX, UiKit.INK)
 
 
 ## Suite « touche + ce qu'elle fait ».
@@ -649,11 +650,11 @@ class Dial extends Control:
 			draw_line(Vector2(t.x, y), Vector2(lerpf(t.x, t.y, k), y), ink, 5.0)
 			var x := lerpf(t.x, t.y, k)
 			draw_colored_polygon(PackedVector2Array([Vector2(x - 6, y - 12), Vector2(x + 6, y - 12), Vector2(x + 6, y + 7), Vector2(x, y + 14), Vector2(x - 6, y + 7)]), ink)
-			var s: String = format.call(value) if format.is_valid() else "%d\u00a0%%" % roundi(value * 100.0)
+			var s: String = Langue.t(format.call(value)) if format.is_valid() else "%d\u00a0%%" % roundi(value * 100.0)
 			var w := f.get_string_size(s, HORIZONTAL_ALIGNMENT_LEFT, -1, UiKit.T_BODY).x
 			draw_string(f, Vector2(z.end.x - w, base), s, HORIZONTAL_ALIGNMENT_LEFT, -1, UiKit.T_BODY, ink)
 		else:
-			var s: String = Langue.t(names[int(value)]) + suffix
+			var s: String = Langue.t(suffix, Langue.t(names[int(value)])) if suffix else Langue.t(names[int(value)])
 			var w := f.get_string_size(s, HORIZONTAL_ALIGNMENT_LEFT, -1, UiKit.T_BODY).x
 			var fit := minf(1.0, (z.size.x - 48.0) / w)        # un nom long rapetisse au lieu de toucher les flèches
 			draw_string(f, Vector2(z.get_center().x - w * fit * 0.5, base), s, HORIZONTAL_ALIGNMENT_LEFT, -1, floori(UiKit.T_BODY * fit), ink)

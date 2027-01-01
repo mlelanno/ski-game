@@ -812,6 +812,8 @@ func lancer(e: Dictionary) -> void:
 	var j := Identites.joueur()
 	_dossards.mettre(main.model, int(j.dossard), str(j.pays), str(e.get("couleur", "")))
 	_eclairer(_avant)
+	if not e.genre in SANS_FANTOME:
+		main.world.foule.fermer(e.ligne)
 	if e.genre in ["course", "flambeaux", "parallele"]:
 		_inviter(e)
 	for i in 3:
@@ -1152,6 +1154,7 @@ func _disqualifier() -> void:
 	main.hud.toast("Disqualifié", "Porte manquée.", UiKit.ACCENT)
 	if e.has("circuit"):
 		arreter(true)
+		circuit.s.derniere.motif = "Disqualifié, porte manquée"
 	else:
 		lancer(e)
 
@@ -1281,6 +1284,8 @@ func arreter(attarde := false) -> void:
 		circuit.sortir()
 	epreuve = {}
 	question = 0.0
+	if is_instance_valid(main.world):
+		main.world.foule.fermer([])
 	fantome.vider()
 	_retenu = []
 	Depart.finir(main.model)

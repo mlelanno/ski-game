@@ -134,7 +134,7 @@ static func manche(main: Main) -> Control:
 	var i := (r.lignes as Array).find_custom(func(l: Dictionary) -> bool: return l.moi)
 	if i >= 0:
 		var moi: Dictionary = r.lignes[i]
-		var bilan := Langue.t("Hors course") if moi.sorti else Langue.t("Place %d sur %d", [i + 1, r.lignes.size()])
+		var bilan := Langue.t(r.get("motif", "Hors course")) if moi.sorti else Langue.t("Place %d sur %d", [i + 1, r.lignes.size()])
 		if r.get("repeche", false):
 			bilan = Langue.t("Place %d sur %d, repêché", [i + 1, r.lignes.size()])
 		if r.derniere and moi.points > 0:

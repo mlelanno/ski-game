@@ -37,7 +37,12 @@ func _ready() -> void:
 	if a.size() > 1:
 		dossier = a[1]
 		DirAccess.make_dir_recursive_absolute(dossier)
-		for t: Vector2i in TAILLES:
+		if a.size() > 2:          # une revue par langue, en 1280 x 720 : « ru,zh,de »
+			for c in a[2].split(","):
+				Langue.poser(c)
+				await wait(0.3)
+				await _images(c)
+		for t: Vector2i in TAILLES if a.size() < 3 else []:
 			get_window().size = t
 			await wait(0.6)
 			await _images(str(t.y))
@@ -278,7 +283,7 @@ func _images(tag: String) -> void:
 				c.pick(i)
 		await garde("%s_reglages_%d" % [tag, i + 1], main._stack[-1], 0.4)
 		main.close_screen()
-	for s: Array in [["carnet", main.open_journal], ["credits", main.open_credits], ["epreuves", main.open_courses]]:
+	for s: Array in [["carnet", main.open_journal], ["credits", main.open_credits], ["epreuves", main.open_courses], ["circuit", main.open_circuit]]:
 		s[1].call()
 		await garde("%s_%s" % [tag, s[0]], main._stack[-1], 0.5)
 		main.close_screen()

@@ -1,0 +1,7611 @@
+msgid ""
+msgstr ""
+"Language: de\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Plural-Forms: nplurals=2; plural=(n != 1);\n"
+
+#: activities/activities.gd
+msgid "Pistes descendues"
+msgstr "Gefahrene Pisten"
+
+#: activities/activities.gd
+msgid "Remontées empruntées"
+msgstr "Genutzte Lifte"
+
+#: activities/activities.gd
+msgid "Lieux découverts"
+msgstr "Entdeckte Orte"
+
+#: activities/activities.gd
+msgid "Bonshommes de neige"
+msgstr "Schneemänner"
+
+#: activities/activities.gd
+msgid "Slaloms terminés"
+msgstr "Beendete Slaloms"
+
+#: activities/activities.gd
+msgid "Animaux photographiés"
+msgstr "Fotografierte Tiere"
+
+#: activities/activities.gd
+msgid "Sommet découvert"
+msgstr "Gipfel entdeckt"
+
+#: activities/activities.gd
+msgid "Refuge découvert"
+msgstr "Hütte entdeckt"
+
+#: activities/activities.gd
+msgid "Restaurant découvert"
+msgstr "Restaurant entdeckt"
+
+#: activities/activities.gd
+msgid "Panorama découvert"
+msgstr "Aussichtspunkt entdeckt"
+
+#: activities/activities.gd
+msgid "Cascade découverte"
+msgstr "Wasserfall entdeckt"
+
+#: activities/activities.gd
+msgid "Glacier découvert"
+msgstr "Gletscher entdeckt"
+
+#: activities/activities.gd
+msgid "Chapelle découverte"
+msgstr "Kapelle entdeckt"
+
+#: activities/activities.gd
+msgid "En souvenir. Suis sa trace."
+msgstr "Zur Erinnerung. Folge der Spur."
+
+#: activities/activities.gd
+msgid "Suis sa trace ou prends une photo."
+msgstr "Folge der Spur oder mach ein Foto."
+
+#: activities/activities.gd
+msgid "Dans la collection"
+msgstr "In der Sammlung"
+
+#: activities/activities.gd
+msgid "Objectif atteint"
+msgstr "Ziel erreicht"
+
+#: activities/activities.gd
+msgid "Repère atteint"
+msgstr "Markierung erreicht"
+
+#: activities/activities.gd
+msgid "Pose le suivant sur le plan."
+msgstr "Setz die nächste auf der Karte."
+
+#: activities/activities.gd
+msgid "Piste descendue"
+msgstr "Piste gefahren"
+
+#: activities/activities.gd
+msgid "Lieu découvert"
+msgstr "Ort entdeckt"
+
+#: activities/activities.gd
+msgid "Objet rare"
+msgstr "Seltenes Objekt"
+
+#: activities/activities.gd
+msgid "%s, %d sur %d ici"
+msgstr "%s, %d von %d hier"
+
+#: activities/activities.gd
+msgid "Bonhomme de neige trouvé"
+msgstr "Schneemann gefunden"
+
+#: activities/activities.gd ui/collection.gd ui/courses_ui.gd ui/screens.gd
+msgid "%d sur %d"
+msgstr "%d von %d"
+
+#: activities/activities.gd
+msgid "Passe entre les piquets, à ton rythme."
+msgstr "Fahr zwischen den Stangen durch, in deinem Tempo."
+
+#: activities/activities.gd
+msgid "Slalom abandonné"
+msgstr "Slalom abgebrochen"
+
+#: activities/activities.gd
+msgid "Tu peux repartir du portique quand tu veux."
+msgstr "Du kannst jederzeit wieder am Starttor losfahren."
+
+#: activities/activities.gd
+msgid "Slalom parfait"
+msgstr "Perfekter Slalom"
+
+#: activities/activities.gd
+msgid "Slalom terminé"
+msgstr "Slalom beendet"
+
+#: activities/activities.gd
+msgid "%d portes sur %d"
+msgstr "%d von %d Toren"
+
+#: activities/activities.gd
+msgid "Belle rencontre"
+msgstr "Schöne Begegnung"
+
+#: activities/activities.gd
+msgid "Tu as photographié %s."
+msgstr "Auf dem Foto: %s."
+
+#: activities/activities.gd
+msgid "%.1f s en l'air, rotation %d°"
+msgstr "%.1f s in der Luft, Drehung %d°"
+
+#: activities/activities.gd activities/courses.gd
+msgid "%.1f s en l'air"
+msgstr "%.1f s in der Luft"
+
+#: activities/activities.gd
+msgid "Plus long saut ici"
+msgstr "Weitester Sprung hier"
+
+#: activities/concours.gd
+msgid "Difficulté"
+msgstr "Schwierigkeit"
+
+#: activities/concours.gd
+msgid "Hauteur et variété"
+msgstr "Höhe und Vielfalt"
+
+#: activities/concours.gd
+msgid "Réception"
+msgstr "Landung"
+
+#: activities/concours.gd
+msgid "Passage %d sur %d"
+msgstr "Durchgang %d von %d"
+
+#: activities/concours.gd
+msgid "Prêt au départ"
+msgstr "Startbereit"
+
+#: activities/concours.gd
+msgid "Concours abandonné"
+msgstr "Wettbewerb abgebrochen"
+
+#: activities/concours.gd
+msgid "Tu peux le relancer depuis le programme."
+msgstr "Du kannst ihn im Programm neu starten."
+
+#: activities/concours.gd
+msgid "Passage %d"
+msgstr "Durchgang %d"
+
+#: activities/concours.gd
+msgid "%.1f m de haut"
+msgstr "%.1f m hoch"
+
+#: activities/concours.gd
+msgid "sur 100"
+msgstr "von 100"
+
+#: activities/concours.gd
+msgid "Dossard %d"
+msgstr "Startnummer %d"
+
+#: activities/concours.gd
+msgid "Chute"
+msgstr "Sturz"
+
+#: activities/concours.gd
+msgid "%s : passer"
+msgstr "%s: überspringen"
+
+#: activities/concours.gd
+msgid "Juge %d"
+msgstr "Punktrichter %d"
+
+#: activities/concours.gd activities/courses.gd
+msgid "%d sur 100"
+msgstr "%d von 100"
+
+#: activities/concours.gd
+msgid "Aucune figure lancée d'un tremplin."
+msgstr "Kein Trick von einer Schanze."
+
+#: activities/concours.gd
+msgid "Une chute coûte plus de la moitié de la note."
+msgstr "Ein Sturz kostet mehr als die Hälfte der Wertung."
+
+#: activities/concours.gd
+msgid "Meilleure note : %d.   %s : continuer"
+msgstr "Beste Wertung: %d.   %s: weiter"
+
+#: activities/courses.gd
+msgid "Descente chronométrée"
+msgstr "Abfahrt auf Zeit"
+
+#: activities/courses.gd
+msgid "Franchis les portes jusqu'à l'arrivée. Une porte manquée coûte 5 s."
+msgstr "Fahr durch die Tore bis ins Ziel. Ein verpasstes Tor kostet 5 s."
+
+#: activities/courses.gd activities/identites.gd data/legendes.json data/materiel.json
+msgid "Slalom"
+msgstr "Slalom"
+
+#: activities/courses.gd
+msgid "Passe entre les piquets. Une porte manquée coûte 3 s."
+msgstr "Fahr zwischen den Stangen durch. Ein verpasstes Tor kostet 3 s."
+
+#: activities/courses.gd activities/identites.gd
+msgid "Slalom géant"
+msgstr "Riesenslalom"
+
+#: activities/courses.gd
+msgid "De grands virages de porte en porte. Une porte manquée coûte 3 s."
+msgstr "Große Schwünge von Tor zu Tor. Ein verpasstes Tor kostet 3 s."
+
+#: activities/courses.gd
+msgid "Slalom parallèle"
+msgstr "Parallelslalom"
+
+#: activities/courses.gd
+msgid "Deux tracés côte à côte, un adversaire. Une porte manquée coûte 3 s."
+msgstr "Zwei Kurse nebeneinander, ein Gegner. Ein verpasstes Tor kostet 3 s."
+
+#: activities/courses.gd activities/identites.gd
+msgid "Course en ligne"
+msgstr "Massenstartrennen"
+
+#: activities/courses.gd
+msgid "Sept adversaires partent avec toi. Une porte manquée coûte 5 s."
+msgstr "Sieben Gegner starten mit dir. Ein verpasstes Tor kostet 5 s."
+
+#: activities/courses.gd
+msgid "Freeride à points"
+msgstr "Freeride nach Punkten"
+
+#: activities/courses.gd
+msgid "Ligne libre jusqu'à l'arrivée. Pente, fluidité, sauts et contrôle font une note sur 100. Une chute coûte cher."
+msgstr "Freie Linie bis ins Ziel. Steilheit, Fluss, Sprünge und Kontrolle ergeben eine Wertung bis 100. Ein Sturz kostet viel."
+
+#: activities/courses.gd
+msgid "Montée à motoneige"
+msgstr "Motorschlitten-Bergrennen"
+
+#: activities/courses.gd
+msgid "Remonte la piste en motoneige, de porte en porte. Une porte manquée coûte 5 s."
+msgstr "Fahr mit dem Motorschlitten die Piste hinauf, von Tor zu Tor. Ein verpasstes Tor kostet 5 s."
+
+#: activities/courses.gd
+msgid "Concours de sauts"
+msgstr "Sprungwettbewerb"
+
+#: activities/courses.gd
+msgid "Deux minutes : le temps en l'air et les rotations donnent des points. Une chute n'en donne pas."
+msgstr "Zwei Minuten: Flugzeit und Drehungen geben Punkte. Ein Sturz gibt keine."
+
+#: activities/courses.gd
+msgid "Descente aux flambeaux"
+msgstr "Fackelabfahrt"
+
+#: activities/courses.gd
+msgid "De nuit, suis les flambeaux avec le groupe. Seul le nombre de portes compte."
+msgstr "Folge nachts den Fackeln mit der Gruppe. Nur die Zahl der Tore zählt."
+
+#: activities/courses.gd
+msgid "Vol balisé"
+msgstr "Flugparcours"
+
+#: activities/courses.gd
+msgid "Sors la voile face à la pente, puis passe dans les anneaux."
+msgstr "Pack den Schirm mit Blick ins Tal aus und flieg durch die Ringe."
+
+#: activities/courses.gd
+msgid "Facile"
+msgstr "Leicht"
+
+#: activities/courses.gd ui/courses_ui.gd ui/map_view.gd ui/settings.gd
+msgid "Moyen"
+msgstr "Mittel"
+
+#: activities/courses.gd
+msgid "Difficile"
+msgstr "Schwer"
+
+#: activities/courses.gd
+msgid "Bronze"
+msgstr "Bronze"
+
+#: activities/courses.gd
+msgid "Argent"
+msgstr "Silber"
+
+#: activities/courses.gd
+msgid "Or"
+msgstr "Gold"
+
+#: activities/courses.gd ui/courses_ui.gd ui/direct.gd
+msgid "%d points"
+msgstr "%d Punkte"
+
+#: activities/courses.gd
+msgid "%d portes"
+msgstr "%d Tore"
+
+#: activities/courses.gd
+msgid "%d balises"
+msgstr "%d Wegpunkte"
+
+#: activities/courses.gd
+msgid "Annulée : risque d'avalanche %d sur 5."
+msgstr "Abgesagt: Lawinengefahr %d von 5."
+
+#: activities/courses.gd
+msgid "Épreuve abandonnée"
+msgstr "Wettkampf abgebrochen"
+
+#: activities/courses.gd
+msgid "Tu peux la relancer depuis le programme."
+msgstr "Du kannst ihn im Programm neu starten."
+
+#: activities/courses.gd
+msgid "Arrivée manquée"
+msgstr "Ziel verpasst"
+
+#: activities/courses.gd
+msgid "Tu es passé trop bas. Relance l'épreuve pour réessayer."
+msgstr "Du bist zu weit unten. Starte neu, um es noch einmal zu versuchen."
+
+#: activities/courses.gd
+msgid "Ligne et pente"
+msgstr "Linie und Steilheit"
+
+#: activities/courses.gd ui/replay_view.gd
+msgid "Fluidité"
+msgstr "Fluss"
+
+#: activities/courses.gd activities/identites.gd player/gear_stats.gd
+msgid "Sauts"
+msgstr "Sprünge"
+
+#: activities/courses.gd
+msgid "Contrôle"
+msgstr "Kontrolle"
+
+#: activities/courses.gd
+msgid "+ %d points"
+msgstr "+ %d Punkte"
+
+#: activities/courses.gd
+msgid "ARRIVÉE"
+msgstr "ZIEL"
+
+#: activities/courses.gd
+msgid "Épreuves du jour"
+msgstr "Wettkämpfe heute"
+
+#: activities/courses.gd
+msgid "%s, %s. Voir le carnet."
+msgstr "%s, %s. Siehe Pistenbuch."
+
+#: activities/identites.gd
+msgid "Régulier"
+msgstr "Konstant"
+
+#: activities/identites.gd
+msgid "Risque-tout"
+msgstr "Draufgänger"
+
+#: activities/identites.gd
+msgid "Finisseur"
+msgstr "Schlussläufer"
+
+#: activities/identites.gd
+msgid "Départ canon"
+msgstr "Blitzstarter"
+
+#: activities/identites.gd
+msgid "Stratège"
+msgstr "Taktiker"
+
+#: activities/identites.gd
+msgid "Nerveux"
+msgstr "Nervös"
+
+#: activities/identites.gd data/legendes.json
+msgid "Descente"
+msgstr "Abfahrt"
+
+#: activities/identites.gd ui/wardrobe.gd
+msgid "Freeride"
+msgstr "Freeride"
+
+#: activities/identites.gd core/save.gd
+msgid "Toi"
+msgstr "Du"
+
+#: activities/identites.gd
+msgid "Première rencontre avec toi."
+msgstr "Erste Begegnung mit dir."
+
+#: activities/identites.gd
+msgid "Duels : égalité, %d partout."
+msgstr "Duelle: Gleichstand, je %d."
+
+#: activities/identites.gd
+msgid "Duels : %s mène %d à %d."
+msgstr "Duelle: %s führt %d zu %d."
+
+#: activities/identites.gd
+msgid "Duels : tu mènes %d à %d."
+msgstr "Duelle: du führst %d zu %d."
+
+#: activities/legendes.gd
+msgid "grand beau"
+msgstr "klarem Himmel"
+
+#: activities/legendes.gd
+msgid "ciel voilé"
+msgstr "leichten Schleierwolken"
+
+#: activities/legendes.gd
+msgid "mer de nuages"
+msgstr "Wolkenmeer"
+
+#: activities/legendes.gd
+msgid "vent fort"
+msgstr "starkem Wind"
+
+#: activities/legendes.gd
+msgid "Entre %d h et %d h, par %s."
+msgstr "Zwischen %d und %d Uhr, bei %s."
+
+#: activities/legendes.gd
+msgid " ou "
+msgstr " oder "
+
+#: activities/objectifs.gd
+msgid "%.1f sur %d s"
+msgstr "%.1f von %d s"
+
+#: activities/objectifs.gd
+msgid "%s sur %s"
+msgstr "%s von %s"
+
+#: activities/secours.gd data/materiel.json
+msgid "Sac airbag"
+msgstr "Airbagrucksack"
+
+#: activities/secours.gd
+msgid "Exercice de recherche au DVA"
+msgstr "LVS-Suchübung"
+
+#: activities/secours.gd
+msgid "Un skieur est enseveli"
+msgstr "Ein Skifahrer ist verschüttet"
+
+#: activities/secours.gd
+msgid "Cherche-le au DVA. Moins de 10 minutes."
+msgstr "Such ihn mit dem LVS. Unter 10 Minuten."
+
+#: activities/secours.gd
+msgid "Exercice DVA"
+msgstr "LVS-Übung"
+
+#: activities/secours.gd
+msgid "Un mannequin est enfoui dans la neige remuée. Moins de 10 minutes."
+msgstr "Eine Puppe liegt im aufgewühlten Schnee. Unter 10 Minuten."
+
+#: activities/secours.gd
+msgid "Recherche terminée"
+msgstr "Suche beendet"
+
+#: activities/secours.gd
+msgid "Le mannequin reste sur place, reviens quand tu veux."
+msgstr "Die Puppe bleibt liegen, komm wieder, wann du willst."
+
+#: activities/secours.gd
+msgid "Les secours prennent le relais."
+msgstr "Die Bergrettung übernimmt."
+
+#: activities/secours.gd
+msgid "Sonder"
+msgstr "Sondieren"
+
+#: activities/secours.gd
+msgid "Maintenir pour pelleter"
+msgstr "Halten zum Schaufeln"
+
+#: activities/secours.gd
+msgid "Touché"
+msgstr "Treffer"
+
+#: activities/secours.gd
+msgid "Laisse la sonde en place et pellette."
+msgstr "Lass die Sonde stecken und schaufle."
+
+#: activities/secours.gd
+msgid "En %d minute."
+msgid_plural "En %d minutes."
+msgstr[0] "In %d Minute."
+msgstr[1] "In %d Minuten."
+
+#: activities/secours.gd
+msgid "Mannequin dégagé"
+msgstr "Puppe ausgegraben"
+
+#: activities/secours.gd
+msgid "Vise moins de 10."
+msgstr "Versuch es unter 10."
+
+#: activities/secours.gd
+msgid "Skieur sauvé"
+msgstr "Skifahrer gerettet"
+
+#: activities/secours.gd
+msgid "Skieur dégagé"
+msgstr "Skifahrer ausgegraben"
+
+#: activities/secours.gd
+msgid "Les secours le prennent en charge."
+msgstr "Die Bergrettung kümmert sich um ihn."
+
+#: activities/secours.gd
+msgid "Enseveli"
+msgstr "Verschüttet"
+
+#: activities/secours.gd
+msgid "Les secours te localisent au DVA."
+msgstr "Die Bergrettung ortet dich mit dem LVS."
+
+#: activities/secours.gd
+msgid "Dégagé par les secours"
+msgstr "Von der Bergrettung ausgegraben"
+
+#: activities/secours.gd
+msgid "Tu peux repartir."
+msgstr "Du kannst weiterfahren."
+
+#: activities/secours.gd
+msgid "RISQUE D'AVALANCHE"
+msgstr "LAWINENGEFAHR"
+
+#: activities/secours.gd
+msgid "Estimation du jeu"
+msgstr "Schätzung des Spiels"
+
+#: activities/secours.gd
+msgid "PARC DVA"
+msgstr "LVS-ÜBUNGSFELD"
+
+#: activities/secours.gd
+msgid "Entraînement à la recherche"
+msgstr "Suchtraining"
+
+#: activities/secours.gd
+msgid "Tous versants"
+msgstr "Alle Hangrichtungen"
+
+#: activities/secours.gd
+msgid "Versants : %s"
+msgstr "Hangrichtungen: %s"
+
+#: audio/sfx.gd ui/replay_view.gd
+msgid "Glisse"
+msgstr "Gleiten"
+
+#: audio/sfx.gd ui/replay_view.gd
+msgid "Ambiance"
+msgstr "Umgebung"
+
+#: audio/sfx.gd player/motoneige.gd player/parapente.gd ui/replay_view.gd
+msgid "Effets"
+msgstr "Effekte"
+
+#: audio/sfx.gd ui/replay_view.gd ui/settings.gd
+msgid "Musique"
+msgstr "Musik"
+
+#: core/controls.gd ui/hud.gd
+msgid "Prendre de la vitesse"
+msgstr "Schwung holen"
+
+#: core/controls.gd ui/hud.gd
+msgid "Freiner"
+msgstr "Bremsen"
+
+#: core/controls.gd
+msgid "Tourner à gauche"
+msgstr "Nach links"
+
+#: core/controls.gd
+msgid "Tourner à droite"
+msgstr "Nach rechts"
+
+#: core/controls.gd
+msgid "Sauter"
+msgstr "Springen"
+
+#: core/controls.gd
+msgid "Remontée, action"
+msgstr "Lift, Aktion"
+
+#: core/controls.gd ui/hud.gd
+msgid "Peaux de phoque"
+msgstr "Steigfelle"
+
+#: core/controls.gd
+msgid "Enlever ou remettre les skis"
+msgstr "Ski ab- oder anschnallen"
+
+#: core/controls.gd player/engins.gd player/motoneige.gd
+msgid "Motoneige"
+msgstr "Motorschlitten"
+
+#: core/controls.gd player/parapente.gd
+msgid "Parapente"
+msgstr "Gleitschirm"
+
+#: core/controls.gd
+msgid "En l'air : attraper un ski"
+msgstr "In der Luft: Ski greifen"
+
+#: core/controls.gd
+msgid "En l'air : autre grab"
+msgstr "In der Luft: anderer Grab"
+
+#: core/controls.gd
+msgid "Lampe frontale"
+msgstr "Stirnlampe"
+
+#: core/controls.gd
+msgid "Déclencher le sac airbag"
+msgstr "Airbagrucksack auslösen"
+
+#: core/controls.gd
+msgid "Revenir sur la piste"
+msgstr "Zurück auf die Piste"
+
+#: core/controls.gd ui/hud.gd
+msgid "Changer de vue"
+msgstr "Ansicht wechseln"
+
+#: core/controls.gd ui/screens.gd
+msgid "Plan des pistes"
+msgstr "Pistenplan"
+
+#: core/controls.gd ui/menu.gd ui/screens.gd
+msgid "Carnet"
+msgstr "Pistenbuch"
+
+#: core/controls.gd
+msgid "Photo"
+msgstr "Foto"
+
+#: core/controls.gd ui/screens.gd
+msgid "Revoir et filmer"
+msgstr "Wiederholung und Film"
+
+#: core/controls.gd
+msgid "Revoir les conseils"
+msgstr "Tipps noch einmal zeigen"
+
+#: core/controls.gd ui/replay_view.gd ui/screens.gd
+msgid "Pause"
+msgstr "Pause"
+
+#: core/controls.gd
+msgctxt "touche"
+msgid "Espace"
+msgstr "Leertaste"
+
+#: core/controls.gd
+msgctxt "touche"
+msgid "Échap"
+msgstr "Esc"
+
+#: core/controls.gd
+msgctxt "touche"
+msgid "Tab"
+msgstr "Tab"
+
+#: core/controls.gd
+msgctxt "touche"
+msgid "Entrée"
+msgstr "Enter"
+
+#: core/controls.gd
+msgctxt "touche"
+msgid "Entrée pavé"
+msgstr "Enter (Num)"
+
+#: core/controls.gd
+msgctxt "touche"
+msgid "Retour"
+msgstr "Rücktaste"
+
+#: core/controls.gd
+msgctxt "touche"
+msgid "Maj"
+msgstr "Umschalt"
+
+#: core/controls.gd
+msgctxt "touche"
+msgid "Ctrl"
+msgstr "Strg"
+
+#: core/controls.gd
+msgctxt "touche"
+msgid "Alt"
+msgstr "Alt"
+
+#: core/controls.gd
+msgctxt "touche"
+msgid "Windows"
+msgstr "Windows"
+
+#: core/controls.gd
+msgctxt "touche"
+msgid "Verr. maj"
+msgstr "Feststelltaste"
+
+#: core/controls.gd
+msgctxt "touche"
+msgid "Gauche"
+msgstr "Links"
+
+#: core/controls.gd
+msgctxt "touche"
+msgid "Droite"
+msgstr "Rechts"
+
+#: core/controls.gd
+msgctxt "touche"
+msgid "Haut"
+msgstr "Hoch"
+
+#: core/controls.gd
+msgctxt "touche"
+msgid "Bas"
+msgstr "Runter"
+
+#: core/controls.gd
+msgctxt "touche"
+msgid "Suppr"
+msgstr "Entf"
+
+#: core/controls.gd
+msgctxt "touche"
+msgid "Inser"
+msgstr "Einfg"
+
+#: core/controls.gd
+msgctxt "touche"
+msgid "Début"
+msgstr "Pos1"
+
+#: core/controls.gd
+msgctxt "touche"
+msgid "Fin"
+msgstr "Ende"
+
+#: core/controls.gd
+msgctxt "touche"
+msgid "Page haut"
+msgstr "Bild auf"
+
+#: core/controls.gd
+msgctxt "touche"
+msgid "Page bas"
+msgstr "Bild ab"
+
+#: core/controls.gd
+msgctxt "touche"
+msgid "Impr. écran"
+msgstr "Druck"
+
+#: core/controls.gd
+msgctxt "touche"
+msgid "Verr. num"
+msgstr "Num-Taste"
+
+#: core/controls.gd
+msgctxt "touche"
+msgid "Arrêt défil."
+msgstr "Rollen"
+
+#: core/controls.gd
+msgctxt "touche"
+msgid "Pause"
+msgstr "Pause"
+
+#: core/controls.gd
+msgctxt "touche"
+msgid "Menu"
+msgstr "Menü"
+
+#: core/controls.gd
+msgctxt "touche"
+msgid "Pavé +"
+msgstr "Num +"
+
+#: core/controls.gd
+msgctxt "touche"
+msgid "Pavé -"
+msgstr "Num -"
+
+#: core/controls.gd
+msgctxt "touche"
+msgid "Pavé *"
+msgstr "Num *"
+
+#: core/controls.gd
+msgctxt "touche"
+msgid "Pavé /"
+msgstr "Num /"
+
+#: core/controls.gd
+msgctxt "touche"
+msgid "Pavé ."
+msgstr "Num ."
+
+#: core/controls.gd
+msgctxt "touche"
+msgid "Clic gauche"
+msgstr "Linksklick"
+
+#: core/controls.gd
+msgctxt "touche"
+msgid "Clic droit"
+msgstr "Rechtsklick"
+
+#: core/controls.gd
+msgctxt "touche"
+msgid "Clic molette"
+msgstr "Mausrad-Klick"
+
+#: core/controls.gd
+msgctxt "touche"
+msgid "Souris 4"
+msgstr "Maus 4"
+
+#: core/controls.gd
+msgctxt "touche"
+msgid "Souris 5"
+msgstr "Maus 5"
+
+#: core/controls.gd
+msgctxt "touche"
+msgid "Vue"
+msgstr "Ansicht"
+
+#: core/controls.gd
+msgctxt "touche"
+msgid "Guide"
+msgstr "Guide"
+
+#: core/controls.gd
+msgctxt "touche"
+msgid "Croix haut"
+msgstr "Steuerkreuz hoch"
+
+#: core/controls.gd
+msgctxt "touche"
+msgid "Croix bas"
+msgstr "Steuerkreuz runter"
+
+#: core/controls.gd
+msgctxt "touche"
+msgid "Croix gauche"
+msgstr "Steuerkreuz links"
+
+#: core/controls.gd
+msgctxt "touche"
+msgid "Croix droite"
+msgstr "Steuerkreuz rechts"
+
+#: core/controls.gd
+msgctxt "touche"
+msgid "Partage"
+msgstr "Teilen"
+
+#: core/controls.gd
+msgctxt "touche"
+msgid "Croix"
+msgstr "Kreuz"
+
+#: core/controls.gd
+msgctxt "touche"
+msgid "Rond"
+msgstr "Kreis"
+
+#: core/controls.gd
+msgctxt "touche"
+msgid "Carré"
+msgstr "Quadrat"
+
+#: core/controls.gd
+msgctxt "touche"
+msgid "Triangle"
+msgstr "Dreieck"
+
+#: core/controls.gd
+msgctxt "touche"
+msgid "Create"
+msgstr "Create"
+
+#: core/controls.gd
+msgctxt "touche"
+msgid "Options"
+msgstr "Options"
+
+#: core/controls.gd
+msgctxt "touche"
+msgid "Flèche haut"
+msgstr "Pfeil hoch"
+
+#: core/controls.gd
+msgctxt "touche"
+msgid "Flèche bas"
+msgstr "Pfeil runter"
+
+#: core/controls.gd
+msgctxt "touche"
+msgid "Flèche gauche"
+msgstr "Pfeil links"
+
+#: core/controls.gd
+msgctxt "touche"
+msgid "Flèche droite"
+msgstr "Pfeil rechts"
+
+#: core/controls.gd
+msgctxt "touche"
+msgid "Micro"
+msgstr "Mikro"
+
+#: core/controls.gd
+msgctxt "touche"
+msgid "Stick gauche"
+msgstr "Stick links"
+
+#: core/controls.gd
+msgctxt "touche"
+msgid "Stick droite"
+msgstr "Stick rechts"
+
+#: core/controls.gd
+msgctxt "touche"
+msgid "Stick haut"
+msgstr "Stick hoch"
+
+#: core/controls.gd
+msgctxt "touche"
+msgid "Stick bas"
+msgstr "Stick runter"
+
+#: core/controls.gd
+msgctxt "touche"
+msgid "Souris %d"
+msgstr "Maus %d"
+
+#: core/controls.gd
+msgctxt "touche"
+msgid "Pavé %d"
+msgstr "Num %d"
+
+#: core/controls.gd
+msgctxt "touche"
+msgid "Axe %d"
+msgstr "Achse %d"
+
+#: core/controls.gd
+msgctxt "touche"
+msgid "Bouton %d"
+msgstr "Taste %d"
+
+#: core/meteo_reelle.gd
+msgid "Données météo : Open-Meteo.com (https://open-meteo.com/), CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/), converties pour le jeu"
+msgstr "Wetterdaten: Open-Meteo.com (https://open-meteo.com/), CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/), für das Spiel umgewandelt"
+
+#: core/meteo_reelle.gd
+msgid "Météo réelle indisponible"
+msgstr "Echtes Wetter nicht verfügbar"
+
+#: core/meteo_reelle.gd
+msgid "La météo du jeu continue."
+msgstr "Das Wetter des Spiels läuft weiter."
+
+#: core/meteo_reelle.gd
+msgid "nuages %d %%, vent %d km/h"
+msgstr "Wolken %d %%, Wind %d km/h"
+
+#: core/meteo_reelle.gd
+msgid "Météo réelle : ciel et vent"
+msgstr "Echtes Wetter: Himmel und Wind"
+
+#: core/meteo_reelle.gd
+msgid "C'est l'été là-bas, la vraie station est fermée : la neige reste celle du jeu (%s)."
+msgstr "Dort ist Sommer und das echte Skigebiet geschlossen: Der Schnee bleibt der des Spiels (%s)."
+
+#: core/meteo_reelle.gd ui/screens.gd
+msgid "Météo réelle"
+msgstr "Echtes Wetter"
+
+#: core/meteo_reelle.gd
+msgid "%d °C, %s, %d cm de neige au sol."
+msgstr "%d °C, %s, %d cm Schnee am Boden."
+
+#: core/meteo_reelle.gd
+msgid "%d °C, %s."
+msgstr "%d °C, %s."
+
+#: core/mise_a_jour.gd
+msgid "Mode hors connexion : aucune recherche."
+msgstr "Offline-Modus: keine Suche."
+
+#: core/mise_a_jour.gd
+msgid "Pas de connexion à Internet."
+msgstr "Keine Internetverbindung."
+
+#: core/mise_a_jour.gd
+msgid "Mises à jour indisponibles pour le moment."
+msgstr "Updates sind gerade nicht verfügbar."
+
+#: core/mise_a_jour.gd
+msgid "Réponse illisible."
+msgstr "Unlesbare Antwort."
+
+#: core/mise_a_jour.gd
+msgid "La version %s n'est pas encore téléchargeable."
+msgstr "Version %s kann noch nicht heruntergeladen werden."
+
+#: core/mise_a_jour.gd
+msgid "Mode hors connexion : aucun téléchargement."
+msgstr "Offline-Modus: kein Download."
+
+#: core/mise_a_jour.gd
+msgid "Le téléchargement s'est interrompu."
+msgstr "Der Download wurde unterbrochen."
+
+#: core/mise_a_jour.gd
+msgid "Le fichier reçu est abîmé. Réessaie."
+msgstr "Die empfangene Datei ist beschädigt. Versuch es noch einmal."
+
+#: core/mise_a_jour.gd
+msgid "Impossible de lancer l'installateur."
+msgstr "Der Installer lässt sich nicht starten."
+
+#: core/station_data.gd
+msgid "Verte"
+msgstr "Grün"
+
+#: core/station_data.gd
+msgid "Bleue"
+msgstr "Blau"
+
+#: core/station_data.gd
+msgid "Rouge"
+msgstr "Rot"
+
+#: core/station_data.gd
+msgid "Noire"
+msgstr "Schwarz"
+
+#: core/station_data.gd
+msgid "Itinéraire non damé"
+msgstr "Unpräparierte Skiroute"
+
+#: core/station_data.gd
+msgid "Liaison"
+msgstr "Verbindungspiste"
+
+#: core/station_data.gd
+msgid "Difficulté non renseignée"
+msgstr "Schwierigkeit nicht angegeben"
+
+#: main.gd
+msgid "Station illisible"
+msgstr "Skigebiet nicht lesbar"
+
+#: main.gd player/figures.gd
+msgid "Saut"
+msgstr "Sprung"
+
+#: main.gd
+msgid "%d point"
+msgid_plural "%d points"
+msgstr[0] "%d Punkt"
+msgstr[1] "%d Punkte"
+
+#: main.gd player/motoneige.gd player/parapente.gd player/skier.gd
+msgid "Un arbre"
+msgstr "Ein Baum"
+
+#: main.gd world/architecture.gd
+msgid "Un mur"
+msgstr "Eine Mauer"
+
+#: main.gd
+msgid "Petite chute"
+msgstr "Kleiner Sturz"
+
+#: main.gd
+msgid "Arriver tout de suite"
+msgstr "Sofort ankommen"
+
+#: main.gd
+msgid "Voir les épreuves"
+msgstr "Wettkämpfe ansehen"
+
+#: main.gd
+msgid "S'inscrire et partir : %s"
+msgstr "Anmelden und starten: %s"
+
+#: main.gd
+msgid "Rechausser pour prendre %s"
+msgstr "Zum Einsteigen anschnallen: %s"
+
+#: main.gd
+msgid "Monter : %s"
+msgstr "Hinauf: %s"
+
+#: main.gd
+msgid "Descendre : %s"
+msgstr "Hinunter: %s"
+
+#: main.gd player/engins.gd
+msgid "Skis aux pieds"
+msgstr "Ski angeschnallt"
+
+#: main.gd
+msgid "Télésièges et téléskis se prennent chaussé. À pied : télécabine ou téléphérique."
+msgstr "Sessel- und Schlepplifte nimmst du mit Ski. Zu Fuß: Gondelbahn oder Seilbahn."
+
+#: main.gd player/engins.gd
+msgid "Un peu vite"
+msgstr "Etwas zu schnell"
+
+#: main.gd
+msgid "Ralentis avant de mettre les peaux."
+msgstr "Brems ab, bevor du die Felle aufziehst."
+
+#: main.gd
+msgid "Un instant"
+msgstr "Einen Moment"
+
+#: main.gd
+msgid "Arrête-toi pour rechausser."
+msgstr "Halt an, um die Ski anzuschnallen."
+
+#: main.gd
+msgid "Arrête-toi avant d'enlever les skis."
+msgstr "Halt an, bevor du die Ski abschnallst."
+
+#: main.gd ui/hud.gd
+msgid "À pied"
+msgstr "Zu Fuß"
+
+#: main.gd
+msgid "Garde la touche de saut pour courir. Télécabines et téléphériques restent ouverts."
+msgstr "Halte die Sprungtaste, um zu laufen. Gondel- und Seilbahnen kannst du weiter nehmen."
+
+#: main.gd
+msgid "%d images/s"
+msgstr "%d FPS"
+
+#: main.gd
+msgid "Prendre la photo"
+msgstr "Foto machen"
+
+#: main.gd
+msgid "Descendre"
+msgstr "Runter"
+
+#: main.gd
+msgid "Monter"
+msgstr "Hoch"
+
+#: main.gd ui/menu.gd
+msgid "Quitter"
+msgstr "Beenden"
+
+#: main.gd
+msgid "Photo prise"
+msgstr "Foto gemacht"
+
+#: main.gd
+msgid "Rangée dans le dossier photos."
+msgstr "Im Fotoordner gespeichert."
+
+#: main.gd
+msgid "Non enregistrée."
+msgstr "Nicht gespeichert."
+
+#: player/chase_camera.gd world/lift_system.gd
+msgid "Une cabine"
+msgstr "Eine Gondel"
+
+#: player/chase_camera.gd world/lift_system.gd
+msgid "Un train"
+msgstr "Ein Zug"
+
+#: player/chase_camera.gd world/foule.gd world/lift_system.gd
+msgid "Un siège"
+msgstr "Ein Sessel"
+
+#: player/engins.gd
+msgid "Gaz"
+msgstr "Gas"
+
+#: player/engins.gd
+msgid "Tourner et pencher le corps"
+msgstr "Lenken und Körper neigen"
+
+#: player/engins.gd
+msgid "Freiner ; à l'arrêt, marche arrière"
+msgstr "Bremsen; im Stand Rückwärtsgang"
+
+#: player/engins.gd
+msgid "Secouer la machine enlisée"
+msgstr "Festgefahrene Maschine freirütteln"
+
+#: player/engins.gd
+msgid "À l'arrêt, descendre"
+msgstr "Im Stand absteigen"
+
+#: player/engins.gd
+msgid "Glisser dans la pente : la voile décolle seule"
+msgstr "Den Hang hinuntergleiten: Der Schirm hebt von allein ab"
+
+#: player/engins.gd ui/hud.gd ui/wardrobe.gd
+msgid "Tourner"
+msgstr "Lenken"
+
+#: player/engins.gd
+msgid "Monter : ça coûte de la vitesse"
+msgstr "Steigen: kostet Tempo"
+
+#: player/engins.gd
+msgid "Piquer : ça en redonne"
+msgstr "Abtauchen: bringt Tempo zurück"
+
+#: player/engins.gd
+msgid "Une fois posé, replier la voile"
+msgstr "Nach der Landung den Schirm einpacken"
+
+#: player/engins.gd
+msgid "En plein vol"
+msgstr "Mitten im Flug"
+
+#: player/engins.gd
+msgid "Pose-toi avant de replier la voile."
+msgstr "Lande, bevor du den Schirm einpackst."
+
+#: player/engins.gd
+msgid "Voile repliée"
+msgstr "Schirm eingepackt"
+
+#: player/engins.gd
+msgid "Elle est dans ton sac."
+msgstr "Er ist in deinem Rucksack."
+
+#: player/engins.gd
+msgid "Sur la motoneige"
+msgstr "Auf dem Motorschlitten"
+
+#: player/engins.gd
+msgid "Descends d'abord : touche %s."
+msgstr "Steig zuerst ab: Taste %s."
+
+#: player/engins.gd
+msgid "Voile sortie"
+msgstr "Schirm ausgepackt"
+
+#: player/engins.gd
+msgid "Replie-la d'abord : touche %s."
+msgstr "Pack ihn zuerst ein: Taste %s."
+
+#: player/engins.gd
+msgid "Pose-toi d'abord."
+msgstr "Lande zuerst."
+
+#: player/engins.gd
+msgid "Arrête-toi pour appeler la motoneige."
+msgstr "Halt an, um den Motorschlitten zu rufen."
+
+#: player/engins.gd
+msgid "Le parapente décolle en glissant."
+msgstr "Der Gleitschirm hebt beim Gleiten ab."
+
+#: player/engins.gd
+msgid "Trop d'arbres"
+msgstr "Zu viele Bäume"
+
+#: player/engins.gd
+msgid "Il faut dix mètres libres pour étaler la voile."
+msgstr "Du brauchst zehn freie Meter, um den Schirm auszulegen."
+
+#: player/engins.gd
+msgid "Voile étalée"
+msgstr "Schirm ausgelegt"
+
+#: player/engins.gd
+msgid "Tourne-toi vers la descente et prends de l'élan."
+msgstr "Dreh dich zur Abfahrt und nimm Schwung."
+
+#: player/engins.gd
+msgid "Elle est à côté de toi."
+msgstr "Er steht neben dir."
+
+#: player/engins.gd
+msgid "Pas de place ici"
+msgstr "Kein Platz hier"
+
+#: player/engins.gd
+msgid "La motoneige a besoin d'un endroit dégagé et peu raide."
+msgstr "Der Motorschlitten braucht eine freie, nicht zu steile Stelle."
+
+#: player/engins.gd
+msgid "Arrête la motoneige avant d'en descendre."
+msgstr "Halt den Motorschlitten an, bevor du absteigst."
+
+#: player/engins.gd
+msgid "Pas ici"
+msgstr "Nicht hier"
+
+#: player/engins.gd
+msgid "Il n'y a pas la place de poser le pied."
+msgstr "Hier ist kein Platz zum Absteigen."
+
+#: player/engins.gd
+msgid "Pas assez de pente"
+msgstr "Zu flach"
+
+#: player/engins.gd
+msgid "Beau vol"
+msgstr "Schöner Flug"
+
+#: player/engins.gd
+msgid "%d min %02d s en l'air. Voile repliée."
+msgstr "%d min %02d s in der Luft. Schirm eingepackt."
+
+#: player/engins.gd world/trafic.gd
+msgid "La motoneige"
+msgstr "Der Motorschlitten"
+
+#: player/engins.gd
+msgid "Relever la motoneige"
+msgstr "Motorschlitten aufrichten"
+
+#: player/engins.gd
+msgid "Prendre la motoneige"
+msgstr "Motorschlitten nehmen"
+
+#: player/engins.gd
+msgid "Enlisée : recule, ou secoue avec le saut"
+msgstr "Festgefahren: zurücksetzen oder mit Springen rütteln"
+
+#: player/engins.gd player/motoneige.gd
+msgid "Marche arrière"
+msgstr "Rückwärtsgang"
+
+#: player/gear_stats.gd world/snow_field.gd
+msgid "Poudreuse"
+msgstr "Pulverschnee"
+
+#: player/gear_stats.gd
+msgid "Vivacité"
+msgstr "Wendigkeit"
+
+#: player/gear_stats.gd
+msgid "Virages courts"
+msgstr "Kurze Schwünge"
+
+#: player/gear_stats.gd
+msgid "Stabilité"
+msgstr "Laufruhe"
+
+#: player/gear_stats.gd data/materiel.json
+msgid "Montée"
+msgstr "Aufstieg"
+
+#: player/gear_stats.gd
+msgid "Poussée"
+msgstr "Anschub"
+
+#: player/gear_stats.gd
+msgid "Tenue"
+msgstr "Halt"
+
+#: player/gear_stats.gd
+msgid "rayon %s"
+msgstr "Radius %s"
+
+#: player/gear_stats.gd
+msgid "rigidité %s/10"
+msgstr "Härte %s/10"
+
+#: player/gear_stats.gd
+msgid "rigidité non publiée"
+msgstr "Härte nicht angegeben"
+
+#: player/gear_stats.gd
+msgid "à inserts"
+msgstr "mit Inserts"
+
+#: player/gear_stats.gd
+msgid "non publié"
+msgstr "nicht angegeben"
+
+#: player/gear_stats.gd
+msgid "DIN %d à %d"
+msgstr "DIN %d bis %d"
+
+#: player/gear_stats.gd
+msgid "de course"
+msgstr "Rennen"
+
+#: player/gear_stats.gd
+msgid "de randonnée"
+msgstr "Tour"
+
+#: player/motoneige.gd
+msgid "La motoneige s'est couchée"
+msgstr "Der Motorschlitten ist umgekippt"
+
+#: player/motoneige.gd
+msgid "De plein fouet dans la pente"
+msgstr "Frontal in den Hang"
+
+#: player/motoneige.gd player/skier.gd
+msgid "Une chute de trop haut"
+msgstr "Aus zu großer Höhe gefallen"
+
+#: player/motoneige.gd player/skier.gd
+msgid "Réception trop rude"
+msgstr "Zu harte Landung"
+
+#: player/motoneige.gd
+msgid "Réception sur le nez"
+msgstr "Landung auf der Nase"
+
+#: player/motoneige.gd
+msgid "Partie en arrière"
+msgstr "Nach hinten gekippt"
+
+#: player/parapente.gd
+msgid "Une remontée"
+msgstr "Ein Lift"
+
+#: player/parapente.gd
+msgid "Un câble"
+msgstr "Ein Seil"
+
+#: player/parapente.gd
+msgid "Parapente · %s m/s"
+msgstr "Gleitschirm · %s m/s"
+
+#: player/skier.gd world/lift_system.gd world/props.gd world/volumes.gd
+msgid "Un filet"
+msgstr "Ein Netz"
+
+#: player/skier.gd
+msgid "À l'eau"
+msgstr "Im Wasser"
+
+#: player/skier.gd
+msgid "Les rochers"
+msgstr "Die Felsen"
+
+#: player/skier.gd
+msgid "La roche nue"
+msgstr "Der nackte Fels"
+
+#: player/skier.gd
+msgid "Réception ratée"
+msgstr "Missglückte Landung"
+
+#: player/skier.gd
+msgid "Réception de travers"
+msgstr "Quer gelandet"
+
+#: player/skier.gd
+msgid "Perte d'équilibre"
+msgstr "Gleichgewicht verloren"
+
+#: player/skier_gear.gd player/skier_model.gd
+msgid "Veste"
+msgstr "Jacke"
+
+#: player/skier_gear.gd player/skier_model.gd
+msgid "Pantalon"
+msgstr "Hose"
+
+#: player/skier_gear.gd player/skier_model.gd ui/replay_view.gd
+msgid "Casque"
+msgstr "Helm"
+
+#: player/skier_gear.gd player/skier_model.gd ui/replay_view.gd world/silhouettes.gd
+msgid "Masque"
+msgstr "Skibrille"
+
+#: player/skier_gear.gd player/skier_model.gd data/materiel.json
+msgid "Chaussures"
+msgstr "Schuhe"
+
+#: player/skier_gear.gd player/skier_model.gd
+msgid "Sac"
+msgstr "Rucksack"
+
+#: player/skier_model.gd world/silhouettes.gd data/materiel.json
+msgid "Gants"
+msgstr "Handschuhe"
+
+#: ui/collection.gd ui/screens.gd
+msgid "Objectifs"
+msgstr "Ziele"
+
+#: ui/collection.gd
+msgid "%s, %d sur %d"
+msgstr "%s, %d von %d"
+
+#: ui/collection.gd
+msgid "Toute la partie"
+msgstr "Ganzes Spiel"
+
+#: ui/collection.gd ui/menu.gd ui/screens.gd ui/settings.gd ui/wardrobe.gd
+msgid "Retour"
+msgstr "Zurück"
+
+#: ui/collection.gd ui/screens.gd
+msgid "Entrée"
+msgstr "Enter"
+
+#: ui/collection.gd
+msgid "Suivre ou ne plus suivre"
+msgstr "Verfolgen oder nicht mehr verfolgen"
+
+#: ui/collection.gd ui/screens.gd
+msgid "Collection"
+msgstr "Sammlung"
+
+#: ui/collection.gd ui/screens.gd
+msgid "Objets rares"
+msgstr "Seltene Objekte"
+
+#: ui/collection.gd
+msgid "Légendes"
+msgstr "Legenden"
+
+#: ui/collection.gd
+msgid "objets trouvés"
+msgstr "gefundene Objekte"
+
+#: ui/collection.gd
+msgid "légendes croisées"
+msgstr "getroffene Legenden"
+
+#: ui/collection.gd
+msgid "Des répliques liées à l'histoire du lieu, posées loin des pistes. Un reflet les trahit de près."
+msgstr "Nachbildungen zur Geschichte des Ortes, weit abseits der Pisten. Aus der Nähe verrät sie ein Schimmer."
+
+#: ui/collection.gd
+msgid "De vrais skieurs, chacun à son départ. Suis-les ou prends-les en photo."
+msgstr "Echte Skifahrer, jeder an seinem Start. Folge ihnen oder fotografiere sie."
+
+#: ui/collection.gd
+msgid "Objet à trouver"
+msgstr "Noch zu finden"
+
+#: ui/collection.gd
+msgid "Légende à croiser"
+msgstr "Noch zu treffen"
+
+#: ui/collection.gd
+msgid "En souvenir"
+msgstr "Zur Erinnerung"
+
+#: ui/collection.gd
+msgid "Tenue et matériel choisis pour le jeu."
+msgstr "Kleidung und Material für das Spiel gewählt."
+
+#: ui/collection.gd
+msgid "À trouver"
+msgstr "Zu finden"
+
+#: ui/courses_ui.gd
+msgid "Épreuves, %s"
+msgstr "Wettkämpfe, %s"
+
+#: ui/courses_ui.gd
+msgid "Aucune piste assez longue pour une épreuve ici."
+msgstr "Keine Piste hier ist lang genug für einen Wettkampf."
+
+#: ui/courses_ui.gd ui/map_view.gd
+msgid "Partir tout de suite"
+msgstr "Sofort starten"
+
+#: ui/courses_ui.gd
+msgid "Mon identité"
+msgstr "Mein Profil"
+
+#: ui/courses_ui.gd ui/map_view.gd ui/screens.gd
+msgid "Fermer"
+msgstr "Schließen"
+
+#: ui/courses_ui.gd
+msgid "Nom"
+msgstr "Name"
+
+#: ui/courses_ui.gd
+msgid "Dossard"
+msgstr "Startnummer"
+
+#: ui/courses_ui.gd
+msgid "Pays : %s"
+msgstr "Land: %s"
+
+#: ui/courses_ui.gd
+msgid "Valider"
+msgstr "Bestätigen"
+
+#: ui/courses_ui.gd ui/direct.gd ui/map_view.gd
+msgid "%s, %d m de dénivelé"
+msgstr "%s, %d Höhenmeter"
+
+#: ui/courses_ui.gd ui/map_view.gd
+msgid "Pas encore courue."
+msgstr "Noch nicht gefahren."
+
+#: ui/courses_ui.gd ui/direct.gd
+msgid "Arrivée"
+msgstr "Ziel"
+
+#: ui/courses_ui.gd
+msgid "Médaille de bronze"
+msgstr "Bronzemedaille"
+
+#: ui/courses_ui.gd
+msgid "Médaille d'argent"
+msgstr "Silbermedaille"
+
+#: ui/courses_ui.gd
+msgid "Médaille d'or"
+msgstr "Goldmedaille"
+
+#: ui/courses_ui.gd
+msgid "nouveau record"
+msgstr "neuer Rekord"
+
+#: ui/courses_ui.gd ui/menu.gd
+msgid "Continuer"
+msgstr "Weiter"
+
+#: ui/courses_ui.gd
+msgid "Recommencer"
+msgstr "Neu starten"
+
+#: ui/courses_ui.gd
+msgid "Programme"
+msgstr "Programm"
+
+#: ui/courses_ui.gd
+msgid "Écart"
+msgstr "Abstand"
+
+#: ui/courses_ui.gd
+msgid "égalité"
+msgstr "Gleichstand"
+
+#: ui/courses_ui.gd
+msgid "à suivre"
+msgstr "als Nächstes"
+
+#: ui/courses_ui.gd ui/direct.gd
+msgid "%s %d sur %d"
+msgstr "%s %d von %d"
+
+#: ui/courses_ui.gd ui/direct.gd data/materiel.json
+msgid "Balise"
+msgstr "Wegpunkt"
+
+#: ui/courses_ui.gd ui/direct.gd
+msgid "Porte"
+msgstr "Tor"
+
+#: ui/courses_ui.gd ui/direct.gd
+msgid "Ligne libre jusqu'à l'arrivée"
+msgstr "Freie Linie bis ins Ziel"
+
+#: ui/courses_ui.gd ui/direct.gd
+msgid "Encore %d s"
+msgstr "Noch %d s"
+
+#: ui/courses_ui.gd
+msgid "Partez"
+msgstr "Los"
+
+#: ui/courses_ui.gd
+msgid "%s : sortir la voile"
+msgstr "%s: Schirm auspacken"
+
+#: ui/direct.gd
+msgid "Grand Domaine en direct"
+msgstr "Grand Domaine live"
+
+#: ui/direct.gd
+msgid "Intermédiaire %d : %s"
+msgstr "Zwischenzeit %d: %s"
+
+#: ui/direct.gd
+msgid "Vainqueur"
+msgstr "Sieger"
+
+#: ui/direct.gd
+msgid "Arrivée, à %s du premier"
+msgstr "Ziel, %s hinter dem Ersten"
+
+#: ui/direct.gd
+msgid "Passer : n'importe quelle touche"
+msgstr "Überspringen: beliebige Taste"
+
+#: ui/direct.gd
+msgid "%s, %d °C au départ, %s"
+msgstr "%s, %d °C am Start, %s"
+
+#: ui/direct.gd
+msgid "%s, %s, %d m de dénivelé"
+msgstr "%s, %s, %d Höhenmeter"
+
+#: ui/direct.gd
+msgid "Liste de départ"
+msgstr "Startliste"
+
+#: ui/direct.gd
+msgid "Au départ"
+msgstr "Am Start"
+
+#: ui/direct.gd
+msgid "Première tentative ici"
+msgstr "Erster Versuch hier"
+
+#: ui/direct.gd
+msgid "Ton record : %s"
+msgstr "Dein Rekord: %s"
+
+#: ui/direct.gd
+msgid "À surveiller"
+msgstr "Im Blick behalten"
+
+#: ui/direct.gd
+msgid "%s, %d ans, %s"
+msgstr "%s, %d Jahre, %s"
+
+#: ui/direct.gd
+msgid "Ralenti"
+msgstr "Zeitlupe"
+
+#: ui/dva.gd
+msgid "Aucun signal"
+msgstr "Kein Signal"
+
+#: ui/dva.gd
+msgid "Portée 50 m"
+msgstr "Reichweite 50 m"
+
+#: ui/dva.gd
+msgid "Demi-tour"
+msgstr "Umdrehen"
+
+#: ui/dva.gd
+msgid "mètres"
+msgstr "Meter"
+
+#: ui/dva.gd
+msgid "%d min"
+msgstr "%d min"
+
+#: ui/hud.gd
+msgid "Sauter, garder pour aller plus haut"
+msgstr "Springen, halten für mehr Höhe"
+
+#: ui/hud.gd
+msgid "Ouvrir le plan"
+msgstr "Karte öffnen"
+
+#: ui/hud.gd
+msgid "Mettre les peaux pour remonter à pied"
+msgstr "Felle aufziehen, um aufzusteigen"
+
+#: ui/hud.gd
+msgid "Enlever les skis pour marcher, puis rechausser"
+msgstr "Ski zum Gehen abschnallen, dann wieder anschnallen"
+
+#: ui/hud.gd
+msgid "Appeler la motoneige"
+msgstr "Motorschlitten rufen"
+
+#: ui/hud.gd
+msgid "Sortir le parapente, face à la descente"
+msgstr "Gleitschirm auspacken, Blick zur Abfahrt"
+
+#: ui/hud.gd
+msgid "Prendre une photo"
+msgstr "Ein Foto machen"
+
+#: ui/hud.gd
+msgid "Repartir"
+msgstr "Weiterfahren"
+
+#: ui/hud.gd
+msgid "Porte %d sur %d"
+msgstr "Tor %d von %d"
+
+#: ui/hud.gd
+msgid "Fin du domaine"
+msgstr "Ende des Skigebiets"
+
+#: ui/hud.gd
+msgid "La carte s'arrête ici, fais demi-tour."
+msgstr "Hier endet die Karte, dreh um."
+
+#: ui/hud.gd data/legendes.json
+msgid "Hors-piste"
+msgstr "Abseits der Piste"
+
+#: ui/hud.gd
+msgid "%s, %s de dénivelé"
+msgstr "%s, %s Höhenunterschied"
+
+#: ui/hud.gd
+msgid "Neige naturelle"
+msgstr "Naturschnee"
+
+#: ui/kit.gd ui/wardrobe.gd world/props.gd
+msgid "Piste"
+msgstr "Piste"
+
+#: ui/map_view.gd
+msgid "Remettre le nord en haut"
+msgstr "Norden wieder nach oben"
+
+#: ui/map_view.gd
+msgid "Enlever le repère"
+msgstr "Markierung entfernen"
+
+#: ui/map_view.gd
+msgid "Y aller à skis"
+msgstr "Auf Ski hinfahren"
+
+#: ui/map_view.gd
+msgid "Poser le repère"
+msgstr "Markierung setzen"
+
+#: ui/map_view.gd
+msgid "Partir du haut"
+msgstr "Oben starten"
+
+#: ui/map_view.gd
+msgid "Y aller"
+msgstr "Hin"
+
+#: ui/map_view.gd
+msgid "Piste sans nom"
+msgstr "Piste ohne Namen"
+
+#: ui/map_view.gd ui/screens.gd
+msgid "dénivelé"
+msgstr "Höhenunterschied"
+
+#: ui/map_view.gd ui/screens.gd
+msgid "pente max."
+msgstr "max. Gefälle"
+
+#: ui/map_view.gd
+msgid "Pente moyenne : %d %%"
+msgstr "Mittleres Gefälle: %d %%"
+
+#: ui/map_view.gd
+msgid "altitude ici"
+msgstr "Höhe hier"
+
+#: ui/map_view.gd
+msgid "Lac"
+msgstr "See"
+
+#: ui/map_view.gd
+msgid "Snowpark"
+msgstr "Snowpark"
+
+#: ui/map_view.gd
+msgid "Lieu"
+msgstr "Ort"
+
+#: ui/map_view.gd
+msgid "%s, %s d'altitude"
+msgstr "%s, %s Höhe"
+
+#: ui/map_view.gd
+msgid "Vraie zone de snowpark, modules du jeu."
+msgstr "Echtes Snowpark-Gelände, Elemente aus dem Spiel."
+
+#: ui/map_view.gd
+msgid "Ajouté pour le jeu."
+msgstr "Für das Spiel hinzugefügt."
+
+#: ui/map_view.gd
+msgid "Ton repère"
+msgstr "Deine Markierung"
+
+#: ui/map_view.gd
+msgid "%s d'altitude"
+msgstr "%s Höhe"
+
+#: ui/map_view.gd
+msgid "Stick G"
+msgstr "Linker Stick"
+
+#: ui/map_view.gd
+msgid "Déplacer"
+msgstr "Verschieben"
+
+#: ui/map_view.gd
+msgid "Zoom"
+msgstr "Zoom"
+
+#: ui/map_view.gd
+msgid "Vue d'ensemble"
+msgstr "Übersicht"
+
+#: ui/map_view.gd
+msgid "Repère"
+msgstr "Markierung"
+
+#: ui/map_view.gd ui/wardrobe.gd
+msgid "Glisser"
+msgstr "Ziehen"
+
+#: ui/map_view.gd ui/wardrobe.gd
+msgid "Molette"
+msgstr "Mausrad"
+
+#: ui/menu.gd
+msgid "Matin"
+msgstr "Morgen"
+
+#: ui/menu.gd
+msgid "Midi"
+msgstr "Mittag"
+
+#: ui/menu.gd
+msgid "Couchant"
+msgstr "Abendrot"
+
+#: ui/menu.gd
+msgid "Nuit"
+msgstr "Nacht"
+
+#: ui/menu.gd
+msgid "Aucune station de ce nom."
+msgstr "Kein Skigebiet mit diesem Namen."
+
+#: ui/menu.gd
+msgid "Jouer"
+msgstr "Spielen"
+
+#: ui/menu.gd ui/screens.gd
+msgid "Carte du monde"
+msgstr "Weltkarte"
+
+#: ui/menu.gd ui/screens.gd ui/wardrobe.gd
+msgid "Vestiaire"
+msgstr "Umkleide"
+
+#: ui/menu.gd ui/screens.gd ui/settings.gd
+msgid "Réglages"
+msgstr "Einstellungen"
+
+#: ui/menu.gd
+msgid "Crédits"
+msgstr "Mitwirkende"
+
+#: ui/menu.gd
+msgid "Chausser les skis"
+msgstr "Ski anschnallen"
+
+#: ui/menu.gd
+msgid "Station"
+msgstr "Skigebiet"
+
+#: ui/menu.gd
+msgid "Choisir sur la carte"
+msgstr "Auf der Karte wählen"
+
+#: ui/menu.gd ui/screens.gd
+msgid "Heure"
+msgstr "Uhrzeit"
+
+#: ui/menu.gd ui/screens.gd ui/settings.gd
+msgid "Météo"
+msgstr "Wetter"
+
+#: ui/menu.gd ui/screens.gd
+msgid "Changeante"
+msgstr "Wechselhaft"
+
+#: ui/menu.gd
+msgid "Matériel"
+msgstr "Ausrüstung"
+
+#: ui/menu.gd data/materiel.json
+msgid "Skis"
+msgstr "Ski"
+
+#: ui/menu.gd data/legendes.json
+msgid "Snowboard"
+msgstr "Snowboard"
+
+#: ui/menu.gd
+msgid "Chausser le snowboard"
+msgstr "Snowboard anschnallen"
+
+#: ui/menu.gd
+msgid "Chercher une station, un pays"
+msgstr "Skigebiet oder Land suchen"
+
+#: ui/menu.gd
+msgid "pistes nommées"
+msgstr "benannte Pisten"
+
+#: ui/menu.gd
+msgid "km de pistes"
+msgstr "Pistenkilometer"
+
+#: ui/menu.gd
+msgid "remontées"
+msgstr "Lifte"
+
+#: ui/menu.gd
+msgid "au plus bas"
+msgstr "tiefster Punkt"
+
+#: ui/menu.gd
+msgid "au plus haut"
+msgstr "höchster Punkt"
+
+#: ui/menu.gd
+msgid "Pas encore explorée"
+msgstr "Noch nicht erkundet"
+
+#: ui/menu.gd
+msgid "Explorée à %d %%"
+msgstr "Zu %d %% erkundet"
+
+#: ui/menu.gd
+msgid "%d sur %d pistes descendues"
+msgstr "%d von %d Pisten gefahren"
+
+#: ui/menu.gd
+msgid "On prépare les pistes"
+msgstr "Die Pisten werden präpariert"
+
+#: ui/menu.gd
+msgid "%d sur %d pistes"
+msgstr "%d von %d Pisten"
+
+#: ui/replay_view.gd
+msgid "Suivi"
+msgstr "Verfolgung"
+
+#: ui/replay_view.gd
+msgid "Drone"
+msgstr "Drohne"
+
+#: ui/replay_view.gd
+msgid "Bord de piste"
+msgstr "Pistenrand"
+
+#: ui/replay_view.gd
+msgid "Vue du skieur"
+msgstr "Sicht des Skifahrers"
+
+#: ui/replay_view.gd
+msgid "Libre"
+msgstr "Frei"
+
+#: ui/replay_view.gd world/silhouettes.gd
+msgid "Bonnet"
+msgstr "Mütze"
+
+#: ui/replay_view.gd
+msgid "Cheveux"
+msgstr "Haare"
+
+#: ui/replay_view.gd
+msgid "Lunettes"
+msgstr "Brille"
+
+#: ui/replay_view.gd
+msgid "Cagoule"
+msgstr "Sturmhaube"
+
+#: ui/replay_view.gd
+msgid "Caméra"
+msgstr "Kamera"
+
+#: ui/replay_view.gd
+msgid "Vitesse"
+msgstr "Tempo"
+
+#: ui/replay_view.gd
+msgid "Début ici"
+msgstr "Anfang hier"
+
+#: ui/replay_view.gd
+msgid "Fin ici"
+msgstr "Ende hier"
+
+#: ui/replay_view.gd
+msgid "Enregistrer la vidéo"
+msgstr "Video speichern"
+
+#: ui/replay_view.gd
+msgid "30 images/s"
+msgstr "30 FPS"
+
+#: ui/replay_view.gd
+msgid "60 images/s"
+msgstr "60 FPS"
+
+#: ui/replay_view.gd
+msgid "Ouvrir le dossier"
+msgstr "Ordner öffnen"
+
+#: ui/replay_view.gd
+msgid "Reprendre le jeu"
+msgstr "Zurück zum Spiel"
+
+#: ui/replay_view.gd
+msgid "Espace"
+msgstr "Leertaste"
+
+#: ui/replay_view.gd
+msgid "Lire, arrêter"
+msgstr "Abspielen, anhalten"
+
+#: ui/replay_view.gd
+msgid "Image par image"
+msgstr "Bild für Bild"
+
+#: ui/replay_view.gd
+msgid "Sticks"
+msgstr "Sticks"
+
+#: ui/replay_view.gd
+msgid "Voler"
+msgstr "Fliegen"
+
+#: ui/replay_view.gd
+msgid "Descendre, monter"
+msgstr "Runter, hoch"
+
+#: ui/replay_view.gd
+msgid "Clic droit"
+msgstr "Rechtsklick"
+
+#: ui/replay_view.gd
+msgid "Regarder"
+msgstr "Umsehen"
+
+#: ui/replay_view.gd
+msgid "Aide"
+msgstr "Hilfe"
+
+#: ui/replay_view.gd
+msgid "Le début doit rester avant la fin."
+msgstr "Der Anfang muss vor dem Ende liegen."
+
+#: ui/replay_view.gd
+msgid "Extrait de %s s"
+msgstr "Ausschnitt von %s s"
+
+#: ui/replay_view.gd
+msgid "Lecture"
+msgstr "Wiedergabe"
+
+#: ui/replay_view.gd ui/update_box.gd
+msgid "Annuler"
+msgstr "Abbrechen"
+
+#: ui/replay_view.gd
+msgid "Image %d sur %d. Encore %d s environ."
+msgstr "Bild %d von %d. Noch etwa %d s."
+
+#: ui/replay_view.gd
+msgid "Vidéo abandonnée."
+msgstr "Video abgebrochen."
+
+#: ui/replay_view.gd
+msgid "Écriture impossible (%s). Reste-t-il de la place sur le disque ?"
+msgstr "Schreiben nicht möglich (%s). Ist noch Platz auf der Festplatte?"
+
+#: ui/replay_view.gd
+msgid "Vidéo prête : %s"
+msgstr "Video fertig: %s"
+
+#: ui/screens.gd
+msgid "Relief, pistes et remontées viennent de données réelles, à l'échelle 1. Ce jeu n'est ni un plan officiel, ni un guide de montagne ou de hors-piste."
+msgstr "Gelände, Pisten und Lifte stammen aus echten Daten im Maßstab 1:1. Dieses Spiel ist weder ein offizieller Pistenplan noch ein Führer für Berge oder Gelände abseits der Pisten."
+
+#: ui/screens.gd
+msgid "Données météo : Open-Meteo.com (https://open-meteo.com/), CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/), converties pour le jeu."
+msgstr "Wetterdaten: Open-Meteo.com (https://open-meteo.com/), CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/), für das Spiel umgewandelt."
+
+#: ui/screens.gd
+msgid "Côtes, lacs, fleuves, glaciers et frontières : Natural Earth, domaine public. Relief et fonds marins : NOAA, ETOPO 2022, domaine public. naturalearthdata.com, doi.org/10.25921/fd45-gt74"
+msgstr "Küsten, Seen, Flüsse, Gletscher und Grenzen: Natural Earth, gemeinfrei. Relief und Meeresboden: NOAA, ETOPO 2022, gemeinfrei. naturalearthdata.com, doi.org/10.25921/fd45-gt74"
+
+#: ui/screens.gd
+msgid "Pistes, remontées, bâtiments, lieux et eaux"
+msgstr "Pisten, Lifte, Gebäude, Orte und Gewässer"
+
+#: ui/screens.gd
+msgid "© les contributeurs d'OpenStreetMap, ODbL 1.0. openstreetmap.org/copyright"
+msgstr "© OpenStreetMap-Mitwirkende, ODbL 1.0. openstreetmap.org/copyright"
+
+#: ui/screens.gd
+msgid "Forêts, lacs et glaciers vus du ciel"
+msgstr "Wälder, Seen und Gletscher aus der Luft"
+
+#: ui/screens.gd
+msgid "IGN, MNT LiDAR HD, Licence Ouverte 2.0"
+msgstr "IGN, LiDAR-HD-Geländemodell, Licence Ouverte 2.0"
+
+#: ui/screens.gd
+msgid "U.S. Geological Survey, 3DEP, domaine public"
+msgstr "U.S. Geological Survey, 3DEP, gemeinfrei"
+
+#: ui/screens.gd
+msgid "IGN, RGE ALTI, Licence Ouverte 2.0"
+msgstr "IGN, RGE ALTI, Licence Ouverte 2.0"
+
+#: ui/screens.gd
+msgid "BEV, MNT laser 1 m, via Mapterhorn, CC BY 4.0"
+msgstr "BEV, Laser-Geländemodell 1 m, über Mapterhorn, CC BY 4.0"
+
+#: ui/screens.gd
+msgid "Provincia autonoma di Bolzano, MNT laser 2,5 m, via Mapterhorn, CC0"
+msgstr "Provincia autonoma di Bolzano, Laser-Geländemodell 2,5 m, über Mapterhorn, CC0"
+
+#: ui/screens.gd
+msgid "IGN-CNIG, MNT laser, via Mapterhorn, CC BY 4.0"
+msgstr "IGN-CNIG, Laser-Geländemodell, über Mapterhorn, CC BY 4.0"
+
+#: ui/screens.gd
+msgid "Lantmäteriet, Markhöjdmodell, via Mapterhorn, CC0"
+msgstr "Lantmäteriet, Markhöjdmodell, via Mapterhorn, CC0"
+
+#: ui/screens.gd
+msgid "© Kartverket, MNT laser 1 m, via Mapterhorn, CC BY 4.0"
+msgstr "© Kartverket, Laser-Geländemodell 1 m, über Mapterhorn, CC BY 4.0"
+
+#: ui/screens.gd
+msgid "Scottish Government, LiDAR for Scotland, via Mapterhorn, Open Government Licence"
+msgstr "Scottish Government, LiDAR for Scotland, via Mapterhorn, Open Government Licence"
+
+#: ui/screens.gd
+msgid "Ressources naturelles Canada, HRDEM, via Mapterhorn, Licence du gouvernement ouvert – Canada"
+msgstr "Natural Resources Canada, HRDEM, über Mapterhorn, Open Government Licence – Canada"
+
+#: ui/screens.gd
+msgid "Neal et Hawker (2023), FABDEM V1-2, CC BY-NC-SA 4.0, usage non commercial. doi.org/10.5523/bris.s5hqmjcdj8yo2ibzi9b4ew3sn"
+msgstr "Neal und Hawker (2023), FABDEM V1-2, CC BY-NC-SA 4.0, nicht kommerzielle Nutzung. doi.org/10.5523/bris.s5hqmjcdj8yo2ibzi9b4ew3sn"
+
+#: ui/screens.gd
+msgid "Drapeaux"
+msgstr "Flaggen"
+
+#: ui/screens.gd
+msgid "flag-icons, © 2013 Panayiotis Lipiridis, licence MIT."
+msgstr "flag-icons, © 2013 Panayiotis Lipiridis, MIT-Lizenz."
+
+#: ui/screens.gd
+msgid "Moteur"
+msgstr "Engine"
+
+#: ui/screens.gd
+msgid "Godot Engine, licence MIT. godotengine.org"
+msgstr "Godot Engine, MIT-Lizenz. godotengine.org"
+
+#: ui/screens.gd
+msgid "Polices"
+msgstr "Schriften"
+
+#: ui/screens.gd
+msgid "Dessins, icônes et modèles 3D"
+msgstr "Zeichnungen, Symbole und 3D-Modelle"
+
+#: ui/screens.gd
+msgid "Créés pour ce jeu"
+msgstr "Für dieses Spiel erstellt"
+
+#: ui/screens.gd
+msgid "Matières de neige, de roche et d'écorce"
+msgstr "Schnee-, Fels- und Rindenmaterialien"
+
+#: ui/screens.gd
+msgid "Poly Haven (Amal Kumar, Dario Barresi, Rico Cilliers, Rob Tuytel) et ambientCG (Lennart Demes), CC0. polyhaven.com, ambientcg.com"
+msgstr "Poly Haven (Amal Kumar, Dario Barresi, Rico Cilliers, Rob Tuytel) und ambientCG (Lennart Demes), CC0. polyhaven.com, ambientcg.com"
+
+#: ui/screens.gd
+msgid "Légendes et objets rares"
+msgstr "Legenden und seltene Objekte"
+
+#: ui/screens.gd
+msgid "Faits publics, sources citées sur chaque fiche de la collection. Les personnes nommées ne sont pas associées au jeu. Les objets sont des évocations ou des répliques."
+msgstr "Öffentliche Fakten, die Quellen stehen auf jeder Karte der Sammlung. Die genannten Personen stehen in keiner Verbindung zum Spiel. Die Objekte sind Anspielungen oder Nachbildungen."
+
+#: ui/screens.gd
+msgid "Sons sous licence Creative Commons Attribution"
+msgstr "Klänge unter Creative-Commons-Namensnennung"
+
+#: ui/screens.gd
+msgid "HerbertBoland, Percy Duke, Motion_S, CRAFTCREST.com, dheming, AudioAlchemyDesigns, YleArkisto, klankbeeld, Dan_AudioFile, zanox, cgiFox9, tosha73, dobroide (freesound.org). Coupés et mixés pour le jeu.\nPercy Duke : creativecommons.org/licenses/by/3.0. Les autres : creativecommons.org/licenses/by/4.0"
+msgstr "HerbertBoland, Percy Duke, Motion_S, CRAFTCREST.com, dheming, AudioAlchemyDesigns, YleArkisto, klankbeeld, Dan_AudioFile, zanox, cgiFox9, tosha73, dobroide (freesound.org). Für das Spiel geschnitten und gemischt.\nPercy Duke: creativecommons.org/licenses/by/3.0. Die anderen: creativecommons.org/licenses/by/4.0"
+
+#: ui/screens.gd
+msgid "Autres sons et musiques"
+msgstr "Weitere Klänge und Musik"
+
+#: ui/screens.gd
+msgid "Domaine public (CC0), dont Yoiyami et pmiller pour la musique"
+msgstr "Gemeinfrei (CC0), darunter Yoiyami und pmiller für die Musik"
+
+#: ui/screens.gd
+msgid "Projet"
+msgstr "Projekt"
+
+#: ui/screens.gd
+msgid "Personnel et non commercial, sans lien avec les stations représentées. Leurs noms appartiennent à leurs exploitants."
+msgstr "Privat und nicht kommerziell, ohne Verbindung zu den dargestellten Skigebieten. Ihre Namen gehören den Betreibern."
+
+#: ui/screens.gd
+msgid "Reprendre"
+msgstr "Weiterspielen"
+
+#: ui/screens.gd
+msgid "Menu principal"
+msgstr "Hauptmenü"
+
+#: ui/screens.gd
+msgid "Météo réelle : elle suit le temps de la vraie station. À changer dans Réglages, Jeu."
+msgstr "Echtes Wetter: Es folgt dem Wetter im echten Skigebiet. Zu ändern unter Einstellungen, Spiel."
+
+#: ui/screens.gd
+msgid "Carnet, %s"
+msgstr "Pistenbuch, %s"
+
+#: ui/screens.gd
+msgid "Toutes"
+msgstr "Alle"
+
+#: ui/screens.gd
+msgid "À descendre"
+msgstr "Noch zu fahren"
+
+#: ui/screens.gd
+msgid "Descendues"
+msgstr "Gefahren"
+
+#: ui/screens.gd
+msgid "Aucune piste descendue pour l'instant. Une piste compte quand tu en as suivi l'essentiel."
+msgstr "Noch keine Piste gefahren. Eine Piste zählt, wenn du den größten Teil gefahren bist."
+
+#: ui/screens.gd
+msgid "Tout est descendu dans cette station."
+msgstr "In diesem Skigebiet bist du alles gefahren."
+
+#: ui/screens.gd ui/settings.gd
+msgid "Épreuves"
+msgstr "Wettkämpfe"
+
+#: ui/screens.gd
+msgid "pistes descendues"
+msgstr "gefahrene Pisten"
+
+#: ui/screens.gd
+msgid "Légendes croisées"
+msgstr "Getroffene Legenden"
+
+#: ui/screens.gd
+msgid "Plus long saut"
+msgstr "Weitester Sprung"
+
+#: ui/screens.gd
+msgid "à descendre"
+msgstr "noch zu fahren"
+
+#: ui/screens.gd
+msgid "parcourue à %d %%"
+msgstr "zu %d %% gefahren"
+
+#: ui/screens.gd
+msgid "Voir sur le plan"
+msgstr "Auf der Karte zeigen"
+
+#: ui/screens.gd
+msgid "Données et crédits"
+msgstr "Daten und Mitwirkende"
+
+#: ui/screens.gd
+msgid "Relief"
+msgstr "Relief"
+
+#: ui/screens.gd
+msgid "Horizons et versants voisins"
+msgstr "Horizont und Nachbarhänge"
+
+#: ui/screens.gd
+msgid "Données transformées pour le jeu : grille, découpage, damage léger."
+msgstr "Daten für das Spiel bearbeitet: Raster, Zuschnitt, leichte Präparierung."
+
+#: ui/screens.gd
+msgid "Terrain"
+msgstr "Gelände"
+
+#: ui/screens.gd
+msgid "Autre source"
+msgstr "Andere Quelle"
+
+#: ui/screens.gd ui/settings.gd
+msgid "Jeu"
+msgstr "Spiel"
+
+#: ui/settings.gd
+msgid "Image"
+msgstr "Bild"
+
+#: ui/settings.gd
+msgid "Son"
+msgstr "Ton"
+
+#: ui/settings.gd
+msgid "Commandes"
+msgstr "Steuerung"
+
+#: ui/settings.gd
+msgid "Confort"
+msgstr "Komfort"
+
+#: ui/settings.gd
+msgid "Fluidité et fenêtre"
+msgstr "Bildrate und Fenster"
+
+#: ui/settings.gd
+msgid "Plein écran"
+msgstr "Vollbild"
+
+#: ui/settings.gd
+msgid "Le jeu occupe tout l'écran. En fenêtre, tu passes plus vite à une autre application."
+msgstr "Das Spiel füllt den ganzen Bildschirm. Im Fenster wechselst du schneller zu einem anderen Programm."
+
+#: ui/settings.gd
+msgid "Images par seconde, au plus"
+msgstr "Bilder pro Sekunde, höchstens"
+
+#: ui/settings.gd
+msgid "Sans limite"
+msgstr "Unbegrenzt"
+
+#: ui/settings.gd
+msgid "Plafonne la fluidité. Une limite que ton PC tient toujours donne un jeu régulier et des ventilateurs plus calmes."
+msgstr "Begrenzt die Bildrate. Ein Wert, den dein PC immer hält, sorgt für ein gleichmäßiges Spiel und leisere Lüfter."
+
+#: ui/settings.gd
+msgid "Synchronisation avec l'écran"
+msgstr "Synchronisierung mit dem Bildschirm"
+
+#: ui/settings.gd
+msgid "Non"
+msgstr "Nein"
+
+#: ui/settings.gd
+msgid "Oui"
+msgstr "Ja"
+
+#: ui/settings.gd
+msgid "« Oui » évite que l'image se coupe en deux quand elle bouge ; la fluidité s'arrête alors à la fréquence de ton écran. « Non » laisse la carte graphique aller aussi vite qu'elle peut."
+msgstr "„Ja“ verhindert, dass das Bild bei Bewegung zerreißt; die Bildrate endet dann bei der Frequenz deines Bildschirms. „Nein“ lässt die Grafikkarte so schnell laufen, wie sie kann."
+
+#: ui/settings.gd
+msgid "Compteur d'images en jeu"
+msgstr "Bildzähler im Spiel"
+
+#: ui/settings.gd
+msgid "Affiche les images par seconde dans le coin en haut à droite pendant que tu skies."
+msgstr "Zeigt beim Skifahren oben rechts die Bilder pro Sekunde."
+
+#: ui/settings.gd
+msgid "Netteté"
+msgstr "Schärfe"
+
+#: ui/settings.gd
+msgid "Finesse de l'image"
+msgstr "Bildauflösung"
+
+#: ui/settings.gd
+msgid "Taille à laquelle la montagne est calculée. Sous 100 %, elle est plus floue mais bien plus fluide ; les textes restent nets. C'est le réglage le plus efficace si le jeu rame."
+msgstr "Größe, in der der Berg berechnet wird. Unter 100 % ist er unschärfer, läuft aber viel flüssiger; Texte bleiben scharf. Die wirksamste Einstellung, wenn das Spiel ruckelt."
+
+#: ui/settings.gd
+msgid "Lissage des bords"
+msgstr "Kantenglättung"
+
+#: ui/settings.gd
+msgid "Aucun"
+msgstr "Keine"
+
+#: ui/settings.gd
+msgid "Léger"
+msgstr "Leicht"
+
+#: ui/settings.gd
+msgid "Fort"
+msgstr "Stark"
+
+#: ui/settings.gd
+msgid "Très doux"
+msgstr "Sehr weich"
+
+#: ui/settings.gd
+msgid "Efface les marches d'escalier sur les câbles, les toits et les arbres. « Très doux » lisse tout, avec un léger flou en mouvement. Fluidité : effet moyen."
+msgstr "Entfernt die Treppchen an Seilen, Dächern und Bäumen. „Sehr weich“ glättet alles, mit leichter Unschärfe in Bewegung. Bildrate: mittlerer Einfluss."
+
+#: ui/settings.gd
+msgid "Luminosité"
+msgstr "Helligkeit"
+
+#: ui/settings.gd
+msgid "Éclaircit ou assombrit la montagne. Aucun effet sur la fluidité."
+msgstr "Hellt den Berg auf oder dunkelt ihn ab. Kein Einfluss auf die Bildrate."
+
+#: ui/settings.gd
+msgid "Lumière"
+msgstr "Licht"
+
+#: ui/settings.gd
+msgid "Qualité des ombres"
+msgstr "Schattenqualität"
+
+#: ui/settings.gd
+msgid "Simples"
+msgstr "Einfach"
+
+#: ui/settings.gd
+msgid "Moyennes"
+msgstr "Mittel"
+
+#: ui/settings.gd
+msgid "Fines"
+msgstr "Fein"
+
+#: ui/settings.gd
+msgid "Très fines"
+msgstr "Sehr fein"
+
+#: ui/settings.gd
+msgid "Bord plus net et plus stable pour les ombres des arbres et du relief. Fluidité : gros effet."
+msgstr "Schärfere und ruhigere Kanten für die Schatten von Bäumen und Gelände. Bildrate: großer Einfluss."
+
+#: ui/settings.gd
+msgid "Distance des ombres"
+msgstr "Schattenweite"
+
+#: ui/settings.gd
+msgid "Jusqu'où les objets portent une ombre devant toi. Fluidité : effet moyen."
+msgstr "Wie weit vor dir Objekte Schatten werfen. Bildrate: mittlerer Einfluss."
+
+#: ui/settings.gd
+msgid "Ombres dans les creux"
+msgstr "Schatten in Vertiefungen"
+
+#: ui/settings.gd
+msgid "Assombrit le pied des arbres, les coins et le dessous des toits, pour que rien n'ait l'air posé dans le vide. Fluidité : effet moyen."
+msgstr "Dunkelt Baumfüße, Ecken und Dachunterseiten ab, damit nichts zu schweben scheint. Bildrate: mittlerer Einfluss."
+
+#: ui/settings.gd
+msgid "Rayons et brume au soleil"
+msgstr "Sonnenstrahlen und Dunst"
+
+#: ui/settings.gd
+msgid "Légers"
+msgstr "Leicht"
+
+#: ui/settings.gd
+msgid "Complets"
+msgstr "Voll"
+
+#: ui/settings.gd
+msgid "Rayons entre les arbres et brume qui s'éclaire. Fluidité : gros effet."
+msgstr "Strahlen zwischen den Bäumen und leuchtender Dunst. Bildrate: großer Einfluss."
+
+#: ui/settings.gd
+msgid "Reflets"
+msgstr "Spiegelungen"
+
+#: ui/settings.gd
+msgid "Ciel"
+msgstr "Himmel"
+
+#: ui/settings.gd
+msgid "Ciel et décor"
+msgstr "Himmel und Umgebung"
+
+#: ui/settings.gd
+msgid "Avec les lacs"
+msgstr "Mit den Seen"
+
+#: ui/settings.gd
+msgid "Ce que la glace et l'eau reflètent : le ciel seul, le décor visible à l'écran, ou toute la montagne sur les lacs. Fluidité : effet moyen, près de l'eau surtout."
+msgstr "Was Eis und Wasser spiegeln: nur den Himmel, die sichtbare Umgebung oder den ganzen Berg in den Seen. Bildrate: mittlerer Einfluss, vor allem am Wasser."
+
+#: ui/settings.gd
+msgid "Éclat des lumières"
+msgstr "Lichtschein"
+
+#: ui/settings.gd
+msgid "Un halo doux autour du soleil, de la neige éblouissante et des lampes. Fluidité : petit effet."
+msgstr "Ein sanfter Schein um Sonne, gleißenden Schnee und Lampen. Bildrate: geringer Einfluss."
+
+#: ui/settings.gd
+msgid "Montagne"
+msgstr "Berg"
+
+#: ui/settings.gd
+msgid "Détail de la neige"
+msgstr "Schneedetails"
+
+#: ui/settings.gd
+msgid "Simple"
+msgstr "Einfach"
+
+#: ui/settings.gd
+msgid "Fin"
+msgstr "Fein"
+
+#: ui/settings.gd
+msgid "Très fin"
+msgstr "Sehr fein"
+
+#: ui/settings.gd
+msgid "Finesse du relief et des traces laissées par tes skis. Fluidité : effet moyen."
+msgstr "Feinheit des Geländes und deiner Skispuren. Bildrate: mittlerer Einfluss."
+
+#: ui/settings.gd
+msgid "Végétation au sol"
+msgstr "Bodenbewuchs"
+
+#: ui/settings.gd
+msgid "Rare"
+msgstr "Spärlich"
+
+#: ui/settings.gd
+msgid "Moyenne"
+msgstr "Mittel"
+
+#: ui/settings.gd
+msgid "Dense"
+msgstr "Dicht"
+
+#: ui/settings.gd
+msgid "Très dense"
+msgstr "Sehr dicht"
+
+#: ui/settings.gd
+msgid "Quantité de buissons, d'herbes et de branches. Fluidité : effet moyen, en forêt surtout."
+msgstr "Menge an Büschen, Gräsern und Zweigen. Bildrate: mittlerer Einfluss, vor allem im Wald."
+
+#: ui/settings.gd
+msgid "Détail au loin"
+msgstr "Details in der Ferne"
+
+#: ui/settings.gd
+msgid "Court"
+msgstr "Kurz"
+
+#: ui/settings.gd
+msgid "Long"
+msgstr "Weit"
+
+#: ui/settings.gd
+msgid "Très long"
+msgstr "Sehr weit"
+
+#: ui/settings.gd
+msgid "Distance jusqu'où les arbres et les rochers gardent tous leurs détails. Fluidité : gros effet en forêt."
+msgstr "Bis zu welcher Entfernung Bäume und Felsen alle Details behalten. Bildrate: großer Einfluss im Wald."
+
+#: ui/settings.gd
+msgid "Flocons et neige projetée"
+msgstr "Flocken und aufgewirbelter Schnee"
+
+#: ui/settings.gd
+msgid "Peu"
+msgstr "Wenig"
+
+#: ui/settings.gd
+msgid "Beaucoup"
+msgstr "Viel"
+
+#: ui/settings.gd
+msgid "Nombre de flocons et de grains de neige levés par les skis. Fluidité : petit effet, plus marqué quand il neige."
+msgstr "Anzahl der Flocken und des von den Ski aufgewirbelten Schnees. Bildrate: geringer Einfluss, bei Schneefall mehr."
+
+#: ui/settings.gd
+msgid "Vie de la station"
+msgstr "Leben im Skigebiet"
+
+#: ui/settings.gd
+msgid "Fréquentation"
+msgstr "Andrang"
+
+#: ui/settings.gd
+msgid "Aucune"
+msgstr "Keiner"
+
+#: ui/settings.gd
+msgid "Faible"
+msgstr "Gering"
+
+#: ui/settings.gd
+msgid "Normale"
+msgstr "Normal"
+
+#: ui/settings.gd
+msgid "Forte"
+msgstr "Hoch"
+
+#: ui/settings.gd
+msgid "Skieurs, piétons et voitures autour de toi. L'heure, la météo et la difficulté de la piste jouent aussi. Fluidité : petit effet."
+msgstr "Skifahrer, Fußgänger und Autos um dich herum. Auch Uhrzeit, Wetter und Schwierigkeit der Piste spielen mit. Bildrate: geringer Einfluss."
+
+#: ui/settings.gd
+msgid "Flou"
+msgstr "Unschärfe"
+
+#: ui/settings.gd
+msgid "Flou de vitesse"
+msgstr "Tempo-Unschärfe"
+
+#: ui/settings.gd
+msgid "Étire légèrement le paysage quand tu vas vite. À 0 %, l'image reste nette. Fluidité : petit effet."
+msgstr "Zieht die Landschaft bei hohem Tempo leicht in die Länge. Bei 0 % bleibt das Bild scharf. Bildrate: geringer Einfluss."
+
+#: ui/settings.gd
+msgid "Flou des lointains"
+msgstr "Unschärfe in der Ferne"
+
+#: ui/settings.gd
+msgid "Rend les montagnes du fond un peu floues, comme sur une photo. Fluidité : petit effet."
+msgstr "Macht die Berge im Hintergrund etwas unscharf, wie auf einem Foto. Bildrate: geringer Einfluss."
+
+#: ui/settings.gd
+msgid "× %.1f"
+msgstr "× %.1f"
+
+#: ui/settings.gd
+msgid "Qualité générale"
+msgstr "Gesamtqualität"
+
+#: ui/settings.gd
+msgid "Légère"
+msgstr "Niedrig"
+
+#: ui/settings.gd
+msgid "Haute"
+msgstr "Hoch"
+
+#: ui/settings.gd
+msgid "Ultra"
+msgstr "Ultra"
+
+#: ui/settings.gd
+msgid "Règle d'un coup les lignes de netteté, de lumière et de montagne. Commence par là, puis ajuste une ligne si tu veux."
+msgstr "Stellt alle Zeilen zu Schärfe, Licht und Berg auf einmal ein. Fang hier an und passe dann einzelne Zeilen an."
+
+#: ui/settings.gd
+msgid "Annuler mes ajustements"
+msgstr "Meine Anpassungen zurücknehmen"
+
+#: ui/settings.gd
+msgid "images par seconde dans ce menu. Pour juger la fluidité, ouvre cette page depuis la pause, sur la montagne."
+msgstr "Bilder pro Sekunde in diesem Menü. Um die Bildrate zu beurteilen, öffne diese Seite aus der Pause, auf dem Berg."
+
+#: ui/settings.gd
+msgid "Volume général"
+msgstr "Gesamtlautstärke"
+
+#: ui/settings.gd
+msgid "Tous les sons du jeu, musique comprise."
+msgstr "Alle Klänge des Spiels, auch die Musik."
+
+#: ui/settings.gd
+msgid "À 0 %, il ne reste que la montagne : le vent, la neige et les remontées."
+msgstr "Bei 0 % bleibt nur der Berg: Wind, Schnee und Lifte."
+
+#: ui/settings.gd
+msgid "Vitesse de la caméra"
+msgstr "Kameratempo"
+
+#: ui/settings.gd
+msgid "De combien la vue tourne quand tu bouges la souris ou le stick droit."
+msgstr "Wie weit sich die Ansicht dreht, wenn du Maus oder rechten Stick bewegst."
+
+#: ui/settings.gd
+msgid "Inverser haut et bas"
+msgstr "Oben und unten umkehren"
+
+#: ui/settings.gd
+msgid "Pousser la souris vers l'avant fait regarder vers le bas, comme dans un avion."
+msgstr "Maus nach vorn heißt nach unten schauen, wie im Flugzeug."
+
+#: ui/settings.gd
+msgid "Vibrations de la manette"
+msgstr "Controller-Vibration"
+
+#: ui/settings.gd
+msgid "La manette vibre sur la neige dure, dans les dérapages et aux réceptions."
+msgstr "Der Controller vibriert auf hartem Schnee, beim Rutschen und bei Landungen."
+
+#: ui/settings.gd
+msgid "Touches"
+msgstr "Tasten"
+
+#: ui/settings.gd
+msgid "Choisis une case, puis appuie sur la nouvelle touche ou clique dans la case avec un bouton de la souris. Échap annule. Les flèches du clavier dirigent aussi le skieur, sauf celle à qui tu donnes un autre rôle."
+msgstr "Wähle ein Feld und drücke die neue Taste oder klicke mit einer Maustaste hinein. Esc bricht ab. Auch die Pfeiltasten lenken den Skifahrer, außer wenn du ihnen etwas anderes zuweist."
+
+#: ui/settings.gd
+msgid "Action"
+msgstr "Aktion"
+
+#: ui/settings.gd
+msgid "Clavier, souris"
+msgstr "Tastatur, Maus"
+
+#: ui/settings.gd
+msgid "Manette"
+msgstr "Controller"
+
+#: ui/settings.gd
+msgid "Fixe"
+msgstr "Fest"
+
+#: ui/settings.gd
+msgid "D'origine"
+msgstr "Standard"
+
+#: ui/settings.gd
+msgid "Remettre toutes les touches d'origine"
+msgstr "Alle Tasten auf Standard"
+
+#: ui/settings.gd
+msgid "Toutes les touches sont revenues à l'origine."
+msgstr "Alle Tasten sind wieder auf Standard."
+
+#: ui/settings.gd
+msgid "%s sert déjà à « %s ». Échanger ? « %s » prendra alors %s."
+msgstr "%s wird schon für „%s“ benutzt. Tauschen? „%s“ bekommt dann %s."
+
+#: ui/settings.gd
+msgid "Échanger"
+msgstr "Tauschen"
+
+#: ui/settings.gd
+msgid "Ne rien changer"
+msgstr "Nichts ändern"
+
+#: ui/settings.gd
+msgid "« %s »"
+msgstr "„%s“"
+
+#: ui/settings.gd
+msgid "clavier ou souris"
+msgstr "Tastatur oder Maus"
+
+#: ui/settings.gd
+msgid "Aucune manette n'est branchée."
+msgstr "Kein Controller angeschlossen."
+
+#: ui/settings.gd
+msgid "Appuie… %d"
+msgstr "Drück … %d"
+
+#: ui/settings.gd
+msgid "Rien n'a été pressé : la touche n'a pas changé."
+msgstr "Nichts gedrückt: Die Taste bleibt, wie sie war."
+
+#: ui/settings.gd
+msgid "Taille des textes"
+msgstr "Textgröße"
+
+#: ui/settings.gd
+msgid "Agrandit ou réduit les textes, les menus et les informations affichées en skiant."
+msgstr "Vergrößert oder verkleinert Texte, Menüs und die Anzeigen beim Skifahren."
+
+#: ui/settings.gd
+msgid "Informations en skiant"
+msgstr "Anzeigen beim Skifahren"
+
+#: ui/settings.gd
+msgid "Nom de la piste, heure et altitude. « Discrètes » : elles s'effacent quand tu prends de la vitesse. « Aucune » : même la vitesse et la petite carte disparaissent."
+msgstr "Pistenname, Uhrzeit und Höhe. „Dezent“: Sie verschwinden, wenn du schneller wirst. „Keine“: Auch Tempo und kleine Karte sind weg."
+
+#: ui/settings.gd
+msgid "Discrètes"
+msgstr "Dezent"
+
+#: ui/settings.gd
+msgid "Toujours"
+msgstr "Immer"
+
+#: ui/settings.gd
+msgid "Symboles sur le plan des pistes"
+msgstr "Symbole auf dem Pistenplan"
+
+#: ui/settings.gd
+msgid "Ajoute un rond sur les vertes, un carré sur les bleues, un triangle sur les rouges et un losange sur les noires. Utile si tu distingues mal certaines couleurs."
+msgstr "Setzt einen Kreis auf grüne, ein Quadrat auf blaue, ein Dreieck auf rote und eine Raute auf schwarze Pisten. Hilft, wenn du manche Farben schlecht unterscheidest."
+
+#: ui/settings.gd
+msgid "Couper les animations des menus"
+msgstr "Menüanimationen abschalten"
+
+#: ui/settings.gd
+msgid "Les menus et le plan apparaissent d'un coup, sans glisser ni zoomer. À essayer si ces mouvements te donnent mal au cœur. La glisse ne change pas."
+msgstr "Menüs und Karte erscheinen sofort, ohne Gleiten oder Zoomen. Probier es, wenn dir davon übel wird. Das Skifahren bleibt gleich."
+
+#: ui/settings.gd
+msgid "Secousses de la caméra"
+msgstr "Kamerawackeln"
+
+#: ui/settings.gd
+msgid "L'image tremble aux réceptions de saut et aux chutes."
+msgstr "Das Bild wackelt bei Landungen und Stürzen."
+
+#: ui/settings.gd
+msgid "Vitesse de la journée"
+msgstr "Tempo des Tages"
+
+#: ui/settings.gd
+msgid "À quel rythme le soleil avance. À × 1, une journée entière passe en un quart d'heure environ. À zéro, l'heure reste celle que tu as choisie."
+msgstr "Wie schnell die Sonne wandert. Bei × 1 dauert ein ganzer Tag etwa eine Viertelstunde. Bei null bleibt die gewählte Uhrzeit."
+
+#: ui/settings.gd
+msgid "Arrêtée"
+msgstr "Angehalten"
+
+#: ui/settings.gd
+msgid "Avalanches"
+msgstr "Lawinen"
+
+#: ui/settings.gd
+msgid "Hors des pistes, une plaque peut partir selon la pente et la neige. Les pistes restent sûres."
+msgstr "Abseits der Pisten kann je nach Hang und Schnee ein Schneebrett abgehen. Die Pisten bleiben sicher."
+
+#: ui/settings.gd
+msgid "Hors connexion"
+msgstr "Offline"
+
+#: ui/settings.gd
+msgid "Tout le jeu marche sans Internet. « Oui » : aucune demande n'est envoyée, ni pour la météo réelle ni pour les mises à jour."
+msgstr "Das ganze Spiel läuft ohne Internet. „Ja“: Es wird keine Anfrage gesendet, weder für echtes Wetter noch für Updates."
+
+#: ui/settings.gd
+msgid "« Réelle » suit le temps qu'il fait en ce moment dans la vraie station. Il faut une connexion à Internet."
+msgstr "„Echt“ folgt dem aktuellen Wetter im echten Skigebiet. Dafür ist eine Internetverbindung nötig."
+
+#: ui/settings.gd
+msgid "Du jeu"
+msgstr "Vom Spiel"
+
+#: ui/settings.gd
+msgid "Réelle"
+msgstr "Echt"
+
+#: ui/settings.gd
+msgid "Heure de la station"
+msgstr "Uhrzeit im Skigebiet"
+
+#: ui/settings.gd
+msgid "« Réelle » suit l'heure locale de la vraie station. Agit seulement avec la météo réelle."
+msgstr "„Echt“ folgt der Ortszeit des echten Skigebiets. Wirkt nur mit echtem Wetter."
+
+#: ui/settings.gd
+msgid "Présentation télé"
+msgstr "TV-Präsentation"
+
+#: ui/settings.gd
+msgid "Concurrents présentés avant le départ, bandeau de course et ralenti à l'arrivée. « Non » : seulement le chrono."
+msgstr "Vorstellung der Konkurrenten vor dem Start, Rennbanner und Zeitlupe im Ziel. „Nein“: nur die Zeit."
+
+#: ui/settings.gd
+msgid "Mises à jour"
+msgstr "Updates"
+
+#: ui/settings.gd
+msgid "Chercher au lancement"
+msgstr "Beim Start suchen"
+
+#: ui/settings.gd
+msgid "Le jeu regarde au démarrage si une version plus récente existe. Rien n'est installé sans ton accord."
+msgstr "Das Spiel sucht beim Start nach einer neueren Version. Ohne deine Zustimmung wird nichts installiert."
+
+#: ui/settings.gd
+msgid "Le jeu est hors connexion : météo réelle et mises à jour attendent."
+msgstr "Das Spiel ist offline: Echtes Wetter und Updates warten."
+
+#: ui/update_box.gd
+msgid "Tu as la dernière version, la %s."
+msgstr "Du hast die neueste Version, %s."
+
+#: ui/update_box.gd
+msgid "La version %s est prête. Ta partie est enregistrée avant l'installation."
+msgstr "Version %s ist bereit. Dein Spielstand wird vor der Installation gespeichert."
+
+#: ui/update_box.gd
+msgid "Version %s disponible (%d Mo)."
+msgstr "Version %s verfügbar (%d MB)."
+
+#: ui/update_box.gd
+msgid "Version %s"
+msgstr "Version %s"
+
+#: ui/update_box.gd
+msgid "Mettre à jour"
+msgstr "Aktualisieren"
+
+#: ui/update_box.gd
+msgid "Installer et relancer"
+msgstr "Installieren und neu starten"
+
+#: ui/update_box.gd
+msgid "Chercher maintenant"
+msgstr "Jetzt suchen"
+
+#: ui/update_box.gd
+msgid "Téléchargement de la version %s…"
+msgstr "Version %s wird heruntergeladen …"
+
+#: ui/update_box.gd
+msgid "Recherche d'une version plus récente…"
+msgstr "Suche nach einer neueren Version …"
+
+#: ui/update_box.gd
+msgid "Version %s disponible."
+msgstr "Version %s verfügbar."
+
+#: ui/wardrobe.gd
+msgid "Freestyle"
+msgstr "Freestyle"
+
+#: ui/wardrobe.gd
+msgid "Randonnée"
+msgstr "Skitour"
+
+#: ui/wardrobe.gd
+msgid "épaisseur"
+msgstr "Dicke"
+
+#: ui/wardrobe.gd
+msgid "Ensembles"
+msgstr "Outfits"
+
+#: ui/wardrobe.gd
+msgid "Fiche"
+msgstr "Datenblatt"
+
+#: ui/wardrobe.gd
+msgid "Trait jaune : ce que tu portes."
+msgstr "Gelber Strich: was du trägst."
+
+#: ui/wardrobe.gd
+msgid "Coloris"
+msgstr "Farben"
+
+#: ui/wardrobe.gd
+msgid "Collection %s"
+msgstr "Kollektion %s"
+
+#: ui/wardrobe.gd
+msgid "Stick D"
+msgstr "Rechter Stick"
+
+#: ui/wardrobe.gd
+msgid "Approcher"
+msgstr "Näher ran"
+
+#: ui/wardrobe.gd
+msgid "Voir sur le skieur"
+msgstr "Am Skifahrer zeigen"
+
+#: ui/wardrobe.gd
+msgid "Voir la pièce seule"
+msgstr "Nur das Teil zeigen"
+
+#: ui/world_map.gd
+msgid "Monde"
+msgstr "Welt"
+
+#: ui/world_map.gd data/monde/carte.json
+msgid "Alpes"
+msgstr "Alpen"
+
+#: ui/world_map.gd data/monde/stations.json
+msgid "Europe"
+msgstr "Europa"
+
+#: ui/world_map.gd data/monde/stations.json
+msgid "Amérique du Nord"
+msgstr "Nordamerika"
+
+#: ui/world_map.gd data/monde/stations.json
+msgid "Amérique du Sud"
+msgstr "Südamerika"
+
+#: ui/world_map.gd data/monde/stations.json
+msgid "Asie"
+msgstr "Asien"
+
+#: ui/world_map.gd data/monde/stations.json
+msgid "Afrique"
+msgstr "Afrika"
+
+#: ui/world_map.gd data/monde/stations.json
+msgid "Océanie"
+msgstr "Ozeanien"
+
+#: ui/world_map.gd
+msgid "et %d autres"
+msgstr "und %d weitere"
+
+#: world/architecture.gd
+msgid "Un clocher"
+msgstr "Ein Kirchturm"
+
+#: world/architecture.gd
+msgid "Un toit"
+msgstr "Ein Dach"
+
+#: world/architecture.gd
+msgid "Une cheminée"
+msgstr "Ein Schornstein"
+
+#: world/architecture.gd
+msgid "Un perron"
+msgstr "Eine Eingangstreppe"
+
+#: world/architecture.gd
+msgid "Un sas d'entrée"
+msgstr "Ein Windfang"
+
+#: world/architecture.gd
+msgid "Un poteau"
+msgstr "Ein Pfosten"
+
+#: world/architecture.gd
+msgid "Un porche"
+msgstr "Ein Vorbau"
+
+#: world/architecture.gd
+msgid "Un auvent"
+msgstr "Ein Vordach"
+
+#: world/architecture.gd
+msgid "Un escalier"
+msgstr "Eine Treppe"
+
+#: world/architecture.gd
+msgid "Une assise"
+msgstr "Ein Steinsockel"
+
+#: world/architecture.gd
+msgid "Une citerne"
+msgstr "Ein Tank"
+
+#: world/architecture.gd world/volumes.gd
+msgid "Un râtelier à skis"
+msgstr "Ein Skiständer"
+
+#: world/architecture.gd
+msgid "Un tas de bois"
+msgstr "Ein Holzstapel"
+
+#: world/architecture.gd
+msgid "Un balcon"
+msgstr "Ein Balkon"
+
+#: world/architecture.gd
+msgid "Une rampe"
+msgstr "Eine Rampe"
+
+#: world/architecture.gd
+msgid "Un socle"
+msgstr "Ein Sockel"
+
+#: world/architecture.gd
+msgid "Un pilotis"
+msgstr "Ein Stelzpfosten"
+
+#: world/architecture.gd
+msgid "Une échelle"
+msgstr "Eine Leiter"
+
+#: world/avalanche.gd
+msgctxt "risque"
+msgid "Faible"
+msgstr "Gering"
+
+#: world/avalanche.gd
+msgctxt "risque"
+msgid "Limité"
+msgstr "Mäßig"
+
+#: world/avalanche.gd
+msgctxt "risque"
+msgid "Marqué"
+msgstr "Erheblich"
+
+#: world/avalanche.gd
+msgctxt "risque"
+msgid "Fort"
+msgstr "Groß"
+
+#: world/avalanche.gd
+msgctxt "risque"
+msgid "Très fort"
+msgstr "Sehr groß"
+
+#: world/avalanche.gd
+msgid "Pente à %d°, versant %s"
+msgstr "Hang mit %d°, Richtung %s"
+
+#: world/avalanche.gd
+msgctxt "risque"
+msgid "Risque %d, %s. Estimation du jeu."
+msgstr "Gefahr %d, %s. Schätzung des Spiels."
+
+#: world/avalanche.gd
+msgid "Une avalanche"
+msgstr "Eine Lawine"
+
+#: world/avalanche.gd
+msgid "Resté en surface"
+msgstr "An der Oberfläche geblieben"
+
+#: world/avalanche.gd
+msgid "Emporté sur %d m. Le sac airbag t'a porté."
+msgstr "%d m mitgerissen. Der Airbagrucksack hat dich getragen."
+
+#: world/avalanche.gd
+msgid "Emporté sur %d m."
+msgstr "%d m mitgerissen."
+
+#: world/avalanche.gd
+msgid "Sorti de la coulée"
+msgstr "Aus der Lawine heraus"
+
+#: world/avalanche.gd
+msgid "Le dépôt est resté plus bas."
+msgstr "Die Ablagerung liegt weiter unten."
+
+#: world/etiquette.gd
+msgid "%s, %d ans"
+msgstr "%s, %d Jahre"
+
+#: world/faune.gd
+msgid "un bouquetin"
+msgstr "Steinbock"
+
+#: world/faune.gd
+msgid "un chamois"
+msgstr "Gämse"
+
+#: world/faune.gd
+msgid "un isard"
+msgstr "Pyrenäen-Gämse"
+
+#: world/faune.gd
+msgid "un bouquetin ibérique"
+msgstr "Iberiensteinbock"
+
+#: world/faune.gd
+msgid "un bouquetin de Sibérie"
+msgstr "Sibirischer Steinbock"
+
+#: world/faune.gd
+msgid "un mouflon canadien"
+msgstr "Dickhornschaf"
+
+#: world/faune.gd
+msgid "une chèvre des Rocheuses"
+msgstr "Schneeziege"
+
+#: world/faune.gd
+msgid "un serow du Japon"
+msgstr "Japanischer Serau"
+
+#: world/faune.gd
+msgid "un wapiti"
+msgstr "Wapiti"
+
+#: world/faune.gd
+msgid "un cerf sika"
+msgstr "Sikahirsch"
+
+#: world/faune.gd
+msgid "un cerf élaphe"
+msgstr "Rothirsch"
+
+#: world/faune.gd
+msgid "un cerf de Virginie"
+msgstr "Weißwedelhirsch"
+
+#: world/faune.gd
+msgid "un chevreuil"
+msgstr "Reh"
+
+#: world/faune.gd
+msgid "un chevreuil de Sibérie"
+msgstr "Sibirisches Reh"
+
+#: world/faune.gd
+msgid "un orignal"
+msgstr "Amerikanischer Elch"
+
+#: world/faune.gd
+msgid "un élan"
+msgstr "Elch"
+
+#: world/faune.gd
+msgid "un renne"
+msgstr "Rentier"
+
+#: world/faune.gd
+msgid "un guanaco"
+msgstr "Guanako"
+
+#: world/faune.gd
+msgid "un renard"
+msgstr "Fuchs"
+
+#: world/faune.gd
+msgid "un renard roux d'Ezo"
+msgstr "Hokkaido-Rotfuchs"
+
+#: world/faune.gd
+msgid "un renard de Magellan"
+msgstr "Andenschakal"
+
+#: world/faune.gd
+msgid "un lièvre variable"
+msgstr "Schneehase"
+
+#: world/faune.gd
+msgid "un lièvre d'Europe"
+msgstr "Feldhase"
+
+#: world/faune.gd
+msgid "un lièvre d'Amérique"
+msgstr "Schneeschuhhase"
+
+#: world/faune.gd
+msgid "un lagopède"
+msgstr "Alpenschneehuhn"
+
+#: world/faune.gd
+msgid "un lièvre de Corée"
+msgstr "Koreanischer Hase"
+
+#: world/faune.gd
+msgid "un rhebok gris"
+msgstr "Rehantilope"
+
+#: world/faune.gd
+msgid "un aigle royal"
+msgstr "Steinadler"
+
+#: world/faune.gd
+msgid "un aigle d'Australie"
+msgstr "Keilschwanzadler"
+
+#: world/faune.gd
+msgid "un gypaète barbu"
+msgstr "Bartgeier"
+
+#: world/faune.gd
+msgid "un vautour fauve"
+msgstr "Gänsegeier"
+
+#: world/faune.gd
+msgid "un condor des Andes"
+msgstr "Andenkondor"
+
+#: world/forest.gd world/water_reach.gd
+msgid "Un rocher"
+msgstr "Ein Felsen"
+
+#: world/forest.gd
+msgid "Une pierre"
+msgstr "Ein Stein"
+
+#: world/forest.gd
+msgid "Une souche"
+msgstr "Ein Baumstumpf"
+
+#: world/forest.gd
+msgid "Un arbre mort"
+msgstr "Ein toter Baum"
+
+#: world/forest.gd
+msgid "Un tronc couché"
+msgstr "Ein umgestürzter Stamm"
+
+#: world/foule.gd world/trafic.gd
+msgid "Quelqu'un"
+msgstr "Jemand"
+
+#: world/lift.gd
+msgid "Télésiège"
+msgstr "Sessellift"
+
+#: world/lift.gd
+msgid "Télécabine"
+msgstr "Gondelbahn"
+
+#: world/lift.gd
+msgid "Téléphérique"
+msgstr "Luftseilbahn"
+
+#: world/lift.gd
+msgid "Téléski"
+msgstr "Schlepplift"
+
+#: world/lift.gd
+msgid "Tapis"
+msgstr "Förderband"
+
+#: world/lift.gd
+msgid "Funiculaire"
+msgstr "Standseilbahn"
+
+#: world/lift.gd
+msgid "Train à crémaillère"
+msgstr "Zahnradbahn"
+
+#: world/lift.gd
+msgid "Fil neige"
+msgstr "Seillift"
+
+#: world/lift.gd
+msgid "Télémix"
+msgstr "Kombibahn"
+
+#: world/lift.gd
+msgid "Remontée"
+msgstr "Lift"
+
+#: world/lift.gd
+msgid "{genre} {nom}"
+msgstr "{genre} {nom}"
+
+#: world/lift_system.gd
+msgid "Un socle de pylône"
+msgstr "Ein Stützenfundament"
+
+#: world/lift_system.gd
+msgid "Un pylône"
+msgstr "Eine Liftstütze"
+
+#: world/lift_system.gd
+msgid "Un remblai"
+msgstr "Eine Böschung"
+
+#: world/lift_system.gd
+msgid "Un poteau de fil neige"
+msgstr "Ein Seilliftmast"
+
+#: world/lift_system.gd
+msgid "La poulie du fil neige"
+msgstr "Die Umlenkrolle des Seillifts"
+
+#: world/lift_system.gd
+msgid "Un viaduc"
+msgstr "Ein Viadukt"
+
+#: world/lift_system.gd
+msgid "Une pile de viaduc"
+msgstr "Ein Viaduktpfeiler"
+
+#: world/lift_system.gd
+msgid "Un tunnel"
+msgstr "Ein Tunnel"
+
+#: world/lift_system.gd
+msgid "Un tapis roulant"
+msgstr "Ein Förderband"
+
+#: world/lift_system.gd world/parc.gd world/props.gd world/volumes.gd
+msgid "Un panneau"
+msgstr "Ein Schild"
+
+#: world/lift_system.gd world/props.gd
+msgid "Une cabane"
+msgstr "Eine Hütte"
+
+#: world/lift_system.gd
+msgid "Une gare"
+msgstr "Eine Station"
+
+#: world/lift_system.gd
+msgid "Un portillon"
+msgstr "Ein Drehkreuz"
+
+#: world/parc.gd data/materiel.json
+msgid "Tremplin"
+msgstr "Schanze"
+
+#: world/parc.gd
+msgid "Bosses"
+msgstr "Wellen"
+
+#: world/parc.gd
+msgid "Rail"
+msgstr "Rail"
+
+#: world/parc.gd
+msgid "Box"
+msgstr "Box"
+
+#: world/parc.gd
+msgid "Half-pipe"
+msgstr "Halfpipe"
+
+#: world/parc.gd
+msgid "Un rail"
+msgstr "Ein Rail"
+
+#: world/parc.gd
+msgid "Une box"
+msgstr "Eine Box"
+
+#: world/parc.gd
+msgid "Petits tremplins"
+msgstr "Kleine Schanzen"
+
+#: world/parc.gd
+msgid "Tremplins moyens"
+msgstr "Mittlere Schanzen"
+
+#: world/parc.gd
+msgid "Grands tremplins"
+msgstr "Große Schanzen"
+
+#: world/parc.gd
+msgid "Modules du jeu, vraie zone"
+msgstr "Elemente des Spiels, echtes Gelände"
+
+#: world/parc.gd
+msgid "Ajouté pour le jeu"
+msgstr "Für das Spiel hinzugefügt"
+
+#: world/props.gd
+msgid "Sommet"
+msgstr "Gipfel"
+
+#: world/props.gd data/materiel.json
+msgid "Refuge"
+msgstr "Hütte"
+
+#: world/props.gd
+msgid "Restaurant"
+msgstr "Restaurant"
+
+#: world/props.gd
+msgid "Panorama"
+msgstr "Aussichtspunkt"
+
+#: world/props.gd
+msgid "Cascade"
+msgstr "Wasserfall"
+
+#: world/props.gd data/materiel.json
+msgid "Glacier"
+msgstr "Gletscher"
+
+#: world/props.gd
+msgid "Chapelle"
+msgstr "Kapelle"
+
+#: world/props.gd world/volumes.gd
+msgid "Une terrasse"
+msgstr "Eine Terrasse"
+
+#: world/props.gd world/volumes.gd
+msgid "Une rambarde"
+msgstr "Ein Geländer"
+
+#: world/props.gd
+msgid "Le tablier du pont"
+msgstr "Die Brückenfahrbahn"
+
+#: world/sky.gd
+msgid "Grand beau"
+msgstr "Sonnig"
+
+#: world/sky.gd
+msgid "Neige"
+msgstr "Schneefall"
+
+#: world/sky.gd
+msgid "Brouillard"
+msgstr "Nebel"
+
+#: world/sky.gd
+msgid "Voile"
+msgstr "Schleierwolken"
+
+#: world/sky.gd
+msgid "Tempête"
+msgstr "Sturm"
+
+#: world/sky.gd
+msgid "Mer de nuages"
+msgstr "Wolkenmeer"
+
+#: world/sky.gd
+msgid "Vent fort"
+msgstr "Starker Wind"
+
+#: world/snow_field.gd
+msgid "Neige damée"
+msgstr "Präparierter Schnee"
+
+#: world/snow_field.gd
+msgid "Croûte"
+msgstr "Harsch"
+
+#: world/snow_field.gd
+msgid "Neige glacée"
+msgstr "Eisiger Schnee"
+
+#: world/snow_field.gd
+msgid "Neige de printemps"
+msgstr "Firn"
+
+#: world/snow_field.gd
+msgid "Neige lourde"
+msgstr "Schwerer Schnee"
+
+#: world/trafic.gd data/concurrents.json data/monde/stations.json data/monde/carte.json
+msgid "Japon"
+msgstr "Japan"
+
+#: world/trafic.gd data/concurrents.json data/monde/stations.json data/monde/carte.json
+msgid "États-Unis"
+msgstr "Vereinigte Staaten"
+
+#: world/trafic.gd data/concurrents.json data/monde/stations.json data/monde/carte.json
+msgid "Canada"
+msgstr "Kanada"
+
+#: world/trafic.gd data/concurrents.json data/monde/stations.json data/monde/carte.json
+msgid "Roumanie"
+msgstr "Rumänien"
+
+#: world/trafic.gd data/concurrents.json data/monde/stations.json data/monde/carte.json
+msgid "Nouvelle-Zélande"
+msgstr "Neuseeland"
+
+#: world/trafic.gd data/concurrents.json data/monde/stations.json data/monde/carte.json
+msgid "Australie"
+msgstr "Australien"
+
+#: world/trafic.gd data/concurrents.json data/monde/stations.json data/monde/carte.json
+msgid "Royaume-Uni"
+msgstr "Vereinigtes Königreich"
+
+#: world/trafic.gd data/concurrents.json data/monde/stations.json data/monde/carte.json
+msgid "Lesotho"
+msgstr "Lesotho"
+
+#: world/trafic.gd
+msgid "Un pont"
+msgstr "Eine Brücke"
+
+#: world/volumes.gd
+msgid "Une voiture"
+msgstr "Ein Auto"
+
+#: world/volumes.gd
+msgid "Une navette"
+msgstr "Ein Shuttlebus"
+
+#: world/volumes.gd
+msgid "Un mât d'éclairage"
+msgstr "Ein Lichtmast"
+
+#: world/volumes.gd
+msgid "Le plan des pistes"
+msgstr "Der Pistenplan"
+
+#: world/volumes.gd
+msgid "Une barrière"
+msgstr "Ein Zaun"
+
+#: world/volumes.gd
+msgid "Un enneigeur"
+msgstr "Eine Schneekanone"
+
+#: world/volumes.gd
+msgid "Une motoneige"
+msgstr "Ein Motorschlitten"
+
+#: world/volumes.gd
+msgid "Une dameuse"
+msgstr "Eine Pistenraupe"
+
+#: world/volumes.gd
+msgid "Une table"
+msgstr "Ein Tisch"
+
+#: world/volumes.gd
+msgid "Un parasol"
+msgstr "Ein Sonnenschirm"
+
+#: world/volumes.gd
+msgid "Un transat"
+msgstr "Ein Liegestuhl"
+
+#: world/volumes.gd
+msgid "Un banc"
+msgstr "Eine Bank"
+
+#: world/volumes.gd
+msgid "Une ardoise"
+msgstr "Eine Kreidetafel"
+
+#: world/volumes.gd
+msgid "Un tonneau"
+msgstr "Ein Fass"
+
+#: world/volumes.gd
+msgid "Un brasero"
+msgstr "Eine Feuerschale"
+
+#: world/volumes.gd
+msgid "Un lampadaire"
+msgstr "Eine Laterne"
+
+#: world/volumes.gd
+msgid "Une luge"
+msgstr "Ein Schlitten"
+
+#: world/volumes.gd
+msgid "Un cairn"
+msgstr "Ein Steinmann"
+
+#: world/volumes.gd
+msgid "La croix du sommet"
+msgstr "Das Gipfelkreuz"
+
+#: world/volumes.gd
+msgid "Une croix"
+msgstr "Ein Kreuz"
+
+#: world/volumes.gd
+msgid "Une table d'orientation"
+msgstr "Eine Orientierungstafel"
+
+#: world/volumes.gd
+msgid "Une longue-vue"
+msgstr "Ein Fernrohr"
+
+#: world/volumes.gd
+msgid "Un oratoire"
+msgstr "Ein Bildstock"
+
+#: world/volumes.gd
+msgid "Un abri"
+msgstr "Ein Unterstand"
+
+#: world/volumes.gd
+msgid "Le portique de départ"
+msgstr "Das Starttor"
+
+#: world/volumes.gd
+msgid "Un bonhomme de neige"
+msgstr "Ein Schneemann"
+
+#: world/volumes.gd
+msgid "La rambarde du pont"
+msgstr "Das Brückengeländer"
+
+#: world/water_reach.gd
+msgid "Un bloc de glace"
+msgstr "Ein Eisblock"
+
+#: data/legendes.json
+msgid "Né en 1982"
+msgstr "Geboren 1982"
+
+#: data/legendes.json
+msgid "Freestyle et freeride"
+msgstr "Freestyle und Freeride"
+
+#: data/legendes.json
+msgid "Il a traversé d'un saut un rocher troué, au-dessus de Tignes."
+msgstr "Er sprang durch einen durchlöcherten Felsen oberhalb von Tignes."
+
+#: data/legendes.json
+msgid "Trois médailles d'or aux Winter X Games : big air en 2000, superpipe en 2003, slopestyle en 2007."
+msgstr "Drei Goldmedaillen bei den Winter X Games: Big Air 2000, Superpipe 2003, Slopestyle 2007."
+
+#: data/legendes.json
+msgid "Né en 1943"
+msgstr "Geboren 1943"
+
+#: data/legendes.json
+msgid "Descente, géant, slalom"
+msgstr "Abfahrt, Riesenslalom, Slalom"
+
+#: data/legendes.json
+msgid "Face de Bellevarde"
+msgstr "Face de Bellevarde"
+
+#: data/legendes.json
+msgid "Trois titres olympiques en 1968. Il a grandi au pied de Bellevarde."
+msgstr "Drei Olympiasiege 1968. Er wuchs am Fuß von Bellevarde auf."
+
+#: data/legendes.json
+msgid "Il vit à Val d'Isère depuis l'âge de trois ans."
+msgstr "Er lebt seit seinem dritten Lebensjahr in Val d'Isère."
+
+#: data/legendes.json
+msgid "Descente et combiné"
+msgstr "Abfahrt und Kombination"
+
+#: data/legendes.json
+msgid "Départ de Germain Mattis"
+msgstr "Start der Germain Mattis"
+
+#: data/legendes.json
+msgid "Premier champion olympique français de descente, en 1948. Cherche du côté de Germain Mattis."
+msgstr "Frankreichs erster Olympiasieger in der Abfahrt, 1948. Such bei Germain Mattis."
+
+#: data/legendes.json
+msgid "Champion olympique de descente et de combiné, et bronze en slalom, à Saint-Moritz en 1948."
+msgstr "Olympiasieger in Abfahrt und Kombination, Bronze im Slalom, 1948 in St. Moritz."
+
+#: data/legendes.json
+msgid "Née en 1945"
+msgstr "Geboren 1945"
+
+#: data/legendes.json
+msgid "Slalom et géant"
+msgstr "Slalom und Riesenslalom"
+
+#: data/legendes.json
+msgid "Départ de Diebold"
+msgstr "Start der Diebold"
+
+#: data/legendes.json
+msgid "Avec sa sœur Christine, elle a pris l'or et l'argent deux fois aux mêmes Jeux. Regarde vers Diebold."
+msgstr "Mit ihrer Schwester Christine holte sie bei denselben Spielen zweimal Gold und Silber. Schau Richtung Diebold."
+
+#: data/legendes.json
+msgid "Innsbruck, 1964 : Christine gagne le slalom devant Marielle, puis Marielle le géant devant Christine."
+msgstr "Innsbruck 1964: Christine gewinnt den Slalom vor Marielle, dann Marielle den Riesenslalom vor Christine."
+
+#: data/legendes.json
+msgid "Né en 1981"
+msgstr "Geboren 1981"
+
+#: data/legendes.json
+msgid "Une piste noire de Tignes porte son nom."
+msgstr "Eine schwarze Piste in Tignes trägt seinen Namen."
+
+#: data/legendes.json
+msgid "Argent en descente à Pékin en 2022, à 41 ans : le plus vieux médaillé olympique du ski alpin."
+msgstr "Silber in der Abfahrt 2022 in Peking, mit 41 Jahren: der älteste Olympiamedaillengewinner im alpinen Skisport."
+
+#: data/legendes.json
+msgid "Guide et skieur italien"
+msgstr "Italienischer Bergführer und Skifahrer"
+
+#: data/legendes.json
+msgid "Pente raide"
+msgstr "Steilwandskifahren"
+
+#: data/legendes.json
+msgid "Départ de la noire Hörnli"
+msgstr "Start der schwarzen Hörnli"
+
+#: data/legendes.json
+msgid "En 1975, il a skié la face est du Cervin. Attends-le en haut de la noire Hörnli."
+msgstr "1975 befuhr er die Ostwand des Matterhorns. Warte oben an der schwarzen Hörnli auf ihn."
+
+#: data/legendes.json
+msgid "Première descente à ski de la face est du Cervin depuis l'épaule du Hörnli, le 14 mai 1975."
+msgstr "Erste Skiabfahrt durch die Ostwand des Matterhorns von der Hörnli-Schulter, am 14. Mai 1975."
+
+#: data/legendes.json
+msgid "Double champion du monde de ski extrême. Une piste noire porte son nom."
+msgstr "Zweifacher Weltmeister im Extremskifahren. Eine schwarze Piste trägt seinen Namen."
+
+#: data/legendes.json
+msgid "Champion du monde de ski extrême en 1991 et 1993, en Alaska."
+msgstr "Weltmeister im Extremskifahren 1991 und 1993, in Alaska."
+
+#: data/legendes.json
+msgid "Né en 1931"
+msgstr "Geboren 1931"
+
+#: data/legendes.json
+msgid "Ski de montagne"
+msgstr "Skibergsteigen"
+
+#: data/legendes.json
+msgid "Premier à skier le Grand Teton. Il joue aussi du banjo. Cherche-le en haut du Rendezvous Bowl."
+msgstr "Der Erste, der den Grand Teton auf Ski befuhr. Er spielt auch Banjo. Such ihn oben an der Rendezvous Bowl."
+
+#: data/legendes.json
+msgid "Première descente à ski du Grand Teton, en juin 1971. Il fait photographier ses traces pour qu'on le croie."
+msgstr "Erste Skiabfahrt vom Grand Teton, im Juni 1971. Er ließ seine Spuren fotografieren, damit man ihm glaubte."
+
+#: data/legendes.json
+msgid "Skieur autrichien"
+msgstr "Österreichischer Skirennläufer"
+
+#: data/legendes.json
+msgid "Champion olympique de slalom en 1964. Pepi's Run lui doit son nom."
+msgstr "Olympiasieger im Slalom 1964. Pepi's Run ist nach ihm benannt."
+
+#: data/legendes.json
+msgid "Champion olympique de slalom à Innsbruck en 1964."
+msgstr "Olympiasieger im Slalom 1964 in Innsbruck."
+
+#: data/legendes.json
+msgid "Pisteur à Jackson Hole"
+msgstr "Pistenwart in Jackson Hole"
+
+#: data/legendes.json
+msgid "Le premier à être entré dans le Corbet's, en 1967."
+msgstr "Der Erste, der ins Corbet's einfuhr, 1967."
+
+#: data/legendes.json
+msgid "Premier dans le Corbet's Couloir, en 1967. Il a 19 ans, et la corniche casse sous lui."
+msgstr "Als Erster im Corbet's Couloir, 1967. Er ist 19, und die Wächte bricht unter ihm."
+
+#: data/legendes.json
+msgid "Né en 1949"
+msgstr "Geboren 1949"
+
+#: data/legendes.json
+msgid "Slalom et combiné"
+msgstr "Slalom und Kombination"
+
+#: data/legendes.json
+msgid "Départ de Lupului"
+msgstr "Start der Lupului"
+
+#: data/legendes.json
+msgid "Trois fois aux Jeux olympiques pour la Roumanie. Attends-le en haut de Lupului."
+msgstr "Dreimal für Rumänien bei Olympischen Spielen. Warte oben an der Lupului auf ihn."
+
+#: data/legendes.json
+msgid "Aux Jeux olympiques de 1968, 1972 et 1976."
+msgstr "Bei den Olympischen Spielen 1968, 1972 und 1976."
+
+#: data/legendes.json
+msgid "Né en 1962"
+msgstr "Geboren 1962"
+
+#: data/legendes.json
+msgid "Sous le sommet d'Annupuri"
+msgstr "Unter dem Gipfel des Annupuri"
+
+#: data/legendes.json
+msgid "Il glisse sur la neige comme sur une vague. Cherche-le près du sommet, les jours de poudreuse."
+msgstr "Er fährt auf Schnee wie auf einer Welle. Such ihn an Pulverschneetagen in Gipfelnähe."
+
+#: data/legendes.json
+msgid "Né à Tokyo, il s'installe à Niseko à la fin des années 1980."
+msgstr "In Tokio geboren, zog er Ende der 1980er-Jahre nach Niseko."
+
+#: data/legendes.json
+msgid "Ski à un seul bâton"
+msgstr "Einstockfahren"
+
+#: data/legendes.json
+msgid "Pistes de Hirafu"
+msgstr "Pisten von Hirafu"
+
+#: data/legendes.json
+msgid "Cet officier autrichien a montré le ski aux habitants de Kutchan en 1912. Regarde en bas des pistes de Hirafu."
+msgstr "Dieser österreichische Offizier zeigte 1912 den Bewohnern von Kutchan das Skifahren. Schau unten an den Pisten von Hirafu."
+
+#: data/legendes.json
+msgid "Démonstration de ski à Kutchan le 16 avril 1912, avec un seul bâton."
+msgstr "Skivorführung in Kutchan am 16. April 1912, mit nur einem Stock."
+
+#: data/legendes.json
+msgid "Skieur suédois"
+msgstr "Schwedischer Skirennläufer"
+
+#: data/legendes.json
+msgid "Stade de slalom"
+msgstr "Slalomhang"
+
+#: data/legendes.json
+msgid "Il a gagné ici deux slaloms de Coupe du monde. Où, sinon au stade ?"
+msgstr "Er gewann hier zwei Weltcup-Slaloms. Wo sonst als am Slalomhang?"
+
+#: data/legendes.json
+msgid "Vainqueur du slalom du Markstein le 11 février 1983, puis le 14 février 1987."
+msgstr "Sieger des Slaloms am Markstein am 11. Februar 1983 und am 14. Februar 1987."
+
+#: data/secrets.json
+msgid "Skis Olympic 41"
+msgstr "Olympic-41-Ski"
+
+#: data/secrets.json
+msgid "Refuge du Fond des Fours"
+msgstr "Refuge du Fond des Fours"
+
+#: data/secrets.json
+msgid "Loin des pistes, près d'un refuge dont le nom parle de fours."
+msgstr "Weit weg von den Pisten, bei einer Hütte, deren Name von Öfen spricht."
+
+#: data/secrets.json
+msgid "Réplique des skis Rossignol en bois d'Henri Oreiller, champion olympique de descente et de combiné en 1948."
+msgstr "Nachbildung der hölzernen Rossignol-Ski von Henri Oreiller, Olympiasieger in Abfahrt und Kombination 1948."
+
+#: data/secrets.json
+msgid "Cloche du vieux Tignes"
+msgstr "Glocke des alten Tignes"
+
+#: data/secrets.json
+msgid "Église Saint-Jacques, aux Boisses"
+msgstr "Kirche Saint-Jacques in Les Boisses"
+
+#: data/secrets.json
+msgid "Le vieux village dort sous le lac. Ses cloches ont trouvé une autre église, plus haut."
+msgstr "Das alte Dorf schläft unter dem See. Seine Glocken fanden weiter oben eine neue Kirche."
+
+#: data/secrets.json
+msgid "Le barrage a noyé l'ancien Tignes en 1952. Ses cloches ont été refondues en six, pour l'église des Boisses. Elles portent les noms des hameaux."
+msgstr "Der Stausee überflutete 1952 das alte Tignes. Seine Glocken wurden zu sechs neuen für die Kirche von Les Boisses umgegossen. Sie tragen die Namen der Weiler."
+
+#: data/secrets.json
+msgid "Trois médailles d'or"
+msgstr "Drei Goldmedaillen"
+
+#: data/secrets.json
+msgid "Table d'orientation de Bellevarde"
+msgstr "Orientierungstafel von Bellevarde"
+
+#: data/secrets.json
+msgid "Au-dessus de la Face, là où l'on nomme les sommets un par un."
+msgstr "Oberhalb der Face, wo die Gipfel einzeln benannt sind."
+
+#: data/secrets.json
+msgid "Descente, géant, slalom : Jean-Claude Killy, enfant de Val d'Isère, gagne les trois courses des Jeux de Grenoble. Évocation libre."
+msgstr "Abfahrt, Riesenslalom, Slalom: Jean-Claude Killy aus Val d'Isère gewann alle drei Rennen der Spiele von Grenoble. Freie Nachempfindung."
+
+#: data/secrets.json
+msgid "La corde rompue"
+msgstr "Das gerissene Seil"
+
+#: data/secrets.json
+msgid "Au pied de l'arête par où passèrent les premiers vainqueurs du Cervin."
+msgstr "Am Fuß des Grats, über den die Erstbesteiger des Matterhorns gingen."
+
+#: data/secrets.json
+msgid "Le 14 juillet 1865, l'équipe d'Edward Whymper atteint le sommet du Cervin. À la descente, la corde casse et quatre hommes meurent. L'originale est au musée de Zermatt, ceci est une réplique."
+msgstr "Am 14. Juli 1865 erreichte Edward Whympers Seilschaft den Gipfel des Matterhorns. Beim Abstieg riss das Seil und vier Männer starben. Das Original liegt im Museum von Zermatt, dies ist eine Nachbildung."
+
+#: data/secrets.json
+msgid "Roue de crémaillère"
+msgstr "Zahnrad der Bahn"
+
+#: data/secrets.json
+msgid "Là où s'arrête un train qui grimpe avec les dents."
+msgstr "Wo ein Zug hält, der mit Zähnen klettert."
+
+#: data/secrets.json
+msgid "Le train du Gornergrat roule depuis le 20 août 1898. C'est le premier chemin de fer à crémaillère électrique de Suisse. Évocation de son système d'engrenage."
+msgstr "Die Gornergratbahn fährt seit dem 20. August 1898. Sie ist die erste elektrische Zahnradbahn der Schweiz. Nachempfindung ihres Zahnradsystems."
+
+#: data/secrets.json
+msgid "Pancarte de Barry Corbet"
+msgstr "Schild von Barry Corbet"
+
+#: data/secrets.json
+msgid "Haut du Corbet's Couloir"
+msgstr "Oberes Ende des Corbet's Couloir"
+
+#: data/secrets.json
+msgid "Au bord d'une corniche dont tout le monde parle, à deux pas du téléphérique."
+msgstr "Am Rand einer Wächte, von der alle reden, gleich neben der Seilbahn."
+
+#: data/secrets.json
+msgid "En 1960, le guide Barry Corbet voit ce couloir étroit et prédit que quelqu'un le skiera un jour. Lonnie Ball y entre en 1967. La pancarte est inventée pour le jeu."
+msgstr "1960 sah der Bergführer Barry Corbet diese enge Rinne und sagte voraus, dass sie eines Tages jemand fahren würde. Lonnie Ball fuhr 1967 hinein. Das Schild ist für das Spiel erfunden."
+
+#: data/secrets.json
+msgid "Banjo de Bill Briggs"
+msgstr "Banjo von Bill Briggs"
+
+#: data/secrets.json
+msgid "Hors du domaine, sur un pic qui se monte à pied."
+msgstr "Außerhalb des Skigebiets, auf einem Gipfel, den man zu Fuß besteigt."
+
+#: data/secrets.json
+msgid "Le premier à avoir skié le Grand Teton joue aussi du banjo : son groupe anime le Stagecoach Bar de Wilson depuis 1969. Évocation."
+msgstr "Der Erste auf Ski am Grand Teton spielt auch Banjo: Seine Band tritt seit 1969 in der Stagecoach Bar in Wilson auf. Nachempfindung."
+
+#: data/secrets.json
+msgid "Cabine de 1966"
+msgstr "Kabine von 1966"
+
+#: data/secrets.json
+msgid "Sommet d'Apres Vous"
+msgstr "Gipfel von Apres Vous"
+
+#: data/secrets.json
+msgid "Sur l'autre montagne, celle qui a ouvert avant le téléphérique."
+msgstr "Auf dem anderen Berg, der vor der Seilbahn eröffnete."
+
+#: data/secrets.json
+msgid "Maquette du premier téléphérique de Rendezvous Mountain, ouvert le 31 juillet 1966 et arrêté après quarante ans. Celui d'aujourd'hui date de 2008."
+msgstr "Modell der ersten Seilbahn auf den Rendezvous Mountain, eröffnet am 31. Juli 1966 und nach vierzig Jahren stillgelegt. Die heutige stammt von 2008."
+
+#: data/secrets.json
+msgid "Affiche du concours de 1909"
+msgstr "Plakat des Wettbewerbs von 1909"
+
+#: data/secrets.json
+msgid "Près d'une cabane à mi-pente, sous le Postăvaru."
+msgstr "Bei einer Hütte auf halber Höhe, unter dem Postăvaru."
+
+#: data/secrets.json
+msgid "Une affiche annonçait en 1909 un concours de ski à Poiana Brașov. Une copie est au centre d'information de la station. Celle-ci est redessinée."
+msgstr "1909 kündigte ein Plakat einen Skiwettbewerb in Poiana Brașov an. Eine Kopie hängt im Infozentrum des Skigebiets. Dieses hier ist neu gezeichnet."
+
+#: data/secrets.json
+msgid "Cabine de 1951"
+msgstr "Kabine von 1951"
+
+#: data/secrets.json
+msgid "Sommet du Postăvaru"
+msgstr "Gipfel des Postăvaru"
+
+#: data/secrets.json
+msgid "Tout en haut, là où l'on voit la ville et la plaine."
+msgstr "Ganz oben, wo man Stadt und Ebene sieht."
+
+#: data/secrets.json
+msgid "En 1951, la station reçoit les Jeux mondiaux universitaires d'hiver et ouvre son premier téléphérique, long de 2 150 m. Maquette libre."
+msgstr "1951 war das Skigebiet Gastgeber der Weltwinterspiele der Studenten und eröffnete seine erste Seilbahn, 2150 m lang. Freies Modell."
+
+#: data/secrets.json
+msgid "Aile de chasseur Zéro"
+msgstr "Flügel eines Zero-Jägers"
+
+#: data/secrets.json
+msgid "Sommet d'Annupuri"
+msgstr "Gipfel des Annupuri"
+
+#: data/secrets.json
+msgid "Un avion a passé des hivers au sommet, pour étudier le givre."
+msgstr "Ein Flugzeug verbrachte Winter auf dem Gipfel, um Raureif zu erforschen."
+
+#: data/secrets.json
+msgid "De 1943 à 1945, le physicien Ukichiro Nakaya observe le givre sur un avion installé au sommet. L'aile, retrouvée en 2004, est au musée de Kutchan. Ceci est une réplique réduite."
+msgstr "Von 1943 bis 1945 untersuchte der Physiker Ukichiro Nakaya Raureif an einem Flugzeug auf dem Gipfel. Der 2004 gefundene Flügel ist im Museum von Kutchan. Dies ist eine verkleinerte Nachbildung."
+
+#: data/secrets.json
+msgid "Bâton unique de Lerch"
+msgstr "Lerchs einzelner Stock"
+
+#: data/secrets.json
+msgid "Cascade gelée, sous Moiwa"
+msgstr "Gefrorener Wasserfall unter Moiwa"
+
+#: data/secrets.json
+msgid "Au pied d'une cascade prise par la glace, à l'ouest."
+msgstr "Am Fuß eines vereisten Wasserfalls, im Westen."
+
+#: data/secrets.json
+msgid "En avril 1912, Theodor von Lerch montre le ski aux habitants de Kutchan. Il se sert d'un seul long bâton. Réplique."
+msgstr "Im April 1912 zeigte Theodor von Lerch den Bewohnern von Kutchan das Skifahren. Er benutzte einen einzigen langen Stock. Nachbildung."
+
+#: data/secrets.json
+msgid "Siège du premier télésiège"
+msgstr "Sessel des ersten Sessellifts"
+
+#: data/secrets.json
+msgid "Près d'une cabane qui porte son altitude."
+msgstr "Bei einer Hütte, die nach ihrer Höhe benannt ist."
+
+#: data/secrets.json
+msgid "Le premier télésiège de Hirafu ouvre le 17 décembre 1961. Évocation d'un siège à une place."
+msgstr "Der erste Sessellift von Hirafu eröffnete am 17. Dezember 1961. Nachempfindung eines Einersessels."
+
+#: data/secrets.json
+msgid "Traîneau des chiens d'Alaska"
+msgstr "Schlitten der Alaska-Hunde"
+
+#: data/secrets.json
+msgid "Ferme du Hahnenbrunnen"
+msgstr "Hof Hahnenbrunnen"
+
+#: data/secrets.json
+msgid "Au nord, près d'une ferme-auberge de la route des Crêtes."
+msgstr "Im Norden, bei einem Berggasthof an der Route des Crêtes."
+
+#: data/secrets.json
+msgid "En décembre 1915, des chiens de traîneau venus d'Alaska arrivent dans les Vosges pour ravitailler le front. Une section loge à la ferme du Hahnenbrunnen. Réplique."
+msgstr "Im Dezember 1915 kamen Schlittenhunde aus Alaska in die Vogesen, um die Front zu versorgen. Ein Zug war auf dem Hof Hahnenbrunnen untergebracht. Nachbildung."
+
+#: data/secrets.json
+msgid "Dossard de 1983"
+msgstr "Startnummer von 1983"
+
+#: data/secrets.json
+msgid "Sur le sommet qui porte le nom de la station."
+msgstr "Auf dem Gipfel, der den Namen des Skigebiets trägt."
+
+#: data/secrets.json
+msgid "Le 11 février 1983, la Coupe du monde passe au Markstein et Ingemar Stenmark gagne le slalom. Le dossard porte l'année, pas un vrai numéro."
+msgstr "Am 11. Februar 1983 kam der Weltcup nach Le Markstein und Ingemar Stenmark gewann den Slalom. Die Startnummer zeigt das Jahr, keine echte Nummer."
+
+#: data/objectifs.json
+msgid "Descendre 3 pistes différentes"
+msgstr "3 verschiedene Pisten fahren"
+
+#: data/objectifs.json
+msgid "Enchaîner 3 pistes sans tomber"
+msgstr "3 Pisten ohne Sturz hintereinander fahren"
+
+#: data/objectifs.json
+msgid "Descendre 3 000 m de dénivelé"
+msgstr "3000 Höhenmeter abfahren"
+
+#: data/objectifs.json
+msgid "Prendre 3 remontées différentes"
+msgstr "3 verschiedene Lifte nehmen"
+
+#: data/objectifs.json
+msgid "Découvrir 5 lieux"
+msgstr "5 Orte entdecken"
+
+#: data/objectifs.json
+msgid "Finir un slalom"
+msgstr "Einen Slalom beenden"
+
+#: data/objectifs.json
+msgid "Passer toutes les portes d'un slalom"
+msgstr "Alle Tore eines Slaloms fahren"
+
+#: data/objectifs.json
+msgid "Photographier un animal"
+msgstr "Ein Tier fotografieren"
+
+#: data/objectifs.json
+msgid "Trouver 3 bonshommes de neige"
+msgstr "3 Schneemänner finden"
+
+#: data/objectifs.json
+msgid "Trouver un objet rare"
+msgstr "Ein seltenes Objekt finden"
+
+#: data/objectifs.json
+msgid "Descendre l'Aiguille Percée"
+msgstr "Aiguille Percée fahren"
+
+#: data/objectifs.json
+msgid "Descendre la Face de Bellevarde"
+msgstr "Die Face de Bellevarde fahren"
+
+#: data/objectifs.json
+msgid "Aller au col de l'Iseran"
+msgstr "Zum Col de l'Iseran fahren"
+
+#: data/objectifs.json
+msgid "Monter à la Hörnlihütte"
+msgstr "Zur Hörnlihütte aufsteigen"
+
+#: data/objectifs.json
+msgid "Voir le Cervin depuis le Gornergrat"
+msgstr "Das Matterhorn vom Gornergrat sehen"
+
+#: data/objectifs.json
+msgid "Descendre le Kilometro Lanciato"
+msgstr "Den Kilometro Lanciato fahren"
+
+#: data/objectifs.json
+msgid "Oser le Corbet's Couloir"
+msgstr "Das Corbet's Couloir wagen"
+
+#: data/objectifs.json
+msgid "Passer au Top of the World Waffles"
+msgstr "Bei Top of the World Waffles vorbeischauen"
+
+#: data/objectifs.json
+msgid "Monter à Cody Peak"
+msgstr "Auf den Cody Peak steigen"
+
+#: data/objectifs.json
+msgid "Atteindre le sommet du Postăvaru"
+msgstr "Den Gipfel des Postăvaru erreichen"
+
+#: data/objectifs.json
+msgid "Descendre tout le Drumul Roșu"
+msgstr "Den ganzen Drumul Roșu fahren"
+
+#: data/objectifs.json
+msgid "Atteindre le sommet du Niseko Annupuri"
+msgstr "Den Gipfel des Niseko Annupuri erreichen"
+
+#: data/objectifs.json
+msgid "Trouver le Yamada Jinja"
+msgstr "Den Yamada Jinja finden"
+
+#: data/objectifs.json
+msgid "Rejoindre le Trehkopf"
+msgstr "Den Trehkopf erreichen"
+
+#: data/objectifs.json
+msgid "Descendre La Fédérale"
+msgstr "La Fédérale fahren"
+
+#: data/objectifs.json
+msgid "Trouver la cascade du Bruscher"
+msgstr "Den Bruscher-Wasserfall finden"
+
+#: data/objectifs.json
+msgid "Rester 2 secondes en l'air"
+msgstr "2 Sekunden in der Luft bleiben"
+
+#: data/objectifs.json
+msgid "Descendre 500 m de dénivelé la nuit"
+msgstr "Nachts 500 Höhenmeter abfahren"
+
+#: data/objectifs.json
+msgid "Descendre 1 500 m hors des pistes"
+msgstr "1500 m abseits der Pisten fahren"
+
+#: data/objectifs.json
+msgid "Réussir une recherche au DVA en moins de 10 minutes"
+msgstr "Eine LVS-Suche in unter 10 Minuten schaffen"
+
+#: data/objectifs.json
+msgid "Marcher 500 m"
+msgstr "500 m gehen"
+
+#: data/objectifs.json
+msgid "Monter 300 m de dénivelé à peaux"
+msgstr "300 Höhenmeter mit Fellen aufsteigen"
+
+#: data/objectifs.json
+msgid "Voler 2 km en parapente"
+msgstr "2 km mit dem Gleitschirm fliegen"
+
+#: data/objectifs.json
+msgid "Rouler 3 km en motoneige"
+msgstr "3 km mit dem Motorschlitten fahren"
+
+#: data/objectifs.json
+msgid "Croiser une légende du ski"
+msgstr "Eine Skilegende treffen"
+
+#: data/objectifs.json
+msgid "Réunir 8 objets rares"
+msgstr "8 seltene Objekte sammeln"
+
+#: data/objectifs.json
+msgid "Croiser 7 légendes"
+msgstr "7 Legenden treffen"
+
+#: data/objectifs.json
+msgid "Skier dans les 6 stations"
+msgstr "In allen 6 Skigebieten fahren"
+
+#: data/objectifs.json
+msgid "Descendre la hauteur de l'Everest"
+msgstr "Die Höhe des Everest abfahren"
+
+#: data/concurrents.json data/monde/stations.json data/monde/carte.json
+msgid "France"
+msgstr "Frankreich"
+
+#: data/concurrents.json
+msgctxt "gens"
+msgid "Française"
+msgstr "Französin"
+
+#: data/concurrents.json
+msgctxt "gens"
+msgid "Français"
+msgstr "Franzose"
+
+#: data/concurrents.json data/monde/stations.json data/monde/carte.json
+msgid "Suisse"
+msgstr "Schweiz"
+
+#: data/concurrents.json
+msgctxt "gens"
+msgid "Suissesse"
+msgstr "Schweizerin"
+
+#: data/concurrents.json
+msgctxt "gens"
+msgid "Suisse"
+msgstr "Schweiz"
+
+#: data/concurrents.json data/monde/stations.json data/monde/carte.json
+msgid "Italie"
+msgstr "Italien"
+
+#: data/concurrents.json
+msgctxt "gens"
+msgid "Italienne"
+msgstr "Italienerin"
+
+#: data/concurrents.json
+msgctxt "gens"
+msgid "Italien"
+msgstr "Italiener"
+
+#: data/concurrents.json data/monde/stations.json data/monde/carte.json
+msgid "Autriche"
+msgstr "Österreich"
+
+#: data/concurrents.json
+msgctxt "gens"
+msgid "Autrichienne"
+msgstr "Österreicherin"
+
+#: data/concurrents.json
+msgctxt "gens"
+msgid "Autrichien"
+msgstr "Österreicher"
+
+#: data/concurrents.json data/monde/carte.json
+msgid "Allemagne"
+msgstr "Deutschland"
+
+#: data/concurrents.json
+msgctxt "gens"
+msgid "Allemande"
+msgstr "Deutsche"
+
+#: data/concurrents.json
+msgctxt "gens"
+msgid "Allemand"
+msgstr "Deutscher"
+
+#: data/concurrents.json
+msgctxt "gens"
+msgid "Américaine"
+msgstr "Amerikanerin"
+
+#: data/concurrents.json
+msgctxt "gens"
+msgid "Américain"
+msgstr "Amerikaner"
+
+#: data/concurrents.json
+msgctxt "gens"
+msgid "Canadienne"
+msgstr "Kanadierin"
+
+#: data/concurrents.json
+msgctxt "gens"
+msgid "Canadien"
+msgstr "Kanadier"
+
+#: data/concurrents.json
+msgctxt "gens"
+msgid "Japonaise"
+msgstr "Japanerin"
+
+#: data/concurrents.json
+msgctxt "gens"
+msgid "Japonais"
+msgstr "Japaner"
+
+#: data/concurrents.json data/monde/stations.json data/monde/carte.json
+msgid "Norvège"
+msgstr "Norwegen"
+
+#: data/concurrents.json
+msgctxt "gens"
+msgid "Norvégienne"
+msgstr "Norwegerin"
+
+#: data/concurrents.json
+msgctxt "gens"
+msgid "Norvégien"
+msgstr "Norweger"
+
+#: data/concurrents.json data/monde/stations.json data/monde/carte.json
+msgid "Suède"
+msgstr "Schweden"
+
+#: data/concurrents.json
+msgctxt "gens"
+msgid "Suédoise"
+msgstr "Schwedin"
+
+#: data/concurrents.json
+msgctxt "gens"
+msgid "Suédois"
+msgstr "Schwede"
+
+#: data/concurrents.json data/monde/carte.json
+msgid "Finlande"
+msgstr "Finnland"
+
+#: data/concurrents.json
+msgctxt "gens"
+msgid "Finlandaise"
+msgstr "Finnin"
+
+#: data/concurrents.json
+msgctxt "gens"
+msgid "Finlandais"
+msgstr "Finne"
+
+#: data/concurrents.json data/monde/stations.json data/monde/carte.json
+msgid "Espagne"
+msgstr "Spanien"
+
+#: data/concurrents.json
+msgctxt "gens"
+msgid "Espagnole"
+msgstr "Spanierin"
+
+#: data/concurrents.json
+msgctxt "gens"
+msgid "Espagnol"
+msgstr "Spanier"
+
+#: data/concurrents.json
+msgctxt "gens"
+msgid "Roumaine"
+msgstr "Rumänin"
+
+#: data/concurrents.json
+msgctxt "gens"
+msgid "Roumain"
+msgstr "Rumäne"
+
+#: data/concurrents.json
+msgctxt "gens"
+msgid "Britannique"
+msgstr "Großbritannien"
+
+#: data/concurrents.json
+msgid "Écosse"
+msgstr "Schottland"
+
+#: data/concurrents.json
+msgctxt "gens"
+msgid "Écossaise"
+msgstr "Schottin"
+
+#: data/concurrents.json
+msgctxt "gens"
+msgid "Écossais"
+msgstr "Schotte"
+
+#: data/concurrents.json
+msgid "Angleterre"
+msgstr "England"
+
+#: data/concurrents.json
+msgctxt "gens"
+msgid "Anglaise"
+msgstr "Engländerin"
+
+#: data/concurrents.json
+msgctxt "gens"
+msgid "Anglais"
+msgstr "Engländer"
+
+#: data/concurrents.json
+msgid "Pays de Galles"
+msgstr "Wales"
+
+#: data/concurrents.json
+msgctxt "gens"
+msgid "Galloise"
+msgstr "Waliserin"
+
+#: data/concurrents.json
+msgctxt "gens"
+msgid "Gallois"
+msgstr "Waliser"
+
+#: data/concurrents.json data/monde/stations.json data/monde/carte.json
+msgid "Géorgie"
+msgstr "Georgien"
+
+#: data/concurrents.json
+msgctxt "gens"
+msgid "Géorgienne"
+msgstr "Georgierin"
+
+#: data/concurrents.json
+msgctxt "gens"
+msgid "Géorgien"
+msgstr "Georgier"
+
+#: data/concurrents.json
+msgctxt "gens"
+msgid "Mosotho"
+msgstr "Mosotho"
+
+#: data/concurrents.json data/monde/stations.json data/monde/carte.json
+msgid "Chili"
+msgstr "Chile"
+
+#: data/concurrents.json
+msgctxt "gens"
+msgid "Chilienne"
+msgstr "Chilenin"
+
+#: data/concurrents.json
+msgctxt "gens"
+msgid "Chilien"
+msgstr "Chilene"
+
+#: data/concurrents.json data/monde/stations.json data/monde/carte.json
+msgid "Argentine"
+msgstr "Argentinien"
+
+#: data/concurrents.json
+msgctxt "gens"
+msgid "Argentine"
+msgstr "Argentinien"
+
+#: data/concurrents.json
+msgctxt "gens"
+msgid "Argentin"
+msgstr "Argentinier"
+
+#: data/concurrents.json data/monde/stations.json data/monde/carte.json
+msgid "Corée du Sud"
+msgstr "Südkorea"
+
+#: data/concurrents.json
+msgctxt "gens"
+msgid "Sud-Coréenne"
+msgstr "Südkoreanerin"
+
+#: data/concurrents.json
+msgctxt "gens"
+msgid "Sud-Coréen"
+msgstr "Südkoreaner"
+
+#: data/concurrents.json data/monde/stations.json data/monde/carte.json
+msgid "Kazakhstan"
+msgstr "Kasachstan"
+
+#: data/concurrents.json
+msgctxt "gens"
+msgid "Kazakhstanaise"
+msgstr "Kasachin"
+
+#: data/concurrents.json
+msgctxt "gens"
+msgid "Kazakhstanais"
+msgstr "Kasache"
+
+#: data/concurrents.json
+msgctxt "gens"
+msgid "Néo-Zélandaise"
+msgstr "Neuseeländerin"
+
+#: data/concurrents.json
+msgctxt "gens"
+msgid "Néo-Zélandais"
+msgstr "Neuseeländer"
+
+#: data/concurrents.json
+msgctxt "gens"
+msgid "Australienne"
+msgstr "Australierin"
+
+#: data/concurrents.json
+msgctxt "gens"
+msgid "Australien"
+msgstr "Australier"
+
+#: data/concurrents.json data/monde/carte.json
+msgid "Slovénie"
+msgstr "Slowenien"
+
+#: data/concurrents.json
+msgctxt "gens"
+msgid "Slovène"
+msgstr "Slowenien"
+
+#: data/concurrents.json data/monde/carte.json
+msgid "Tchéquie"
+msgstr "Tschechien"
+
+#: data/concurrents.json
+msgctxt "gens"
+msgid "Tchèque"
+msgstr "Tschechien"
+
+#: data/concurrents.json data/monde/carte.json
+msgid "Slovaquie"
+msgstr "Slowakei"
+
+#: data/concurrents.json
+msgctxt "gens"
+msgid "Slovaque"
+msgstr "Slowakei"
+
+#: data/concurrents.json data/monde/carte.json
+msgid "Pologne"
+msgstr "Polen"
+
+#: data/concurrents.json
+msgctxt "gens"
+msgid "Polonaise"
+msgstr "Polin"
+
+#: data/concurrents.json
+msgctxt "gens"
+msgid "Polonais"
+msgstr "Pole"
+
+#: data/concurrents.json data/monde/carte.json
+msgid "Belgique"
+msgstr "Belgien"
+
+#: data/concurrents.json
+msgctxt "gens"
+msgid "Belge"
+msgstr "Belgien"
+
+#: data/concurrents.json data/monde/carte.json
+msgid "Pays-Bas"
+msgstr "Niederlande"
+
+#: data/concurrents.json
+msgctxt "gens"
+msgid "Néerlandaise"
+msgstr "Niederländerin"
+
+#: data/concurrents.json
+msgctxt "gens"
+msgid "Néerlandais"
+msgstr "Niederländer"
+
+#: data/concurrents.json data/monde/carte.json
+msgid "Bulgarie"
+msgstr "Bulgarien"
+
+#: data/concurrents.json
+msgctxt "gens"
+msgid "Bulgare"
+msgstr "Bulgarien"
+
+#: data/concurrents.json data/monde/carte.json
+msgid "Croatie"
+msgstr "Kroatien"
+
+#: data/concurrents.json
+msgctxt "gens"
+msgid "Croate"
+msgstr "Kroatien"
+
+#: data/concurrents.json data/monde/carte.json
+msgid "Danemark"
+msgstr "Dänemark"
+
+#: data/concurrents.json
+msgctxt "gens"
+msgid "Danoise"
+msgstr "Dänin"
+
+#: data/concurrents.json
+msgctxt "gens"
+msgid "Danois"
+msgstr "Däne"
+
+#: data/concurrents.json data/monde/carte.json
+msgid "Liechtenstein"
+msgstr "Liechtenstein"
+
+#: data/concurrents.json
+msgctxt "gens"
+msgid "Liechtensteinoise"
+msgstr "Liechtensteinerin"
+
+#: data/concurrents.json
+msgctxt "gens"
+msgid "Liechtensteinois"
+msgstr "Liechtensteiner"
+
+#: data/concurrents.json data/monde/carte.json
+msgid "Andorre"
+msgstr "Andorra"
+
+#: data/concurrents.json
+msgctxt "gens"
+msgid "Andorrane"
+msgstr "Andorranerin"
+
+#: data/concurrents.json
+msgctxt "gens"
+msgid "Andorran"
+msgstr "Andorraner"
+
+#: data/concurrents.json
+msgid "Chine"
+msgstr "China"
+
+#: data/concurrents.json
+msgctxt "gens"
+msgid "Chinoise"
+msgstr "Chinesin"
+
+#: data/concurrents.json
+msgctxt "gens"
+msgid "Chinois"
+msgstr "Chinese"
+
+#: data/concurrents.json
+msgid "Petite et explosive, elle a appris le slalom sur une piste verglacée de quartier."
+msgstr "Klein und explosiv, lernte sie Slalom auf einer vereisten Piste um die Ecke."
+
+#: data/concurrents.json
+msgid "Ancien charpentier, il découpe chaque piste au millimètre."
+msgstr "Der frühere Zimmermann zerlegt jede Piste millimetergenau."
+
+#: data/concurrents.json
+msgid "Elle choisit toujours la ligne que les autres regardent de loin."
+msgstr "Sie wählt immer die Linie, die andere nur von Weitem ansehen."
+
+#: data/concurrents.json
+msgid "Premier au premier virage, il lui reste à apprendre à l'être au dernier."
+msgstr "Erster in der ersten Kurve, muss er noch lernen, es auch in der letzten zu sein."
+
+#: data/concurrents.json
+msgid "Doyenne du groupe français, elle garde ses jambes pour le dernier mur."
+msgstr "Die Älteste im französischen Team spart ihre Beine für den letzten Steilhang."
+
+#: data/concurrents.json
+msgid "Horlogère de métier : trois manches, le même temps au dixième."
+msgstr "Uhrmacherin von Beruf: drei Läufe, auf die Zehntel dieselbe Zeit."
+
+#: data/concurrents.json
+msgid "Il part sagement, puis personne ne le revoit dans le schuss final."
+msgstr "Er startet brav, dann sieht ihn im Zielschuss keiner mehr."
+
+#: data/concurrents.json
+msgid "Il parle peu au départ et beaucoup en l'air."
+msgstr "Am Start sagt er wenig, in der Luft umso mehr."
+
+#: data/concurrents.json
+msgid "Elle laisse les autres se gêner et passe au milieu."
+msgstr "Sie lässt die anderen sich behindern und fährt mitten durch."
+
+#: data/concurrents.json
+msgid "Départ foudroyant, sourire à l'arrivée, quel que soit le résultat."
+msgstr "Blitzstart, Lächeln im Ziel, egal wie es ausgeht."
+
+#: data/concurrents.json
+msgid "Fils de pâtissier, il glisse avec la même patience."
+msgstr "Der Sohn eines Konditors gleitet mit derselben Geduld."
+
+#: data/concurrents.json
+msgid "Il a cassé onze paires de skis et n'en regrette aucune."
+msgstr "Er hat elf Paar Ski zerbrochen und bereut keines."
+
+#: data/concurrents.json
+msgid "Elle connaît tous les traceurs et devine leurs pièges."
+msgstr "Sie kennt alle Kurssetzer und ahnt ihre Fallen."
+
+#: data/concurrents.json
+msgid "Elle freine rarement, et seulement si on le lui demande."
+msgstr "Sie bremst selten und nur, wenn man sie darum bittet."
+
+#: data/concurrents.json
+msgid "Ses trois premières portes font peur à tout le monde."
+msgstr "Seine ersten drei Tore machen allen Angst."
+
+#: data/concurrents.json
+msgid "Moniteur le matin, coureur l'après-midi, jamais pressé."
+msgstr "Morgens Skilehrer, nachmittags Rennläufer, nie in Eile."
+
+#: data/concurrents.json
+msgid "La plus jeune Autrichienne compte ses virages à voix haute."
+msgstr "Die jüngste Österreicherin zählt ihre Schwünge laut mit."
+
+#: data/concurrents.json
+msgid "Elle n'abandonne aucune manche, même après une faute."
+msgstr "Sie gibt keinen Lauf auf, auch nicht nach einem Fehler."
+
+#: data/concurrents.json
+msgid "Ingénieur, il a une feuille de calcul pour chaque piste."
+msgstr "Der Ingenieur hat für jede Piste eine Tabelle."
+
+#: data/concurrents.json
+msgid "Élevé dans un ranch du Wyoming, il part au galop."
+msgstr "Auf einer Ranch in Wyoming aufgewachsen, startet er im Galopp."
+
+#: data/concurrents.json
+msgid "Venue de la gymnastique, elle atterrit toujours debout, ou presque."
+msgstr "Sie kommt vom Turnen und landet immer auf den Füßen, fast jedenfalls."
+
+#: data/concurrents.json
+msgid "Patrouilleur, il lit la neige avant de lire le chrono."
+msgstr "Der Pistenretter liest erst den Schnee und dann die Uhr."
+
+#: data/concurrents.json
+msgid "Première saison loin de chez elle, tout l'impressionne."
+msgstr "Erste Saison fern von zu Hause, alles beeindruckt sie."
+
+#: data/concurrents.json
+msgid "Elle vient de la piste de vitesse sur glace, et cela se voit au départ."
+msgstr "Sie kommt vom Eisschnelllauf, und das sieht man am Start."
+
+#: data/concurrents.json
+msgid "Bûcheron l'été, il ne connaît pas la fatigue."
+msgstr "Im Sommer Holzfäller, kennt er keine Müdigkeit."
+
+#: data/concurrents.json
+msgid "Dernière à mi-parcours, souvent devant à la ligne."
+msgstr "Zur Hälfte Letzte, im Ziel oft vorn."
+
+#: data/concurrents.json
+msgid "Chaque virage ressemble au précédent, et c'est un compliment."
+msgstr "Jeder Schwung gleicht dem vorigen, und das ist ein Kompliment."
+
+#: data/concurrents.json
+msgid "Il attend la poudreuse d'Hokkaidō comme d'autres attendent Noël."
+msgstr "Er wartet auf den Pulverschnee von Hokkaidō wie andere auf Weihnachten."
+
+#: data/concurrents.json
+msgid "Il répète ses figures dans la file du télésiège."
+msgstr "Er übt seine Tricks in der Schlange am Sessellift."
+
+#: data/concurrents.json
+msgid "Rien ne la presse, sauf le chrono."
+msgstr "Nichts bringt sie zur Eile, außer der Uhr."
+
+#: data/concurrents.json
+msgid "Il prend les portes si près qu'elles s'en souviennent."
+msgstr "Er fährt so dicht an den Toren, dass sie sich daran erinnern."
+
+#: data/concurrents.json
+msgid "Venue du ski de fond, elle pousse plus fort que tout le monde."
+msgstr "Sie kommt vom Langlauf und schiebt kräftiger an als alle."
+
+#: data/concurrents.json
+msgid "Joueuse d'échecs, elle voit trois portes d'avance."
+msgstr "Die Schachspielerin sieht drei Tore voraus."
+
+#: data/concurrents.json
+msgid "Son coude a mauvaise réputation, son sourire non."
+msgstr "Sein Ellbogen hat einen schlechten Ruf, sein Lächeln nicht."
+
+#: data/concurrents.json
+msgid "Elle prend son élan plus haut que tout le monde."
+msgstr "Sie nimmt weiter oben Anlauf als alle anderen."
+
+#: data/concurrents.json
+msgid "Silencieuse au départ, imbattable quand la neige gèle."
+msgstr "Still am Start, unschlagbar, wenn der Schnee gefriert."
+
+#: data/concurrents.json
+msgid "Il a construit son premier tremplin derrière le sauna familial."
+msgstr "Seine erste Schanze baute er hinter der Familiensauna."
+
+#: data/concurrents.json
+msgid "Elle s'entraîne face à la Méditerranée et court sans gants au printemps."
+msgstr "Sie trainiert mit Blick aufs Mittelmeer und fährt im Frühling ohne Handschuhe."
+
+#: data/concurrents.json
+msgid "Il refait la piste dix fois les yeux fermés avant de partir."
+msgstr "Vor dem Start fährt er die Piste zehnmal mit geschlossenen Augen durch."
+
+#: data/concurrents.json
+msgid "Elle connaît chaque sapin des Carpates, pour les avoir frôlés."
+msgstr "Sie kennt jede Tanne der Karpaten, so knapp fuhr sie vorbei."
+
+#: data/concurrents.json
+msgid "Sauveteur en montagne, il ne s'affole jamais."
+msgstr "Der Bergretter gerät nie in Panik."
+
+#: data/concurrents.json
+msgid "Le vent de face, elle appelle cela une journée normale."
+msgstr "Gegenwind nennt sie einen normalen Tag."
+
+#: data/concurrents.json
+msgid "Il lit le brouillard mieux que les panneaux."
+msgstr "Er liest Nebel besser als Schilder."
+
+#: data/concurrents.json
+msgid "Elle a commencé sur une piste synthétique, sous la pluie."
+msgstr "Angefangen hat sie auf einer Mattenpiste, im Regen."
+
+#: data/concurrents.json
+msgid "Il prend toujours le meilleur départ, puis le temps de discuter."
+msgstr "Er hat immer den besten Start, dann nimmt er sich Zeit zum Plaudern."
+
+#: data/concurrents.json
+msgid "Elle descend du Caucase plus vite que la télécabine."
+msgstr "Sie kommt schneller vom Kaukasus herunter als die Gondelbahn."
+
+#: data/concurrents.json
+msgid "Son grand-père jure qu'il allait encore plus vite, sans remontée."
+msgstr "Sein Großvater schwört, er sei noch schneller gewesen, ohne Lift."
+
+#: data/concurrents.json
+msgid "Ancien berger des hauts plateaux, il a découvert la neige à cheval."
+msgstr "Der frühere Hirte aus dem Hochland entdeckte den Schnee zu Pferd."
+
+#: data/concurrents.json
+msgid "Elle s'entraîne sur l'unique piste d'Afriski et la connaît par cœur."
+msgstr "Sie trainiert auf der einzigen Piste von Afriski und kennt sie auswendig."
+
+#: data/concurrents.json
+msgid "Elle suit l'hiver d'un hémisphère à l'autre."
+msgstr "Sie folgt dem Winter von einer Erdhalbkugel zur anderen."
+
+#: data/concurrents.json
+msgid "Les Andes lui ont appris à ne pas regarder en bas."
+msgstr "Die Anden haben ihn gelehrt, nicht nach unten zu schauen."
+
+#: data/concurrents.json
+msgid "Vigneronne en été, patiente en toute saison."
+msgstr "Im Sommer Winzerin, geduldig zu jeder Jahreszeit."
+
+#: data/concurrents.json
+msgid "Il salue la foule avant le saut, parfois pendant."
+msgstr "Er grüßt das Publikum vor dem Sprung, manchmal auch währenddessen."
+
+#: data/concurrents.json
+msgid "Elle note chaque manche dans un petit carnet vert."
+msgstr "Sie notiert jeden Lauf in ein kleines grünes Heft."
+
+#: data/concurrents.json
+msgid "Il range son matériel trois fois avant chaque départ."
+msgstr "Vor jedem Start räumt er seine Ausrüstung dreimal auf."
+
+#: data/concurrents.json
+msgid "Elle vient d'Almaty et finit toujours plus fort qu'elle ne commence."
+msgstr "Sie kommt aus Almaty und hört immer stärker auf, als sie anfängt."
+
+#: data/concurrents.json
+msgid "Cavalier dès l'enfance, il skie comme on monte sans selle."
+msgstr "Reiter von Kindheit an, fährt er Ski, wie man ohne Sattel reitet."
+
+#: data/concurrents.json
+msgid "Elle étudie les glaciers, puis elle les descend."
+msgstr "Erst erforscht sie Gletscher, dann fährt sie sie hinunter."
+
+#: data/concurrents.json
+msgid "Surfeur l'été, il pense encore que la neige est une vague."
+msgstr "Im Sommer Surfer, hält er Schnee noch immer für eine Welle."
+
+#: data/concurrents.json
+msgid "Elle a vu son premier flocon à douze ans et ne s'en est pas remise."
+msgstr "Mit zwölf sah sie ihre erste Schneeflocke und ist nie darüber hinweggekommen."
+
+#: data/concurrents.json
+msgid "Il quitte la plage en juillet et arrive toujours en retard au vestiaire."
+msgstr "Im Juli verlässt er den Strand und kommt immer zu spät in die Umkleide."
+
+#: data/concurrents.json
+msgid "Elle enfourche une porte sur dix et gagne une manche sur cinq."
+msgstr "Sie fädelt an jedem zehnten Tor ein und gewinnt jeden fünften Lauf."
+
+#: data/concurrents.json
+msgid "Alpiniste avant tout, il cherche la voie la plus courte."
+msgstr "In erster Linie Bergsteiger, sucht er den kürzesten Weg."
+
+#: data/concurrents.json
+msgid "Elle garde sa plus belle figure pour la fin."
+msgstr "Ihren schönsten Trick hebt sie sich für den Schluss auf."
+
+#: data/concurrents.json
+msgid "Il gagne aux entraînements et tremble le dimanche."
+msgstr "Im Training gewinnt er, am Sonntag zittert er."
+
+#: data/concurrents.json
+msgid "Elle vient des Tatras et adore les longues pistes."
+msgstr "Sie kommt aus der Tatra und liebt lange Pisten."
+
+#: data/concurrents.json
+msgid "Il n'a jamais refusé un duel, ni gagné le premier."
+msgstr "Er hat nie ein Duell abgelehnt und nie das erste gewonnen."
+
+#: data/materiel.json
+msgid "%s cm"
+msgstr "%s cm"
+
+#: data/materiel.json
+msgid "%s mm au patin"
+msgstr "%s mm Mittelbreite"
+
+#: data/materiel.json
+msgid "Géant"
+msgstr "Riesenslalom"
+
+#: data/materiel.json
+msgid "double spatule"
+msgstr "Twintip"
+
+#: data/materiel.json
+msgid "Toute montagne"
+msgstr "Allmountain"
+
+#: data/materiel.json
+msgid "Fixations"
+msgstr "Bindungen"
+
+#: data/materiel.json
+msgid "Talonnière à levier"
+msgstr "Fersenautomat mit Hebel"
+
+#: data/materiel.json
+msgid "Talonnière tournante"
+msgstr "Drehteller-Ferse"
+
+#: data/materiel.json
+msgid "À inserts"
+msgstr "Pin-Bindung"
+
+#: data/materiel.json
+msgid "%s g"
+msgstr "%s g"
+
+#: data/materiel.json
+msgid "Talonnière haute"
+msgstr "Hohe Ferse"
+
+#: data/materiel.json
+msgid "Pointes escamotables pour la montée"
+msgstr "Versenkbare Pins für den Aufstieg"
+
+#: data/materiel.json
+msgid "Bâtons"
+msgstr "Stöcke"
+
+#: data/materiel.json
+msgid "Course"
+msgstr "Rennen"
+
+#: data/materiel.json
+msgid "rondelle de %s mm"
+msgstr "%s-mm-Teller"
+
+#: data/materiel.json
+msgid "Aluminium %s mm"
+msgstr "Aluminium %s mm"
+
+#: data/materiel.json
+msgid "Réglable de %s à %s cm"
+msgstr "Verstellbar von %s bis %s cm"
+
+#: data/materiel.json
+msgid "aluminium %s mm"
+msgstr "Aluminium %s mm"
+
+#: data/materiel.json
+msgid "Carbone"
+msgstr "Carbon"
+
+#: data/materiel.json
+msgid "deux brins"
+msgstr "zweiteilig"
+
+#: data/materiel.json
+msgid "Snowboards"
+msgstr "Snowboards"
+
+#: data/materiel.json
+msgid "Polyvalent"
+msgstr "Allround"
+
+#: data/materiel.json
+msgid "cambre inversé"
+msgstr "Rocker"
+
+#: data/materiel.json
+msgid "Casques"
+msgstr "Helme"
+
+#: data/materiel.json
+msgid "%s aérations"
+msgstr "%s Belüftungen"
+
+#: data/materiel.json
+msgid "Blanc"
+msgstr "Weiß"
+
+#: data/materiel.json
+msgid "Noir"
+msgstr "Schwarz"
+
+#: data/materiel.json
+msgid "Coque lisse à longues fentes"
+msgstr "Glatte Schale mit langen Schlitzen"
+
+#: data/materiel.json
+msgid "Céladon"
+msgstr "Seladon"
+
+#: data/materiel.json
+msgid "oreilles dures"
+msgstr "harte Ohrenschalen"
+
+#: data/materiel.json
+msgid "Coque ronde"
+msgstr "Runde Schale"
+
+#: data/materiel.json
+msgid "aérations réglables"
+msgstr "verstellbare Belüftung"
+
+#: data/materiel.json
+msgid "Deux coques emboîtées"
+msgstr "Zwei ineinandergreifende Schalen"
+
+#: data/materiel.json
+msgid "Masques"
+msgstr "Skibrillen"
+
+#: data/materiel.json
+msgid "Grand écran cylindrique"
+msgstr "Große zylindrische Scheibe"
+
+#: data/materiel.json
+msgid "Noir, Prizm Torch"
+msgstr "Schwarz, Prizm Torch"
+
+#: data/materiel.json
+msgid "Blanc, Prizm Sapphire"
+msgstr "Weiß, Prizm Sapphire"
+
+#: data/materiel.json
+msgid "Noir, Prizm Sage Gold"
+msgstr "Schwarz, Prizm Sage Gold"
+
+#: data/materiel.json
+msgid "Monture épaisse"
+msgstr "Dicker Rahmen"
+
+#: data/materiel.json
+msgid "écran aimanté"
+msgstr "Magnetscheibe"
+
+#: data/materiel.json
+msgid "Écran torique"
+msgstr "Torische Scheibe"
+
+#: data/materiel.json
+msgid "monture fine"
+msgstr "schmaler Rahmen"
+
+#: data/materiel.json
+msgid "Écran sphérique sans monture"
+msgstr "Rahmenlose sphärische Scheibe"
+
+#: data/materiel.json
+msgid "Noir et gris, Reactiv"
+msgstr "Schwarz und Grau, Reactiv"
+
+#: data/materiel.json
+msgid "Blanc, Reactiv"
+msgstr "Weiß, Reactiv"
+
+#: data/materiel.json
+msgid "Très grand écran"
+msgstr "Sehr große Scheibe"
+
+#: data/materiel.json
+msgid "changement par curseur"
+msgstr "Scheibenwechsel per Schieber"
+
+#: data/materiel.json
+msgid "Vestes"
+msgstr "Jacken"
+
+#: data/materiel.json
+msgid "Isolée"
+msgstr "Isoliert"
+
+#: data/materiel.json
+msgid "Pantalons"
+msgstr "Hosen"
+
+#: data/materiel.json
+msgid "Zip intégral"
+msgstr "Durchgehender Reißverschluss"
+
+#: data/materiel.json
+msgid "bandes au mollet"
+msgstr "Streifen an der Wade"
+
+#: data/materiel.json
+msgid "Serrage à molette"
+msgstr "Drehverschluss"
+
+#: data/materiel.json
+msgid "Quatre boucles"
+msgstr "Vier Schnallen"
+
+#: data/materiel.json
+msgid "Trois boucles"
+msgstr "Drei Schnallen"
+
+#: data/materiel.json
+msgid "double pivot"
+msgstr "Doppelgelenk"
+
+#: data/materiel.json
+msgid "Trois pièces"
+msgstr "Dreiteilig"
+
+#: data/materiel.json
+msgid "Cuir de chèvre"
+msgstr "Ziegenleder"
+
+#: data/materiel.json
+msgid "protège-jointures"
+msgstr "Knöchelschutz"
+
+#: data/materiel.json
+msgid "Manchette longue"
+msgstr "Lange Stulpe"
+
+#: data/materiel.json
+msgid "paume en cuir clair"
+msgstr "Handfläche aus hellem Leder"
+
+#: data/materiel.json
+msgid "coques sur les jointures"
+msgstr "Knöchelschalen"
+
+#: data/materiel.json
+msgid "gant fin"
+msgstr "dünner Handschuh"
+
+#: data/materiel.json
+msgid "Moufle"
+msgstr "Fäustling"
+
+#: data/materiel.json
+msgid "Sacs"
+msgstr "Rucksäcke"
+
+#: data/materiel.json
+msgid "Sans sac"
+msgstr "Ohne Rucksack"
+
+#: data/materiel.json
+msgid "%s litres"
+msgstr "%s Liter"
+
+#: data/materiel.json
+msgid "dos zippé"
+msgstr "Rückenreißverschluss"
+
+#: data/materiel.json
+msgid "Engins des pistes"
+msgstr "Pistenfahrzeuge"
+
+#: data/materiel.json
+msgid "Dameuse"
+msgstr "Pistenraupe"
+
+#: data/materiel.json
+msgid "chenilles de %s m"
+msgstr "%s-m-Ketten"
+
+#: data/materiel.json
+msgid "lame de %s m"
+msgstr "%s-m-Schild"
+
+#: data/materiel.json
+msgid "Canon à neige sur tour"
+msgstr "Schneekanone auf Turm"
+
+#: data/materiel.json
+msgid "%s nucléateurs et %s buses"
+msgstr "%s Nukleatoren und %s Düsen"
+
+#: data/materiel.json
+msgid "Perche à neige de %s m"
+msgstr "Schneelanze, %s m"
+
+#: data/materiel.json
+msgid "Motoneige de service"
+msgstr "Arbeits-Motorschlitten"
+
+#: data/materiel.json
+msgid "Motoneige de montagne"
+msgstr "Berg-Motorschlitten"
+
+#: data/materiel.json
+msgid "%s ch"
+msgstr "%s PS"
+
+#: data/materiel.json
+msgid "chenille de %s m à crampons de %s mm"
+msgstr "%s-m-Kette mit %s-mm-Stollen"
+
+#: data/materiel.json
+msgid "Voile légère de %s kg"
+msgstr "Leichter Schirm, %s kg"
+
+#: data/materiel.json
+msgid "%s caissons"
+msgstr "%s Zellen"
+
+#: data/materiel.json
+msgid "%s m² à plat"
+msgstr "%s m² ausgelegt"
+
+#: data/materiel.json
+msgid "allongement %s"
+msgstr "Streckung %s"
+
+#: data/materiel.json
+msgid "Remontées mécaniques"
+msgstr "Liftanlagen"
+
+#: data/materiel.json
+msgid "Télécabine à trois câbles"
+msgstr "Dreiseilbahn"
+
+#: data/materiel.json
+msgid "cabines Pininfarina : Matterhorn Glacier Ride"
+msgstr "Pininfarina-Kabinen: Matterhorn Glacier Ride"
+
+#: data/materiel.json
+msgid "Télécabine à trois câbles : Olympique"
+msgstr "Dreiseilbahn: Olympique"
+
+#: data/materiel.json
+msgid "six places"
+msgstr "Sechser"
+
+#: data/materiel.json
+msgid "Pim et Pam"
+msgstr "Pim et Pam"
+
+#: data/materiel.json
+msgid "Voitures"
+msgstr "Autos"
+
+#: data/materiel.json
+msgid "Citadine courante en France"
+msgstr "In Frankreich verbreiteter Kleinwagen"
+
+#: data/materiel.json
+msgid "Petit tout-terrain familial"
+msgstr "Kleiner Familien-Geländewagen"
+
+#: data/materiel.json
+msgid "Berline courante en Roumanie"
+msgstr "In Rumänien verbreitete Limousine"
+
+#: data/materiel.json
+msgid "Voiture kei courante au Japon"
+msgstr "In Japan verbreitetes Kei-Car"
+
+#: data/materiel.json
+msgid "Petit 4x4 kei"
+msgstr "Kleiner Kei-4x4"
+
+#: data/materiel.json
+msgid "Fourgon"
+msgstr "Transporter"
+
+#: data/materiel.json
+msgid "Break surélevé à quatre roues motrices"
+msgstr "Höhergelegter Allrad-Kombi"
+
+#: data/materiel.json
+msgid "Pick-up courant dans le Wyoming"
+msgstr "In Wyoming verbreiteter Pick-up"
+
+#: data/materiel.json
+msgid "Tout-terrain"
+msgstr "Geländewagen"
+
+#: data/materiel.json
+msgid "Zermatt est un village sans voitures à essence"
+msgstr "Zermatt ist ein Dorf ohne Benzinautos"
+
+#: data/materiel.json
+msgid "Navette électrique de Zermatt"
+msgstr "Zermatter Elektrobus"
+
+#: data/materiel.json
+msgid "ligne rouge"
+msgstr "rote Linie"
+
+#: data/materiel.json
+msgid "Mélèze"
+msgstr "Lärche"
+
+#: data/materiel.json
+msgid "Gentiane"
+msgstr "Enzian"
+
+#: data/materiel.json
+msgid "Nuit polaire"
+msgstr "Polarnacht"
+
+#: data/monde/stations.json
+msgid "Monts Maluti"
+msgstr "Maluti-Berge"
+
+#: data/monde/stations.json
+msgid "Une seule vraie piste, à plus de 3 000 m, dans les monts Maluti."
+msgstr "Nur eine echte Piste, auf über 3000 m in den Maluti-Bergen."
+
+#: data/monde/stations.json
+msgid "Isère"
+msgstr "Isère"
+
+#: data/monde/stations.json
+msgid "La Sarenne : une noire interminable depuis le Pic Blanc."
+msgstr "La Sarenne: eine endlose schwarze Piste vom Pic Blanc."
+
+#: data/monde/stations.json
+msgid "Jämtland"
+msgstr "Jämtland"
+
+#: data/monde/stations.json
+msgid "Le grand domaine du Nord, au-dessus d'un lac gelé."
+msgstr "Das große Skigebiet des Nordens, über einem gefrorenen See."
+
+#: data/monde/stations.json
+msgid "Colorado"
+msgstr "Colorado"
+
+#: data/monde/stations.json
+msgid "Les trembles du Colorado, la ville minière et l'arête de Highland Bowl."
+msgstr "Die Espen Colorados, die Bergbaustadt und der Grat der Highland Bowl."
+
+#: data/monde/stations.json
+msgid "Otago"
+msgstr "Otago"
+
+#: data/monde/stations.json
+msgid "De larges cuvettes entre Wanaka et Queenstown."
+msgstr "Weite Mulden zwischen Wanaka und Queenstown."
+
+#: data/monde/stations.json
+msgid "Patagonie, Bariloche"
+msgstr "Patagonien, Bariloche"
+
+#: data/monde/stations.json
+msgid "Les forêts de lengas et le lac Nahuel Huapi en contrebas."
+msgstr "Lenga-Wälder, darunter der See Nahuel Huapi."
+
+#: data/monde/stations.json
+msgid "Haute-Savoie"
+msgstr "Hochsavoyen"
+
+#: data/monde/stations.json
+msgid "Un balcon plein sud, face au mont Blanc."
+msgstr "Ein Südbalkon gegenüber dem Mont Blanc."
+
+#: data/monde/stations.json
+msgid "Highlands, Écosse"
+msgstr "Highlands, Schottland"
+
+#: data/monde/stations.json
+msgid "Petit domaine sauvage au bord de la lande de Rannoch."
+msgstr "Kleines, wildes Skigebiet am Rand des Rannoch Moor."
+
+#: data/monde/stations.json
+msgid "Hautes-Pyrénées"
+msgstr "Hautes-Pyrénées"
+
+#: data/monde/stations.json
+msgid "Barèges et La Mongie, de part et d'autre du col, sous le Pic du Midi."
+msgstr "Barèges und La Mongie, beiderseits des Passes, unter dem Pic du Midi."
+
+#: data/monde/stations.json
+msgid "Grand Caucase"
+msgstr "Großer Kaukasus"
+
+#: data/monde/stations.json
+msgid "Grands versants sans arbres du Caucase, le long de la route militaire."
+msgstr "Große baumlose Hänge des Kaukasus, entlang der Heerstraße."
+
+#: data/monde/stations.json
+msgid "Nagano"
+msgstr "Nagano"
+
+#: data/monde/stations.json
+msgid "Les pistes olympiques de 1998 dans les Alpes japonaises."
+msgstr "Die Olympiapisten von 1998 in den Japanischen Alpen."
+
+#: data/monde/stations.json
+msgid "Buskerud"
+msgstr "Buskerud"
+
+#: data/monde/stations.json
+msgid "Les Alpes scandinaves et leurs bouleaux tordus."
+msgstr "Die skandinavischen Alpen und ihre krummen Birken."
+
+#: data/monde/stations.json
+msgid "Wyoming"
+msgstr "Wyoming"
+
+#: data/monde/stations.json
+msgid "Un tram rouge, des couloirs raides et les Tetons au-dessus."
+msgstr "Eine rote Seilbahn, steile Rinnen und darüber die Tetons."
+
+#: data/monde/stations.json
+msgid "Tyrol"
+msgstr "Tirol"
+
+#: data/monde/stations.json
+msgid "La Streif, la descente la plus redoutée de la Coupe du monde."
+msgstr "Die Streif, die gefürchtetste Abfahrt im Weltcup."
+
+#: data/monde/stations.json data/monde/carte.json
+msgid "Vosges"
+msgstr "Vogesen"
+
+#: data/monde/stations.json
+msgid "Le plus grand domaine des Vosges, sous les chaumes du Hohneck."
+msgstr "Das größte Skigebiet der Vogesen, unter den Hochweiden des Hohneck."
+
+#: data/monde/stations.json
+msgid "La station pilote : petite, douce, et pleine de recoins."
+msgstr "Das Pilot-Skigebiet: klein, sanft und voller Winkel."
+
+#: data/monde/stations.json
+msgid "Hokkaidō"
+msgstr "Hokkaidō"
+
+#: data/monde/stations.json
+msgid "Bouleaux, poudreuse profonde et le volcan Yōtei à l'horizon."
+msgstr "Birken, tiefer Pulverschnee und der Vulkan Yōtei am Horizont."
+
+#: data/monde/stations.json
+msgid "Transylvanie"
+msgstr "Siebenbürgen"
+
+#: data/monde/stations.json
+msgid "De longues pistes forestières sur les flancs du Postăvarul."
+msgstr "Lange Waldpisten an den Hängen des Postăvarul."
+
+#: data/monde/stations.json
+msgid "Almaty, Tian Shan"
+msgstr "Almaty, Tian Shan"
+
+#: data/monde/stations.json
+msgid "De la patinoire de Medeo au col de Talgar, aux portes d'Almaty."
+msgstr "Von der Eisbahn Medeo zum Talgar-Pass, vor den Toren Almatys."
+
+#: data/monde/stations.json
+msgid "Andalousie"
+msgstr "Andalusien"
+
+#: data/monde/stations.json
+msgid "Skier au-dessus de Grenade, tout au sud de l'Europe."
+msgstr "Skifahren über Granada, ganz im Süden Europas."
+
+#: data/monde/stations.json
+msgid "Snowy Mountains"
+msgstr "Snowy Mountains"
+
+#: data/monde/stations.json
+msgid "Les gommiers des neiges et les longues descentes de Crackenback."
+msgstr "Schnee-Eukalypten und die langen Abfahrten vom Crackenback."
+
+#: data/monde/stations.json
+msgid "Savoie"
+msgstr "Savoyen"
+
+#: data/monde/stations.json
+msgid "Deux glaciers, un lac gelé et la Face de Bellevarde."
+msgstr "Zwei Gletscher, ein gefrorener See und die Face de Bellevarde."
+
+#: data/monde/stations.json
+msgid "Québec"
+msgstr "Québec"
+
+#: data/monde/stations.json
+msgid "Les érables des Laurentides et un village coloré au pied des pistes."
+msgstr "Die Ahorne der Laurentinischen Berge und ein buntes Dorf am Fuß der Pisten."
+
+#: data/monde/stations.json
+msgid "Haut-Adige"
+msgstr "Südtirol"
+
+#: data/monde/stations.json
+msgid "La Saslong sous les murailles pâles des Dolomites."
+msgstr "Die Saslong unter den bleichen Mauern der Dolomiten."
+
+#: data/monde/stations.json
+msgid "La plus haute station d'Europe, entourée de glaciers."
+msgstr "Das höchste Skigebiet Europas, von Gletschern umgeben."
+
+#: data/monde/stations.json
+msgid "Andes de Santiago"
+msgstr "Anden von Santiago"
+
+#: data/monde/stations.json
+msgid "Trois stations voisines, très haut au-dessus de Santiago."
+msgstr "Drei benachbarte Skigebiete, hoch über Santiago."
+
+#: data/monde/stations.json
+msgid "Oberland bernois"
+msgstr "Berner Oberland"
+
+#: data/monde/stations.json
+msgid "Le Lauberhorn, au pied de l'Eiger, du Mönch et de la Jungfrau."
+msgstr "Das Lauberhorn, am Fuß von Eiger, Mönch und Jungfrau."
+
+#: data/monde/stations.json
+msgid "Colombie-Britannique"
+msgstr "British Columbia"
+
+#: data/monde/stations.json
+msgid "Deux montagnes reliées par une télécabine au-dessus du vide."
+msgstr "Zwei Berge, verbunden durch eine Gondelbahn über dem Abgrund."
+
+#: data/monde/stations.json
+msgid "Gangwon"
+msgstr "Gangwon"
+
+#: data/monde/stations.json
+msgid "Le slalom olympique de 2018, sur les flancs du Balwangsan."
+msgstr "Der Olympia-Slalom von 2018 an den Hängen des Balwangsan."
+
+#: data/monde/stations.json
+msgid "Suisse / Italie"
+msgstr "Schweiz / Italien"
+
+#: data/monde/stations.json
+msgid "Valais et Vallée d'Aoste"
+msgstr "Wallis und Aostatal"
+
+#: data/monde/stations.json
+msgid "Le Cervin en face, et des descentes qui n'en finissent pas."
+msgstr "Das Matterhorn vor Augen und Abfahrten ohne Ende."
+
+#: data/monde/carte.json
+msgid "Indonésie"
+msgstr "Indonesien"
+
+#: data/monde/carte.json
+msgid "Malaisie"
+msgstr "Malaysia"
+
+#: data/monde/carte.json
+msgid "Bolivie"
+msgstr "Bolivien"
+
+#: data/monde/carte.json
+msgid "Pérou"
+msgstr "Peru"
+
+#: data/monde/carte.json
+msgid "Dhekelia"
+msgstr "Dekelia"
+
+#: data/monde/carte.json
+msgid "Chypre"
+msgstr "Republik Zypern"
+
+#: data/monde/carte.json
+msgid "Inde"
+msgstr "Indien"
+
+#: data/monde/carte.json
+msgid "République populaire de Chine"
+msgstr "Volksrepublik China"
+
+#: data/monde/carte.json
+msgid "Israël"
+msgstr "Israel"
+
+#: data/monde/carte.json
+msgid "Palestine"
+msgstr "Palästina"
+
+#: data/monde/carte.json
+msgid "Liban"
+msgstr "Libanon"
+
+#: data/monde/carte.json
+msgid "Éthiopie"
+msgstr "Äthiopien"
+
+#: data/monde/carte.json
+msgid "Soudan du Sud"
+msgstr "Südsudan"
+
+#: data/monde/carte.json
+msgid "Somalie"
+msgstr "Somalia"
+
+#: data/monde/carte.json
+msgid "Kenya"
+msgstr "Kenia"
+
+#: data/monde/carte.json
+msgid "Malawi"
+msgstr "Malawi"
+
+#: data/monde/carte.json
+msgid "Tanzanie"
+msgstr "Tansania"
+
+#: data/monde/carte.json
+msgid "Syrie"
+msgstr "Syrien"
+
+#: data/monde/carte.json
+msgid "Somaliland"
+msgstr "Somaliland"
+
+#: data/monde/carte.json
+msgid "Suriname"
+msgstr "Suriname"
+
+#: data/monde/carte.json
+msgid "Guyana"
+msgstr "Guyana"
+
+#: data/monde/carte.json
+msgid "Corée du Nord"
+msgstr "Nordkorea"
+
+#: data/monde/carte.json
+msgid "Maroc"
+msgstr "Marokko"
+
+#: data/monde/carte.json
+msgid "Sahara occidental"
+msgstr "Westsahara"
+
+#: data/monde/carte.json
+msgid "Costa Rica"
+msgstr "Costa Rica"
+
+#: data/monde/carte.json
+msgid "Nicaragua"
+msgstr "Nicaragua"
+
+#: data/monde/carte.json
+msgid "République du Congo"
+msgstr "Republik Kongo"
+
+#: data/monde/carte.json
+msgid "République démocratique du Congo"
+msgstr "Demokratische Republik Kongo"
+
+#: data/monde/carte.json
+msgid "Bhoutan"
+msgstr "Bhutan"
+
+#: data/monde/carte.json
+msgid "Ukraine"
+msgstr "Ukraine"
+
+#: data/monde/carte.json
+msgid "Biélorussie"
+msgstr "Belarus"
+
+#: data/monde/carte.json
+msgid "Namibie"
+msgstr "Namibia"
+
+#: data/monde/carte.json
+msgid "Afrique du Sud"
+msgstr "Südafrika"
+
+#: data/monde/carte.json
+msgid "Saint-Martin"
+msgstr "Saint-Martin"
+
+#: data/monde/carte.json
+msgid "Oman"
+msgstr "Oman"
+
+#: data/monde/carte.json
+msgid "Ouzbékistan"
+msgstr "Usbekistan"
+
+#: data/monde/carte.json
+msgid "Tadjikistan"
+msgstr "Tadschikistan"
+
+#: data/monde/carte.json
+msgid "Lituanie"
+msgstr "Litauen"
+
+#: data/monde/carte.json
+msgid "Brésil"
+msgstr "Brasilien"
+
+#: data/monde/carte.json
+msgid "Uruguay"
+msgstr "Uruguay"
+
+#: data/monde/carte.json
+msgid "Mongolie"
+msgstr "Mongolei"
+
+#: data/monde/carte.json
+msgid "Russie"
+msgstr "Russland"
+
+#: data/monde/carte.json
+msgid "Estonie"
+msgstr "Estland"
+
+#: data/monde/carte.json
+msgid "Lettonie"
+msgstr "Lettland"
+
+#: data/monde/carte.json
+msgid "Viêt Nam"
+msgstr "Vietnam"
+
+#: data/monde/carte.json
+msgid "Cambodge"
+msgstr "Kambodscha"
+
+#: data/monde/carte.json
+msgid "Luxembourg"
+msgstr "Luxemburg"
+
+#: data/monde/carte.json
+msgid "Émirats arabes unis"
+msgstr "Vereinigte Arabische Emirate"
+
+#: data/monde/carte.json
+msgid "Macédoine du Nord"
+msgstr "Nordmazedonien"
+
+#: data/monde/carte.json
+msgid "Albanie"
+msgstr "Albanien"
+
+#: data/monde/carte.json
+msgid "Azerbaïdjan"
+msgstr "Aserbaidschan"
+
+#: data/monde/carte.json
+msgid "Kosovo"
+msgstr "Kosovo"
+
+#: data/monde/carte.json
+msgid "Turquie"
+msgstr "Türkei"
+
+#: data/monde/carte.json
+msgid "Laos"
+msgstr "Laos"
+
+#: data/monde/carte.json
+msgid "Kirghizistan"
+msgstr "Kirgisistan"
+
+#: data/monde/carte.json
+msgid "Arménie"
+msgstr "Armenien"
+
+#: data/monde/carte.json
+msgid "Libye"
+msgstr "Libyen"
+
+#: data/monde/carte.json
+msgid "Tunisie"
+msgstr "Tunesien"
+
+#: data/monde/carte.json
+msgid "Hongrie"
+msgstr "Ungarn"
+
+#: data/monde/carte.json
+msgid "Irlande"
+msgstr "Irland"
+
+#: data/monde/carte.json
+msgid "Grèce"
+msgstr "Griechenland"
+
+#: data/monde/carte.json
+msgid "Zambie"
+msgstr "Sambia"
+
+#: data/monde/carte.json
+msgid "Sierra Leone"
+msgstr "Sierra Leone"
+
+#: data/monde/carte.json
+msgid "Guinée"
+msgstr "Guinea"
+
+#: data/monde/carte.json
+msgid "Liberia"
+msgstr "Liberia"
+
+#: data/monde/carte.json
+msgid "République centrafricaine"
+msgstr "Zentralafrikanische Republik"
+
+#: data/monde/carte.json
+msgid "Soudan"
+msgstr "Sudan"
+
+#: data/monde/carte.json
+msgid "Djibouti"
+msgstr "Dschibuti"
+
+#: data/monde/carte.json
+msgid "Érythrée"
+msgstr "Eritrea"
+
+#: data/monde/carte.json
+msgid "Irak"
+msgstr "Irak"
+
+#: data/monde/carte.json
+msgid "Iran"
+msgstr "Iran"
+
+#: data/monde/carte.json
+msgid "Côte d'Ivoire"
+msgstr "Elfenbeinküste"
+
+#: data/monde/carte.json
+msgid "Serbie"
+msgstr "Serbien"
+
+#: data/monde/carte.json
+msgid "Mali"
+msgstr "Mali"
+
+#: data/monde/carte.json
+msgid "Sénégal"
+msgstr "Senegal"
+
+#: data/monde/carte.json
+msgid "Nigeria"
+msgstr "Nigeria"
+
+#: data/monde/carte.json
+msgid "Bénin"
+msgstr "Benin"
+
+#: data/monde/carte.json
+msgid "Angola"
+msgstr "Angola"
+
+#: data/monde/carte.json
+msgid "Qatar"
+msgstr "Katar"
+
+#: data/monde/carte.json
+msgid "Arabie saoudite"
+msgstr "Saudi-Arabien"
+
+#: data/monde/carte.json
+msgid "Botswana"
+msgstr "Botswana"
+
+#: data/monde/carte.json
+msgid "Zimbabwe"
+msgstr "Simbabwe"
+
+#: data/monde/carte.json
+msgid "Pakistan"
+msgstr "Pakistan"
+
+#: data/monde/carte.json
+msgid "Thaïlande"
+msgstr "Thailand"
+
+#: data/monde/carte.json
+msgid "Saint-Marin"
+msgstr "San Marino"
+
+#: data/monde/carte.json
+msgid "Haïti"
+msgstr "Haiti"
+
+#: data/monde/carte.json
+msgid "République dominicaine"
+msgstr "Dominikanische Republik"
+
+#: data/monde/carte.json
+msgid "Tchad"
+msgstr "Tschad"
+
+#: data/monde/carte.json
+msgid "Koweït"
+msgstr "Kuwait"
+
+#: data/monde/carte.json
+msgid "Salvador"
+msgstr "El Salvador"
+
+#: data/monde/carte.json
+msgid "Guatemala"
+msgstr "Guatemala"
+
+#: data/monde/carte.json
+msgid "Timor oriental"
+msgstr "Osttimor"
+
+#: data/monde/carte.json
+msgid "Brunei"
+msgstr "Brunei"
+
+#: data/monde/carte.json
+msgid "Monaco"
+msgstr "Monaco"
+
+#: data/monde/carte.json
+msgid "Algérie"
+msgstr "Algerien"
+
+#: data/monde/carte.json
+msgid "Mozambique"
+msgstr "Mosambik"
+
+#: data/monde/carte.json
+msgid "Eswatini"
+msgstr "Eswatini"
+
+#: data/monde/carte.json
+msgid "Burundi"
+msgstr "Burundi"
+
+#: data/monde/carte.json
+msgid "Rwanda"
+msgstr "Ruanda"
+
+#: data/monde/carte.json
+msgid "Birmanie"
+msgstr "Myanmar"
+
+#: data/monde/carte.json
+msgid "Bangladesh"
+msgstr "Bangladesch"
+
+#: data/monde/carte.json
+msgid "Afghanistan"
+msgstr "Afghanistan"
+
+#: data/monde/carte.json
+msgid "Monténégro"
+msgstr "Montenegro"
+
+#: data/monde/carte.json
+msgid "Bosnie-Herzégovine"
+msgstr "Bosnien und Herzegowina"
+
+#: data/monde/carte.json
+msgid "Ouganda"
+msgstr "Uganda"
+
+#: data/monde/carte.json
+msgid "base navale de la baie de Guantánamo"
+msgstr "Guantanamo Bay Naval Base"
+
+#: data/monde/carte.json
+msgid "Cuba"
+msgstr "Kuba"
+
+#: data/monde/carte.json
+msgid "Honduras"
+msgstr "Honduras"
+
+#: data/monde/carte.json
+msgid "Équateur"
+msgstr "Ecuador"
+
+#: data/monde/carte.json
+msgid "Colombie"
+msgstr "Kolumbien"
+
+#: data/monde/carte.json
+msgid "Paraguay"
+msgstr "Paraguay"
+
+#: data/monde/carte.json
+msgid "Ilha Brasileira"
+msgstr "Isla Brasilera"
+
+#: data/monde/carte.json
+msgid "Portugal"
+msgstr "Portugal"
+
+#: data/monde/carte.json
+msgid "Moldavie"
+msgstr "Republik Moldau"
+
+#: data/monde/carte.json
+msgid "Turkménistan"
+msgstr "Turkmenistan"
+
+#: data/monde/carte.json
+msgid "Jordanie"
+msgstr "Jordanien"
+
+#: data/monde/carte.json
+msgid "Népal"
+msgstr "Nepal"
+
+#: data/monde/carte.json
+msgid "Cameroun"
+msgstr "Kamerun"
+
+#: data/monde/carte.json
+msgid "Gabon"
+msgstr "Gabun"
+
+#: data/monde/carte.json
+msgid "Niger"
+msgstr "Niger"
+
+#: data/monde/carte.json
+msgid "Burkina Faso"
+msgstr "Burkina Faso"
+
+#: data/monde/carte.json
+msgid "Togo"
+msgstr "Togo"
+
+#: data/monde/carte.json
+msgid "Ghana"
+msgstr "Ghana"
+
+#: data/monde/carte.json
+msgid "Guinée-Bissau"
+msgstr "Guinea-Bissau"
+
+#: data/monde/carte.json
+msgid "Gibraltar"
+msgstr "Gibraltar"
+
+#: data/monde/carte.json
+msgid "Mexique"
+msgstr "Mexiko"
+
+#: data/monde/carte.json
+msgid "Belize"
+msgstr "Belize"
+
+#: data/monde/carte.json
+msgid "Panama"
+msgstr "Panama"
+
+#: data/monde/carte.json
+msgid "Venezuela"
+msgstr "Venezuela"
+
+#: data/monde/carte.json
+msgid "Papouasie-Nouvelle-Guinée"
+msgstr "Papua-Neuguinea"
+
+#: data/monde/carte.json
+msgid "Égypte"
+msgstr "Ägypten"
+
+#: data/monde/carte.json
+msgid "Yémen"
+msgstr "Jemen"
+
+#: data/monde/carte.json
+msgid "Mauritanie"
+msgstr "Mauretanien"
+
+#: data/monde/carte.json
+msgid "Guinée équatoriale"
+msgstr "Äquatorialguinea"
+
+#: data/monde/carte.json
+msgid "Gambie"
+msgstr "Gambia"
+
+#: data/monde/carte.json
+msgid "Hong Kong"
+msgstr "Hongkong"
+
+#: data/monde/carte.json
+msgid "Cité du Vatican"
+msgstr "Vatikanstadt"
+
+#: data/monde/carte.json
+msgid "Chypre du Nord"
+msgstr "Türkische Republik Nordzypern"
+
+#: data/monde/carte.json
+msgid "Zone tampon des Nations unies à Chypre"
+msgstr "UN-Pufferzone in Zypern"
+
+#: data/monde/carte.json
+msgid "glacier de Siachen"
+msgstr "Siachen-Gletscher"
+
+#: data/monde/carte.json
+msgid "Baïkonour"
+msgstr "Baikonur"
+
+#: data/monde/carte.json
+msgid "Akrotiri"
+msgstr "Akrotiri"
+
+#: data/monde/carte.json
+msgid "champ de glace Sud de Patagonie"
+msgstr "Südpatagonisches Eisfeld"
+
+#: data/monde/carte.json
+msgid "Bir Tawil"
+msgstr "Bir Tawil"
+
+#: data/monde/carte.json
+msgid "Groenland"
+msgstr "Grönland"
+
+#: data/monde/carte.json
+msgid "Fidji"
+msgstr "Fidschi"
+
+#: data/monde/carte.json
+msgid "Nouvelle-Calédonie"
+msgstr "Neukaledonien"
+
+#: data/monde/carte.json
+msgid "Madagascar"
+msgstr "Madagaskar"
+
+#: data/monde/carte.json
+msgid "Philippines"
+msgstr "Philippinen"
+
+#: data/monde/carte.json
+msgid "Sri Lanka"
+msgstr "Sri Lanka"
+
+#: data/monde/carte.json
+msgid "Curaçao"
+msgstr "Curaçao"
+
+#: data/monde/carte.json
+msgid "Aruba"
+msgstr "Aruba"
+
+#: data/monde/carte.json
+msgid "Bahamas"
+msgstr "Bahamas"
+
+#: data/monde/carte.json
+msgid "îles Turques-et-Caïques"
+msgstr "Turks- und Caicosinseln"
+
+#: data/monde/carte.json
+msgid "Taïwan"
+msgstr "Republik China"
+
+#: data/monde/carte.json
+msgid "Saint-Pierre-et-Miquelon"
+msgstr "Saint-Pierre und Miquelon"
+
+#: data/monde/carte.json
+msgid "Islande"
+msgstr "Island"
+
+#: data/monde/carte.json
+msgid "Iles Pitcairn"
+msgstr "Pitcairninseln"
+
+#: data/monde/carte.json
+msgid "Polynésie française"
+msgstr "Französisch-Polynesien"
+
+#: data/monde/carte.json
+msgid "Terres australes et antarctiques françaises"
+msgstr "Französische Süd- und Antarktisgebiete"
+
+#: data/monde/carte.json
+msgid "Seychelles"
+msgstr "Seychellen"
+
+#: data/monde/carte.json
+msgid "Kiribati"
+msgstr "Kiribati"
+
+#: data/monde/carte.json
+msgid "Îles Marshall"
+msgstr "Marshallinseln"
+
+#: data/monde/carte.json
+msgid "Trinité-et-Tobago"
+msgstr "Trinidad und Tobago"
+
+#: data/monde/carte.json
+msgid "Grenade"
+msgstr "Grenada"
+
+#: data/monde/carte.json
+msgid "Saint-Vincent-et-les-Grenadines"
+msgstr "St. Vincent und die Grenadinen"
+
+#: data/monde/carte.json
+msgid "Barbade"
+msgstr "Barbados"
+
+#: data/monde/carte.json
+msgid "Sainte-Lucie"
+msgstr "St. Lucia"
+
+#: data/monde/carte.json
+msgid "Dominique"
+msgstr "Dominica"
+
+#: data/monde/carte.json
+msgid "Îles mineures éloignées des États-Unis"
+msgstr "United States Minor Outlying Islands"
+
+#: data/monde/carte.json
+msgid "Montserrat"
+msgstr "Montserrat"
+
+#: data/monde/carte.json
+msgid "Antigua-et-Barbuda"
+msgstr "Antigua und Barbuda"
+
+#: data/monde/carte.json
+msgid "Saint-Christophe-et-Niévès"
+msgstr "St. Kitts und Nevis"
+
+#: data/monde/carte.json
+msgid "îles Vierges des États-Unis"
+msgstr "Amerikanische Jungferninseln"
+
+#: data/monde/carte.json
+msgid "Saint-Barthélemy"
+msgstr "Saint-Barthélemy"
+
+#: data/monde/carte.json
+msgid "Porto Rico"
+msgstr "Puerto Rico"
+
+#: data/monde/carte.json
+msgid "Anguilla"
+msgstr "Anguilla"
+
+#: data/monde/carte.json
+msgid "îles Vierges britanniques"
+msgstr "Britische Jungferninseln"
+
+#: data/monde/carte.json
+msgid "Jamaïque"
+msgstr "Jamaika"
+
+#: data/monde/carte.json
+msgid "îles Caïmans"
+msgstr "Cayman Islands"
+
+#: data/monde/carte.json
+msgid "Bermudes"
+msgstr "Bermuda"
+
+#: data/monde/carte.json
+msgid "îles Heard-et-MacDonald"
+msgstr "Heard und McDonaldinseln"
+
+#: data/monde/carte.json
+msgid "Sainte-Hélène"
+msgstr "St. Helena"
+
+#: data/monde/carte.json
+msgid "Maurice"
+msgstr "Mauritius"
+
+#: data/monde/carte.json
+msgid "Comores"
+msgstr "Komoren"
+
+#: data/monde/carte.json
+msgid "Sao Tomé-et-Principe"
+msgstr "São Tomé und Príncipe"
+
+#: data/monde/carte.json
+msgid "Cap-Vert"
+msgstr "Kap Verde"
+
+#: data/monde/carte.json
+msgid "Malte"
+msgstr "Malta"
+
+#: data/monde/carte.json
+msgid "Jersey"
+msgstr "Jersey"
+
+#: data/monde/carte.json
+msgid "Guernesey"
+msgstr "Guernsey"
+
+#: data/monde/carte.json
+msgid "île de Man"
+msgstr "Isle of Man"
+
+#: data/monde/carte.json
+msgid "Åland"
+msgstr "Åland"
+
+#: data/monde/carte.json
+msgid "îles Féroé"
+msgstr "Färöer"
+
+#: data/monde/carte.json
+msgid "Territoires extérieurs australiens de l'Océan Indien"
+msgstr "Australische Territorien im Indischen Ozean"
+
+#: data/monde/carte.json
+msgid "Territoire britannique de l’océan Indien"
+msgstr "Britisches Territorium im Indischen Ozean"
+
+#: data/monde/carte.json
+msgid "Singapour"
+msgstr "Singapur"
+
+#: data/monde/carte.json
+msgid "Île Norfolk"
+msgstr "Norfolkinsel"
+
+#: data/monde/carte.json
+msgid "Îles Cook"
+msgstr "Cookinseln"
+
+#: data/monde/carte.json
+msgid "Tonga"
+msgstr "Tonga"
+
+#: data/monde/carte.json
+msgid "Wallis-et-Futuna"
+msgstr "Wallis und Futuna"
+
+#: data/monde/carte.json
+msgid "Samoa"
+msgstr "Samoa"
+
+#: data/monde/carte.json
+msgid "Îles Salomon"
+msgstr "Salomonen"
+
+#: data/monde/carte.json
+msgid "Tuvalu"
+msgstr "Tuvalu"
+
+#: data/monde/carte.json
+msgid "Maldives"
+msgstr "Malediven"
+
+#: data/monde/carte.json
+msgid "Nauru"
+msgstr "Nauru"
+
+#: data/monde/carte.json
+msgid "États fédérés de Micronésie"
+msgstr "Föderierte Staaten von Mikronesien"
+
+#: data/monde/carte.json
+msgid "Géorgie du Sud-et-les Îles Sandwich du Sud"
+msgstr "Südgeorgien und die Südlichen Sandwichinseln"
+
+#: data/monde/carte.json
+msgid "îles Malouines"
+msgstr "Falklandinseln"
+
+#: data/monde/carte.json
+msgid "Vanuatu"
+msgstr "Vanuatu"
+
+#: data/monde/carte.json
+msgid "Niue"
+msgstr "Niue"
+
+#: data/monde/carte.json
+msgid "Samoa américaines"
+msgstr "Amerikanisch-Samoa"
+
+#: data/monde/carte.json
+msgid "Palaos"
+msgstr "Palau"
+
+#: data/monde/carte.json
+msgid "Guam"
+msgstr "Guam"
+
+#: data/monde/carte.json
+msgid "îles Mariannes du Nord"
+msgstr "Nördliche Marianen"
+
+#: data/monde/carte.json
+msgid "Bahreïn"
+msgstr "Bahrain"
+
+#: data/monde/carte.json
+msgid "Îles de la mer de Corail"
+msgstr "Korallenmeerinseln"
+
+#: data/monde/carte.json
+msgid "Wake"
+msgstr "Wake"
+
+#: data/monde/carte.json
+msgid "île Clipperton"
+msgstr "Clipperton-Insel"
+
+#: data/monde/carte.json
+msgid "Macao"
+msgstr "Macau"
+
+#: data/monde/carte.json
+msgid "Îles Ashmore-et-Cartier"
+msgstr "Ashmore- und Cartierinseln"
+
+#: data/monde/carte.json
+msgid "Banc de Bajo Nuevo"
+msgstr "Bajo-Nuevo-Bank"
+
+#: data/monde/carte.json
+msgid "Banc de Serranilla"
+msgstr "Serranilla Bank"
+
+#: data/monde/carte.json
+msgid "Récif de Scarborough"
+msgstr "Scarborough-Riff"
+
+#: data/monde/carte.json
+msgid "Monts Maya"
+msgstr "Maya Mountains"
+
+#: data/monde/carte.json
+msgid "Front Range"
+msgstr "Front Range"
+
+#: data/monde/carte.json
+msgid "Bitterroot Range"
+msgstr "Bitterrootkette"
+
+#: data/monde/carte.json
+msgid "Hardangervidda"
+msgstr "Hardangervidda"
+
+#: data/monde/carte.json
+msgid "Chaîne des Mongos"
+msgstr "Bongo-Massiv"
+
+#: data/monde/carte.json
+msgid "Monts Ogo"
+msgstr "Ogo-Gebirge"
+
+#: data/monde/carte.json
+msgid "Groot Karasberge"
+msgstr "Karasberge"
+
+#: data/monde/carte.json
+msgid "Hauts plateaux de Guinée"
+msgstr "Bergland von Guinea"
+
+#: data/monde/carte.json
+msgid "Djebel Marra"
+msgstr "Marra"
+
+#: data/monde/carte.json
+msgid "Montagnes Ahmar"
+msgstr "Ahmar-Gebirge"
+
+#: data/monde/carte.json
+msgid "Al Jabal al Akhdar"
+msgstr "al-Dschabal al-Achdar"
+
+#: data/monde/carte.json
+msgid "Rif"
+msgstr "Rif"
+
+#: data/monde/carte.json
+msgid "Atlas tellien"
+msgstr "Tellatlas"
+
+#: data/monde/carte.json
+msgid "Nyangani"
+msgstr "Inyangani"
+
+#: data/monde/carte.json
+msgid "Alpes australiennes"
+msgstr "Australische Alpen"
+
+#: data/monde/carte.json
+msgid "chaîne de Flinders"
+msgstr "Flinders Ranges"
+
+#: data/monde/carte.json
+msgid "montagnes Bleues"
+msgstr "Blue Mountains"
+
+#: data/monde/carte.json
+msgid "Gregory Range"
+msgstr "Gregory Range"
+
+#: data/monde/carte.json
+msgid "Chaîne de Selwyn"
+msgstr "Selwyn Range"
+
+#: data/monde/carte.json
+msgid "Monts MacDonnell"
+msgstr "MacDonnell Ranges"
+
+#: data/monde/carte.json
+msgid "Darling Scarp"
+msgstr "Darling Range"
+
+#: data/monde/carte.json
+msgid "Monts Hamersley"
+msgstr "Hamersley Range"
+
+#: data/monde/carte.json
+msgid "Chaîne Owen Stanley"
+msgstr "Owen-Stanley-Gebirge"
+
+#: data/monde/carte.json
+msgid "Monts Maoke"
+msgstr "Maokegebirge"
+
+#: data/monde/carte.json
+msgid "Bukit Barisan"
+msgstr "Barisangebirge"
+
+#: data/monde/carte.json
+msgid "Monts Khentii"
+msgstr "Chentii-Gebirge"
+
+#: data/monde/carte.json
+msgid "Bureinsky Ridge"
+msgstr "Burejagebirge"
+
+#: data/monde/carte.json
+msgid "Monts Yam Alin’"
+msgstr "Jam-Alin"
+
+#: data/monde/carte.json
+msgid "Chukchi Plateau"
+msgstr "Tschuktschen-Gebirge"
+
+#: data/monde/carte.json
+msgid "Chaîne de montagnes de Suntar-Khayata"
+msgstr "Suntar-Chajata-Gebirge"
+
+#: data/monde/carte.json
+msgid "Dzhugdzhur"
+msgstr "Dschugdschur"
+
+#: data/monde/carte.json
+msgid "Monts de la Moma"
+msgstr "Momagebirge"
+
+#: data/monde/carte.json
+msgid "Central Bruhui Range"
+msgstr "Central Brahui Range"
+
+#: data/monde/carte.json
+msgid "Montagnes Karatau"
+msgstr "Qaratau"
+
+#: data/monde/carte.json
+msgid "Aravalli"
+msgstr "Aravalligebirge"
+
+#: data/monde/carte.json
+msgid "Montagne de Sulaiman-Too"
+msgstr "Kōh-e Sulaymān"
+
+#: data/monde/carte.json
+msgid "Central Makran Range"
+msgstr "Central Makran Range"
+
+#: data/monde/carte.json
+msgid "Kirthar Mountains"
+msgstr "Kirthar-Gebirge"
+
+#: data/monde/carte.json
+msgid "Mont-Liban"
+msgstr "Libanongebirge"
+
+#: data/monde/carte.json
+msgid "Kopet-Dag"
+msgstr "Kopet-Dag"
+
+#: data/monde/carte.json
+msgid "Chaîne du Paropamisus"
+msgstr "Paropamismus-Gebirge"
+
+#: data/monde/carte.json
+msgid "Monts Hajar"
+msgstr "Hadschar-Gebirge"
+
+#: data/monde/carte.json
+msgid "Monts Tuwaiq"
+msgstr "Tuwaiq"
+
+#: data/monde/carte.json
+msgid "monts Taurus"
+msgstr "Taurusgebirge"
+
+#: data/monde/carte.json
+msgid "Böhmerwald"
+msgstr "Böhmerwald"
+
+#: data/monde/carte.json
+msgid "Alpes de Transylvanie"
+msgstr "Transsilvanische Alpen"
+
+#: data/monde/carte.json
+msgid "Montagnes des Tatras"
+msgstr "Tatra"
+
+#: data/monde/carte.json
+msgid "Pinde"
+msgstr "Pindos"
+
+#: data/monde/carte.json
+msgid "Calabre"
+msgstr "Kalabrien"
+
+#: data/monde/carte.json
+msgid "Harz"
+msgstr "Harz"
+
+#: data/monde/carte.json
+msgid "Sudètes"
+msgstr "Sudeten"
+
+#: data/monde/carte.json
+msgid "Monts Métallifères"
+msgstr "Erzgebirge"
+
+#: data/monde/carte.json
+msgid "Ardenne"
+msgstr "Ardennen"
+
+#: data/monde/carte.json
+msgid "Jura"
+msgstr "Jura"
+
+#: data/monde/carte.json
+msgid "Monts Grampians"
+msgstr "Grampian Mountains"
+
+#: data/monde/carte.json
+msgid "Monts Cambriens"
+msgstr "Cambrian Mountains"
+
+#: data/monde/carte.json
+msgid "Vatnajökull"
+msgstr "Vatnajökull"
+
+#: data/monde/carte.json
+msgid "Birch"
+msgstr "Birch Mountains"
+
+#: data/monde/carte.json
+msgid "monts Caribou"
+msgstr "Caribou Mountains"
+
+#: data/monde/carte.json
+msgid "Chaîne des Cassiars"
+msgstr "Cassiar Mountains"
+
+#: data/monde/carte.json
+msgid "Monts Ogilvie"
+msgstr "Ogilvie Mountains"
+
+#: data/monde/carte.json
+msgid "montagnes Wrangell"
+msgstr "Wrangell Mountains"
+
+#: data/monde/carte.json
+msgid "Adirondacks"
+msgstr "Adirondack Mountains"
+
+#: data/monde/carte.json
+msgid "montagnes Blue Ridge"
+msgstr "Blue Ridge Mountains"
+
+#: data/monde/carte.json
+msgid "monts Klamath"
+msgstr "Klamath Mountains"
+
+#: data/monde/carte.json
+msgid "montagnes Ouachita"
+msgstr "Ouachita Mountains"
+
+#: data/monde/carte.json
+msgid "montagnes Salmon River"
+msgstr "Salmon River Mountains"
+
+#: data/monde/carte.json
+msgid "Black Hills"
+msgstr "Black Hills"
+
+#: data/monde/carte.json
+msgid "Mogollon Rim"
+msgstr "Mogollon Rim"
+
+#: data/monde/carte.json
+msgid "Cordillère de Mérida"
+msgstr "Cordillera de Mérida"
+
+#: data/monde/carte.json
+msgid "Cuchilla Grande"
+msgstr "Cuchilla Grande"
+
+#: data/monde/carte.json
+msgid "Monts Tumuc-Humac"
+msgstr "Tumuk-Humak-Gebirge"
+
+#: data/monde/carte.json
+msgid "Monts Wilhelmina"
+msgstr "Wilhelminagebirge"
+
+#: data/monde/carte.json
+msgid "Serra do Piaui"
+msgstr "Piaui-Gebirge"
+
+#: data/monde/carte.json
+msgid "Serra da Ibiapaba"
+msgstr "Serra da Ibiapaba"
+
+#: data/monde/carte.json
+msgid "Serra Acaraí"
+msgstr "Acarai-Berge"
+
+#: data/monde/carte.json
+msgid "Serra de Curupira"
+msgstr "Serra de Curupira"
+
+#: data/monde/carte.json
+msgid "Serra do Cachimbo"
+msgstr "Serra do Cachimbo"
+
+#: data/monde/carte.json
+msgid "Serra Dourada"
+msgstr "Serra Dourada"
+
+#: data/monde/carte.json
+msgid "Serra dos Gradaús"
+msgstr "Serra dos Gradaús"
+
+#: data/monde/carte.json
+msgid "Serra do Espinhaço"
+msgstr "Serra do Espinhaço"
+
+#: data/monde/carte.json
+msgid "Serra de Pakaraima"
+msgstr "Pacaraima-Gebirge"
+
+#: data/monde/carte.json
+msgid "Anti-Atlas"
+msgstr "Antiatlas"
+
+#: data/monde/carte.json
+msgid "Escarpement Muchinga"
+msgstr "Muchinga-Gebirge"
+
+#: data/monde/carte.json
+msgid "Serra do Mar"
+msgstr "Serra do Mar"
+
+#: data/monde/carte.json
+msgid "Serra Geral"
+msgstr "Serra Geral"
+
+#: data/monde/carte.json
+msgid "Serra da Mantiqueira"
+msgstr "Serra da Mantiqueira"
+
+#: data/monde/carte.json
+msgid "plateau des Guyanes"
+msgstr "Guayana"
+
+#: data/monde/carte.json
+msgid "Sierra Madre de Chiapas"
+msgstr "Sierra Madre de Chiapas"
+
+#: data/monde/carte.json
+msgid "Montagnes de Selwyn"
+msgstr "Selwyn Mountains"
+
+#: data/monde/carte.json
+msgid "Chaîne Columbia"
+msgstr "Columbia Mountains"
+
+#: data/monde/carte.json
+msgid "Monts Torngat"
+msgstr "TORNGATBERGE"
+
+#: data/monde/carte.json
+msgid "chaîne Centrale"
+msgstr "NEUGUINEA HIGHLANDS"
+
+#: data/monde/carte.json
+msgid "Monts Khangaï"
+msgstr "Changai-Gebirge"
+
+#: data/monde/carte.json
+msgid "Monts Hamgyong"
+msgstr "Gangbaekjeonggan"
+
+#: data/monde/carte.json
+msgid "Monts Koryak"
+msgstr "Korjakengebirge"
+
+#: data/monde/carte.json
+msgid "Monts de la Kolyma"
+msgstr "Kolymagebirge"
+
+#: data/monde/carte.json
+msgid "Monts Tcherski"
+msgstr "Tscherskigebirge"
+
+#: data/monde/carte.json
+msgid "Chin Hills"
+msgstr "Arakan-Joma-Gebirge"
+
+#: data/monde/carte.json
+msgid "Monts Yin"
+msgstr "Yin Shan"
+
+#: data/monde/carte.json
+msgid "Monts Saïan"
+msgstr "Westsajan"
+
+#: data/monde/carte.json
+msgid "Abakan Range"
+msgstr "Abakangebirge"
+
+#: data/monde/carte.json
+msgid "Mugur-Sargol"
+msgstr "Tannu-ola-Gebirge"
+
+#: data/monde/carte.json
+msgid "Monts Taihang"
+msgstr "Taihang Shan"
+
+#: data/monde/carte.json
+msgid "Lüliang"
+msgstr "Lüliang Shan"
+
+#: data/monde/carte.json
+msgid "Monts Qinling"
+msgstr "Qin Ling"
+
+#: data/monde/carte.json
+msgid "Monts Dalou"
+msgstr "Dalou Shan"
+
+#: data/monde/carte.json
+msgid "Monts Dângrêk"
+msgstr "Dongrek-Gebirge"
+
+#: data/monde/carte.json
+msgid "Naga Hills"
+msgstr "Naga Hills"
+
+#: data/monde/carte.json
+msgid "chaîne de l'Arakan"
+msgstr "Arakan-Joma-Gebirge"
+
+#: data/monde/carte.json
+msgid "Ghats occidentaux du Sud"
+msgstr "Südliche Ghats"
+
+#: data/monde/carte.json
+msgid "Satpura"
+msgstr "Satpuragebirge"
+
+#: data/monde/carte.json
+msgid "Salt Range"
+msgstr "Salzgebirge"
+
+#: data/monde/carte.json
+msgid "Montagnes Borohoro"
+msgstr "Borochoro"
+
+#: data/monde/carte.json
+msgid "Col d'Alataw"
+msgstr "Kungej-Alatau"
+
+#: data/monde/carte.json
+msgid "Khasi"
+msgstr "Khasi Hills"
+
+#: data/monde/carte.json
+msgid "Petit Caucase"
+msgstr "Kleiner Kaukasus"
+
+#: data/monde/carte.json
+msgid "chaîne pontique"
+msgstr "Pontisches Gebirge"
+
+#: data/monde/carte.json
+msgid "Kūh-e Do Rūd"
+msgstr "Kuhrud-Gebirge"
+
+#: data/monde/carte.json
+msgid "Grand Balkan"
+msgstr "Balkangebirge"
+
+#: data/monde/carte.json
+msgid "Alpes dinariques"
+msgstr "Dinarisches Gebirge"
+
+#: data/monde/carte.json
+msgid "Cordillère Cantabrique"
+msgstr "Kantabrisches Gebirge"
+
+#: data/monde/carte.json
+msgid "Sierra Nevada"
+msgstr "Sierra Nevada"
+
+#: data/monde/carte.json
+msgid "Sierra Morena"
+msgstr "Sierra Morena"
+
+#: data/monde/carte.json
+msgid "Hadramaout"
+msgstr "Hadramaut"
+
+#: data/monde/carte.json
+msgid "Atlas saharien"
+msgstr "Saharaatlas"
+
+#: data/monde/carte.json
+msgid "Haut Atlas"
+msgstr "Hoher Atlas"
+
+#: data/monde/carte.json
+msgid "Drakensberg"
+msgstr "Drakensberge"
+
+#: data/monde/carte.json
+msgid "Monts de Cristal"
+msgstr "Kristallberg"
+
+#: data/monde/carte.json
+msgid "massif du Tibesti"
+msgstr "Tibesti"
+
+#: data/monde/carte.json
+msgid "Ahaggar"
+msgstr "Ahaggar"
+
+#: data/monde/carte.json
+msgid "Massif de l'Aïr"
+msgstr "Aïr"
+
+#: data/monde/carte.json
+msgid "Monts Mitumba"
+msgstr "MITUMBA-GEBIRGE"
+
+#: data/monde/carte.json
+msgid "Petit Khingan"
+msgstr "Kleines Hinggan-Gebirge"
+
+#: data/monde/carte.json
+msgid "Sikhote-Aline"
+msgstr "Sichote-Alin"
+
+#: data/monde/carte.json
+msgid "Monts de Verkhoïansk"
+msgstr "Werchojansker Gebirge"
+
+#: data/monde/carte.json
+msgid "Montagnes centrales"
+msgstr "Zentrales Hochland"
+
+#: data/monde/carte.json
+msgid "monts Qilian"
+msgstr "Qilian Shan"
+
+#: data/monde/carte.json
+msgid "Monts Iablonovy"
+msgstr "Jablonowygebirge"
+
+#: data/monde/carte.json
+msgid "Monts Dabie"
+msgstr "Dabie Shan"
+
+#: data/monde/carte.json
+msgid "monts Nanling"
+msgstr "Nan Ling"
+
+#: data/monde/carte.json
+msgid "Ghâts occidentaux"
+msgstr "Westghats"
+
+#: data/monde/carte.json
+msgid "Ghâts orientaux"
+msgstr "Ostghats"
+
+#: data/monde/carte.json
+msgid "Vindhya"
+msgstr "Vindhyagebirge"
+
+#: data/monde/carte.json
+msgid "Monts Wuyi"
+msgstr "Wuyi-Gebirge"
+
+#: data/monde/carte.json
+msgid "Tarbagataï"
+msgstr "Tarbagataigebirge"
+
+#: data/monde/carte.json
+msgid "Altyn-Tagh"
+msgstr "Altun"
+
+#: data/monde/carte.json
+msgid "Asir Mountains"
+msgstr "Hedschas"
+
+#: data/monde/carte.json
+msgid "Chaîne montagneuse Asir"
+msgstr "Asir-Gebirge"
+
+#: data/monde/carte.json
+msgid "Alborz Mountains"
+msgstr "Elburs-Gebirge"
+
+#: data/monde/carte.json
+msgid "Alpes scandinaves"
+msgstr "Skandinavisches Gebirge"
+
+#: data/monde/carte.json
+msgid "Carpates"
+msgstr "Karpaten"
+
+#: data/monde/carte.json
+msgid "Apennin ligure"
+msgstr "Ligurischer Apennin"
+
+#: data/monde/carte.json
+msgid "Pyrénées"
+msgstr "Pyrenäen"
+
+#: data/monde/carte.json
+msgid "Sierra Madre del Sur"
+msgstr "Sierra Madre del Sur"
+
+#: data/monde/carte.json
+msgid "chaînes côtières du Pacifique"
+msgstr "Gebirgskette an der nordamerikanischen Pazifikküste"
+
+#: data/monde/carte.json
+msgid "Sierra Madre orientale"
+msgstr "Sierra Madre Oriental"
+
+#: data/monde/carte.json
+msgid "sierra Nevada"
+msgstr "Sierra Nevada"
+
+#: data/monde/carte.json
+msgid "Sierra Madre occidentale"
+msgstr "Sierra Madre Occidental"
+
+#: data/monde/carte.json
+msgid "Montagnes Chugach"
+msgstr "Chugach Mountains"
+
+#: data/monde/carte.json
+msgid "monts Mackenzie"
+msgstr "Mackenzie Mountains"
+
+#: data/monde/carte.json
+msgid "cordillère Occidentale"
+msgstr "Cordillera Occidental"
+
+#: data/monde/carte.json
+msgid "Cordillère Royale"
+msgstr "Cordillera Real"
+
+#: data/monde/carte.json
+msgid "cordillère Orientale"
+msgstr "Cordillera Oriental"
+
+#: data/monde/carte.json
+msgid "Cordillère Blanche"
+msgstr "Cordillera Blanca"
+
+#: data/monde/carte.json
+msgid "Cordillera Oriental"
+msgstr "Cordillera Oriental"
+
+#: data/monde/carte.json
+msgid "Plateaux d'Éthiopie"
+msgstr "Hochland von Abessinien"
+
+#: data/monde/carte.json
+msgid "Zagros"
+msgstr "Zāgros-Gebirge"
+
+#: data/monde/carte.json
+msgid "Altaï"
+msgstr "Altai"
+
+#: data/monde/carte.json
+msgid "Grand Khingan"
+msgstr "Großes Hinggan-Gebirge"
+
+#: data/monde/carte.json
+msgid "Monts Stanovoï"
+msgstr "Stanowoigebirge"
+
+#: data/monde/carte.json
+msgid "Chaîne Annamitique"
+msgstr "Truong-Son-Gebirge"
+
+#: data/monde/carte.json
+msgid "Chaîne des Siwaliks"
+msgstr "Siwaliks"
+
+#: data/monde/carte.json
+msgid "Pamir"
+msgstr "Pamir"
+
+#: data/monde/carte.json
+msgid "Hindou Kouch"
+msgstr "Hindukusch"
+
+#: data/monde/carte.json
+msgid "Karakoram"
+msgstr "Karakorum"
+
+#: data/monde/carte.json
+msgid "Cordillère du Kunlun"
+msgstr "Kunlun"
+
+#: data/monde/carte.json
+msgid "Atlas"
+msgstr "Atlas"
+
+#: data/monde/carte.json
+msgid "Appalaches"
+msgstr "Appalachen"
+
+#: data/monde/carte.json
+msgid "chaîne Brooks"
+msgstr "Brookskette"
+
+#: data/monde/carte.json
+msgid "chaîne Côtière"
+msgstr "Coast Mountains"
+
+#: data/monde/carte.json
+msgid "chaîne des Cascades"
+msgstr "Kaskadenkette"
+
+#: data/monde/carte.json
+msgid "chaîne d'Alaska"
+msgstr "Alaskakette"
+
+#: data/monde/carte.json
+msgid "Cordillère australienne"
+msgstr "Great Dividing Range"
+
+#: data/monde/carte.json
+msgid "Tian Shan"
+msgstr "Tian Shan"
+
+#: data/monde/carte.json
+msgid "Oural"
+msgstr "Ural"
+
+#: data/monde/carte.json
+msgid "Caucase"
+msgstr "Kaukasus"
+
+#: data/monde/carte.json
+msgid "Himalaya"
+msgstr "Himalaya"
+
+#: data/monde/carte.json
+msgid "cordillère des Andes"
+msgstr "Anden"
+
+#: data/monde/carte.json
+msgid "montagnes Rocheuses"
+msgstr "Rocky Mountains"
+
+#: data/monde/carte.json
+msgid "chaîne de l'Amirauté"
+msgstr "Admiralitätsberge"
+
+#: data/monde/carte.json
+msgid "Monts du Prince-Albert"
+msgstr "Prince Albert Mountains"
+
+#: data/monde/carte.json
+msgid "Monts de la Reine-Alexandra"
+msgstr "Queen Alexandra Range"
+
+#: data/monde/carte.json
+msgid "chaîne Transantarctique"
+msgstr "Transantarktisches Gebirge"
+
+#: data/monde/carte.json
+msgid "Monts Pensacola"
+msgstr "Pensacola Mountains"
+
+#: data/monde/carte.json
+msgid "monts Ellsworth"
+msgstr "Ellsworthgebirge"
+
+#: data/monde/carte.json
+msgid "Jones Mountain"
+msgstr "Jones Mountains"
+
+#: data/monde/carte.json
+msgid "Flood Range"
+msgstr "Flood Range"
+
+#: data/monde/carte.json
+msgid "Ford Ranges"
+msgstr "Ford Ranges"
+
+#: data/monde/carte.json
+msgid "chaîne de la Reine-Maud"
+msgstr "Königin-Maud-Gebirge"
+
+#: data/monde/carte.json
+msgid "Chaîne du Comité Exécutif"
+msgstr "Executive Committee Range"
+
+#: data/monde/carte.json
+msgid "Montagnes du Prince Charles"
+msgstr "Prince Charles Mountains"
+
+#: data/monde/carte.json
+msgid "Massif Scott"
+msgstr "Scott Mountains"
+
+#: data/monde/carte.json
+msgid "Monts Napier"
+msgstr "Napier Mountains"
+
+#: data/monde/carte.json
+msgid "chaîne Shackleton"
+msgstr "Shackleton Range"
+
+#: data/monde/carte.json
+msgid "Alpes du Sud"
+msgstr "Neuseeländische Alpen"
+
+#: langues/ajouts.txt
+msgid "alpine"
+msgstr "alpin"
+
+#: langues/ajouts.txt
+msgid "carbone"
+msgstr "Carbon"
+
+#: langues/ajouts.txt
+msgid "entraxe"
+msgstr "Bindungsabstand"
+
+#: langues/ajouts.txt
+msgid "est"
+msgstr "Ost"
+
+#: langues/ajouts.txt
+msgid "hauteur"
+msgstr "Höhe"
+
+#: langues/ajouts.txt
+msgid "hybride"
+msgstr "Hybrid"
+
+#: langues/ajouts.txt
+msgid "largeur"
+msgstr "Breite"
+
+#: langues/ajouts.txt
+msgid "longueur"
+msgstr "Länge"
+
+#: langues/ajouts.txt
+msgid "neige"
+msgstr "Schneefall"
+
+#: langues/ajouts.txt
+msgid "nord"
+msgstr "Nord"
+
+#: langues/ajouts.txt
+msgid "nord-est"
+msgstr "Nordost"
+
+#: langues/ajouts.txt
+msgid "nord-ouest"
+msgstr "Nordwest"
+
+#: langues/ajouts.txt
+msgid "ouest"
+msgstr "West"
+
+#: langues/ajouts.txt
+msgid "patin"
+msgstr "Mitte"
+
+#: langues/ajouts.txt
+msgid "poids"
+msgstr "Gewicht"
+
+#: langues/ajouts.txt
+msgid "polyvalent"
+msgstr "Allround"
+
+#: langues/ajouts.txt
+msgid "rayon"
+msgstr "Radius"
+
+#: langues/ajouts.txt
+msgid "rondelle"
+msgstr "Teller"
+
+#: langues/ajouts.txt
+msgid "spatule"
+msgstr "Schaufel"
+
+#: langues/ajouts.txt
+msgid "sud"
+msgstr "Süd"
+
+#: langues/ajouts.txt
+msgid "sud-est"
+msgstr "Südost"
+
+#: langues/ajouts.txt
+msgid "sud-ouest"
+msgstr "Südwest"
+
+#: langues/ajouts.txt
+msgid "taille"
+msgstr "Größe"
+
+#: langues/ajouts.txt
+msgid "talon"
+msgstr "Ende"

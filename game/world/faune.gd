@@ -203,7 +203,7 @@ func _reveil(joueur: Vector3) -> void:
 		_monde = get_parent().get_parent() as World
 	var main := _monde.get_parent() if _monde else null
 	var skieur: Skier = main.get("skier") if main else null
-	_moteur = skieur != null and skieur.engin is Motoneige
+	_moteur = skieur != null and (skieur.engin is Motoneige or skieur.engin is Logan)
 	for h in _hardes:
 		var bete: Node3D = h.betes[0].node
 		h.eveil = bete.position.distance_squared_to(joueur) < VEILLE * VEILLE

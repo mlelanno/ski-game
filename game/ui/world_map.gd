@@ -488,14 +488,14 @@ func _paint_names(used: Array[Rect2]) -> void:
 		var f := UiKit.italic() if n.range else UiKit.font(600)
 		var px := 20 if n.range else 17
 		if n.wide == 0.0:
-			n.wide = f.get_string_size(n.text, HORIZONTAL_ALIGNMENT_LEFT, -1, px).x
+			n.wide = f.get_string_size(Langue.t(n.text), HORIZONTAL_ALIGNMENT_LEFT, -1, px).x
 		var r := Rect2(p - Vector2(n.wide * 0.5, 15), Vector2(n.wide, 21))
 		if not free.encloses(r) or used.any(func(u: Rect2) -> bool: return u.intersects(r)):
 			continue
 		used.append(r.grow(6.0))
 		var at := r.position + Vector2(0, 16)
-		_ink.draw_string_outline(f, at, n.text, HORIZONTAL_ALIGNMENT_LEFT, -1, px, 5, Color(Palette.PAPER, 0.75))
-		_ink.draw_string(f, at, n.text, HORIZONTAL_ALIGNMENT_LEFT, -1, px, Palette.SNOW_DEEP.darkened(0.25) if n.range else Color(UiKit.INK, 0.78))
+		_ink.draw_string_outline(f, at, Langue.t(n.text), HORIZONTAL_ALIGNMENT_LEFT, -1, px, 5, Color(Palette.PAPER, 0.75))
+		_ink.draw_string(f, at, Langue.t(n.text), HORIZONTAL_ALIGNMENT_LEFT, -1, px, Palette.SNOW_DEEP.darkened(0.25) if n.range else Color(UiKit.INK, 0.78))
 
 
 ## Part des pistes nommées déjà descendues.
@@ -554,7 +554,7 @@ func _paint_view(foot: Vector2) -> void:
 	var x := r.position.x + 14.0
 	for c in Drapeaux.station(hover, b.country):
 		x += Drapeaux.peindre(_ink, c, Vector2(x, y + 37), 18.0) + 6.0
-	_ink.draw_string(UiKit.font(500), Vector2(x, y + 52), b.country, HORIZONTAL_ALIGNMENT_LEFT, r.end.x - x - 8.0, 19, UiKit.SNOW_SOFT)
+	_ink.draw_string(UiKit.font(500), Vector2(x, y + 52), Langue.t(b.country), HORIZONTAL_ALIGNMENT_LEFT, r.end.x - x - 8.0, 19, UiKit.SNOW_SOFT)
 
 
 func _paint_list(g: Dictionary) -> void:
@@ -563,7 +563,7 @@ func _paint_list(g: Dictionary) -> void:
 	names.sort()
 	if names.size() > 9:
 		var more := names.size() - 8
-		names = names.slice(0, 8) + ["et %d autres" % more]
+		names = names.slice(0, 8) + [Langue.t("et %d autres", more)]
 	var w := 0.0
 	for n: String in names:
 		w = maxf(w, f.get_string_size(n, HORIZONTAL_ALIGNMENT_LEFT, -1, UiKit.T_SMALL).x)

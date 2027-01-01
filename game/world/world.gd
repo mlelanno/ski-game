@@ -36,7 +36,7 @@ static func build(id: String) -> World:
 	Parc.damer(data)
 	var w := World.new()
 	w.station = data
-	for n: Object in [w.terrain, w.forest, w.lifts, w.village, w.props, w.activities, w.water, w.foule, w.trafic, w.eclairage, w.parc, w.gerants]:
+	for n: Object in [w.terrain, w.forest, w.lifts, w.village, w.props, w.activities, w.water, w.foule, w.trafic, w.eclairage, w.gerants, w.parc]:
 		if "solids" in n:         # à déclarer dans la classe : var solids: Solids
 			n.set("solids", w.solids)
 	_noter(0.12, "Relief")
@@ -47,9 +47,9 @@ static func build(id: String) -> World:
 	w.lifts.setup(data)
 	_noter(0.43, "Village")
 	w.village.setup(data)
+	_noter(0.52, "Pistes")
 	w.parc.setup(data)
 	w.props.parc = w.parc
-	_noter(0.52, "Pistes")
 	w.props.kastelberg = w.village.kastelberg
 	w.props.setup(data)
 	w.village.add_solids(w.props.engins)
@@ -76,7 +76,7 @@ static func build(id: String) -> World:
 	w.gerants.foule = w.foule
 	w.gerants.setup(data)
 	_noter(0.93, "Assemblage")
-	for n: Node in [w.terrain, w.forest, w.lifts, w.village, w.props, w.tracks, w.sky, w.snow, w.activities, w.water, w.trafic, w.foule, w.eclairage, w.parc, w.gerants]:
+	for n: Node in [w.terrain, w.forest, w.lifts, w.village, w.props, w.tracks, w.sky, w.snow, w.activities, w.water, w.trafic, w.foule, w.eclairage, w.gerants, w.parc]:
 		w.add_child(n)
 	w.set_quality(Save.settings.quality)
 	w.activities.objets.setup(data)          # en dernier : les rochers viennent d'être inscrits

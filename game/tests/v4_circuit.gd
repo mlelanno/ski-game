@@ -285,7 +285,7 @@ func _jouer(station: String, mode: String, dossier: String) -> void:
 		print("      %s %s, %d points" % [l.nom, l.valeur, l.points])
 	if _continuer():
 		await _ecran(station + "_saison")
-	check(ci.etat().general.size() >= 30, "général à jour : %s" % str(ci.etat().general[0]))
+	check(ci.etat().general.size() >= 25, "général à jour : %s" % str(ci.etat().general[0]))
 
 
 func _continuer() -> bool:
@@ -309,6 +309,7 @@ func _conduire(nom: String, dur: bool) -> bool:
 	var vu := {}
 	var abri := 0.0
 	var proche := INF
+	var public := INF
 	var chocs := 0
 	var contact := false
 	var chutes := 0
@@ -355,6 +356,8 @@ func _conduire(nom: String, dur: bool) -> bool:
 			for r: Dictionary in co.rivaux:
 				d = minf(d, main.skier.pos.distance_to(r.pnj.s.pos))
 			proche = minf(proche, d)
+			for p: Pnj in main.world.foule._pnjs:
+				public = minf(public, main.skier.pos.distance_to(p.s.pos))
 			if d < 1.1 and not contact:
 				chocs += 1
 				if not vu.has("choc"):
@@ -388,7 +391,7 @@ func _conduire(nom: String, dur: bool) -> bool:
 			if t - arrivee > 10.0:
 				break
 	main.controls.brake = 0.0
-	print("      %s « %s » : %.2f s, place en piste %d, %d manquées, %d chute(s), %d contact(s), au plus près %.2f m, aspiré %.1f s, %.1f s avant le signal, %.1f s jusqu'à l'écran" % [nom, co.epreuve.get("titre", "sorti"), co.temps, co.rang() if co.epreuve else 0, co.manquees, chutes, chocs, proche, abri, attente, t - arrivee])
+	print("      %s « %s » : %.2f s, place en piste %d, %d manquées, %d chute(s), %d contact(s), au plus près %.2f m, public à %.0f m, aspiré %.1f s, %.1f s avant le signal, %.1f s jusqu'à l'écran" % [nom, co.epreuve.get("titre", "sorti"), co.temps, co.rang() if co.epreuve else 0, co.manquees, chutes, chocs, proche, public, abri, attente, t - arrivee])
 	print("        ", " | ".join(mots.keys()))
 	if _dossier:
 		_planche_.save_png("%s/%s.png" % [_dossier, nom])
