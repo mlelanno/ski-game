@@ -363,6 +363,15 @@ begin
     DeleteFile(Lien);
 end;
 
+{ Le cache du jeu a des chemins de plus de 260 caractères, que DelTree laisse. }
+procedure Vider(Dossier: String);
+var
+  Code: Integer;
+begin
+  if DirExists(Dossier) and not DelTree(Dossier, True, True, True) then
+    Exec(ExpandConstant('{cmd}'), '/d /c rd /s /q "\\?\' + Dossier + '"', '', SW_HIDE, ewWaitUntilTerminated, Code);
+end;
+
 procedure CurUninstallStepChanged(CurUninstallStep: TUninstallStep);
 var
   Jeu: String;
@@ -385,7 +394,7 @@ begin
   RetirerRaccourci(ExpandConstant('{userdesktop}\Grand Domaine.lnk'));
   RetirerRaccourci(ExpandConstant('{userprograms}\Grand Domaine.lnk'));
   if Effacer then
-    DelTree(Jeu + 'sauvegarde', True, True, True)
+    Vider(Jeu + 'sauvegarde')
   else
-    DelTree(Jeu + 'sauvegarde\cache', True, True, True);
+    Vider(Jeu + 'sauvegarde\cache');
 end;
