@@ -187,7 +187,9 @@ func _relever() -> void:
 		while ligne.size() > 6 and _baisse(ligne, 0) < 3.0:      # on part là où ça glisse, pas sur un replat
 			ligne = ligne.slice(1)
 		ligne = ligne.slice(0, 56)               # trois kilomètres suffisent
-		if parc and parc.has_method("sur_ligne") and parc.sur_ligne(ligne):
+		if parc:
+			ligne = _hors_parc(ligne, parc)
+		if ligne.size() < 7:
 			continue
 		var d := {"nom": r.name, "niveau": r.difficulty, "ligne": ligne, "long": (ligne.size() - 1) * Activities.CHECK,
 			"chute": st.height_at(ligne[0].x, ligne[0].y) - st.height_at(ligne[-1].x, ligne[-1].y)}
@@ -201,6 +203,18 @@ func _relever() -> void:
 		par[r.difficulty].append(d)
 	for n: String in par:
 		par[n].sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return a.note > b.note)
+
+
+## Le plus long morceau de piste sans module de snowpark.
+func _hors_parc(ligne: PackedVector2Array, parc: Object) -> PackedVector2Array:
+	var bon := PackedVector2Array()
+	var a := 0
+	for i in ligne.size():
+		if i == ligne.size() - 1 or parc.sur_ligne(ligne.slice(i, i + 2)):
+			if i - a + 1 > bon.size():
+				bon = ligne.slice(a, i + 1)
+			a = i + 1
+	return bon
 
 
 ## Le programme du jour `j` : cinq épreuves au plus, toutes différentes, départs bien séparés.
@@ -334,8 +348,30 @@ func _tracer(g: String, ou: Variant) -> Dictionary:
 			metres.append(metres[-1] + e.ligne[i].distance_to(e.ligne[i + 1]))
 		e.metres = metres
 		_adversaires(e)
+		if not _nette(e):
+			e = {}
 	_prets[id] = e
 	return e
+
+
+## Dernière vérification une fois tout posé : départ et arrivée dégagés, de la pente devant, pas de dévers en bas.
+func _nette(e: Dictionary) -> bool:
+	if e.genre in ["sauts", "slalom", "vol"]:
+		return true
+	var w := main.world
+	var st := w.station
+	var o: Vector2 = e.depart
+	var c: Vector2 = e.cap
+	if not (Stade.degage(w, o, 1.6, 5.0) and Stade.degage(w, o + c * 10.0, 1.6, 4.0) and Stade.degage(w, o + c * 20.0, 1.6, 4.0)):
+		return false
+	var q := o + c * 25.0
+	if e.genre != "motoneige" and st.height_at(o.x, o.y) - st.height_at(q.x, q.y) < 2.0:
+		return false
+	var b := Vector2(e.arrivee.x, e.arrivee.z)
+	var f := sortie(e)
+	var r := f.orthogonal() * 8.0
+	return Stade.degage(w, b, 2.0, 5.0) and Stade.degage(w, b + f * 15.0, 1.6, 3.0) \
+			and absf(st.height_at(b.x + r.x, b.y + r.y) - st.height_at(b.x - r.x, b.y - r.y)) < 16.0 * 0.29
 
 
 ## Mètres perdus d'un point de passage au suivant.
@@ -588,6 +624,9 @@ func _slalom(i: int) -> Dictionary:
 		long += ligne[-1].distance_to(ligne[-2])
 		if _court > 0.0 and long > _court:
 			break
+	var parc: Object = main.world.get("parc")
+	if parc and parc.sur_ligne(ligne):
+		return {}
 	if portes.is_empty() or st.height_at(ligne[0].x, ligne[0].y) - portes[-1].p.y < long * 0.18:
 		return {}                             # trop plat : on y pousserait sur les bâtons
 	var axe := PackedVector2Array([ligne[0]])
@@ -1438,6 +1477,8 @@ func _mener_rivaux(delta: float) -> void:
 				p.voie = r.voie + 2.0 * sin(float(r.d) / 58.0 * TAU + r.rang * 1.7) * clampf(float(r.d) / 60.0, 0.0, 1.0)
 			p.glisse = Tuning.by_hardness(Tuning.GLIDE, neige.hardness) + Tuning.WET_GLIDE * float(neige.wet)
 			p.air = lerpf(Tuning.AIR_STAND, Tuning.AIR_TUCK, clampf(_posture(r.rang), 0.0, 1.0)) * (1.0 - ABRI * float(_abrite(p.s.pos, p.s.vel, p)))
+			if epreuve.genre == "course":     # en schuss la vitesse visée ne freine personne : le niveau joue sur l'air
+				p.air /= pow(RYTHMES[niveau()] * float(r.qui.get("rythme", 0.98 - 0.012 * int(r.rang))), 2.0)
 			p.croisiere = b[clampi(int(part * b.size()) + int(p.v * 0.05), 0, b.size() - 1)] * RYTHMES[niveau()] * float(r.qui.get("rythme", 0.98 - 0.012 * int(r.rang))) * minf(Identites.rythme(r.qui.id, part), 1.03)
 
 

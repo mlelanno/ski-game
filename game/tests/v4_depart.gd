@@ -2,7 +2,7 @@ extends "res://tests/ui_check.gd"
 ## Le départ des épreuves : poussée, synchronisation, rivaux, et planche vue de côté.
 ## godot --fixed-fps 60 --path game res://tests/v4_depart.tscn -- <station> <genre> [image.png]
 
-const INSTANTS := [-1.6, -0.25, 0.10, 0.22, 0.34, 0.50, 0.75, 1.1, 1.5, 2.0, 2.6, 3.4]
+const INSTANTS := [-1.6, -0.25, 0.10, 0.22, 0.34, 0.50, 0.75, 1.1, 1.5, 2.0, 2.5, 3.0]
 
 var _cote := false
 var _fixe: Array = []
