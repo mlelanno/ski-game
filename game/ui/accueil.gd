@@ -148,8 +148,9 @@ class Carte extends Button:
 		_dossard.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		_ligne.add_child(_dossard)
 		_ligne.resized.connect(func() -> void:
-			custom_minimum_size.x = _ligne.size.x + 56.0
-			size.x = custom_minimum_size.x)
+			custom_minimum_size = Vector2(_ligne.size.x + 56.0, maxf(84.0, _ligne.size.y + 20.0))      # le chinois est plus haut
+			size = custom_minimum_size
+			_ligne.position.y = (size.y - _ligne.size.y) * 0.5)
 		mouse_entered.connect(grab_focus)
 		focus_entered.connect(_teindre.bind(true))
 		focus_exited.connect(_teindre.bind(false))

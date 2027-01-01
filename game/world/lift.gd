@@ -451,12 +451,14 @@ static func type_label(d: Dictionary) -> String:
 
 ## Le type précède le nom, sauf si le nom le dit déjà, en français ou dans la langue du pays.
 func title() -> String:
+	if info.name == "":
+		return "%s %d" % [Langue.t(type_label(info)), index + 1]
 	var bas := name.to_lower()
 	var genre := type_label(info)
 	for mot: String in [genre.to_lower().left(5)] + TYPE_WORDS:
 		if bas.contains(mot):
 			return name
-	return "%s %s" % [genre, name]
+	return Langue.t("{genre} {nom}", {genre = Langue.t(genre), nom = name})
 
 
 ## Vitesse à la distance `d`, rapportée à la vitesse de ligne : on ralentit en gare.

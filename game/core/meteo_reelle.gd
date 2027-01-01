@@ -201,11 +201,11 @@ func appliquer(w: World, r: Dictionary, mois := 0) -> void:
 	sky.reel = ligne
 	sky.auto_weather = false
 	sky.weather = r.temps
-	var ciel := "nuages %d %%, vent %d km/h" % [roundi(r.nuages * 100.0), roundi(r.vent * 3.6)]
+	var ciel := Langue.t("nuages %d %%, vent %d km/h", [roundi(r.nuages * 100.0), roundi(r.vent * 3.6)])
 	if ferme:
-		_dire("Météo réelle : ciel et vent", "Été là-bas : la neige reste celle du jeu, %s." % ciel)
+		_dire("Météo réelle : ciel et vent", Langue.t("Été là-bas : la neige reste celle du jeu, %s.", ciel))
 	else:
-		_dire("Météo réelle", "%d °C, %s%s." % [roundi(r.degres), ciel, ", %s cm de neige au sol" % roundi(r.sol * 100.0) if r.sol >= 0.0 else ""])
+		_dire("Météo réelle", Langue.t("%d °C, %s, %d cm de neige au sol.", [roundi(r.degres), ciel, roundi(r.sol * 100.0)]) if r.sol >= 0.0 else Langue.t("%d °C, %s.", [roundi(r.degres), ciel]))
 
 
 ## Heure de la station en ce moment, 0..24.

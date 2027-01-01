@@ -75,7 +75,7 @@ func _reponse(result: int, code: int, _h: PackedStringArray, body: PackedByteArr
 			taille = int(f.get("size", 0))
 			_empreinte = str(f.get("digest", "")).trim_prefix("sha256:").to_lower()
 	if _url == "" or _empreinte.length() != 64:
-		echec.emit("La version %s n'est pas encore téléchargeable." % version)
+		echec.emit(Langue.t("La version %s n'est pas encore téléchargeable.", version))
 		return
 	trouvee.emit(version, str(d.get("body", "")), taille)
 

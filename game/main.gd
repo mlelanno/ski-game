@@ -593,7 +593,7 @@ func _update_prompt() -> void:
 		return
 	var ici := courses.inscription()
 	if not ici.is_empty():
-		hud.prompt("interact", "S'inscrire et partir : %s" % ici.titre)
+		hud.prompt("interact", Langue.t("S'inscrire et partir : %s", Langue.t(ici.titre)))
 		return
 	var near := world.lifts.nearest_station(skier.pos, skier.forward())
 	if near.is_empty() or skier.speed() > 9.0 or skier.airborne or courses.phase != Courses.Phase.LIBRE:
@@ -601,9 +601,9 @@ func _update_prompt() -> void:
 		return
 	var l: Lift = near.lift
 	if _needs_skis(l):
-		hud.prompt("walk", "Rechausser pour prendre %s" % l.title())
+		hud.prompt("walk", Langue.t("Rechausser pour prendre %s", l.title()))
 		return
-	hud.prompt("interact", "%s %s" % ["Monter :" if near.end == 0 else "Descendre :", l.title()])
+	hud.prompt("interact", Langue.t("Monter : %s" if near.end == 0 else "Descendre : %s", l.title()))
 
 
 func _needs_skis(l: Lift) -> bool:
@@ -974,7 +974,7 @@ func _count_fps(delta: float) -> void:
 	_fps_count += 1
 	if _fps_time < 0.5:
 		return
-	_fps.text = "%d images/s" % roundi(_fps_count / _fps_time)
+	_fps.text = Langue.t("%d images/s", roundi(_fps_count / _fps_time))
 	_fps_time = 0.0
 	_fps_count = 0
 

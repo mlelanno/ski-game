@@ -14,6 +14,7 @@ const POLICES := {"SofiaSans": "NotoSansSC-500", "SofiaSans-Italic": "NotoSansSC
 
 static var actuelle := "fr"
 static var _chargees: Array[Translation] = []
+static var _tenues: Array[FontFile] = []      ## gardées en mémoire : rechargée, une police perdrait son secours
 
 
 ## Change la langue tout de suite, partout. Vide : celle de Windows.
@@ -115,5 +116,9 @@ static func _remplir(texte: String, valeurs: Variant) -> String:
 
 ## Chinois : une police de secours sous les nôtres. Le reste (noms tapés) vient des polices de Windows.
 static func _polices() -> void:
+	if _tenues:
+		return
 	for f: String in POLICES:
-		(load("res://fonts/%s.ttf" % f) as FontFile).fallbacks = [load("res://fonts/%s.ttf" % POLICES[f])]
+		var p: FontFile = load("res://fonts/%s.ttf" % f)
+		p.fallbacks = [load("res://fonts/%s.ttf" % POLICES[f])]
+		_tenues.append(p)

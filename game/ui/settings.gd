@@ -181,7 +181,7 @@ class ImagePage extends Page:
 				d.value = 0.0
 			d.queue_redraw()
 		var own := Graphics.customized()
-		_quality.suffix = " (ajustée)" if own else ""
+		_quality.suffix = "%s (ajustée)" if own else ""
 		_quality.queue_redraw()
 		_clear.visible = own
 
@@ -372,7 +372,7 @@ class KeysPage extends Page:
 			names.append(Langue.t(GameInput.ACTIONS[m]))
 		var dit := Langue.t("%s : touches d'origine.", [Langue.t(GameInput.ACTIONS[action])])
 		if not names.is_empty():
-			dit += " " + Langue.t("Échange fait avec : %s.", [", ".join(names)])
+			dit = Langue.t("%s : touches d'origine. Échange fait avec : %s.", [Langue.t(GameInput.ACTIONS[action]), ", ".join(names)])
 		_done(dit)
 
 

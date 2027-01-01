@@ -32,6 +32,7 @@ const RELIEF := {
 	"fabdem": "Neal et Hawker (2023), FABDEM V1-2, CC BY-NC-SA 4.0, usage non commercial. doi.org/10.5523/bris.s5hqmjcdj8yo2ibzi9b4ew3sn",
 }
 const GAME_CREDITS := [
+	["Police chinoise", "Noto Sans SC, Google et Adobe, licence SIL OFL 1.1"],
 	["Drapeaux", "flag-icons, © 2013 Panayiotis Lipiridis, licence MIT."],
 	["Moteur", "Godot Engine, licence MIT. godotengine.org"],
 	["Polices", "Sofia Sans, © The Sofia Sans Project Authors, SIL Open Font License 1.1"],

@@ -1,0 +1,7609 @@
+msgid ""
+msgstr ""
+"Language: zh\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Plural-Forms: nplurals=1; plural=0;\n"
+
+#: activities/activities.gd
+msgid "Pistes descendues"
+msgstr "滑过的雪道"
+
+#: activities/activities.gd
+msgid "Remontées empruntées"
+msgstr "乘过的缆车"
+
+#: activities/activities.gd
+msgid "Lieux découverts"
+msgstr "发现的地点"
+
+#: activities/activities.gd
+msgid "Bonshommes de neige"
+msgstr "雪人"
+
+#: activities/activities.gd
+msgid "Slaloms terminés"
+msgstr "完成的回转赛"
+
+#: activities/activities.gd
+msgid "Animaux photographiés"
+msgstr "拍到的动物"
+
+#: activities/activities.gd
+msgid "Sommet découvert"
+msgstr "发现山顶"
+
+#: activities/activities.gd
+msgid "Refuge découvert"
+msgstr "发现山间小屋"
+
+#: activities/activities.gd
+msgid "Restaurant découvert"
+msgstr "发现餐厅"
+
+#: activities/activities.gd
+msgid "Panorama découvert"
+msgstr "发现观景点"
+
+#: activities/activities.gd
+msgid "Cascade découverte"
+msgstr "发现瀑布"
+
+#: activities/activities.gd
+msgid "Glacier découvert"
+msgstr "发现冰川"
+
+#: activities/activities.gd
+msgid "Chapelle découverte"
+msgstr "发现小教堂"
+
+#: activities/activities.gd
+msgid "En souvenir. Suis sa trace."
+msgstr "谨此纪念。跟着这道雪痕滑吧。"
+
+#: activities/activities.gd
+msgid "Suis sa trace ou prends une photo."
+msgstr "跟着雪痕滑，或者拍张照。"
+
+#: activities/activities.gd
+msgid "Dans la collection"
+msgstr "已加入收藏"
+
+#: activities/activities.gd
+msgid "Objectif atteint"
+msgstr "目标达成"
+
+#: activities/activities.gd
+msgid "Repère atteint"
+msgstr "已到达标记点"
+
+#: activities/activities.gd
+msgid "Pose le suivant sur le plan."
+msgstr "在雪道图上放下一个吧。"
+
+#: activities/activities.gd
+msgid "Piste descendue"
+msgstr "雪道已滑完"
+
+#: activities/activities.gd
+msgid "Lieu découvert"
+msgstr "发现新地点"
+
+#: activities/activities.gd
+msgid "Objet rare"
+msgstr "稀有物品"
+
+#: activities/activities.gd
+msgid "%s, %d sur %d ici"
+msgstr "%s，此处 %d / %d"
+
+#: activities/activities.gd
+msgid "Bonhomme de neige trouvé"
+msgstr "找到雪人"
+
+#: activities/activities.gd ui/collection.gd ui/courses_ui.gd ui/screens.gd
+msgid "%d sur %d"
+msgstr "%d / %d"
+
+#: activities/activities.gd
+msgid "Passe entre les piquets, à ton rythme."
+msgstr "从旗杆之间滑过，按自己的节奏来。"
+
+#: activities/activities.gd
+msgid "Slalom abandonné"
+msgstr "回转赛已放弃"
+
+#: activities/activities.gd
+msgid "Tu peux repartir du portique quand tu veux."
+msgstr "随时可以从起点门重新出发。"
+
+#: activities/activities.gd
+msgid "Slalom parfait"
+msgstr "完美回转"
+
+#: activities/activities.gd
+msgid "Slalom terminé"
+msgstr "回转赛完成"
+
+#: activities/activities.gd
+msgid "%d portes sur %d"
+msgstr "旗门 %d / %d"
+
+#: activities/activities.gd
+msgid "Belle rencontre"
+msgstr "美好的邂逅"
+
+#: activities/activities.gd
+msgid "Tu as photographié %s."
+msgstr "你拍到了%s。"
+
+#: activities/activities.gd
+msgid "%.1f s en l'air, rotation %d°"
+msgstr "滞空 %.1f 秒，旋转 %d°"
+
+#: activities/activities.gd activities/courses.gd
+msgid "%.1f s en l'air"
+msgstr "滞空 %.1f 秒"
+
+#: activities/activities.gd
+msgid "Plus long saut ici"
+msgstr "此处最长跳跃"
+
+#: activities/concours.gd
+msgid "Difficulté"
+msgstr "难度"
+
+#: activities/concours.gd
+msgid "Hauteur et variété"
+msgstr "高度与多样性"
+
+#: activities/concours.gd
+msgid "Réception"
+msgstr "落地"
+
+#: activities/concours.gd
+msgid "Passage %d sur %d"
+msgstr "第 %d 轮，共 %d 轮"
+
+#: activities/concours.gd
+msgid "Prêt au départ"
+msgstr "准备出发"
+
+#: activities/concours.gd
+msgid "Concours abandonné"
+msgstr "比赛已放弃"
+
+#: activities/concours.gd
+msgid "Tu peux le relancer depuis le programme."
+msgstr "可以从赛程中重新开始。"
+
+#: activities/concours.gd
+msgid "Passage %d"
+msgstr "第 %d 轮"
+
+#: activities/concours.gd
+msgid "%.1f m de haut"
+msgstr "高 %.1f 米"
+
+#: activities/concours.gd
+msgid "sur 100"
+msgstr "满分 100"
+
+#: activities/concours.gd
+msgid "Dossard %d"
+msgstr "%d 号"
+
+#: activities/concours.gd
+msgid "Chute"
+msgstr "摔倒"
+
+#: activities/concours.gd
+msgid "%s : passer"
+msgstr "%s：跳过"
+
+#: activities/concours.gd
+msgid "Juge %d"
+msgstr "裁判 %d"
+
+#: activities/concours.gd activities/courses.gd
+msgid "%d sur 100"
+msgstr "%d / 100"
+
+#: activities/concours.gd
+msgid "Aucune figure lancée d'un tremplin."
+msgstr "没有在跳台上完成动作。"
+
+#: activities/concours.gd
+msgid "Une chute coûte plus de la moitié de la note."
+msgstr "摔倒会扣掉一半以上的分数。"
+
+#: activities/concours.gd
+msgid "Meilleure note : %d.   %s : continuer"
+msgstr "最高分：%d。   %s：继续"
+
+#: activities/courses.gd
+msgid "Descente chronométrée"
+msgstr "计时滑降"
+
+#: activities/courses.gd
+msgid "Franchis les portes jusqu'à l'arrivée. Une porte manquée coûte 5 s."
+msgstr "穿过旗门直到终点。漏过一个旗门加 5 秒。"
+
+#: activities/courses.gd activities/identites.gd data/legendes.json data/materiel.json
+msgid "Slalom"
+msgstr "回转"
+
+#: activities/courses.gd
+msgid "Passe entre les piquets. Une porte manquée coûte 3 s."
+msgstr "从旗杆之间滑过。漏过一个旗门加 3 秒。"
+
+#: activities/courses.gd activities/identites.gd
+msgid "Slalom géant"
+msgstr "大回转"
+
+#: activities/courses.gd
+msgid "De grands virages de porte en porte. Une porte manquée coûte 3 s."
+msgstr "在旗门之间做大弯。漏过一个旗门加 3 秒。"
+
+#: activities/courses.gd
+msgid "Slalom parallèle"
+msgstr "平行回转"
+
+#: activities/courses.gd
+msgid "Deux tracés côte à côte, un adversaire. Une porte manquée coûte 3 s."
+msgstr "两条赛道并排，一名对手。漏过一个旗门加 3 秒。"
+
+#: activities/courses.gd activities/identites.gd
+msgid "Course en ligne"
+msgstr "集体出发赛"
+
+#: activities/courses.gd
+msgid "Sept adversaires partent avec toi. Une porte manquée coûte 5 s."
+msgstr "七名对手与你同时出发。漏过一个旗门加 5 秒。"
+
+#: activities/courses.gd
+msgid "Freeride à points"
+msgstr "自由滑计分赛"
+
+#: activities/courses.gd
+msgid "Ligne libre jusqu'à l'arrivée. Pente, fluidité, sauts et contrôle font une note sur 100. Une chute coûte cher."
+msgstr "自选路线滑到终点。坡度、流畅度、跳跃和控制合计 100 分。摔倒扣分很重。"
+
+#: activities/courses.gd
+msgid "Montée à motoneige"
+msgstr "雪地摩托爬坡"
+
+#: activities/courses.gd
+msgid "Remonte la piste en motoneige, de porte en porte. Une porte manquée coûte 5 s."
+msgstr "骑雪地摩托沿雪道而上，逐个穿过旗门。漏过一个旗门加 5 秒。"
+
+#: activities/courses.gd
+msgid "Concours de sauts"
+msgstr "跳跃比赛"
+
+#: activities/courses.gd
+msgid "Deux minutes : le temps en l'air et les rotations donnent des points. Une chute n'en donne pas."
+msgstr "两分钟内，滞空时间和旋转都能得分。摔倒不得分。"
+
+#: activities/courses.gd
+msgid "Descente aux flambeaux"
+msgstr "火炬滑行"
+
+#: activities/courses.gd
+msgid "De nuit, suis les flambeaux avec le groupe. Seul le nombre de portes compte."
+msgstr "夜里跟着队伍沿火炬滑行。只计算穿过的旗门数。"
+
+#: activities/courses.gd
+msgid "Vol balisé"
+msgstr "定点飞行"
+
+#: activities/courses.gd
+msgid "Sors la voile face à la pente, puis passe dans les anneaux."
+msgstr "面朝下坡展开伞翼，然后穿过圆环。"
+
+#: activities/courses.gd
+msgid "Facile"
+msgstr "简单"
+
+#: activities/courses.gd ui/courses_ui.gd ui/map_view.gd ui/settings.gd
+msgid "Moyen"
+msgstr "中等"
+
+#: activities/courses.gd
+msgid "Difficile"
+msgstr "困难"
+
+#: activities/courses.gd
+msgid "Bronze"
+msgstr "铜牌"
+
+#: activities/courses.gd
+msgid "Argent"
+msgstr "银牌"
+
+#: activities/courses.gd
+msgid "Or"
+msgstr "金牌"
+
+#: activities/courses.gd ui/courses_ui.gd ui/direct.gd
+msgid "%d points"
+msgstr "%d 分"
+
+#: activities/courses.gd
+msgid "%d portes"
+msgstr "%d 个旗门"
+
+#: activities/courses.gd
+msgid "%d balises"
+msgstr "%d 个标记"
+
+#: activities/courses.gd
+msgid "Annulée : risque d'avalanche %d sur 5."
+msgstr "已取消：雪崩危险等级 %d / 5。"
+
+#: activities/courses.gd
+msgid "Épreuve abandonnée"
+msgstr "项目已放弃"
+
+#: activities/courses.gd
+msgid "Tu peux la relancer depuis le programme."
+msgstr "可以从赛程中重新开始。"
+
+#: activities/courses.gd
+msgid "Arrivée manquée"
+msgstr "错过终点"
+
+#: activities/courses.gd
+msgid "Tu es passé trop bas. Relance l'épreuve pour réessayer."
+msgstr "你滑过头了。重新开始再试一次吧。"
+
+#: activities/courses.gd
+msgid "Ligne et pente"
+msgstr "路线与坡度"
+
+#: activities/courses.gd ui/replay_view.gd
+msgid "Fluidité"
+msgstr "流畅度"
+
+#: activities/courses.gd activities/identites.gd player/gear_stats.gd
+msgid "Sauts"
+msgstr "跳跃"
+
+#: activities/courses.gd
+msgid "Contrôle"
+msgstr "控制"
+
+#: activities/courses.gd
+msgid "+ %d points"
+msgstr "+ %d 分"
+
+#: activities/courses.gd
+msgid "ARRIVÉE"
+msgstr "终点"
+
+#: activities/courses.gd
+msgid "Épreuves du jour"
+msgstr "今日赛事"
+
+#: activities/courses.gd
+msgid "%s, %s. Voir le carnet."
+msgstr "%s，%s。请看手账。"
+
+#: activities/identites.gd
+msgid "Régulier"
+msgstr "稳健型"
+
+#: activities/identites.gd
+msgid "Risque-tout"
+msgstr "敢拼型"
+
+#: activities/identites.gd
+msgid "Finisseur"
+msgstr "后程型"
+
+#: activities/identites.gd
+msgid "Départ canon"
+msgstr "起步型"
+
+#: activities/identites.gd
+msgid "Stratège"
+msgstr "战术型"
+
+#: activities/identites.gd
+msgid "Nerveux"
+msgstr "紧张型"
+
+#: activities/identites.gd data/legendes.json
+msgid "Descente"
+msgstr "滑降"
+
+#: activities/identites.gd ui/wardrobe.gd
+msgid "Freeride"
+msgstr "自由滑"
+
+#: activities/identites.gd core/save.gd
+msgid "Toi"
+msgstr "你"
+
+#: activities/identites.gd
+msgid "Première rencontre avec toi."
+msgstr "与你首次交手。"
+
+#: activities/identites.gd
+msgid "Duels : égalité, %d partout."
+msgstr "对决：%d 平。"
+
+#: activities/identites.gd
+msgid "Duels : %s mène %d à %d."
+msgstr "对决：%s 以 %d 比 %d 领先。"
+
+#: activities/identites.gd
+msgid "Duels : tu mènes %d à %d."
+msgstr "对决：你以 %d 比 %d 领先。"
+
+#: activities/legendes.gd
+msgid "grand beau"
+msgstr "晴天"
+
+#: activities/legendes.gd
+msgid "ciel voilé"
+msgstr "薄云"
+
+#: activities/legendes.gd
+msgid "mer de nuages"
+msgstr "云海"
+
+#: activities/legendes.gd
+msgid "vent fort"
+msgstr "大风"
+
+#: activities/legendes.gd
+msgid "Entre %d h et %d h, par %s."
+msgstr "%d 点到 %d 点之间，天气：%s。"
+
+#: activities/legendes.gd
+msgid " ou "
+msgstr "或"
+
+#: activities/objectifs.gd
+msgid "%.1f sur %d s"
+msgstr "%.1f / %d 秒"
+
+#: activities/objectifs.gd
+msgid "%s sur %s"
+msgstr "%s / %s"
+
+#: activities/secours.gd data/materiel.json
+msgid "Sac airbag"
+msgstr "雪崩气囊背包"
+
+#: activities/secours.gd
+msgid "Exercice de recherche au DVA"
+msgstr "信标搜索练习"
+
+#: activities/secours.gd
+msgid "Un skieur est enseveli"
+msgstr "有滑雪者被埋"
+
+#: activities/secours.gd
+msgid "Cherche-le au DVA. Moins de 10 minutes."
+msgstr "用信标找到他。限时 10 分钟以内。"
+
+#: activities/secours.gd
+msgid "Exercice DVA"
+msgstr "信标练习"
+
+#: activities/secours.gd
+msgid "Un mannequin est enfoui dans la neige remuée. Moins de 10 minutes."
+msgstr "翻动过的雪里埋着一个假人。限时 10 分钟以内。"
+
+#: activities/secours.gd
+msgid "Recherche terminée"
+msgstr "搜索结束"
+
+#: activities/secours.gd
+msgid "Le mannequin reste sur place, reviens quand tu veux."
+msgstr "假人会留在原地，随时可以回来。"
+
+#: activities/secours.gd
+msgid "Les secours prennent le relais."
+msgstr "救援队接手了。"
+
+#: activities/secours.gd
+msgid "Sonder"
+msgstr "插探杆"
+
+#: activities/secours.gd
+msgid "Maintenir pour pelleter"
+msgstr "按住铲雪"
+
+#: activities/secours.gd
+msgid "Touché"
+msgstr "碰到了"
+
+#: activities/secours.gd
+msgid "Laisse la sonde en place et pellette."
+msgstr "把探杆留在原处，开始挖。"
+
+#: activities/secours.gd
+msgid "En %d minute."
+msgid_plural "En %d minutes."
+msgstr[0] "用时 %d 分钟。"
+
+#: activities/secours.gd
+msgid "Mannequin dégagé"
+msgstr "假人已挖出"
+
+#: activities/secours.gd
+msgid "Vise moins de 10."
+msgstr "争取 10 分钟以内。"
+
+#: activities/secours.gd
+msgid "Skieur sauvé"
+msgstr "滑雪者获救"
+
+#: activities/secours.gd
+msgid "Skieur dégagé"
+msgstr "滑雪者已挖出"
+
+#: activities/secours.gd
+msgid "Les secours le prennent en charge."
+msgstr "救援队正在照顾他。"
+
+#: activities/secours.gd
+msgid "Enseveli"
+msgstr "被埋"
+
+#: activities/secours.gd
+msgid "Les secours te localisent au DVA."
+msgstr "救援队正用信标定位你。"
+
+#: activities/secours.gd
+msgid "Dégagé par les secours"
+msgstr "被救援队挖出"
+
+#: activities/secours.gd
+msgid "Tu peux repartir."
+msgstr "可以继续了。"
+
+#: activities/secours.gd
+msgid "RISQUE D'AVALANCHE"
+msgstr "雪崩危险"
+
+#: activities/secours.gd
+msgid "Estimation du jeu"
+msgstr "游戏内估算"
+
+#: activities/secours.gd
+msgid "PARC DVA"
+msgstr "信标训练场"
+
+#: activities/secours.gd
+msgid "Entraînement à la recherche"
+msgstr "搜索训练"
+
+#: activities/secours.gd
+msgid "Tous versants"
+msgstr "所有坡向"
+
+#: activities/secours.gd
+msgid "Versants : %s"
+msgstr "坡向：%s"
+
+#: audio/sfx.gd ui/replay_view.gd
+msgid "Glisse"
+msgstr "滑行"
+
+#: audio/sfx.gd ui/replay_view.gd
+msgid "Ambiance"
+msgstr "环境"
+
+#: audio/sfx.gd player/motoneige.gd player/parapente.gd ui/replay_view.gd
+msgid "Effets"
+msgstr "音效"
+
+#: audio/sfx.gd ui/replay_view.gd ui/settings.gd
+msgid "Musique"
+msgstr "音乐"
+
+#: core/controls.gd ui/hud.gd
+msgid "Prendre de la vitesse"
+msgstr "加速"
+
+#: core/controls.gd ui/hud.gd
+msgid "Freiner"
+msgstr "刹车"
+
+#: core/controls.gd
+msgid "Tourner à gauche"
+msgstr "左转"
+
+#: core/controls.gd
+msgid "Tourner à droite"
+msgstr "右转"
+
+#: core/controls.gd
+msgid "Sauter"
+msgstr "跳跃"
+
+#: core/controls.gd
+msgid "Remontée, action"
+msgstr "缆车、互动"
+
+#: core/controls.gd ui/hud.gd
+msgid "Peaux de phoque"
+msgstr "止滑带"
+
+#: core/controls.gd
+msgid "Enlever ou remettre les skis"
+msgstr "脱下或穿上雪板"
+
+#: core/controls.gd player/engins.gd player/motoneige.gd
+msgid "Motoneige"
+msgstr "雪地摩托"
+
+#: core/controls.gd player/parapente.gd
+msgid "Parapente"
+msgstr "滑翔伞"
+
+#: core/controls.gd
+msgid "En l'air : attraper un ski"
+msgstr "空中：抓板"
+
+#: core/controls.gd
+msgid "En l'air : autre grab"
+msgstr "空中：另一种抓板"
+
+#: core/controls.gd
+msgid "Lampe frontale"
+msgstr "头灯"
+
+#: core/controls.gd
+msgid "Déclencher le sac airbag"
+msgstr "打开雪崩气囊"
+
+#: core/controls.gd
+msgid "Revenir sur la piste"
+msgstr "回到雪道"
+
+#: core/controls.gd ui/hud.gd
+msgid "Changer de vue"
+msgstr "切换视角"
+
+#: core/controls.gd ui/screens.gd
+msgid "Plan des pistes"
+msgstr "雪道图"
+
+#: core/controls.gd ui/menu.gd ui/screens.gd
+msgid "Carnet"
+msgstr "手账"
+
+#: core/controls.gd
+msgid "Photo"
+msgstr "拍照"
+
+#: core/controls.gd ui/screens.gd
+msgid "Revoir et filmer"
+msgstr "回放与摄像"
+
+#: core/controls.gd
+msgid "Revoir les conseils"
+msgstr "重新查看提示"
+
+#: core/controls.gd ui/replay_view.gd ui/screens.gd
+msgid "Pause"
+msgstr "暂停"
+
+#: core/controls.gd
+msgctxt "touche"
+msgid "Espace"
+msgstr "空格"
+
+#: core/controls.gd
+msgctxt "touche"
+msgid "Échap"
+msgstr "Esc"
+
+#: core/controls.gd
+msgctxt "touche"
+msgid "Tab"
+msgstr "Tab"
+
+#: core/controls.gd
+msgctxt "touche"
+msgid "Entrée"
+msgstr "回车"
+
+#: core/controls.gd
+msgctxt "touche"
+msgid "Entrée pavé"
+msgstr "小键盘回车"
+
+#: core/controls.gd
+msgctxt "touche"
+msgid "Retour"
+msgstr "退格"
+
+#: core/controls.gd
+msgctxt "touche"
+msgid "Maj"
+msgstr "Shift"
+
+#: core/controls.gd
+msgctxt "touche"
+msgid "Ctrl"
+msgstr "Ctrl"
+
+#: core/controls.gd
+msgctxt "touche"
+msgid "Alt"
+msgstr "Alt"
+
+#: core/controls.gd
+msgctxt "touche"
+msgid "Windows"
+msgstr "Windows"
+
+#: core/controls.gd
+msgctxt "touche"
+msgid "Verr. maj"
+msgstr "大写锁定"
+
+#: core/controls.gd
+msgctxt "touche"
+msgid "Gauche"
+msgstr "左"
+
+#: core/controls.gd
+msgctxt "touche"
+msgid "Droite"
+msgstr "右"
+
+#: core/controls.gd
+msgctxt "touche"
+msgid "Haut"
+msgstr "上"
+
+#: core/controls.gd
+msgctxt "touche"
+msgid "Bas"
+msgstr "下"
+
+#: core/controls.gd
+msgctxt "touche"
+msgid "Suppr"
+msgstr "Delete"
+
+#: core/controls.gd
+msgctxt "touche"
+msgid "Inser"
+msgstr "Insert"
+
+#: core/controls.gd
+msgctxt "touche"
+msgid "Début"
+msgstr "Home"
+
+#: core/controls.gd
+msgctxt "touche"
+msgid "Fin"
+msgstr "End"
+
+#: core/controls.gd
+msgctxt "touche"
+msgid "Page haut"
+msgstr "Page Up"
+
+#: core/controls.gd
+msgctxt "touche"
+msgid "Page bas"
+msgstr "Page Down"
+
+#: core/controls.gd
+msgctxt "touche"
+msgid "Impr. écran"
+msgstr "截屏键"
+
+#: core/controls.gd
+msgctxt "touche"
+msgid "Verr. num"
+msgstr "数字锁定"
+
+#: core/controls.gd
+msgctxt "touche"
+msgid "Arrêt défil."
+msgstr "滚动锁定"
+
+#: core/controls.gd
+msgctxt "touche"
+msgid "Pause"
+msgstr "Pause"
+
+#: core/controls.gd
+msgctxt "touche"
+msgid "Menu"
+msgstr "菜单"
+
+#: core/controls.gd
+msgctxt "touche"
+msgid "Pavé +"
+msgstr "小键盘 +"
+
+#: core/controls.gd
+msgctxt "touche"
+msgid "Pavé -"
+msgstr "小键盘 -"
+
+#: core/controls.gd
+msgctxt "touche"
+msgid "Pavé *"
+msgstr "小键盘 *"
+
+#: core/controls.gd
+msgctxt "touche"
+msgid "Pavé /"
+msgstr "小键盘 /"
+
+#: core/controls.gd
+msgctxt "touche"
+msgid "Pavé ."
+msgstr "小键盘 ."
+
+#: core/controls.gd
+msgctxt "touche"
+msgid "Clic gauche"
+msgstr "鼠标左键"
+
+#: core/controls.gd
+msgctxt "touche"
+msgid "Clic droit"
+msgstr "鼠标右键"
+
+#: core/controls.gd
+msgctxt "touche"
+msgid "Clic molette"
+msgstr "鼠标中键"
+
+#: core/controls.gd
+msgctxt "touche"
+msgid "Souris 4"
+msgstr "鼠标 4"
+
+#: core/controls.gd
+msgctxt "touche"
+msgid "Souris 5"
+msgstr "鼠标 5"
+
+#: core/controls.gd
+msgctxt "touche"
+msgid "Vue"
+msgstr "视图"
+
+#: core/controls.gd
+msgctxt "touche"
+msgid "Guide"
+msgstr "主页键"
+
+#: core/controls.gd
+msgctxt "touche"
+msgid "Croix haut"
+msgstr "十字键上"
+
+#: core/controls.gd
+msgctxt "touche"
+msgid "Croix bas"
+msgstr "十字键下"
+
+#: core/controls.gd
+msgctxt "touche"
+msgid "Croix gauche"
+msgstr "十字键左"
+
+#: core/controls.gd
+msgctxt "touche"
+msgid "Croix droite"
+msgstr "十字键右"
+
+#: core/controls.gd
+msgctxt "touche"
+msgid "Partage"
+msgstr "分享"
+
+#: core/controls.gd
+msgctxt "touche"
+msgid "Croix"
+msgstr "叉键"
+
+#: core/controls.gd
+msgctxt "touche"
+msgid "Rond"
+msgstr "圆圈键"
+
+#: core/controls.gd
+msgctxt "touche"
+msgid "Carré"
+msgstr "方块键"
+
+#: core/controls.gd
+msgctxt "touche"
+msgid "Triangle"
+msgstr "三角键"
+
+#: core/controls.gd
+msgctxt "touche"
+msgid "Create"
+msgstr "Create"
+
+#: core/controls.gd
+msgctxt "touche"
+msgid "Options"
+msgstr "Options"
+
+#: core/controls.gd
+msgctxt "touche"
+msgid "Flèche haut"
+msgstr "上方向键"
+
+#: core/controls.gd
+msgctxt "touche"
+msgid "Flèche bas"
+msgstr "下方向键"
+
+#: core/controls.gd
+msgctxt "touche"
+msgid "Flèche gauche"
+msgstr "左方向键"
+
+#: core/controls.gd
+msgctxt "touche"
+msgid "Flèche droite"
+msgstr "右方向键"
+
+#: core/controls.gd
+msgctxt "touche"
+msgid "Micro"
+msgstr "麦克风"
+
+#: core/controls.gd
+msgctxt "touche"
+msgid "Stick gauche"
+msgstr "摇杆左"
+
+#: core/controls.gd
+msgctxt "touche"
+msgid "Stick droite"
+msgstr "摇杆右"
+
+#: core/controls.gd
+msgctxt "touche"
+msgid "Stick haut"
+msgstr "摇杆上"
+
+#: core/controls.gd
+msgctxt "touche"
+msgid "Stick bas"
+msgstr "摇杆下"
+
+#: core/controls.gd
+msgctxt "touche"
+msgid "Souris %d"
+msgstr "鼠标 %d"
+
+#: core/controls.gd
+msgctxt "touche"
+msgid "Pavé %d"
+msgstr "小键盘 %d"
+
+#: core/controls.gd
+msgctxt "touche"
+msgid "Axe %d"
+msgstr "轴 %d"
+
+#: core/controls.gd
+msgctxt "touche"
+msgid "Bouton %d"
+msgstr "按键 %d"
+
+#: core/meteo_reelle.gd
+msgid "Données météo : Open-Meteo.com (https://open-meteo.com/), CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/), converties pour le jeu"
+msgstr "天气数据：Open-Meteo.com（https://open-meteo.com/），CC BY 4.0（https://creativecommons.org/licenses/by/4.0/），已为游戏转换"
+
+#: core/meteo_reelle.gd
+msgid "Météo réelle indisponible"
+msgstr "无法获取实时天气"
+
+#: core/meteo_reelle.gd
+msgid "La météo du jeu continue."
+msgstr "继续使用游戏内天气。"
+
+#: core/meteo_reelle.gd
+msgid "nuages %d %%, vent %d km/h"
+msgstr "云量 %d %%，风速 %d 公里/时"
+
+#: core/meteo_reelle.gd
+msgid "Météo réelle : ciel et vent"
+msgstr "实时天气：天空与风"
+
+#: core/meteo_reelle.gd
+msgid "C'est l'été là-bas, la vraie station est fermée : la neige reste celle du jeu (%s)."
+msgstr "那边正值夏季，真实雪场已关闭：雪况仍为游戏设定（%s）。"
+
+#: core/meteo_reelle.gd ui/screens.gd
+msgid "Météo réelle"
+msgstr "实时天气"
+
+#: core/meteo_reelle.gd
+msgid "%d °C, %s, %d cm de neige au sol."
+msgstr "%d °C，%s，积雪 %d 厘米。"
+
+#: core/meteo_reelle.gd
+msgid "%d °C, %s."
+msgstr "%d °C，%s。"
+
+#: core/mise_a_jour.gd
+msgid "Mode hors connexion : aucune recherche."
+msgstr "离线模式：不检查更新。"
+
+#: core/mise_a_jour.gd
+msgid "Pas de connexion à Internet."
+msgstr "没有网络连接。"
+
+#: core/mise_a_jour.gd
+msgid "Mises à jour indisponibles pour le moment."
+msgstr "暂时无法获取更新。"
+
+#: core/mise_a_jour.gd
+msgid "Réponse illisible."
+msgstr "无法读取响应。"
+
+#: core/mise_a_jour.gd
+msgid "La version %s n'est pas encore téléchargeable."
+msgstr "版本 %s 暂时无法下载。"
+
+#: core/mise_a_jour.gd
+msgid "Mode hors connexion : aucun téléchargement."
+msgstr "离线模式：不下载。"
+
+#: core/mise_a_jour.gd
+msgid "Le téléchargement s'est interrompu."
+msgstr "下载中断。"
+
+#: core/mise_a_jour.gd
+msgid "Le fichier reçu est abîmé. Réessaie."
+msgstr "收到的文件已损坏。请重试。"
+
+#: core/mise_a_jour.gd
+msgid "Impossible de lancer l'installateur."
+msgstr "无法启动安装程序。"
+
+#: core/station_data.gd
+msgid "Verte"
+msgstr "绿道"
+
+#: core/station_data.gd
+msgid "Bleue"
+msgstr "蓝道"
+
+#: core/station_data.gd
+msgid "Rouge"
+msgstr "红道"
+
+#: core/station_data.gd
+msgid "Noire"
+msgstr "黑道"
+
+#: core/station_data.gd
+msgid "Itinéraire non damé"
+msgstr "未压雪路线"
+
+#: core/station_data.gd
+msgid "Liaison"
+msgstr "连接道"
+
+#: core/station_data.gd
+msgid "Difficulté non renseignée"
+msgstr "难度未标注"
+
+#: main.gd
+msgid "Station illisible"
+msgstr "无法读取雪场"
+
+#: main.gd player/figures.gd
+msgid "Saut"
+msgstr "跳跃"
+
+#: main.gd
+msgid "%d point"
+msgid_plural "%d points"
+msgstr[0] "%d 分"
+
+#: main.gd player/motoneige.gd player/parapente.gd player/skier.gd
+msgid "Un arbre"
+msgstr "一棵树"
+
+#: main.gd world/architecture.gd
+msgid "Un mur"
+msgstr "一堵墙"
+
+#: main.gd
+msgid "Petite chute"
+msgstr "小摔一跤"
+
+#: main.gd
+msgid "Arriver tout de suite"
+msgstr "立即到达"
+
+#: main.gd
+msgid "Voir les épreuves"
+msgstr "查看赛事"
+
+#: main.gd
+msgid "S'inscrire et partir : %s"
+msgstr "报名并出发：%s"
+
+#: main.gd
+msgid "Rechausser pour prendre %s"
+msgstr "穿上雪板乘坐%s"
+
+#: main.gd
+msgid "Monter : %s"
+msgstr "上山：%s"
+
+#: main.gd
+msgid "Descendre : %s"
+msgstr "下山：%s"
+
+#: main.gd player/engins.gd
+msgid "Skis aux pieds"
+msgstr "已穿上雪板"
+
+#: main.gd
+msgid "Télésièges et téléskis se prennent chaussé. À pied : télécabine ou téléphérique."
+msgstr "缆椅和拖牵需穿雪板乘坐。步行可乘厢式缆车或大型缆车。"
+
+#: main.gd player/engins.gd
+msgid "Un peu vite"
+msgstr "有点快"
+
+#: main.gd
+msgid "Ralentis avant de mettre les peaux."
+msgstr "先减速再贴止滑带。"
+
+#: main.gd
+msgid "Un instant"
+msgstr "稍等"
+
+#: main.gd
+msgid "Arrête-toi pour rechausser."
+msgstr "停下来再穿雪板。"
+
+#: main.gd
+msgid "Arrête-toi avant d'enlever les skis."
+msgstr "停下来再脱雪板。"
+
+#: main.gd ui/hud.gd
+msgid "À pied"
+msgstr "步行"
+
+#: main.gd
+msgid "Garde la touche de saut pour courir. Télécabines et téléphériques restent ouverts."
+msgstr "按住跳跃键奔跑。厢式缆车和大型缆车仍可乘坐。"
+
+#: main.gd
+msgid "%d images/s"
+msgstr "%d 帧/秒"
+
+#: main.gd
+msgid "Prendre la photo"
+msgstr "拍下照片"
+
+#: main.gd
+msgid "Descendre"
+msgstr "下降"
+
+#: main.gd
+msgid "Monter"
+msgstr "上升"
+
+#: main.gd ui/menu.gd
+msgid "Quitter"
+msgstr "退出"
+
+#: main.gd
+msgid "Photo prise"
+msgstr "照片已拍下"
+
+#: main.gd
+msgid "Rangée dans le dossier photos."
+msgstr "已存入照片文件夹。"
+
+#: main.gd
+msgid "Non enregistrée."
+msgstr "未能保存。"
+
+#: player/chase_camera.gd world/lift_system.gd
+msgid "Une cabine"
+msgstr "一个缆车厢"
+
+#: player/chase_camera.gd world/lift_system.gd
+msgid "Un train"
+msgstr "一列火车"
+
+#: player/chase_camera.gd world/foule.gd world/lift_system.gd
+msgid "Un siège"
+msgstr "一张缆椅"
+
+#: player/engins.gd
+msgid "Gaz"
+msgstr "油门"
+
+#: player/engins.gd
+msgid "Tourner et pencher le corps"
+msgstr "转向并倾斜身体"
+
+#: player/engins.gd
+msgid "Freiner ; à l'arrêt, marche arrière"
+msgstr "刹车；停下时倒车"
+
+#: player/engins.gd
+msgid "Secouer la machine enlisée"
+msgstr "晃动陷住的车"
+
+#: player/engins.gd
+msgid "À l'arrêt, descendre"
+msgstr "停下后下车"
+
+#: player/engins.gd
+msgid "Glisser dans la pente : la voile décolle seule"
+msgstr "顺坡滑下：伞翼会自行起飞"
+
+#: player/engins.gd ui/hud.gd ui/wardrobe.gd
+msgid "Tourner"
+msgstr "转弯"
+
+#: player/engins.gd
+msgid "Monter : ça coûte de la vitesse"
+msgstr "拉升：会损失速度"
+
+#: player/engins.gd
+msgid "Piquer : ça en redonne"
+msgstr "俯冲：重新获得速度"
+
+#: player/engins.gd
+msgid "Une fois posé, replier la voile"
+msgstr "着陆后收起伞翼"
+
+#: player/engins.gd
+msgid "En plein vol"
+msgstr "飞行中"
+
+#: player/engins.gd
+msgid "Pose-toi avant de replier la voile."
+msgstr "先着陆再收伞。"
+
+#: player/engins.gd
+msgid "Voile repliée"
+msgstr "伞翼已收起"
+
+#: player/engins.gd
+msgid "Elle est dans ton sac."
+msgstr "已放进背包。"
+
+#: player/engins.gd
+msgid "Sur la motoneige"
+msgstr "在雪地摩托上"
+
+#: player/engins.gd
+msgid "Descends d'abord : touche %s."
+msgstr "先下车：按 %s。"
+
+#: player/engins.gd
+msgid "Voile sortie"
+msgstr "伞翼已展开"
+
+#: player/engins.gd
+msgid "Replie-la d'abord : touche %s."
+msgstr "先收伞：按 %s。"
+
+#: player/engins.gd
+msgid "Pose-toi d'abord."
+msgstr "先着陆。"
+
+#: player/engins.gd
+msgid "Arrête-toi pour appeler la motoneige."
+msgstr "停下来再召唤雪地摩托。"
+
+#: player/engins.gd
+msgid "Le parapente décolle en glissant."
+msgstr "滑翔伞要在滑行中起飞。"
+
+#: player/engins.gd
+msgid "Trop d'arbres"
+msgstr "树太多"
+
+#: player/engins.gd
+msgid "Il faut dix mètres libres pour étaler la voile."
+msgstr "需要十米空地才能铺开伞翼。"
+
+#: player/engins.gd
+msgid "Voile étalée"
+msgstr "伞翼已铺开"
+
+#: player/engins.gd
+msgid "Tourne-toi vers la descente et prends de l'élan."
+msgstr "面向下坡，加速滑行。"
+
+#: player/engins.gd
+msgid "Elle est à côté de toi."
+msgstr "就在你旁边。"
+
+#: player/engins.gd
+msgid "Pas de place ici"
+msgstr "这里空间不够"
+
+#: player/engins.gd
+msgid "La motoneige a besoin d'un endroit dégagé et peu raide."
+msgstr "雪地摩托需要空旷且不太陡的地方。"
+
+#: player/engins.gd
+msgid "Arrête la motoneige avant d'en descendre."
+msgstr "停稳雪地摩托再下车。"
+
+#: player/engins.gd
+msgid "Pas ici"
+msgstr "这里不行"
+
+#: player/engins.gd
+msgid "Il n'y a pas la place de poser le pied."
+msgstr "没有落脚的地方。"
+
+#: player/engins.gd
+msgid "Pas assez de pente"
+msgstr "坡度不够"
+
+#: player/engins.gd
+msgid "Beau vol"
+msgstr "飞得漂亮"
+
+#: player/engins.gd
+msgid "%d min %02d s en l'air. Voile repliée."
+msgstr "飞行 %d 分 %02d 秒。伞翼已收起。"
+
+#: player/engins.gd world/trafic.gd
+msgid "La motoneige"
+msgstr "雪地摩托"
+
+#: player/engins.gd
+msgid "Relever la motoneige"
+msgstr "扶起雪地摩托"
+
+#: player/engins.gd
+msgid "Prendre la motoneige"
+msgstr "骑上雪地摩托"
+
+#: player/engins.gd
+msgid "Enlisée : recule, ou secoue avec le saut"
+msgstr "陷住了：倒车，或按跳跃键晃动"
+
+#: player/engins.gd player/motoneige.gd
+msgid "Marche arrière"
+msgstr "倒车"
+
+#: player/gear_stats.gd world/snow_field.gd
+msgid "Poudreuse"
+msgstr "粉雪"
+
+#: player/gear_stats.gd
+msgid "Vivacité"
+msgstr "灵活性"
+
+#: player/gear_stats.gd
+msgid "Virages courts"
+msgstr "小弯"
+
+#: player/gear_stats.gd
+msgid "Stabilité"
+msgstr "稳定性"
+
+#: player/gear_stats.gd data/materiel.json
+msgid "Montée"
+msgstr "攀登"
+
+#: player/gear_stats.gd
+msgid "Poussée"
+msgstr "撑杖推进"
+
+#: player/gear_stats.gd
+msgid "Tenue"
+msgstr "抓地"
+
+#: player/gear_stats.gd
+msgid "rayon %s"
+msgstr "半径 %s"
+
+#: player/gear_stats.gd
+msgid "rigidité %s/10"
+msgstr "硬度 %s/10"
+
+#: player/gear_stats.gd
+msgid "rigidité non publiée"
+msgstr "硬度未公布"
+
+#: player/gear_stats.gd
+msgid "à inserts"
+msgstr "嵌件式"
+
+#: player/gear_stats.gd
+msgid "non publié"
+msgstr "未公布"
+
+#: player/gear_stats.gd
+msgid "DIN %d à %d"
+msgstr "DIN %d 至 %d"
+
+#: player/gear_stats.gd
+msgid "de course"
+msgstr "竞技"
+
+#: player/gear_stats.gd
+msgid "de randonnée"
+msgstr "登山滑雪"
+
+#: player/motoneige.gd
+msgid "La motoneige s'est couchée"
+msgstr "雪地摩托翻倒了"
+
+#: player/motoneige.gd
+msgid "De plein fouet dans la pente"
+msgstr "正面撞上坡面"
+
+#: player/motoneige.gd player/skier.gd
+msgid "Une chute de trop haut"
+msgstr "从太高处落下"
+
+#: player/motoneige.gd player/skier.gd
+msgid "Réception trop rude"
+msgstr "落地太重"
+
+#: player/motoneige.gd
+msgid "Réception sur le nez"
+msgstr "车头着地"
+
+#: player/motoneige.gd
+msgid "Partie en arrière"
+msgstr "向后翻倒"
+
+#: player/parapente.gd
+msgid "Une remontée"
+msgstr "一座缆车"
+
+#: player/parapente.gd
+msgid "Un câble"
+msgstr "一根缆索"
+
+#: player/parapente.gd
+msgid "Parapente · %s m/s"
+msgstr "滑翔伞 · %s 米/秒"
+
+#: player/skier.gd world/lift_system.gd world/props.gd world/volumes.gd
+msgid "Un filet"
+msgstr "一道防护网"
+
+#: player/skier.gd
+msgid "À l'eau"
+msgstr "掉进水里"
+
+#: player/skier.gd
+msgid "Les rochers"
+msgstr "岩石"
+
+#: player/skier.gd
+msgid "La roche nue"
+msgstr "裸岩"
+
+#: player/skier.gd
+msgid "Réception ratée"
+msgstr "落地失误"
+
+#: player/skier.gd
+msgid "Réception de travers"
+msgstr "横着落地"
+
+#: player/skier.gd
+msgid "Perte d'équilibre"
+msgstr "失去平衡"
+
+#: player/skier_gear.gd player/skier_model.gd
+msgid "Veste"
+msgstr "外套"
+
+#: player/skier_gear.gd player/skier_model.gd
+msgid "Pantalon"
+msgstr "裤子"
+
+#: player/skier_gear.gd player/skier_model.gd ui/replay_view.gd
+msgid "Casque"
+msgstr "头盔"
+
+#: player/skier_gear.gd player/skier_model.gd ui/replay_view.gd world/silhouettes.gd
+msgid "Masque"
+msgstr "雪镜"
+
+#: player/skier_gear.gd player/skier_model.gd data/materiel.json
+msgid "Chaussures"
+msgstr "雪鞋"
+
+#: player/skier_gear.gd player/skier_model.gd
+msgid "Sac"
+msgstr "背包"
+
+#: player/skier_model.gd world/silhouettes.gd data/materiel.json
+msgid "Gants"
+msgstr "手套"
+
+#: ui/collection.gd ui/screens.gd
+msgid "Objectifs"
+msgstr "目标"
+
+#: ui/collection.gd
+msgid "%s, %d sur %d"
+msgstr "%s，%d / %d"
+
+#: ui/collection.gd
+msgid "Toute la partie"
+msgstr "整个游戏"
+
+#: ui/collection.gd ui/menu.gd ui/screens.gd ui/settings.gd ui/wardrobe.gd
+msgid "Retour"
+msgstr "返回"
+
+#: ui/collection.gd ui/screens.gd
+msgid "Entrée"
+msgstr "回车"
+
+#: ui/collection.gd
+msgid "Suivre ou ne plus suivre"
+msgstr "关注或取消关注"
+
+#: ui/collection.gd ui/screens.gd
+msgid "Collection"
+msgstr "收藏"
+
+#: ui/collection.gd ui/screens.gd
+msgid "Objets rares"
+msgstr "稀有物品"
+
+#: ui/collection.gd
+msgid "Légendes"
+msgstr "传奇人物"
+
+#: ui/collection.gd
+msgid "objets trouvés"
+msgstr "找到的物品"
+
+#: ui/collection.gd
+msgid "légendes croisées"
+msgstr "遇见的传奇人物"
+
+#: ui/collection.gd
+msgid "Des répliques liées à l'histoire du lieu, posées loin des pistes. Un reflet les trahit de près."
+msgstr "与当地历史有关的复制品，放在远离雪道的地方。靠近时会有反光。"
+
+#: ui/collection.gd
+msgid "De vrais skieurs, chacun à son départ. Suis-les ou prends-les en photo."
+msgstr "真实的滑雪名将，各自守在自己的起点。跟着他们滑，或给他们拍照。"
+
+#: ui/collection.gd
+msgid "Objet à trouver"
+msgstr "待寻找的物品"
+
+#: ui/collection.gd
+msgid "Légende à croiser"
+msgstr "待遇见的传奇"
+
+#: ui/collection.gd
+msgid "En souvenir"
+msgstr "谨此纪念"
+
+#: ui/collection.gd
+msgid "Tenue et matériel choisis pour le jeu."
+msgstr "服装和装备为游戏所选。"
+
+#: ui/collection.gd
+msgid "À trouver"
+msgstr "待寻找"
+
+#: ui/courses_ui.gd
+msgid "Épreuves, %s"
+msgstr "赛事，%s"
+
+#: ui/courses_ui.gd
+msgid "Aucune piste assez longue pour une épreuve ici."
+msgstr "这里没有足够长的雪道来举办赛事。"
+
+#: ui/courses_ui.gd ui/map_view.gd
+msgid "Partir tout de suite"
+msgstr "立即出发"
+
+#: ui/courses_ui.gd
+msgid "Mon identité"
+msgstr "我的身份"
+
+#: ui/courses_ui.gd ui/map_view.gd ui/screens.gd
+msgid "Fermer"
+msgstr "关闭"
+
+#: ui/courses_ui.gd
+msgid "Nom"
+msgstr "姓名"
+
+#: ui/courses_ui.gd
+msgid "Dossard"
+msgstr "号码布"
+
+#: ui/courses_ui.gd
+msgid "Pays : %s"
+msgstr "国家：%s"
+
+#: ui/courses_ui.gd
+msgid "Valider"
+msgstr "确认"
+
+#: ui/courses_ui.gd ui/direct.gd ui/map_view.gd
+msgid "%s, %d m de dénivelé"
+msgstr "%s，落差 %d 米"
+
+#: ui/courses_ui.gd ui/map_view.gd
+msgid "Pas encore courue."
+msgstr "尚未参加。"
+
+#: ui/courses_ui.gd ui/direct.gd
+msgid "Arrivée"
+msgstr "终点"
+
+#: ui/courses_ui.gd
+msgid "Médaille de bronze"
+msgstr "铜牌奖章"
+
+#: ui/courses_ui.gd
+msgid "Médaille d'argent"
+msgstr "银牌奖章"
+
+#: ui/courses_ui.gd
+msgid "Médaille d'or"
+msgstr "金牌奖章"
+
+#: ui/courses_ui.gd
+msgid "nouveau record"
+msgstr "新纪录"
+
+#: ui/courses_ui.gd ui/menu.gd
+msgid "Continuer"
+msgstr "继续"
+
+#: ui/courses_ui.gd
+msgid "Recommencer"
+msgstr "重新开始"
+
+#: ui/courses_ui.gd
+msgid "Programme"
+msgstr "赛程"
+
+#: ui/courses_ui.gd
+msgid "Écart"
+msgstr "差距"
+
+#: ui/courses_ui.gd
+msgid "égalité"
+msgstr "持平"
+
+#: ui/courses_ui.gd
+msgid "à suivre"
+msgstr "下一个"
+
+#: ui/courses_ui.gd ui/direct.gd
+msgid "%s %d sur %d"
+msgstr "%s %d / %d"
+
+#: ui/courses_ui.gd ui/direct.gd data/materiel.json
+msgid "Balise"
+msgstr "标记"
+
+#: ui/courses_ui.gd ui/direct.gd
+msgid "Porte"
+msgstr "旗门"
+
+#: ui/courses_ui.gd ui/direct.gd
+msgid "Ligne libre jusqu'à l'arrivée"
+msgstr "自选路线直到终点"
+
+#: ui/courses_ui.gd ui/direct.gd
+msgid "Encore %d s"
+msgstr "还剩 %d 秒"
+
+#: ui/courses_ui.gd
+msgid "Partez"
+msgstr "出发"
+
+#: ui/courses_ui.gd
+msgid "%s : sortir la voile"
+msgstr "%s：展开伞翼"
+
+#: ui/direct.gd
+msgid "Grand Domaine en direct"
+msgstr "Grand Domaine 直播"
+
+#: ui/direct.gd
+msgid "Intermédiaire %d : %s"
+msgstr "分段 %d：%s"
+
+#: ui/direct.gd
+msgid "Vainqueur"
+msgstr "冠军"
+
+#: ui/direct.gd
+msgid "Arrivée, à %s du premier"
+msgstr "到达终点，落后第一名 %s"
+
+#: ui/direct.gd
+msgid "Passer : n'importe quelle touche"
+msgstr "跳过：按任意键"
+
+#: ui/direct.gd
+msgid "%s, %d °C au départ, %s"
+msgstr "%s，起点 %d °C，%s"
+
+#: ui/direct.gd
+msgid "%s, %s, %d m de dénivelé"
+msgstr "%s，%s，落差 %d 米"
+
+#: ui/direct.gd
+msgid "Liste de départ"
+msgstr "出发名单"
+
+#: ui/direct.gd
+msgid "Au départ"
+msgstr "起点处"
+
+#: ui/direct.gd
+msgid "Première tentative ici"
+msgstr "首次挑战此地"
+
+#: ui/direct.gd
+msgid "Ton record : %s"
+msgstr "你的纪录：%s"
+
+#: ui/direct.gd
+msgid "À surveiller"
+msgstr "值得关注"
+
+#: ui/direct.gd
+msgid "%s, %d ans, %s"
+msgstr "%s，%d 岁，%s"
+
+#: ui/direct.gd
+msgid "Ralenti"
+msgstr "慢动作"
+
+#: ui/dva.gd
+msgid "Aucun signal"
+msgstr "无信号"
+
+#: ui/dva.gd
+msgid "Portée 50 m"
+msgstr "范围 50 米"
+
+#: ui/dva.gd
+msgid "Demi-tour"
+msgstr "掉头"
+
+#: ui/dva.gd
+msgid "mètres"
+msgstr "米"
+
+#: ui/dva.gd
+msgid "%d min"
+msgstr "%d 分钟"
+
+#: ui/hud.gd
+msgid "Sauter, garder pour aller plus haut"
+msgstr "跳跃，按住跳得更高"
+
+#: ui/hud.gd
+msgid "Ouvrir le plan"
+msgstr "打开雪道图"
+
+#: ui/hud.gd
+msgid "Mettre les peaux pour remonter à pied"
+msgstr "贴上止滑带徒步上山"
+
+#: ui/hud.gd
+msgid "Enlever les skis pour marcher, puis rechausser"
+msgstr "脱下雪板步行，之后再穿上"
+
+#: ui/hud.gd
+msgid "Appeler la motoneige"
+msgstr "召唤雪地摩托"
+
+#: ui/hud.gd
+msgid "Sortir le parapente, face à la descente"
+msgstr "面向下坡展开滑翔伞"
+
+#: ui/hud.gd
+msgid "Prendre une photo"
+msgstr "拍照"
+
+#: ui/hud.gd
+msgid "Repartir"
+msgstr "继续滑"
+
+#: ui/hud.gd
+msgid "Porte %d sur %d"
+msgstr "旗门 %d / %d"
+
+#: ui/hud.gd
+msgid "Fin du domaine"
+msgstr "雪场边界"
+
+#: ui/hud.gd
+msgid "La carte s'arrête ici, fais demi-tour."
+msgstr "地图到此为止，请掉头。"
+
+#: ui/hud.gd data/legendes.json
+msgid "Hors-piste"
+msgstr "道外"
+
+#: ui/hud.gd
+msgid "%s, %s de dénivelé"
+msgstr "%s，落差 %s"
+
+#: ui/hud.gd
+msgid "Neige naturelle"
+msgstr "天然雪"
+
+#: ui/kit.gd ui/wardrobe.gd world/props.gd
+msgid "Piste"
+msgstr "雪道"
+
+#: ui/map_view.gd
+msgid "Remettre le nord en haut"
+msgstr "恢复北方朝上"
+
+#: ui/map_view.gd
+msgid "Enlever le repère"
+msgstr "移除标记"
+
+#: ui/map_view.gd
+msgid "Y aller à skis"
+msgstr "滑雪前往"
+
+#: ui/map_view.gd
+msgid "Poser le repère"
+msgstr "放置标记"
+
+#: ui/map_view.gd
+msgid "Partir du haut"
+msgstr "从顶部出发"
+
+#: ui/map_view.gd
+msgid "Y aller"
+msgstr "前往"
+
+#: ui/map_view.gd
+msgid "Piste sans nom"
+msgstr "无名雪道"
+
+#: ui/map_view.gd ui/screens.gd
+msgid "dénivelé"
+msgstr "落差"
+
+#: ui/map_view.gd ui/screens.gd
+msgid "pente max."
+msgstr "最大坡度"
+
+#: ui/map_view.gd
+msgid "Pente moyenne : %d %%"
+msgstr "平均坡度：%d %%"
+
+#: ui/map_view.gd
+msgid "altitude ici"
+msgstr "此处海拔"
+
+#: ui/map_view.gd
+msgid "Lac"
+msgstr "湖"
+
+#: ui/map_view.gd
+msgid "Snowpark"
+msgstr "雪地公园"
+
+#: ui/map_view.gd
+msgid "Lieu"
+msgstr "地点"
+
+#: ui/map_view.gd
+msgid "%s, %s d'altitude"
+msgstr "%s，海拔 %s"
+
+#: ui/map_view.gd
+msgid "Vraie zone de snowpark, modules du jeu."
+msgstr "真实的雪地公园区域，道具为游戏所设。"
+
+#: ui/map_view.gd
+msgid "Ajouté pour le jeu."
+msgstr "为游戏添加。"
+
+#: ui/map_view.gd
+msgid "Ton repère"
+msgstr "你的标记"
+
+#: ui/map_view.gd
+msgid "%s d'altitude"
+msgstr "海拔 %s"
+
+#: ui/map_view.gd
+msgid "Stick G"
+msgstr "左摇杆"
+
+#: ui/map_view.gd
+msgid "Déplacer"
+msgstr "移动"
+
+#: ui/map_view.gd
+msgid "Zoom"
+msgstr "缩放"
+
+#: ui/map_view.gd
+msgid "Vue d'ensemble"
+msgstr "全景"
+
+#: ui/map_view.gd
+msgid "Repère"
+msgstr "标记"
+
+#: ui/map_view.gd ui/wardrobe.gd
+msgid "Glisser"
+msgstr "拖动"
+
+#: ui/map_view.gd ui/wardrobe.gd
+msgid "Molette"
+msgstr "滚轮"
+
+#: ui/menu.gd
+msgid "Matin"
+msgstr "早晨"
+
+#: ui/menu.gd
+msgid "Midi"
+msgstr "中午"
+
+#: ui/menu.gd
+msgid "Couchant"
+msgstr "日落"
+
+#: ui/menu.gd
+msgid "Nuit"
+msgstr "夜晚"
+
+#: ui/menu.gd
+msgid "Aucune station de ce nom."
+msgstr "没有这个名称的雪场。"
+
+#: ui/menu.gd
+msgid "Jouer"
+msgstr "开始游戏"
+
+#: ui/menu.gd ui/screens.gd
+msgid "Carte du monde"
+msgstr "世界地图"
+
+#: ui/menu.gd ui/screens.gd ui/wardrobe.gd
+msgid "Vestiaire"
+msgstr "更衣室"
+
+#: ui/menu.gd ui/screens.gd ui/settings.gd
+msgid "Réglages"
+msgstr "设置"
+
+#: ui/menu.gd
+msgid "Crédits"
+msgstr "制作信息"
+
+#: ui/menu.gd
+msgid "Chausser les skis"
+msgstr "穿上双板"
+
+#: ui/menu.gd
+msgid "Station"
+msgstr "雪场"
+
+#: ui/menu.gd
+msgid "Choisir sur la carte"
+msgstr "在地图上选择"
+
+#: ui/menu.gd ui/screens.gd
+msgid "Heure"
+msgstr "时间"
+
+#: ui/menu.gd ui/screens.gd ui/settings.gd
+msgid "Météo"
+msgstr "天气"
+
+#: ui/menu.gd ui/screens.gd
+msgid "Changeante"
+msgstr "多变"
+
+#: ui/menu.gd
+msgid "Matériel"
+msgstr "装备"
+
+#: ui/menu.gd data/materiel.json
+msgid "Skis"
+msgstr "双板"
+
+#: ui/menu.gd data/legendes.json
+msgid "Snowboard"
+msgstr "单板"
+
+#: ui/menu.gd
+msgid "Chausser le snowboard"
+msgstr "穿上单板"
+
+#: ui/menu.gd
+msgid "Chercher une station, un pays"
+msgstr "搜索雪场或国家"
+
+#: ui/menu.gd
+msgid "pistes nommées"
+msgstr "条命名雪道"
+
+#: ui/menu.gd
+msgid "km de pistes"
+msgstr "公里雪道"
+
+#: ui/menu.gd
+msgid "remontées"
+msgstr "条缆车"
+
+#: ui/menu.gd
+msgid "au plus bas"
+msgstr "最低点"
+
+#: ui/menu.gd
+msgid "au plus haut"
+msgstr "最高点"
+
+#: ui/menu.gd
+msgid "Pas encore explorée"
+msgstr "尚未探索"
+
+#: ui/menu.gd
+msgid "Explorée à %d %%"
+msgstr "已探索 %d %%"
+
+#: ui/menu.gd
+msgid "%d sur %d pistes descendues"
+msgstr "已滑 %d / %d 条雪道"
+
+#: ui/menu.gd
+msgid "On prépare les pistes"
+msgstr "正在准备雪道"
+
+#: ui/menu.gd
+msgid "%d sur %d pistes"
+msgstr "%d / %d 条雪道"
+
+#: ui/replay_view.gd
+msgid "Suivi"
+msgstr "跟随"
+
+#: ui/replay_view.gd
+msgid "Drone"
+msgstr "无人机"
+
+#: ui/replay_view.gd
+msgid "Bord de piste"
+msgstr "雪道边"
+
+#: ui/replay_view.gd
+msgid "Vue du skieur"
+msgstr "滑雪者视角"
+
+#: ui/replay_view.gd
+msgid "Libre"
+msgstr "自由"
+
+#: ui/replay_view.gd world/silhouettes.gd
+msgid "Bonnet"
+msgstr "毛线帽"
+
+#: ui/replay_view.gd
+msgid "Cheveux"
+msgstr "头发"
+
+#: ui/replay_view.gd
+msgid "Lunettes"
+msgstr "眼镜"
+
+#: ui/replay_view.gd
+msgid "Cagoule"
+msgstr "头套"
+
+#: ui/replay_view.gd
+msgid "Caméra"
+msgstr "镜头"
+
+#: ui/replay_view.gd
+msgid "Vitesse"
+msgstr "速度"
+
+#: ui/replay_view.gd
+msgid "Début ici"
+msgstr "从此开始"
+
+#: ui/replay_view.gd
+msgid "Fin ici"
+msgstr "到此结束"
+
+#: ui/replay_view.gd
+msgid "Enregistrer la vidéo"
+msgstr "保存视频"
+
+#: ui/replay_view.gd
+msgid "30 images/s"
+msgstr "30 帧/秒"
+
+#: ui/replay_view.gd
+msgid "60 images/s"
+msgstr "60 帧/秒"
+
+#: ui/replay_view.gd
+msgid "Ouvrir le dossier"
+msgstr "打开文件夹"
+
+#: ui/replay_view.gd
+msgid "Reprendre le jeu"
+msgstr "返回游戏"
+
+#: ui/replay_view.gd
+msgid "Espace"
+msgstr "空格"
+
+#: ui/replay_view.gd
+msgid "Lire, arrêter"
+msgstr "播放、停止"
+
+#: ui/replay_view.gd
+msgid "Image par image"
+msgstr "逐帧"
+
+#: ui/replay_view.gd
+msgid "Sticks"
+msgstr "摇杆"
+
+#: ui/replay_view.gd
+msgid "Voler"
+msgstr "飞行"
+
+#: ui/replay_view.gd
+msgid "Descendre, monter"
+msgstr "下降、上升"
+
+#: ui/replay_view.gd
+msgid "Clic droit"
+msgstr "鼠标右键"
+
+#: ui/replay_view.gd
+msgid "Regarder"
+msgstr "查看四周"
+
+#: ui/replay_view.gd
+msgid "Aide"
+msgstr "帮助"
+
+#: ui/replay_view.gd
+msgid "Le début doit rester avant la fin."
+msgstr "开头必须在结尾之前。"
+
+#: ui/replay_view.gd
+msgid "Extrait de %s s"
+msgstr "片段 %s 秒"
+
+#: ui/replay_view.gd
+msgid "Lecture"
+msgstr "播放"
+
+#: ui/replay_view.gd ui/update_box.gd
+msgid "Annuler"
+msgstr "取消"
+
+#: ui/replay_view.gd
+msgid "Image %d sur %d. Encore %d s environ."
+msgstr "第 %d 帧，共 %d 帧。大约还需 %d 秒。"
+
+#: ui/replay_view.gd
+msgid "Vidéo abandonnée."
+msgstr "已放弃视频。"
+
+#: ui/replay_view.gd
+msgid "Écriture impossible (%s). Reste-t-il de la place sur le disque ?"
+msgstr "无法写入（%s）。磁盘还有空间吗？"
+
+#: ui/replay_view.gd
+msgid "Vidéo prête : %s"
+msgstr "视频已完成：%s"
+
+#: ui/screens.gd
+msgid "Relief, pistes et remontées viennent de données réelles, à l'échelle 1. Ce jeu n'est ni un plan officiel, ni un guide de montagne ou de hors-piste."
+msgstr "地形、雪道和缆车来自真实数据，比例为 1:1。本游戏既不是官方地图，也不是登山或道外滑雪指南。"
+
+#: ui/screens.gd
+msgid "Données météo : Open-Meteo.com (https://open-meteo.com/), CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/), converties pour le jeu."
+msgstr "天气数据：Open-Meteo.com（https://open-meteo.com/），CC BY 4.0（https://creativecommons.org/licenses/by/4.0/），已为游戏转换。"
+
+#: ui/screens.gd
+msgid "Côtes, lacs, fleuves, glaciers et frontières : Natural Earth, domaine public. Relief et fonds marins : NOAA, ETOPO 2022, domaine public. naturalearthdata.com, doi.org/10.25921/fd45-gt74"
+msgstr "海岸、湖泊、河流、冰川和边界：Natural Earth，公有领域。地形与海底：NOAA，ETOPO 2022，公有领域。naturalearthdata.com，doi.org/10.25921/fd45-gt74"
+
+#: ui/screens.gd
+msgid "Pistes, remontées, bâtiments, lieux et eaux"
+msgstr "雪道、缆车、建筑、地点和水域"
+
+#: ui/screens.gd
+msgid "© les contributeurs d'OpenStreetMap, ODbL 1.0. openstreetmap.org/copyright"
+msgstr "© OpenStreetMap 贡献者，ODbL 1.0。openstreetmap.org/copyright"
+
+#: ui/screens.gd
+msgid "Forêts, lacs et glaciers vus du ciel"
+msgstr "空中俯瞰的森林、湖泊和冰川"
+
+#: ui/screens.gd
+msgid "IGN, MNT LiDAR HD, Licence Ouverte 2.0"
+msgstr "IGN，LiDAR HD 地形模型，Licence Ouverte 2.0"
+
+#: ui/screens.gd
+msgid "U.S. Geological Survey, 3DEP, domaine public"
+msgstr "U.S. Geological Survey，3DEP，公有领域"
+
+#: ui/screens.gd
+msgid "IGN, RGE ALTI, Licence Ouverte 2.0"
+msgstr "IGN, RGE ALTI, Licence Ouverte 2.0"
+
+#: ui/screens.gd
+msgid "BEV, MNT laser 1 m, via Mapterhorn, CC BY 4.0"
+msgstr "BEV，1 米激光地形模型，来自 Mapterhorn，CC BY 4.0"
+
+#: ui/screens.gd
+msgid "Provincia autonoma di Bolzano, MNT laser 2,5 m, via Mapterhorn, CC0"
+msgstr "Provincia autonoma di Bolzano，2.5 米激光地形模型，来自 Mapterhorn，CC0"
+
+#: ui/screens.gd
+msgid "IGN-CNIG, MNT laser, via Mapterhorn, CC BY 4.0"
+msgstr "IGN-CNIG，激光地形模型，来自 Mapterhorn，CC BY 4.0"
+
+#: ui/screens.gd
+msgid "Lantmäteriet, Markhöjdmodell, via Mapterhorn, CC0"
+msgstr "Lantmäteriet, Markhöjdmodell, via Mapterhorn, CC0"
+
+#: ui/screens.gd
+msgid "© Kartverket, MNT laser 1 m, via Mapterhorn, CC BY 4.0"
+msgstr "© Kartverket，1 米激光地形模型，来自 Mapterhorn，CC BY 4.0"
+
+#: ui/screens.gd
+msgid "Scottish Government, LiDAR for Scotland, via Mapterhorn, Open Government Licence"
+msgstr "Scottish Government, LiDAR for Scotland, via Mapterhorn, Open Government Licence"
+
+#: ui/screens.gd
+msgid "Ressources naturelles Canada, HRDEM, via Mapterhorn, Licence du gouvernement ouvert – Canada"
+msgstr "加拿大自然资源部，HRDEM，来自 Mapterhorn，Open Government Licence – Canada"
+
+#: ui/screens.gd
+msgid "Neal et Hawker (2023), FABDEM V1-2, CC BY-NC-SA 4.0, usage non commercial. doi.org/10.5523/bris.s5hqmjcdj8yo2ibzi9b4ew3sn"
+msgstr "Neal 与 Hawker（2023），FABDEM V1-2，CC BY-NC-SA 4.0，非商业用途。doi.org/10.5523/bris.s5hqmjcdj8yo2ibzi9b4ew3sn"
+
+#: ui/screens.gd
+msgid "Drapeaux"
+msgstr "国旗"
+
+#: ui/screens.gd
+msgid "flag-icons, © 2013 Panayiotis Lipiridis, licence MIT."
+msgstr "flag-icons，© 2013 Panayiotis Lipiridis，MIT 许可证。"
+
+#: ui/screens.gd
+msgid "Moteur"
+msgstr "引擎"
+
+#: ui/screens.gd
+msgid "Godot Engine, licence MIT. godotengine.org"
+msgstr "Godot Engine，MIT 许可证。godotengine.org"
+
+#: ui/screens.gd
+msgid "Polices"
+msgstr "字体"
+
+#: ui/screens.gd
+msgid "Dessins, icônes et modèles 3D"
+msgstr "图画、图标和 3D 模型"
+
+#: ui/screens.gd
+msgid "Créés pour ce jeu"
+msgstr "专为本游戏制作"
+
+#: ui/screens.gd
+msgid "Matières de neige, de roche et d'écorce"
+msgstr "雪、岩石和树皮材质"
+
+#: ui/screens.gd
+msgid "Poly Haven (Amal Kumar, Dario Barresi, Rico Cilliers, Rob Tuytel) et ambientCG (Lennart Demes), CC0. polyhaven.com, ambientcg.com"
+msgstr "Poly Haven（Amal Kumar、Dario Barresi、Rico Cilliers、Rob Tuytel）和 ambientCG（Lennart Demes），CC0。polyhaven.com，ambientcg.com"
+
+#: ui/screens.gd
+msgid "Légendes et objets rares"
+msgstr "传奇人物与稀有物品"
+
+#: ui/screens.gd
+msgid "Faits publics, sources citées sur chaque fiche de la collection. Les personnes nommées ne sont pas associées au jeu. Les objets sont des évocations ou des répliques."
+msgstr "公开事实，来源列于收藏的每张卡片上。所提到的人物与本游戏无关。物品为再现或复制品。"
+
+#: ui/screens.gd
+msgid "Sons sous licence Creative Commons Attribution"
+msgstr "采用知识共享署名许可的音效"
+
+#: ui/screens.gd
+msgid "HerbertBoland, Percy Duke, Motion_S, CRAFTCREST.com, dheming, AudioAlchemyDesigns, YleArkisto, klankbeeld, Dan_AudioFile, zanox, cgiFox9, tosha73, dobroide (freesound.org). Coupés et mixés pour le jeu.\nPercy Duke : creativecommons.org/licenses/by/3.0. Les autres : creativecommons.org/licenses/by/4.0"
+msgstr "HerbertBoland、Percy Duke、Motion_S、CRAFTCREST.com、dheming、AudioAlchemyDesigns、YleArkisto、klankbeeld、Dan_AudioFile、zanox、cgiFox9、tosha73、dobroide（freesound.org）。已为本游戏剪辑和混音。\nPercy Duke：creativecommons.org/licenses/by/3.0。其他：creativecommons.org/licenses/by/4.0"
+
+#: ui/screens.gd
+msgid "Autres sons et musiques"
+msgstr "其他音效和音乐"
+
+#: ui/screens.gd
+msgid "Domaine public (CC0), dont Yoiyami et pmiller pour la musique"
+msgstr "公有领域（CC0），其中音乐来自 Yoiyami 和 pmiller"
+
+#: ui/screens.gd
+msgid "Projet"
+msgstr "项目"
+
+#: ui/screens.gd
+msgid "Personnel et non commercial, sans lien avec les stations représentées. Leurs noms appartiennent à leurs exploitants."
+msgstr "个人非商业项目，与所呈现的雪场无关。雪场名称归其运营方所有。"
+
+#: ui/screens.gd
+msgid "Reprendre"
+msgstr "继续"
+
+#: ui/screens.gd
+msgid "Menu principal"
+msgstr "主菜单"
+
+#: ui/screens.gd
+msgid "Météo réelle : elle suit le temps de la vraie station. À changer dans Réglages, Jeu."
+msgstr "实时天气：与真实雪场同步。可在“设置”的“游戏”中更改。"
+
+#: ui/screens.gd
+msgid "Carnet, %s"
+msgstr "手账，%s"
+
+#: ui/screens.gd
+msgid "Toutes"
+msgstr "全部"
+
+#: ui/screens.gd
+msgid "À descendre"
+msgstr "待滑"
+
+#: ui/screens.gd
+msgid "Descendues"
+msgstr "已滑"
+
+#: ui/screens.gd
+msgid "Aucune piste descendue pour l'instant. Une piste compte quand tu en as suivi l'essentiel."
+msgstr "还没有滑过雪道。滑完雪道的大部分才算数。"
+
+#: ui/screens.gd
+msgid "Tout est descendu dans cette station."
+msgstr "这个雪场的雪道已全部滑完。"
+
+#: ui/screens.gd ui/settings.gd
+msgid "Épreuves"
+msgstr "赛事"
+
+#: ui/screens.gd
+msgid "pistes descendues"
+msgstr "已滑雪道"
+
+#: ui/screens.gd
+msgid "Légendes croisées"
+msgstr "遇见的传奇人物"
+
+#: ui/screens.gd
+msgid "Plus long saut"
+msgstr "最长跳跃"
+
+#: ui/screens.gd
+msgid "à descendre"
+msgstr "待滑"
+
+#: ui/screens.gd
+msgid "parcourue à %d %%"
+msgstr "已滑 %d %%"
+
+#: ui/screens.gd
+msgid "Voir sur le plan"
+msgstr "在雪道图上查看"
+
+#: ui/screens.gd
+msgid "Données et crédits"
+msgstr "数据与制作信息"
+
+#: ui/screens.gd
+msgid "Relief"
+msgstr "地形"
+
+#: ui/screens.gd
+msgid "Horizons et versants voisins"
+msgstr "远景与邻近山坡"
+
+#: ui/screens.gd
+msgid "Données transformées pour le jeu : grille, découpage, damage léger."
+msgstr "数据已为游戏处理：网格化、裁剪、轻度压雪。"
+
+#: ui/screens.gd
+msgid "Terrain"
+msgstr "地面"
+
+#: ui/screens.gd
+msgid "Autre source"
+msgstr "其他来源"
+
+#: ui/screens.gd ui/settings.gd
+msgid "Jeu"
+msgstr "游戏"
+
+#: ui/settings.gd
+msgid "Image"
+msgstr "画面"
+
+#: ui/settings.gd
+msgid "Son"
+msgstr "声音"
+
+#: ui/settings.gd
+msgid "Commandes"
+msgstr "操作"
+
+#: ui/settings.gd
+msgid "Confort"
+msgstr "舒适度"
+
+#: ui/settings.gd
+msgid "Fluidité et fenêtre"
+msgstr "流畅度与窗口"
+
+#: ui/settings.gd
+msgid "Plein écran"
+msgstr "全屏"
+
+#: ui/settings.gd
+msgid "Le jeu occupe tout l'écran. En fenêtre, tu passes plus vite à une autre application."
+msgstr "游戏占满整个屏幕。窗口模式下切换到其他程序更快。"
+
+#: ui/settings.gd
+msgid "Images par seconde, au plus"
+msgstr "每秒帧数上限"
+
+#: ui/settings.gd
+msgid "Sans limite"
+msgstr "不限"
+
+#: ui/settings.gd
+msgid "Plafonne la fluidité. Une limite que ton PC tient toujours donne un jeu régulier et des ventilateurs plus calmes."
+msgstr "限制帧率。选一个电脑始终能达到的上限，画面更平稳，风扇也更安静。"
+
+#: ui/settings.gd
+msgid "Synchronisation avec l'écran"
+msgstr "与屏幕同步"
+
+#: ui/settings.gd
+msgid "Non"
+msgstr "否"
+
+#: ui/settings.gd
+msgid "Oui"
+msgstr "是"
+
+#: ui/settings.gd
+msgid "« Oui » évite que l'image se coupe en deux quand elle bouge ; la fluidité s'arrête alors à la fréquence de ton écran. « Non » laisse la carte graphique aller aussi vite qu'elle peut."
+msgstr "“是”可避免画面移动时撕裂，但帧率不会超过屏幕刷新率。“否”让显卡全速运行。"
+
+#: ui/settings.gd
+msgid "Compteur d'images en jeu"
+msgstr "游戏内帧数显示"
+
+#: ui/settings.gd
+msgid "Affiche les images par seconde dans le coin en haut à droite pendant que tu skies."
+msgstr "滑雪时在右上角显示每秒帧数。"
+
+#: ui/settings.gd
+msgid "Netteté"
+msgstr "清晰度"
+
+#: ui/settings.gd
+msgid "Finesse de l'image"
+msgstr "画面精细度"
+
+#: ui/settings.gd
+msgid "Taille à laquelle la montagne est calculée. Sous 100 %, elle est plus floue mais bien plus fluide ; les textes restent nets. C'est le réglage le plus efficace si le jeu rame."
+msgstr "山景的渲染尺寸。低于 100 % 时更模糊，但流畅得多；文字始终清晰。游戏卡顿时，这是最有效的设置。"
+
+#: ui/settings.gd
+msgid "Lissage des bords"
+msgstr "边缘平滑"
+
+#: ui/settings.gd
+msgid "Aucun"
+msgstr "无"
+
+#: ui/settings.gd
+msgid "Léger"
+msgstr "轻度"
+
+#: ui/settings.gd
+msgid "Fort"
+msgstr "强"
+
+#: ui/settings.gd
+msgid "Très doux"
+msgstr "非常柔和"
+
+#: ui/settings.gd
+msgid "Efface les marches d'escalier sur les câbles, les toits et les arbres. « Très doux » lisse tout, avec un léger flou en mouvement. Fluidité : effet moyen."
+msgstr "消除缆索、屋顶和树木上的锯齿。“非常柔和”会平滑一切，移动时略有模糊。流畅度：影响中等。"
+
+#: ui/settings.gd
+msgid "Luminosité"
+msgstr "亮度"
+
+#: ui/settings.gd
+msgid "Éclaircit ou assombrit la montagne. Aucun effet sur la fluidité."
+msgstr "调亮或调暗山景。不影响流畅度。"
+
+#: ui/settings.gd
+msgid "Lumière"
+msgstr "光照"
+
+#: ui/settings.gd
+msgid "Qualité des ombres"
+msgstr "阴影质量"
+
+#: ui/settings.gd
+msgid "Simples"
+msgstr "简单"
+
+#: ui/settings.gd
+msgid "Moyennes"
+msgstr "中等"
+
+#: ui/settings.gd
+msgid "Fines"
+msgstr "精细"
+
+#: ui/settings.gd
+msgid "Très fines"
+msgstr "非常精细"
+
+#: ui/settings.gd
+msgid "Bord plus net et plus stable pour les ombres des arbres et du relief. Fluidité : gros effet."
+msgstr "树木和地形的阴影边缘更清晰、更稳定。流畅度：影响很大。"
+
+#: ui/settings.gd
+msgid "Distance des ombres"
+msgstr "阴影距离"
+
+#: ui/settings.gd
+msgid "Jusqu'où les objets portent une ombre devant toi. Fluidité : effet moyen."
+msgstr "前方多远的物体会投下阴影。流畅度：影响中等。"
+
+#: ui/settings.gd
+msgid "Ombres dans les creux"
+msgstr "凹处阴影"
+
+#: ui/settings.gd
+msgid "Assombrit le pied des arbres, les coins et le dessous des toits, pour que rien n'ait l'air posé dans le vide. Fluidité : effet moyen."
+msgstr "加深树根、角落和屋檐下的暗部，让物体不显得悬空。流畅度：影响中等。"
+
+#: ui/settings.gd
+msgid "Rayons et brume au soleil"
+msgstr "阳光光束与薄雾"
+
+#: ui/settings.gd
+msgid "Légers"
+msgstr "轻度"
+
+#: ui/settings.gd
+msgid "Complets"
+msgstr "完整"
+
+#: ui/settings.gd
+msgid "Rayons entre les arbres et brume qui s'éclaire. Fluidité : gros effet."
+msgstr "林间光束和被照亮的薄雾。流畅度：影响很大。"
+
+#: ui/settings.gd
+msgid "Reflets"
+msgstr "反射"
+
+#: ui/settings.gd
+msgid "Ciel"
+msgstr "天空"
+
+#: ui/settings.gd
+msgid "Ciel et décor"
+msgstr "天空和景物"
+
+#: ui/settings.gd
+msgid "Avec les lacs"
+msgstr "包括湖泊"
+
+#: ui/settings.gd
+msgid "Ce que la glace et l'eau reflètent : le ciel seul, le décor visible à l'écran, ou toute la montagne sur les lacs. Fluidité : effet moyen, près de l'eau surtout."
+msgstr "冰面和水面反射的内容：仅天空、屏幕上可见的景物，或湖面上的整座山。流畅度：影响中等，主要在水边。"
+
+#: ui/settings.gd
+msgid "Éclat des lumières"
+msgstr "光晕"
+
+#: ui/settings.gd
+msgid "Un halo doux autour du soleil, de la neige éblouissante et des lampes. Fluidité : petit effet."
+msgstr "太阳、耀眼的雪面和灯光周围的柔和光晕。流畅度：影响很小。"
+
+#: ui/settings.gd
+msgid "Montagne"
+msgstr "山地"
+
+#: ui/settings.gd
+msgid "Détail de la neige"
+msgstr "雪面细节"
+
+#: ui/settings.gd
+msgid "Simple"
+msgstr "简单"
+
+#: ui/settings.gd
+msgid "Fin"
+msgstr "精细"
+
+#: ui/settings.gd
+msgid "Très fin"
+msgstr "非常精细"
+
+#: ui/settings.gd
+msgid "Finesse du relief et des traces laissées par tes skis. Fluidité : effet moyen."
+msgstr "地形和雪板痕迹的精细程度。流畅度：影响中等。"
+
+#: ui/settings.gd
+msgid "Végétation au sol"
+msgstr "地面植被"
+
+#: ui/settings.gd
+msgid "Rare"
+msgstr "稀疏"
+
+#: ui/settings.gd
+msgid "Moyenne"
+msgstr "中等"
+
+#: ui/settings.gd
+msgid "Dense"
+msgstr "茂密"
+
+#: ui/settings.gd
+msgid "Très dense"
+msgstr "非常茂密"
+
+#: ui/settings.gd
+msgid "Quantité de buissons, d'herbes et de branches. Fluidité : effet moyen, en forêt surtout."
+msgstr "灌木、草和树枝的数量。流畅度：影响中等，主要在林中。"
+
+#: ui/settings.gd
+msgid "Détail au loin"
+msgstr "远处细节"
+
+#: ui/settings.gd
+msgid "Court"
+msgstr "近"
+
+#: ui/settings.gd
+msgid "Long"
+msgstr "远"
+
+#: ui/settings.gd
+msgid "Très long"
+msgstr "很远"
+
+#: ui/settings.gd
+msgid "Distance jusqu'où les arbres et les rochers gardent tous leurs détails. Fluidité : gros effet en forêt."
+msgstr "树木和岩石保持全部细节的距离。流畅度：在林中影响很大。"
+
+#: ui/settings.gd
+msgid "Flocons et neige projetée"
+msgstr "雪花与雪雾"
+
+#: ui/settings.gd
+msgid "Peu"
+msgstr "少"
+
+#: ui/settings.gd
+msgid "Beaucoup"
+msgstr "多"
+
+#: ui/settings.gd
+msgid "Nombre de flocons et de grains de neige levés par les skis. Fluidité : petit effet, plus marqué quand il neige."
+msgstr "雪花和雪板扬起雪粒的数量。流畅度：影响很小，下雪时更明显。"
+
+#: ui/settings.gd
+msgid "Vie de la station"
+msgstr "雪场人气"
+
+#: ui/settings.gd
+msgid "Fréquentation"
+msgstr "人流量"
+
+#: ui/settings.gd
+msgid "Aucune"
+msgstr "无"
+
+#: ui/settings.gd
+msgid "Faible"
+msgstr "低"
+
+#: ui/settings.gd
+msgid "Normale"
+msgstr "正常"
+
+#: ui/settings.gd
+msgid "Forte"
+msgstr "高"
+
+#: ui/settings.gd
+msgid "Skieurs, piétons et voitures autour de toi. L'heure, la météo et la difficulté de la piste jouent aussi. Fluidité : petit effet."
+msgstr "周围的滑雪者、行人和车辆。时间、天气和雪道难度也有影响。流畅度：影响很小。"
+
+#: ui/settings.gd
+msgid "Flou"
+msgstr "模糊"
+
+#: ui/settings.gd
+msgid "Flou de vitesse"
+msgstr "速度模糊"
+
+#: ui/settings.gd
+msgid "Étire légèrement le paysage quand tu vas vite. À 0 %, l'image reste nette. Fluidité : petit effet."
+msgstr "高速滑行时略微拉伸景物。设为 0 % 时画面保持清晰。流畅度：影响很小。"
+
+#: ui/settings.gd
+msgid "Flou des lointains"
+msgstr "远景模糊"
+
+#: ui/settings.gd
+msgid "Rend les montagnes du fond un peu floues, comme sur une photo. Fluidité : petit effet."
+msgstr "让背景的山峦略显模糊，像照片一样。流畅度：影响很小。"
+
+#: ui/settings.gd
+msgid "× %.1f"
+msgstr "× %.1f"
+
+#: ui/settings.gd
+msgid "Qualité générale"
+msgstr "整体画质"
+
+#: ui/settings.gd
+msgid "Légère"
+msgstr "低"
+
+#: ui/settings.gd
+msgid "Haute"
+msgstr "高"
+
+#: ui/settings.gd
+msgid "Ultra"
+msgstr "极高"
+
+#: ui/settings.gd
+msgid "Règle d'un coup les lignes de netteté, de lumière et de montagne. Commence par là, puis ajuste une ligne si tu veux."
+msgstr "一次设定清晰度、光照和山地的所有选项。先从这里开始，再按需微调。"
+
+#: ui/settings.gd
+msgid "Annuler mes ajustements"
+msgstr "撤销我的调整"
+
+#: ui/settings.gd
+msgid "images par seconde dans ce menu. Pour juger la fluidité, ouvre cette page depuis la pause, sur la montagne."
+msgstr "此菜单中的每秒帧数。要判断流畅度，请在山上暂停后打开此页。"
+
+#: ui/settings.gd
+msgid "Volume général"
+msgstr "总音量"
+
+#: ui/settings.gd
+msgid "Tous les sons du jeu, musique comprise."
+msgstr "游戏的所有声音，包括音乐。"
+
+#: ui/settings.gd
+msgid "À 0 %, il ne reste que la montagne : le vent, la neige et les remontées."
+msgstr "设为 0 % 时只剩山野之声：风、雪和缆车。"
+
+#: ui/settings.gd
+msgid "Vitesse de la caméra"
+msgstr "镜头速度"
+
+#: ui/settings.gd
+msgid "De combien la vue tourne quand tu bouges la souris ou le stick droit."
+msgstr "移动鼠标或右摇杆时视角转动的幅度。"
+
+#: ui/settings.gd
+msgid "Inverser haut et bas"
+msgstr "上下反转"
+
+#: ui/settings.gd
+msgid "Pousser la souris vers l'avant fait regarder vers le bas, comme dans un avion."
+msgstr "鼠标前推时向下看，就像开飞机。"
+
+#: ui/settings.gd
+msgid "Vibrations de la manette"
+msgstr "手柄震动"
+
+#: ui/settings.gd
+msgid "La manette vibre sur la neige dure, dans les dérapages et aux réceptions."
+msgstr "在硬雪、侧滑和落地时手柄会震动。"
+
+#: ui/settings.gd
+msgid "Touches"
+msgstr "按键"
+
+#: ui/settings.gd
+msgid "Choisis une case, puis appuie sur la nouvelle touche ou clique dans la case avec un bouton de la souris. Échap annule. Les flèches du clavier dirigent aussi le skieur, sauf celle à qui tu donnes un autre rôle."
+msgstr "选中一格，然后按下新按键，或用鼠标按键点击该格。Esc 取消。方向键也可控制滑雪者，除非你另作他用。"
+
+#: ui/settings.gd
+msgid "Action"
+msgstr "动作"
+
+#: ui/settings.gd
+msgid "Clavier, souris"
+msgstr "键盘、鼠标"
+
+#: ui/settings.gd
+msgid "Manette"
+msgstr "手柄"
+
+#: ui/settings.gd
+msgid "Fixe"
+msgstr "固定"
+
+#: ui/settings.gd
+msgid "D'origine"
+msgstr "默认"
+
+#: ui/settings.gd
+msgid "Remettre toutes les touches d'origine"
+msgstr "恢复所有默认按键"
+
+#: ui/settings.gd
+msgid "Toutes les touches sont revenues à l'origine."
+msgstr "所有按键已恢复默认。"
+
+#: ui/settings.gd
+msgid "%s sert déjà à « %s ». Échanger ? « %s » prendra alors %s."
+msgstr "%s 已用于“%s”。要互换吗？“%s”将改用 %s。"
+
+#: ui/settings.gd
+msgid "Échanger"
+msgstr "互换"
+
+#: ui/settings.gd
+msgid "Ne rien changer"
+msgstr "保持不变"
+
+#: ui/settings.gd
+msgid "« %s »"
+msgstr "“%s”"
+
+#: ui/settings.gd
+msgid "clavier ou souris"
+msgstr "键盘或鼠标"
+
+#: ui/settings.gd
+msgid "Aucune manette n'est branchée."
+msgstr "未连接手柄。"
+
+#: ui/settings.gd
+msgid "Appuie… %d"
+msgstr "请按键… %d"
+
+#: ui/settings.gd
+msgid "Rien n'a été pressé : la touche n'a pas changé."
+msgstr "未按任何键：按键未更改。"
+
+#: ui/settings.gd
+msgid "Taille des textes"
+msgstr "文字大小"
+
+#: ui/settings.gd
+msgid "Agrandit ou réduit les textes, les menus et les informations affichées en skiant."
+msgstr "放大或缩小文字、菜单和滑雪时显示的信息。"
+
+#: ui/settings.gd
+msgid "Informations en skiant"
+msgstr "滑雪时的信息"
+
+#: ui/settings.gd
+msgid "Nom de la piste, heure et altitude. « Discrètes » : elles s'effacent quand tu prends de la vitesse. « Aucune » : même la vitesse et la petite carte disparaissent."
+msgstr "雪道名称、时间和海拔。“低调”：加速时自动隐去。“无”：连速度和小地图也不显示。"
+
+#: ui/settings.gd
+msgid "Discrètes"
+msgstr "低调"
+
+#: ui/settings.gd
+msgid "Toujours"
+msgstr "始终"
+
+#: ui/settings.gd
+msgid "Symboles sur le plan des pistes"
+msgstr "雪道图上的符号"
+
+#: ui/settings.gd
+msgid "Ajoute un rond sur les vertes, un carré sur les bleues, un triangle sur les rouges et un losange sur les noires. Utile si tu distingues mal certaines couleurs."
+msgstr "在绿道上加圆形，蓝道加方形，红道加三角形，黑道加菱形。适合难以分辨某些颜色的玩家。"
+
+#: ui/settings.gd
+msgid "Couper les animations des menus"
+msgstr "关闭菜单动画"
+
+#: ui/settings.gd
+msgid "Les menus et le plan apparaissent d'un coup, sans glisser ni zoomer. À essayer si ces mouvements te donnent mal au cœur. La glisse ne change pas."
+msgstr "菜单和雪道图直接出现，不滑动也不缩放。如果这些动画让你头晕，可以试试。滑雪本身不变。"
+
+#: ui/settings.gd
+msgid "Secousses de la caméra"
+msgstr "镜头抖动"
+
+#: ui/settings.gd
+msgid "L'image tremble aux réceptions de saut et aux chutes."
+msgstr "跳跃落地和摔倒时画面会抖动。"
+
+#: ui/settings.gd
+msgid "Vitesse de la journée"
+msgstr "昼夜速度"
+
+#: ui/settings.gd
+msgid "À quel rythme le soleil avance. À × 1, une journée entière passe en un quart d'heure environ. À zéro, l'heure reste celle que tu as choisie."
+msgstr "太阳移动的速度。× 1 时，一整天大约十五分钟。设为零时，时间保持不变。"
+
+#: ui/settings.gd
+msgid "Arrêtée"
+msgstr "停止"
+
+#: ui/settings.gd
+msgid "Avalanches"
+msgstr "雪崩"
+
+#: ui/settings.gd
+msgid "Hors des pistes, une plaque peut partir selon la pente et la neige. Les pistes restent sûres."
+msgstr "雪道之外，视坡度和雪况可能发生雪板崩塌。雪道始终安全。"
+
+#: ui/settings.gd
+msgid "Hors connexion"
+msgstr "离线"
+
+#: ui/settings.gd
+msgid "Tout le jeu marche sans Internet. « Oui » : aucune demande n'est envoyée, ni pour la météo réelle ni pour les mises à jour."
+msgstr "整个游戏无需联网。“是”：不发送任何请求，无论是实时天气还是更新。"
+
+#: ui/settings.gd
+msgid "« Réelle » suit le temps qu'il fait en ce moment dans la vraie station. Il faut une connexion à Internet."
+msgstr "“实时”与真实雪场当前天气同步。需要联网。"
+
+#: ui/settings.gd
+msgid "Du jeu"
+msgstr "游戏内"
+
+#: ui/settings.gd
+msgid "Réelle"
+msgstr "实时"
+
+#: ui/settings.gd
+msgid "Heure de la station"
+msgstr "雪场时间"
+
+#: ui/settings.gd
+msgid "« Réelle » suit l'heure locale de la vraie station. Agit seulement avec la météo réelle."
+msgstr "“实时”与真实雪场的当地时间同步。仅在使用实时天气时有效。"
+
+#: ui/settings.gd
+msgid "Présentation télé"
+msgstr "电视转播风格"
+
+#: ui/settings.gd
+msgid "Concurrents présentés avant le départ, bandeau de course et ralenti à l'arrivée. « Non » : seulement le chrono."
+msgstr "出发前介绍参赛者，比赛字幕，终点慢动作。“否”：只显示计时。"
+
+#: ui/settings.gd
+msgid "Mises à jour"
+msgstr "更新"
+
+#: ui/settings.gd
+msgid "Chercher au lancement"
+msgstr "启动时检查"
+
+#: ui/settings.gd
+msgid "Le jeu regarde au démarrage si une version plus récente existe. Rien n'est installé sans ton accord."
+msgstr "游戏启动时会检查是否有新版本。未经你同意不会安装任何内容。"
+
+#: ui/settings.gd
+msgid "Le jeu est hors connexion : météo réelle et mises à jour attendent."
+msgstr "游戏处于离线状态：实时天气和更新已暂停。"
+
+#: ui/update_box.gd
+msgid "Tu as la dernière version, la %s."
+msgstr "你已是最新版本 %s。"
+
+#: ui/update_box.gd
+msgid "La version %s est prête. Ta partie est enregistrée avant l'installation."
+msgstr "版本 %s 已就绪。安装前会保存你的进度。"
+
+#: ui/update_box.gd
+msgid "Version %s disponible (%d Mo)."
+msgstr "有新版本 %s（%d MB）。"
+
+#: ui/update_box.gd
+msgid "Version %s"
+msgstr "版本 %s"
+
+#: ui/update_box.gd
+msgid "Mettre à jour"
+msgstr "更新游戏"
+
+#: ui/update_box.gd
+msgid "Installer et relancer"
+msgstr "安装并重启"
+
+#: ui/update_box.gd
+msgid "Chercher maintenant"
+msgstr "立即检查"
+
+#: ui/update_box.gd
+msgid "Téléchargement de la version %s…"
+msgstr "正在下载版本 %s…"
+
+#: ui/update_box.gd
+msgid "Recherche d'une version plus récente…"
+msgstr "正在检查新版本…"
+
+#: ui/update_box.gd
+msgid "Version %s disponible."
+msgstr "有新版本 %s。"
+
+#: ui/wardrobe.gd
+msgid "Freestyle"
+msgstr "自由式"
+
+#: ui/wardrobe.gd
+msgid "Randonnée"
+msgstr "登山滑雪"
+
+#: ui/wardrobe.gd
+msgid "épaisseur"
+msgstr "厚度"
+
+#: ui/wardrobe.gd
+msgid "Ensembles"
+msgstr "套装"
+
+#: ui/wardrobe.gd
+msgid "Fiche"
+msgstr "详情"
+
+#: ui/wardrobe.gd
+msgid "Trait jaune : ce que tu portes."
+msgstr "黄线：当前穿戴。"
+
+#: ui/wardrobe.gd
+msgid "Coloris"
+msgstr "配色"
+
+#: ui/wardrobe.gd
+msgid "Collection %s"
+msgstr "%s 系列"
+
+#: ui/wardrobe.gd
+msgid "Stick D"
+msgstr "右摇杆"
+
+#: ui/wardrobe.gd
+msgid "Approcher"
+msgstr "拉近"
+
+#: ui/wardrobe.gd
+msgid "Voir sur le skieur"
+msgstr "在滑雪者身上查看"
+
+#: ui/wardrobe.gd
+msgid "Voir la pièce seule"
+msgstr "单独查看"
+
+#: ui/world_map.gd
+msgid "Monde"
+msgstr "世界"
+
+#: ui/world_map.gd data/monde/carte.json
+msgid "Alpes"
+msgstr "阿尔卑斯山"
+
+#: ui/world_map.gd data/monde/stations.json
+msgid "Europe"
+msgstr "欧洲"
+
+#: ui/world_map.gd data/monde/stations.json
+msgid "Amérique du Nord"
+msgstr "北美洲"
+
+#: ui/world_map.gd data/monde/stations.json
+msgid "Amérique du Sud"
+msgstr "南美洲"
+
+#: ui/world_map.gd data/monde/stations.json
+msgid "Asie"
+msgstr "亞洲"
+
+#: ui/world_map.gd data/monde/stations.json
+msgid "Afrique"
+msgstr "非洲"
+
+#: ui/world_map.gd data/monde/stations.json
+msgid "Océanie"
+msgstr "大洋洲"
+
+#: ui/world_map.gd
+msgid "et %d autres"
+msgstr "以及另外 %d 个"
+
+#: world/architecture.gd
+msgid "Un clocher"
+msgstr "一座钟楼"
+
+#: world/architecture.gd
+msgid "Un toit"
+msgstr "一个屋顶"
+
+#: world/architecture.gd
+msgid "Une cheminée"
+msgstr "一个烟囱"
+
+#: world/architecture.gd
+msgid "Un perron"
+msgstr "一段门阶"
+
+#: world/architecture.gd
+msgid "Un sas d'entrée"
+msgstr "一个门斗"
+
+#: world/architecture.gd
+msgid "Un poteau"
+msgstr "一根柱子"
+
+#: world/architecture.gd
+msgid "Un porche"
+msgstr "一个门廊"
+
+#: world/architecture.gd
+msgid "Un auvent"
+msgstr "一个雨棚"
+
+#: world/architecture.gd
+msgid "Un escalier"
+msgstr "一段楼梯"
+
+#: world/architecture.gd
+msgid "Une assise"
+msgstr "一块石基"
+
+#: world/architecture.gd
+msgid "Une citerne"
+msgstr "一个储罐"
+
+#: world/architecture.gd world/volumes.gd
+msgid "Un râtelier à skis"
+msgstr "一个雪板架"
+
+#: world/architecture.gd
+msgid "Un tas de bois"
+msgstr "一堆木柴"
+
+#: world/architecture.gd
+msgid "Un balcon"
+msgstr "一个阳台"
+
+#: world/architecture.gd
+msgid "Une rampe"
+msgstr "一段坡道"
+
+#: world/architecture.gd
+msgid "Un socle"
+msgstr "一个底座"
+
+#: world/architecture.gd
+msgid "Un pilotis"
+msgstr "一根支柱"
+
+#: world/architecture.gd
+msgid "Une échelle"
+msgstr "一架梯子"
+
+#: world/avalanche.gd
+msgctxt "risque"
+msgid "Faible"
+msgstr "低"
+
+#: world/avalanche.gd
+msgctxt "risque"
+msgid "Limité"
+msgstr "中等"
+
+#: world/avalanche.gd
+msgctxt "risque"
+msgid "Marqué"
+msgstr "显著"
+
+#: world/avalanche.gd
+msgctxt "risque"
+msgid "Fort"
+msgstr "高"
+
+#: world/avalanche.gd
+msgctxt "risque"
+msgid "Très fort"
+msgstr "极高"
+
+#: world/avalanche.gd
+msgid "Pente à %d°, versant %s"
+msgstr "坡度 %d°，坡向%s"
+
+#: world/avalanche.gd
+msgctxt "risque"
+msgid "Risque %d, %s. Estimation du jeu."
+msgstr "危险 %d 级，%s。游戏内估算。"
+
+#: world/avalanche.gd
+msgid "Une avalanche"
+msgstr "一场雪崩"
+
+#: world/avalanche.gd
+msgid "Resté en surface"
+msgstr "留在雪面上"
+
+#: world/avalanche.gd
+msgid "Emporté sur %d m. Le sac airbag t'a porté."
+msgstr "被带出 %d 米。雪崩气囊托住了你。"
+
+#: world/avalanche.gd
+msgid "Emporté sur %d m."
+msgstr "被带出 %d 米。"
+
+#: world/avalanche.gd
+msgid "Sorti de la coulée"
+msgstr "逃出雪崩"
+
+#: world/avalanche.gd
+msgid "Le dépôt est resté plus bas."
+msgstr "堆积物停在了更低处。"
+
+#: world/etiquette.gd
+msgid "%s, %d ans"
+msgstr "%s，%d 岁"
+
+#: world/faune.gd
+msgid "un bouquetin"
+msgstr "一只羱羊"
+
+#: world/faune.gd
+msgid "un chamois"
+msgstr "一只岩羚羊"
+
+#: world/faune.gd
+msgid "un isard"
+msgstr "一只比利牛斯岩羚羊"
+
+#: world/faune.gd
+msgid "un bouquetin ibérique"
+msgstr "一只西班牙羱羊"
+
+#: world/faune.gd
+msgid "un bouquetin de Sibérie"
+msgstr "一只北山羊"
+
+#: world/faune.gd
+msgid "un mouflon canadien"
+msgstr "一只大角羊"
+
+#: world/faune.gd
+msgid "une chèvre des Rocheuses"
+msgstr "一只雪羊"
+
+#: world/faune.gd
+msgid "un serow du Japon"
+msgstr "一只日本髭羚"
+
+#: world/faune.gd
+msgid "un wapiti"
+msgstr "一头加拿大马鹿"
+
+#: world/faune.gd
+msgid "un cerf sika"
+msgstr "一头梅花鹿"
+
+#: world/faune.gd
+msgid "un cerf élaphe"
+msgstr "一头欧洲马鹿"
+
+#: world/faune.gd
+msgid "un cerf de Virginie"
+msgstr "一头白尾鹿"
+
+#: world/faune.gd
+msgid "un chevreuil"
+msgstr "一只狍子"
+
+#: world/faune.gd
+msgid "un chevreuil de Sibérie"
+msgstr "一只西伯利亚狍"
+
+#: world/faune.gd
+msgid "un orignal"
+msgstr "一头驼鹿"
+
+#: world/faune.gd
+msgid "un élan"
+msgstr "一头欧亚驼鹿"
+
+#: world/faune.gd
+msgid "un renne"
+msgstr "一头驯鹿"
+
+#: world/faune.gd
+msgid "un guanaco"
+msgstr "一头原驼"
+
+#: world/faune.gd
+msgid "un renard"
+msgstr "一只狐狸"
+
+#: world/faune.gd
+msgid "un renard roux d'Ezo"
+msgstr "一只北狐"
+
+#: world/faune.gd
+msgid "un renard de Magellan"
+msgstr "一只山狐"
+
+#: world/faune.gd
+msgid "un lièvre variable"
+msgstr "一只雪兔"
+
+#: world/faune.gd
+msgid "un lièvre d'Europe"
+msgstr "一只欧洲野兔"
+
+#: world/faune.gd
+msgid "un lièvre d'Amérique"
+msgstr "一只白靴兔"
+
+#: world/faune.gd
+msgid "un lagopède"
+msgstr "一只岩雷鸟"
+
+#: world/faune.gd
+msgid "un lièvre de Corée"
+msgstr "一只高丽兔"
+
+#: world/faune.gd
+msgid "un rhebok gris"
+msgstr "一只短角羚"
+
+#: world/faune.gd
+msgid "un aigle royal"
+msgstr "一只金雕"
+
+#: world/faune.gd
+msgid "un aigle d'Australie"
+msgstr "一只楔尾雕"
+
+#: world/faune.gd
+msgid "un gypaète barbu"
+msgstr "一只胡兀鹫"
+
+#: world/faune.gd
+msgid "un vautour fauve"
+msgstr "一只西域兀鹫"
+
+#: world/faune.gd
+msgid "un condor des Andes"
+msgstr "一只安第斯神鹫"
+
+#: world/forest.gd world/water_reach.gd
+msgid "Un rocher"
+msgstr "一块岩石"
+
+#: world/forest.gd
+msgid "Une pierre"
+msgstr "一块石头"
+
+#: world/forest.gd
+msgid "Une souche"
+msgstr "一个树桩"
+
+#: world/forest.gd
+msgid "Un arbre mort"
+msgstr "一棵枯树"
+
+#: world/forest.gd
+msgid "Un tronc couché"
+msgstr "一根倒木"
+
+#: world/foule.gd world/trafic.gd
+msgid "Quelqu'un"
+msgstr "某个人"
+
+#: world/lift.gd
+msgid "Télésiège"
+msgstr "缆椅"
+
+#: world/lift.gd
+msgid "Télécabine"
+msgstr "厢式缆车"
+
+#: world/lift.gd
+msgid "Téléphérique"
+msgstr "大型缆车"
+
+#: world/lift.gd
+msgid "Téléski"
+msgstr "拖牵"
+
+#: world/lift.gd
+msgid "Tapis"
+msgstr "魔毯"
+
+#: world/lift.gd
+msgid "Funiculaire"
+msgstr "地面缆车"
+
+#: world/lift.gd
+msgid "Train à crémaillère"
+msgstr "齿轨火车"
+
+#: world/lift.gd
+msgid "Fil neige"
+msgstr "绳索拖牵"
+
+#: world/lift.gd
+msgid "Télémix"
+msgstr "混合缆车"
+
+#: world/lift.gd
+msgid "Remontée"
+msgstr "缆车"
+
+#: world/lift.gd
+msgid "{genre} {nom}"
+msgstr "{nom} {genre}"
+
+#: world/lift_system.gd
+msgid "Un socle de pylône"
+msgstr "一个塔架底座"
+
+#: world/lift_system.gd
+msgid "Un pylône"
+msgstr "一座塔架"
+
+#: world/lift_system.gd
+msgid "Un remblai"
+msgstr "一道路堤"
+
+#: world/lift_system.gd
+msgid "Un poteau de fil neige"
+msgstr "一根拖牵立柱"
+
+#: world/lift_system.gd
+msgid "La poulie du fil neige"
+msgstr "拖牵滑轮"
+
+#: world/lift_system.gd
+msgid "Un viaduc"
+msgstr "一座高架桥"
+
+#: world/lift_system.gd
+msgid "Une pile de viaduc"
+msgstr "一座桥墩"
+
+#: world/lift_system.gd
+msgid "Un tunnel"
+msgstr "一条隧道"
+
+#: world/lift_system.gd
+msgid "Un tapis roulant"
+msgstr "一条传送带"
+
+#: world/lift_system.gd world/parc.gd world/props.gd world/volumes.gd
+msgid "Un panneau"
+msgstr "一块标牌"
+
+#: world/lift_system.gd world/props.gd
+msgid "Une cabane"
+msgstr "一间小屋"
+
+#: world/lift_system.gd
+msgid "Une gare"
+msgstr "一座缆车站"
+
+#: world/lift_system.gd
+msgid "Un portillon"
+msgstr "一道闸口"
+
+#: world/parc.gd data/materiel.json
+msgid "Tremplin"
+msgstr "跳台"
+
+#: world/parc.gd
+msgid "Bosses"
+msgstr "波浪道"
+
+#: world/parc.gd
+msgid "Rail"
+msgstr "铁杆"
+
+#: world/parc.gd
+msgid "Box"
+msgstr "箱台"
+
+#: world/parc.gd
+msgid "Half-pipe"
+msgstr "U 型池"
+
+#: world/parc.gd
+msgid "Un rail"
+msgstr "一根铁杆"
+
+#: world/parc.gd
+msgid "Une box"
+msgstr "一个箱台"
+
+#: world/parc.gd
+msgid "Petits tremplins"
+msgstr "小跳台"
+
+#: world/parc.gd
+msgid "Tremplins moyens"
+msgstr "中跳台"
+
+#: world/parc.gd
+msgid "Grands tremplins"
+msgstr "大跳台"
+
+#: world/parc.gd
+msgid "Modules du jeu, vraie zone"
+msgstr "游戏道具，真实区域"
+
+#: world/parc.gd
+msgid "Ajouté pour le jeu"
+msgstr "为游戏添加"
+
+#: world/props.gd
+msgid "Sommet"
+msgstr "山顶"
+
+#: world/props.gd data/materiel.json
+msgid "Refuge"
+msgstr "山间小屋"
+
+#: world/props.gd
+msgid "Restaurant"
+msgstr "餐厅"
+
+#: world/props.gd
+msgid "Panorama"
+msgstr "观景点"
+
+#: world/props.gd
+msgid "Cascade"
+msgstr "瀑布"
+
+#: world/props.gd data/materiel.json
+msgid "Glacier"
+msgstr "冰川"
+
+#: world/props.gd
+msgid "Chapelle"
+msgstr "小教堂"
+
+#: world/props.gd world/volumes.gd
+msgid "Une terrasse"
+msgstr "一个露台"
+
+#: world/props.gd world/volumes.gd
+msgid "Une rambarde"
+msgstr "一道栏杆"
+
+#: world/props.gd
+msgid "Le tablier du pont"
+msgstr "桥面"
+
+#: world/sky.gd
+msgid "Grand beau"
+msgstr "晴天"
+
+#: world/sky.gd
+msgid "Neige"
+msgstr "下雪"
+
+#: world/sky.gd
+msgid "Brouillard"
+msgstr "雾"
+
+#: world/sky.gd
+msgid "Voile"
+msgstr "薄云"
+
+#: world/sky.gd
+msgid "Tempête"
+msgstr "暴风雪"
+
+#: world/sky.gd
+msgid "Mer de nuages"
+msgstr "云海"
+
+#: world/sky.gd
+msgid "Vent fort"
+msgstr "大风"
+
+#: world/snow_field.gd
+msgid "Neige damée"
+msgstr "压过的雪"
+
+#: world/snow_field.gd
+msgid "Croûte"
+msgstr "硬壳雪"
+
+#: world/snow_field.gd
+msgid "Neige glacée"
+msgstr "冰状雪"
+
+#: world/snow_field.gd
+msgid "Neige de printemps"
+msgstr "春雪"
+
+#: world/snow_field.gd
+msgid "Neige lourde"
+msgstr "湿重雪"
+
+#: world/trafic.gd data/concurrents.json data/monde/stations.json data/monde/carte.json
+msgid "Japon"
+msgstr "日本"
+
+#: world/trafic.gd data/concurrents.json data/monde/stations.json data/monde/carte.json
+msgid "États-Unis"
+msgstr "美国"
+
+#: world/trafic.gd data/concurrents.json data/monde/stations.json data/monde/carte.json
+msgid "Canada"
+msgstr "加拿大"
+
+#: world/trafic.gd data/concurrents.json data/monde/stations.json data/monde/carte.json
+msgid "Roumanie"
+msgstr "罗马尼亚"
+
+#: world/trafic.gd data/concurrents.json data/monde/stations.json data/monde/carte.json
+msgid "Nouvelle-Zélande"
+msgstr "新西兰"
+
+#: world/trafic.gd data/concurrents.json data/monde/stations.json data/monde/carte.json
+msgid "Australie"
+msgstr "澳大利亚"
+
+#: world/trafic.gd data/concurrents.json data/monde/stations.json data/monde/carte.json
+msgid "Royaume-Uni"
+msgstr "英国"
+
+#: world/trafic.gd data/concurrents.json data/monde/stations.json data/monde/carte.json
+msgid "Lesotho"
+msgstr "莱索托"
+
+#: world/trafic.gd
+msgid "Un pont"
+msgstr "一座桥"
+
+#: world/volumes.gd
+msgid "Une voiture"
+msgstr "一辆汽车"
+
+#: world/volumes.gd
+msgid "Une navette"
+msgstr "一辆接驳车"
+
+#: world/volumes.gd
+msgid "Un mât d'éclairage"
+msgstr "一根灯杆"
+
+#: world/volumes.gd
+msgid "Le plan des pistes"
+msgstr "雪道图牌"
+
+#: world/volumes.gd
+msgid "Une barrière"
+msgstr "一道围栏"
+
+#: world/volumes.gd
+msgid "Un enneigeur"
+msgstr "一台造雪机"
+
+#: world/volumes.gd
+msgid "Une motoneige"
+msgstr "一辆雪地摩托"
+
+#: world/volumes.gd
+msgid "Une dameuse"
+msgstr "一台压雪车"
+
+#: world/volumes.gd
+msgid "Une table"
+msgstr "一张桌子"
+
+#: world/volumes.gd
+msgid "Un parasol"
+msgstr "一把遮阳伞"
+
+#: world/volumes.gd
+msgid "Un transat"
+msgstr "一张躺椅"
+
+#: world/volumes.gd
+msgid "Un banc"
+msgstr "一张长椅"
+
+#: world/volumes.gd
+msgid "Une ardoise"
+msgstr "一块黑板"
+
+#: world/volumes.gd
+msgid "Un tonneau"
+msgstr "一个木桶"
+
+#: world/volumes.gd
+msgid "Un brasero"
+msgstr "一个火盆"
+
+#: world/volumes.gd
+msgid "Un lampadaire"
+msgstr "一根路灯"
+
+#: world/volumes.gd
+msgid "Une luge"
+msgstr "一架雪橇"
+
+#: world/volumes.gd
+msgid "Un cairn"
+msgstr "一座石堆"
+
+#: world/volumes.gd
+msgid "La croix du sommet"
+msgstr "山顶十字架"
+
+#: world/volumes.gd
+msgid "Une croix"
+msgstr "一座十字架"
+
+#: world/volumes.gd
+msgid "Une table d'orientation"
+msgstr "一座方位指示台"
+
+#: world/volumes.gd
+msgid "Une longue-vue"
+msgstr "一台望远镜"
+
+#: world/volumes.gd
+msgid "Un oratoire"
+msgstr "一座神龛"
+
+#: world/volumes.gd
+msgid "Un abri"
+msgstr "一座避难棚"
+
+#: world/volumes.gd
+msgid "Le portique de départ"
+msgstr "出发门"
+
+#: world/volumes.gd
+msgid "Un bonhomme de neige"
+msgstr "一个雪人"
+
+#: world/volumes.gd
+msgid "La rambarde du pont"
+msgstr "桥栏杆"
+
+#: world/water_reach.gd
+msgid "Un bloc de glace"
+msgstr "一块冰"
+
+#: data/legendes.json
+msgid "Né en 1982"
+msgstr "生于 1982 年"
+
+#: data/legendes.json
+msgid "Freestyle et freeride"
+msgstr "自由式与自由滑"
+
+#: data/legendes.json
+msgid "Il a traversé d'un saut un rocher troué, au-dessus de Tignes."
+msgstr "他曾在 Tignes 上方一跃穿过一块带洞的岩石。"
+
+#: data/legendes.json
+msgid "Trois médailles d'or aux Winter X Games : big air en 2000, superpipe en 2003, slopestyle en 2007."
+msgstr "三枚冬季 X Games 金牌：2000 年大跳台、2003 年超级 U 型池、2007 年坡面障碍技巧。"
+
+#: data/legendes.json
+msgid "Né en 1943"
+msgstr "生于 1943 年"
+
+#: data/legendes.json
+msgid "Descente, géant, slalom"
+msgstr "滑降、大回转、回转"
+
+#: data/legendes.json
+msgid "Face de Bellevarde"
+msgstr "Face de Bellevarde"
+
+#: data/legendes.json
+msgid "Trois titres olympiques en 1968. Il a grandi au pied de Bellevarde."
+msgstr "1968 年三夺奥运冠军。他在 Bellevarde 山脚下长大。"
+
+#: data/legendes.json
+msgid "Il vit à Val d'Isère depuis l'âge de trois ans."
+msgstr "他从三岁起就住在 Val d'Isère。"
+
+#: data/legendes.json
+msgid "Descente et combiné"
+msgstr "滑降与全能"
+
+#: data/legendes.json
+msgid "Départ de Germain Mattis"
+msgstr "Germain Mattis 起点"
+
+#: data/legendes.json
+msgid "Premier champion olympique français de descente, en 1948. Cherche du côté de Germain Mattis."
+msgstr "1948 年法国首位奥运滑降冠军。到 Germain Mattis 附近找找。"
+
+#: data/legendes.json
+msgid "Champion olympique de descente et de combiné, et bronze en slalom, à Saint-Moritz en 1948."
+msgstr "1948 年圣莫里茨冬奥会滑降与全能冠军，回转铜牌。"
+
+#: data/legendes.json
+msgid "Née en 1945"
+msgstr "生于 1945 年"
+
+#: data/legendes.json
+msgid "Slalom et géant"
+msgstr "回转与大回转"
+
+#: data/legendes.json
+msgid "Départ de Diebold"
+msgstr "Diebold 起点"
+
+#: data/legendes.json
+msgid "Avec sa sœur Christine, elle a pris l'or et l'argent deux fois aux mêmes Jeux. Regarde vers Diebold."
+msgstr "她与姐姐 Christine 在同一届冬奥会上两度包揽金银牌。去 Diebold 那边看看。"
+
+#: data/legendes.json
+msgid "Innsbruck, 1964 : Christine gagne le slalom devant Marielle, puis Marielle le géant devant Christine."
+msgstr "1964 年因斯布鲁克：Christine 领先 Marielle 赢得回转，随后 Marielle 又领先 Christine 赢得大回转。"
+
+#: data/legendes.json
+msgid "Né en 1981"
+msgstr "生于 1981 年"
+
+#: data/legendes.json
+msgid "Une piste noire de Tignes porte son nom."
+msgstr "Tignes 有一条黑道以他命名。"
+
+#: data/legendes.json
+msgid "Argent en descente à Pékin en 2022, à 41 ans : le plus vieux médaillé olympique du ski alpin."
+msgstr "2022 年北京冬奥会滑降银牌，时年 41 岁：高山滑雪史上最年长的奥运奖牌得主。"
+
+#: data/legendes.json
+msgid "Guide et skieur italien"
+msgstr "意大利向导和滑雪者"
+
+#: data/legendes.json
+msgid "Pente raide"
+msgstr "陡坡滑雪"
+
+#: data/legendes.json
+msgid "Départ de la noire Hörnli"
+msgstr "Hörnli 黑道起点"
+
+#: data/legendes.json
+msgid "En 1975, il a skié la face est du Cervin. Attends-le en haut de la noire Hörnli."
+msgstr "1975 年，他滑下了马特洪峰东壁。在 Hörnli 黑道顶端等他吧。"
+
+#: data/legendes.json
+msgid "Première descente à ski de la face est du Cervin depuis l'épaule du Hörnli, le 14 mai 1975."
+msgstr "1975 年 5 月 14 日，首次从 Hörnli 山肩滑下马特洪峰东壁。"
+
+#: data/legendes.json
+msgid "Double champion du monde de ski extrême. Une piste noire porte son nom."
+msgstr "两届极限滑雪世界冠军。有一条黑道以他命名。"
+
+#: data/legendes.json
+msgid "Champion du monde de ski extrême en 1991 et 1993, en Alaska."
+msgstr "1991 年和 1993 年在阿拉斯加夺得极限滑雪世界冠军。"
+
+#: data/legendes.json
+msgid "Né en 1931"
+msgstr "生于 1931 年"
+
+#: data/legendes.json
+msgid "Ski de montagne"
+msgstr "滑雪登山"
+
+#: data/legendes.json
+msgid "Premier à skier le Grand Teton. Il joue aussi du banjo. Cherche-le en haut du Rendezvous Bowl."
+msgstr "第一个滑下 Grand Teton 的人。他还会弹班卓琴。到 Rendezvous Bowl 顶端找他。"
+
+#: data/legendes.json
+msgid "Première descente à ski du Grand Teton, en juin 1971. Il fait photographier ses traces pour qu'on le croie."
+msgstr "1971 年 6 月首次滑下 Grand Teton。他请人拍下雪痕，好让别人相信。"
+
+#: data/legendes.json
+msgid "Skieur autrichien"
+msgstr "奥地利滑雪运动员"
+
+#: data/legendes.json
+msgid "Champion olympique de slalom en 1964. Pepi's Run lui doit son nom."
+msgstr "1964 年奥运回转冠军。Pepi's Run 以他命名。"
+
+#: data/legendes.json
+msgid "Champion olympique de slalom à Innsbruck en 1964."
+msgstr "1964 年因斯布鲁克冬奥会回转冠军。"
+
+#: data/legendes.json
+msgid "Pisteur à Jackson Hole"
+msgstr "Jackson Hole 巡逻员"
+
+#: data/legendes.json
+msgid "Le premier à être entré dans le Corbet's, en 1967."
+msgstr "1967 年第一个滑入 Corbet's 的人。"
+
+#: data/legendes.json
+msgid "Premier dans le Corbet's Couloir, en 1967. Il a 19 ans, et la corniche casse sous lui."
+msgstr "1967 年首个滑入 Corbet's Couloir 的人。当时他 19 岁，雪檐在他脚下崩断。"
+
+#: data/legendes.json
+msgid "Né en 1949"
+msgstr "生于 1949 年"
+
+#: data/legendes.json
+msgid "Slalom et combiné"
+msgstr "回转与全能"
+
+#: data/legendes.json
+msgid "Départ de Lupului"
+msgstr "Lupului 起点"
+
+#: data/legendes.json
+msgid "Trois fois aux Jeux olympiques pour la Roumanie. Attends-le en haut de Lupului."
+msgstr "三次代表罗马尼亚参加冬奥会。在 Lupului 顶端等他。"
+
+#: data/legendes.json
+msgid "Aux Jeux olympiques de 1968, 1972 et 1976."
+msgstr "参加了 1968、1972 和 1976 年冬奥会。"
+
+#: data/legendes.json
+msgid "Né en 1962"
+msgstr "生于 1962 年"
+
+#: data/legendes.json
+msgid "Sous le sommet d'Annupuri"
+msgstr "Annupuri 山顶下方"
+
+#: data/legendes.json
+msgid "Il glisse sur la neige comme sur une vague. Cherche-le près du sommet, les jours de poudreuse."
+msgstr "他滑雪如冲浪。粉雪天到山顶附近找他。"
+
+#: data/legendes.json
+msgid "Né à Tokyo, il s'installe à Niseko à la fin des années 1980."
+msgstr "生于东京，1980 年代末移居 Niseko。"
+
+#: data/legendes.json
+msgid "Ski à un seul bâton"
+msgstr "单杖滑雪"
+
+#: data/legendes.json
+msgid "Pistes de Hirafu"
+msgstr "Hirafu 雪道"
+
+#: data/legendes.json
+msgid "Cet officier autrichien a montré le ski aux habitants de Kutchan en 1912. Regarde en bas des pistes de Hirafu."
+msgstr "1912 年，这位奥地利军官向 Kutchan 居民展示了滑雪。到 Hirafu 雪道底部看看。"
+
+#: data/legendes.json
+msgid "Démonstration de ski à Kutchan le 16 avril 1912, avec un seul bâton."
+msgstr "1912 年 4 月 16 日在 Kutchan 用单杖演示滑雪。"
+
+#: data/legendes.json
+msgid "Skieur suédois"
+msgstr "瑞典滑雪运动员"
+
+#: data/legendes.json
+msgid "Stade de slalom"
+msgstr "回转赛场"
+
+#: data/legendes.json
+msgid "Il a gagné ici deux slaloms de Coupe du monde. Où, sinon au stade ?"
+msgstr "他在这里赢过两场世界杯回转赛。除了赛场还会在哪儿？"
+
+#: data/legendes.json
+msgid "Vainqueur du slalom du Markstein le 11 février 1983, puis le 14 février 1987."
+msgstr "1983 年 2 月 11 日和 1987 年 2 月 14 日两度赢得 Markstein 回转赛。"
+
+#: data/secrets.json
+msgid "Skis Olympic 41"
+msgstr "Olympic 41 雪板"
+
+#: data/secrets.json
+msgid "Refuge du Fond des Fours"
+msgstr "Refuge du Fond des Fours"
+
+#: data/secrets.json
+msgid "Loin des pistes, près d'un refuge dont le nom parle de fours."
+msgstr "远离雪道，在一间名字里有“炉子”的小屋附近。"
+
+#: data/secrets.json
+msgid "Réplique des skis Rossignol en bois d'Henri Oreiller, champion olympique de descente et de combiné en 1948."
+msgstr "1948 年奥运滑降与全能冠军 Henri Oreiller 的 Rossignol 木制雪板复制品。"
+
+#: data/secrets.json
+msgid "Cloche du vieux Tignes"
+msgstr "老 Tignes 的钟"
+
+#: data/secrets.json
+msgid "Église Saint-Jacques, aux Boisses"
+msgstr "Les Boisses 的 Saint-Jacques 教堂"
+
+#: data/secrets.json
+msgid "Le vieux village dort sous le lac. Ses cloches ont trouvé une autre église, plus haut."
+msgstr "老村沉睡在湖底。它的钟在更高处找到了另一座教堂。"
+
+#: data/secrets.json
+msgid "Le barrage a noyé l'ancien Tignes en 1952. Ses cloches ont été refondues en six, pour l'église des Boisses. Elles portent les noms des hameaux."
+msgstr "1952 年，水坝淹没了老 Tignes。它的钟被重铸为六口，安放在 Les Boisses 教堂，并以各个小村命名。"
+
+#: data/secrets.json
+msgid "Trois médailles d'or"
+msgstr "三枚金牌"
+
+#: data/secrets.json
+msgid "Table d'orientation de Bellevarde"
+msgstr "Bellevarde 方位指示台"
+
+#: data/secrets.json
+msgid "Au-dessus de la Face, là où l'on nomme les sommets un par un."
+msgstr "在 Face 上方，群峰被逐一标出的地方。"
+
+#: data/secrets.json
+msgid "Descente, géant, slalom : Jean-Claude Killy, enfant de Val d'Isère, gagne les trois courses des Jeux de Grenoble. Évocation libre."
+msgstr "滑降、大回转、回转：在 Val d'Isère 长大的 Jean-Claude Killy 包揽格勒诺布尔冬奥会三项冠军。自由再现。"
+
+#: data/secrets.json
+msgid "La corde rompue"
+msgstr "断裂的绳索"
+
+#: data/secrets.json
+msgid "Au pied de l'arête par où passèrent les premiers vainqueurs du Cervin."
+msgstr "在马特洪峰首登者走过的山脊脚下。"
+
+#: data/secrets.json
+msgid "Le 14 juillet 1865, l'équipe d'Edward Whymper atteint le sommet du Cervin. À la descente, la corde casse et quatre hommes meurent. L'originale est au musée de Zermatt, ceci est une réplique."
+msgstr "1865 年 7 月 14 日，Edward Whymper 一行登顶马特洪峰。下山时绳索断裂，四人遇难。原件藏于 Zermatt 博物馆，这是复制品。"
+
+#: data/secrets.json
+msgid "Roue de crémaillère"
+msgstr "齿轨轮"
+
+#: data/secrets.json
+msgid "Là où s'arrête un train qui grimpe avec les dents."
+msgstr "一列用“牙齿”爬山的火车的终点。"
+
+#: data/secrets.json
+msgid "Le train du Gornergrat roule depuis le 20 août 1898. C'est le premier chemin de fer à crémaillère électrique de Suisse. Évocation de son système d'engrenage."
+msgstr "Gornergrat 列车自 1898 年 8 月 20 日起运行，是瑞士第一条电气化齿轨铁路。此物再现其齿轮系统。"
+
+#: data/secrets.json
+msgid "Pancarte de Barry Corbet"
+msgstr "Barry Corbet 的标牌"
+
+#: data/secrets.json
+msgid "Haut du Corbet's Couloir"
+msgstr "Corbet's Couloir 顶端"
+
+#: data/secrets.json
+msgid "Au bord d'une corniche dont tout le monde parle, à deux pas du téléphérique."
+msgstr "在人人谈论的雪檐边上，离缆车只有几步。"
+
+#: data/secrets.json
+msgid "En 1960, le guide Barry Corbet voit ce couloir étroit et prédit que quelqu'un le skiera un jour. Lonnie Ball y entre en 1967. La pancarte est inventée pour le jeu."
+msgstr "1960 年，向导 Barry Corbet 看到这条狭窄雪沟，预言终有一天会有人滑下。1967 年 Lonnie Ball 做到了。标牌为游戏虚构。"
+
+#: data/secrets.json
+msgid "Banjo de Bill Briggs"
+msgstr "Bill Briggs 的班卓琴"
+
+#: data/secrets.json
+msgid "Hors du domaine, sur un pic qui se monte à pied."
+msgstr "雪场之外，一座要徒步攀登的山峰上。"
+
+#: data/secrets.json
+msgid "Le premier à avoir skié le Grand Teton joue aussi du banjo : son groupe anime le Stagecoach Bar de Wilson depuis 1969. Évocation."
+msgstr "首位滑下 Grand Teton 的人也弹班卓琴：他的乐队自 1969 年起在 Wilson 的 Stagecoach Bar 演出。此为再现。"
+
+#: data/secrets.json
+msgid "Cabine de 1966"
+msgstr "1966 年的缆车厢"
+
+#: data/secrets.json
+msgid "Sommet d'Apres Vous"
+msgstr "Apres Vous 山顶"
+
+#: data/secrets.json
+msgid "Sur l'autre montagne, celle qui a ouvert avant le téléphérique."
+msgstr "在另一座山上，它比大型缆车更早开放。"
+
+#: data/secrets.json
+msgid "Maquette du premier téléphérique de Rendezvous Mountain, ouvert le 31 juillet 1966 et arrêté après quarante ans. Celui d'aujourd'hui date de 2008."
+msgstr "Rendezvous Mountain 首条大型缆车的模型，1966 年 7 月 31 日开通，运行四十年后停用。现在的缆车建于 2008 年。"
+
+#: data/secrets.json
+msgid "Affiche du concours de 1909"
+msgstr "1909 年比赛海报"
+
+#: data/secrets.json
+msgid "Près d'une cabane à mi-pente, sous le Postăvaru."
+msgstr "在 Postăvaru 下方半山腰的小屋附近。"
+
+#: data/secrets.json
+msgid "Une affiche annonçait en 1909 un concours de ski à Poiana Brașov. Une copie est au centre d'information de la station. Celle-ci est redessinée."
+msgstr "1909 年，一张海报宣布在 Poiana Brașov 举行滑雪比赛。雪场信息中心藏有副本。这张是重新绘制的。"
+
+#: data/secrets.json
+msgid "Cabine de 1951"
+msgstr "1951 年的缆车厢"
+
+#: data/secrets.json
+msgid "Sommet du Postăvaru"
+msgstr "Postăvaru 山顶"
+
+#: data/secrets.json
+msgid "Tout en haut, là où l'on voit la ville et la plaine."
+msgstr "在最高处，可以望见城市和平原。"
+
+#: data/secrets.json
+msgid "En 1951, la station reçoit les Jeux mondiaux universitaires d'hiver et ouvre son premier téléphérique, long de 2 150 m. Maquette libre."
+msgstr "1951 年，雪场举办了世界大学生冬季运动会，并开通首条大型缆车，全长 2150 米。自由模型。"
+
+#: data/secrets.json
+msgid "Aile de chasseur Zéro"
+msgstr "零式战斗机机翼"
+
+#: data/secrets.json
+msgid "Sommet d'Annupuri"
+msgstr "Annupuri 山顶"
+
+#: data/secrets.json
+msgid "Un avion a passé des hivers au sommet, pour étudier le givre."
+msgstr "一架飞机曾在山顶过冬，用来研究雾凇。"
+
+#: data/secrets.json
+msgid "De 1943 à 1945, le physicien Ukichiro Nakaya observe le givre sur un avion installé au sommet. L'aile, retrouvée en 2004, est au musée de Kutchan. Ceci est une réplique réduite."
+msgstr "1943 至 1945 年，物理学家中谷宇吉郎在山顶的一架飞机上观察雾凇。机翼于 2004 年被发现，现藏于 Kutchan 博物馆。这是缩小复制品。"
+
+#: data/secrets.json
+msgid "Bâton unique de Lerch"
+msgstr "Lerch 的单杖"
+
+#: data/secrets.json
+msgid "Cascade gelée, sous Moiwa"
+msgstr "Moiwa 下方的冰瀑"
+
+#: data/secrets.json
+msgid "Au pied d'une cascade prise par la glace, à l'ouest."
+msgstr "在西边一座冰封瀑布脚下。"
+
+#: data/secrets.json
+msgid "En avril 1912, Theodor von Lerch montre le ski aux habitants de Kutchan. Il se sert d'un seul long bâton. Réplique."
+msgstr "1912 年 4 月，Theodor von Lerch 向 Kutchan 居民展示滑雪。他只用一根长杖。复制品。"
+
+#: data/secrets.json
+msgid "Siège du premier télésiège"
+msgstr "首条缆椅的座椅"
+
+#: data/secrets.json
+msgid "Près d'une cabane qui porte son altitude."
+msgstr "在一间以海拔命名的小屋附近。"
+
+#: data/secrets.json
+msgid "Le premier télésiège de Hirafu ouvre le 17 décembre 1961. Évocation d'un siège à une place."
+msgstr "Hirafu 首条缆椅于 1961 年 12 月 17 日开通。此物再现单人座椅。"
+
+#: data/secrets.json
+msgid "Traîneau des chiens d'Alaska"
+msgstr "阿拉斯加犬的雪橇"
+
+#: data/secrets.json
+msgid "Ferme du Hahnenbrunnen"
+msgstr "Hahnenbrunnen 农场"
+
+#: data/secrets.json
+msgid "Au nord, près d'une ferme-auberge de la route des Crêtes."
+msgstr "北面，山脊公路旁的一家农家客栈附近。"
+
+#: data/secrets.json
+msgid "En décembre 1915, des chiens de traîneau venus d'Alaska arrivent dans les Vosges pour ravitailler le front. Une section loge à la ferme du Hahnenbrunnen. Réplique."
+msgstr "1915 年 12 月，来自阿拉斯加的雪橇犬抵达孚日山区，为前线运送补给。其中一队驻扎在 Hahnenbrunnen 农场。复制品。"
+
+#: data/secrets.json
+msgid "Dossard de 1983"
+msgstr "1983 年号码布"
+
+#: data/secrets.json
+msgid "Sur le sommet qui porte le nom de la station."
+msgstr "在与雪场同名的山顶上。"
+
+#: data/secrets.json
+msgid "Le 11 février 1983, la Coupe du monde passe au Markstein et Ingemar Stenmark gagne le slalom. Le dossard porte l'année, pas un vrai numéro."
+msgstr "1983 年 2 月 11 日，世界杯来到 Le Markstein，Ingemar Stenmark 赢得回转赛。号码布上是年份，并非真实号码。"
+
+#: data/objectifs.json
+msgid "Descendre 3 pistes différentes"
+msgstr "滑 3 条不同的雪道"
+
+#: data/objectifs.json
+msgid "Enchaîner 3 pistes sans tomber"
+msgstr "连续滑 3 条雪道不摔倒"
+
+#: data/objectifs.json
+msgid "Descendre 3 000 m de dénivelé"
+msgstr "累计下滑落差 3000 米"
+
+#: data/objectifs.json
+msgid "Prendre 3 remontées différentes"
+msgstr "乘坐 3 条不同的缆车"
+
+#: data/objectifs.json
+msgid "Découvrir 5 lieux"
+msgstr "发现 5 个地点"
+
+#: data/objectifs.json
+msgid "Finir un slalom"
+msgstr "完成一次回转"
+
+#: data/objectifs.json
+msgid "Passer toutes les portes d'un slalom"
+msgstr "通过一次回转的所有旗门"
+
+#: data/objectifs.json
+msgid "Photographier un animal"
+msgstr "拍摄一只动物"
+
+#: data/objectifs.json
+msgid "Trouver 3 bonshommes de neige"
+msgstr "找到 3 个雪人"
+
+#: data/objectifs.json
+msgid "Trouver un objet rare"
+msgstr "找到一件稀有物品"
+
+#: data/objectifs.json
+msgid "Descendre l'Aiguille Percée"
+msgstr "滑下 Aiguille Percée"
+
+#: data/objectifs.json
+msgid "Descendre la Face de Bellevarde"
+msgstr "滑下 Face de Bellevarde"
+
+#: data/objectifs.json
+msgid "Aller au col de l'Iseran"
+msgstr "前往 Col de l'Iseran"
+
+#: data/objectifs.json
+msgid "Monter à la Hörnlihütte"
+msgstr "登上 Hörnlihütte"
+
+#: data/objectifs.json
+msgid "Voir le Cervin depuis le Gornergrat"
+msgstr "从 Gornergrat 眺望马特洪峰"
+
+#: data/objectifs.json
+msgid "Descendre le Kilometro Lanciato"
+msgstr "滑下 Kilometro Lanciato"
+
+#: data/objectifs.json
+msgid "Oser le Corbet's Couloir"
+msgstr "挑战 Corbet's Couloir"
+
+#: data/objectifs.json
+msgid "Passer au Top of the World Waffles"
+msgstr "到访 Top of the World Waffles"
+
+#: data/objectifs.json
+msgid "Monter à Cody Peak"
+msgstr "登上 Cody Peak"
+
+#: data/objectifs.json
+msgid "Atteindre le sommet du Postăvaru"
+msgstr "到达 Postăvaru 山顶"
+
+#: data/objectifs.json
+msgid "Descendre tout le Drumul Roșu"
+msgstr "滑完整条 Drumul Roșu"
+
+#: data/objectifs.json
+msgid "Atteindre le sommet du Niseko Annupuri"
+msgstr "到达 Niseko Annupuri 山顶"
+
+#: data/objectifs.json
+msgid "Trouver le Yamada Jinja"
+msgstr "找到 Yamada Jinja"
+
+#: data/objectifs.json
+msgid "Rejoindre le Trehkopf"
+msgstr "到达 Trehkopf"
+
+#: data/objectifs.json
+msgid "Descendre La Fédérale"
+msgstr "滑下 La Fédérale"
+
+#: data/objectifs.json
+msgid "Trouver la cascade du Bruscher"
+msgstr "找到 Bruscher 瀑布"
+
+#: data/objectifs.json
+msgid "Rester 2 secondes en l'air"
+msgstr "滞空 2 秒"
+
+#: data/objectifs.json
+msgid "Descendre 500 m de dénivelé la nuit"
+msgstr "夜间下滑落差 500 米"
+
+#: data/objectifs.json
+msgid "Descendre 1 500 m hors des pistes"
+msgstr "道外滑行 1500 米"
+
+#: data/objectifs.json
+msgid "Réussir une recherche au DVA en moins de 10 minutes"
+msgstr "10 分钟内完成一次信标搜索"
+
+#: data/objectifs.json
+msgid "Marcher 500 m"
+msgstr "步行 500 米"
+
+#: data/objectifs.json
+msgid "Monter 300 m de dénivelé à peaux"
+msgstr "用止滑带攀升 300 米"
+
+#: data/objectifs.json
+msgid "Voler 2 km en parapente"
+msgstr "用滑翔伞飞行 2 公里"
+
+#: data/objectifs.json
+msgid "Rouler 3 km en motoneige"
+msgstr "骑雪地摩托行驶 3 公里"
+
+#: data/objectifs.json
+msgid "Croiser une légende du ski"
+msgstr "遇见一位滑雪传奇"
+
+#: data/objectifs.json
+msgid "Réunir 8 objets rares"
+msgstr "收集 8 件稀有物品"
+
+#: data/objectifs.json
+msgid "Croiser 7 légendes"
+msgstr "遇见 7 位传奇人物"
+
+#: data/objectifs.json
+msgid "Skier dans les 6 stations"
+msgstr "在 6 个雪场都滑过雪"
+
+#: data/objectifs.json
+msgid "Descendre la hauteur de l'Everest"
+msgstr "累计下滑一座珠峰的高度"
+
+#: data/concurrents.json data/monde/stations.json data/monde/carte.json
+msgid "France"
+msgstr "法国"
+
+#: data/concurrents.json
+msgctxt "gens"
+msgid "Française"
+msgstr "法国人"
+
+#: data/concurrents.json
+msgctxt "gens"
+msgid "Français"
+msgstr "法国人"
+
+#: data/concurrents.json data/monde/stations.json data/monde/carte.json
+msgid "Suisse"
+msgstr "瑞士"
+
+#: data/concurrents.json
+msgctxt "gens"
+msgid "Suissesse"
+msgstr "瑞士人"
+
+#: data/concurrents.json
+msgctxt "gens"
+msgid "Suisse"
+msgstr "瑞士"
+
+#: data/concurrents.json data/monde/stations.json data/monde/carte.json
+msgid "Italie"
+msgstr "意大利"
+
+#: data/concurrents.json
+msgctxt "gens"
+msgid "Italienne"
+msgstr "意大利人"
+
+#: data/concurrents.json
+msgctxt "gens"
+msgid "Italien"
+msgstr "意大利人"
+
+#: data/concurrents.json data/monde/stations.json data/monde/carte.json
+msgid "Autriche"
+msgstr "奥地利"
+
+#: data/concurrents.json
+msgctxt "gens"
+msgid "Autrichienne"
+msgstr "奥地利人"
+
+#: data/concurrents.json
+msgctxt "gens"
+msgid "Autrichien"
+msgstr "奥地利人"
+
+#: data/concurrents.json data/monde/carte.json
+msgid "Allemagne"
+msgstr "德国"
+
+#: data/concurrents.json
+msgctxt "gens"
+msgid "Allemande"
+msgstr "德国人"
+
+#: data/concurrents.json
+msgctxt "gens"
+msgid "Allemand"
+msgstr "德国人"
+
+#: data/concurrents.json
+msgctxt "gens"
+msgid "Américaine"
+msgstr "美国人"
+
+#: data/concurrents.json
+msgctxt "gens"
+msgid "Américain"
+msgstr "美国人"
+
+#: data/concurrents.json
+msgctxt "gens"
+msgid "Canadienne"
+msgstr "加拿大人"
+
+#: data/concurrents.json
+msgctxt "gens"
+msgid "Canadien"
+msgstr "加拿大人"
+
+#: data/concurrents.json
+msgctxt "gens"
+msgid "Japonaise"
+msgstr "日本人"
+
+#: data/concurrents.json
+msgctxt "gens"
+msgid "Japonais"
+msgstr "日本人"
+
+#: data/concurrents.json data/monde/stations.json data/monde/carte.json
+msgid "Norvège"
+msgstr "挪威"
+
+#: data/concurrents.json
+msgctxt "gens"
+msgid "Norvégienne"
+msgstr "挪威人"
+
+#: data/concurrents.json
+msgctxt "gens"
+msgid "Norvégien"
+msgstr "挪威人"
+
+#: data/concurrents.json data/monde/stations.json data/monde/carte.json
+msgid "Suède"
+msgstr "瑞典"
+
+#: data/concurrents.json
+msgctxt "gens"
+msgid "Suédoise"
+msgstr "瑞典人"
+
+#: data/concurrents.json
+msgctxt "gens"
+msgid "Suédois"
+msgstr "瑞典人"
+
+#: data/concurrents.json data/monde/carte.json
+msgid "Finlande"
+msgstr "芬兰"
+
+#: data/concurrents.json
+msgctxt "gens"
+msgid "Finlandaise"
+msgstr "芬兰人"
+
+#: data/concurrents.json
+msgctxt "gens"
+msgid "Finlandais"
+msgstr "芬兰人"
+
+#: data/concurrents.json data/monde/stations.json data/monde/carte.json
+msgid "Espagne"
+msgstr "西班牙"
+
+#: data/concurrents.json
+msgctxt "gens"
+msgid "Espagnole"
+msgstr "西班牙人"
+
+#: data/concurrents.json
+msgctxt "gens"
+msgid "Espagnol"
+msgstr "西班牙人"
+
+#: data/concurrents.json
+msgctxt "gens"
+msgid "Roumaine"
+msgstr "罗马尼亚人"
+
+#: data/concurrents.json
+msgctxt "gens"
+msgid "Roumain"
+msgstr "罗马尼亚人"
+
+#: data/concurrents.json
+msgctxt "gens"
+msgid "Britannique"
+msgstr "英国人"
+
+#: data/concurrents.json
+msgid "Écosse"
+msgstr "苏格兰"
+
+#: data/concurrents.json
+msgctxt "gens"
+msgid "Écossaise"
+msgstr "苏格兰人"
+
+#: data/concurrents.json
+msgctxt "gens"
+msgid "Écossais"
+msgstr "苏格兰人"
+
+#: data/concurrents.json
+msgid "Angleterre"
+msgstr "英格兰"
+
+#: data/concurrents.json
+msgctxt "gens"
+msgid "Anglaise"
+msgstr "英格兰人"
+
+#: data/concurrents.json
+msgctxt "gens"
+msgid "Anglais"
+msgstr "英格兰人"
+
+#: data/concurrents.json
+msgid "Pays de Galles"
+msgstr "威尔士"
+
+#: data/concurrents.json
+msgctxt "gens"
+msgid "Galloise"
+msgstr "威尔士人"
+
+#: data/concurrents.json
+msgctxt "gens"
+msgid "Gallois"
+msgstr "威尔士人"
+
+#: data/concurrents.json data/monde/stations.json data/monde/carte.json
+msgid "Géorgie"
+msgstr "格鲁吉亚"
+
+#: data/concurrents.json
+msgctxt "gens"
+msgid "Géorgienne"
+msgstr "格鲁吉亚人"
+
+#: data/concurrents.json
+msgctxt "gens"
+msgid "Géorgien"
+msgstr "格鲁吉亚人"
+
+#: data/concurrents.json
+msgctxt "gens"
+msgid "Mosotho"
+msgstr "莱索托人"
+
+#: data/concurrents.json data/monde/stations.json data/monde/carte.json
+msgid "Chili"
+msgstr "智利"
+
+#: data/concurrents.json
+msgctxt "gens"
+msgid "Chilienne"
+msgstr "智利人"
+
+#: data/concurrents.json
+msgctxt "gens"
+msgid "Chilien"
+msgstr "智利人"
+
+#: data/concurrents.json data/monde/stations.json data/monde/carte.json
+msgid "Argentine"
+msgstr "阿根廷"
+
+#: data/concurrents.json
+msgctxt "gens"
+msgid "Argentine"
+msgstr "阿根廷"
+
+#: data/concurrents.json
+msgctxt "gens"
+msgid "Argentin"
+msgstr "阿根廷人"
+
+#: data/concurrents.json data/monde/stations.json data/monde/carte.json
+msgid "Corée du Sud"
+msgstr "大韩民国"
+
+#: data/concurrents.json
+msgctxt "gens"
+msgid "Sud-Coréenne"
+msgstr "韩国人"
+
+#: data/concurrents.json
+msgctxt "gens"
+msgid "Sud-Coréen"
+msgstr "韩国人"
+
+#: data/concurrents.json data/monde/stations.json data/monde/carte.json
+msgid "Kazakhstan"
+msgstr "哈萨克斯坦"
+
+#: data/concurrents.json
+msgctxt "gens"
+msgid "Kazakhstanaise"
+msgstr "哈萨克斯坦人"
+
+#: data/concurrents.json
+msgctxt "gens"
+msgid "Kazakhstanais"
+msgstr "哈萨克斯坦人"
+
+#: data/concurrents.json
+msgctxt "gens"
+msgid "Néo-Zélandaise"
+msgstr "新西兰人"
+
+#: data/concurrents.json
+msgctxt "gens"
+msgid "Néo-Zélandais"
+msgstr "新西兰人"
+
+#: data/concurrents.json
+msgctxt "gens"
+msgid "Australienne"
+msgstr "澳大利亚人"
+
+#: data/concurrents.json
+msgctxt "gens"
+msgid "Australien"
+msgstr "澳大利亚人"
+
+#: data/concurrents.json data/monde/carte.json
+msgid "Slovénie"
+msgstr "斯洛文尼亚"
+
+#: data/concurrents.json
+msgctxt "gens"
+msgid "Slovène"
+msgstr "斯洛文尼亚"
+
+#: data/concurrents.json data/monde/carte.json
+msgid "Tchéquie"
+msgstr "捷克"
+
+#: data/concurrents.json
+msgctxt "gens"
+msgid "Tchèque"
+msgstr "捷克"
+
+#: data/concurrents.json data/monde/carte.json
+msgid "Slovaquie"
+msgstr "斯洛伐克"
+
+#: data/concurrents.json
+msgctxt "gens"
+msgid "Slovaque"
+msgstr "斯洛伐克"
+
+#: data/concurrents.json data/monde/carte.json
+msgid "Pologne"
+msgstr "波兰"
+
+#: data/concurrents.json
+msgctxt "gens"
+msgid "Polonaise"
+msgstr "波兰人"
+
+#: data/concurrents.json
+msgctxt "gens"
+msgid "Polonais"
+msgstr "波兰人"
+
+#: data/concurrents.json data/monde/carte.json
+msgid "Belgique"
+msgstr "比利时"
+
+#: data/concurrents.json
+msgctxt "gens"
+msgid "Belge"
+msgstr "比利时人"
+
+#: data/concurrents.json data/monde/carte.json
+msgid "Pays-Bas"
+msgstr "荷兰"
+
+#: data/concurrents.json
+msgctxt "gens"
+msgid "Néerlandaise"
+msgstr "荷兰人"
+
+#: data/concurrents.json
+msgctxt "gens"
+msgid "Néerlandais"
+msgstr "荷兰人"
+
+#: data/concurrents.json data/monde/carte.json
+msgid "Bulgarie"
+msgstr "保加利亚"
+
+#: data/concurrents.json
+msgctxt "gens"
+msgid "Bulgare"
+msgstr "保加利亚人"
+
+#: data/concurrents.json data/monde/carte.json
+msgid "Croatie"
+msgstr "克罗地亚"
+
+#: data/concurrents.json
+msgctxt "gens"
+msgid "Croate"
+msgstr "克罗地亚人"
+
+#: data/concurrents.json data/monde/carte.json
+msgid "Danemark"
+msgstr "丹麦"
+
+#: data/concurrents.json
+msgctxt "gens"
+msgid "Danoise"
+msgstr "丹麦人"
+
+#: data/concurrents.json
+msgctxt "gens"
+msgid "Danois"
+msgstr "丹麦人"
+
+#: data/concurrents.json data/monde/carte.json
+msgid "Liechtenstein"
+msgstr "列支敦士登"
+
+#: data/concurrents.json
+msgctxt "gens"
+msgid "Liechtensteinoise"
+msgstr "列支敦士登人"
+
+#: data/concurrents.json
+msgctxt "gens"
+msgid "Liechtensteinois"
+msgstr "列支敦士登人"
+
+#: data/concurrents.json data/monde/carte.json
+msgid "Andorre"
+msgstr "安道尔"
+
+#: data/concurrents.json
+msgctxt "gens"
+msgid "Andorrane"
+msgstr "安道尔人"
+
+#: data/concurrents.json
+msgctxt "gens"
+msgid "Andorran"
+msgstr "安道尔人"
+
+#: data/concurrents.json
+msgid "Chine"
+msgstr "中国"
+
+#: data/concurrents.json
+msgctxt "gens"
+msgid "Chinoise"
+msgstr "中国人"
+
+#: data/concurrents.json
+msgctxt "gens"
+msgid "Chinois"
+msgstr "中国人"
+
+#: data/concurrents.json
+msgid "Petite et explosive, elle a appris le slalom sur une piste verglacée de quartier."
+msgstr "身材小巧、爆发力强，她在社区一条结冰的坡道上学会了回转。"
+
+#: data/concurrents.json
+msgid "Ancien charpentier, il découpe chaque piste au millimètre."
+msgstr "曾是木匠，他把每条雪道都切割得毫厘不差。"
+
+#: data/concurrents.json
+msgid "Elle choisit toujours la ligne que les autres regardent de loin."
+msgstr "她总是选别人只敢远观的路线。"
+
+#: data/concurrents.json
+msgid "Premier au premier virage, il lui reste à apprendre à l'être au dernier."
+msgstr "第一个弯总是领先，还得学会在最后一个弯也领先。"
+
+#: data/concurrents.json
+msgid "Doyenne du groupe français, elle garde ses jambes pour le dernier mur."
+msgstr "法国队里的老大姐，她把腿力留给最后一段陡坡。"
+
+#: data/concurrents.json
+msgid "Horlogère de métier : trois manches, le même temps au dixième."
+msgstr "本职是钟表匠：三轮成绩分毫不差，精确到十分之一秒。"
+
+#: data/concurrents.json
+msgid "Il part sagement, puis personne ne le revoit dans le schuss final."
+msgstr "他起步稳重，到了最后直滑段就没人追得上了。"
+
+#: data/concurrents.json
+msgid "Il parle peu au départ et beaucoup en l'air."
+msgstr "出发时话不多，到了空中却很会“表达”。"
+
+#: data/concurrents.json
+msgid "Elle laisse les autres se gêner et passe au milieu."
+msgstr "任由别人互相妨碍，她从中间穿过去。"
+
+#: data/concurrents.json
+msgid "Départ foudroyant, sourire à l'arrivée, quel que soit le résultat."
+msgstr "起步如闪电，无论成绩如何，到终点总是笑着。"
+
+#: data/concurrents.json
+msgid "Fils de pâtissier, il glisse avec la même patience."
+msgstr "糕点师的儿子，滑起雪来同样有耐心。"
+
+#: data/concurrents.json
+msgid "Il a cassé onze paires de skis et n'en regrette aucune."
+msgstr "他滑断过十一副雪板，一副都不心疼。"
+
+#: data/concurrents.json
+msgid "Elle connaît tous les traceurs et devine leurs pièges."
+msgstr "她认识每一位旗门设计者，也猜得出他们的陷阱。"
+
+#: data/concurrents.json
+msgid "Elle freine rarement, et seulement si on le lui demande."
+msgstr "她很少刹车，除非有人要求。"
+
+#: data/concurrents.json
+msgid "Ses trois premières portes font peur à tout le monde."
+msgstr "他的前三个旗门让所有人心惊胆战。"
+
+#: data/concurrents.json
+msgid "Moniteur le matin, coureur l'après-midi, jamais pressé."
+msgstr "上午当教练，下午当选手，从不着急。"
+
+#: data/concurrents.json
+msgid "La plus jeune Autrichienne compte ses virages à voix haute."
+msgstr "最年轻的奥地利选手会大声数自己的弯。"
+
+#: data/concurrents.json
+msgid "Elle n'abandonne aucune manche, même après une faute."
+msgstr "即使失误，她也从不放弃任何一轮。"
+
+#: data/concurrents.json
+msgid "Ingénieur, il a une feuille de calcul pour chaque piste."
+msgstr "他是工程师，每条雪道都有一张计算表。"
+
+#: data/concurrents.json
+msgid "Élevé dans un ranch du Wyoming, il part au galop."
+msgstr "在怀俄明的牧场长大，他一出发就像策马飞奔。"
+
+#: data/concurrents.json
+msgid "Venue de la gymnastique, elle atterrit toujours debout, ou presque."
+msgstr "她是体操出身，落地总能站稳，几乎每次。"
+
+#: data/concurrents.json
+msgid "Patrouilleur, il lit la neige avant de lire le chrono."
+msgstr "他是雪场巡逻员，先读雪，再看计时。"
+
+#: data/concurrents.json
+msgid "Première saison loin de chez elle, tout l'impressionne."
+msgstr "第一个远离家乡的赛季，一切都让她惊叹。"
+
+#: data/concurrents.json
+msgid "Elle vient de la piste de vitesse sur glace, et cela se voit au départ."
+msgstr "她来自速度滑冰，一出发就看得出来。"
+
+#: data/concurrents.json
+msgid "Bûcheron l'été, il ne connaît pas la fatigue."
+msgstr "夏天当伐木工，他不知疲倦。"
+
+#: data/concurrents.json
+msgid "Dernière à mi-parcours, souvent devant à la ligne."
+msgstr "中途垫底，到终点却常常领先。"
+
+#: data/concurrents.json
+msgid "Chaque virage ressemble au précédent, et c'est un compliment."
+msgstr "每个弯都和上一个一模一样，这可是夸奖。"
+
+#: data/concurrents.json
+msgid "Il attend la poudreuse d'Hokkaidō comme d'autres attendent Noël."
+msgstr "他盼望北海道的粉雪，就像别人盼望圣诞节。"
+
+#: data/concurrents.json
+msgid "Il répète ses figures dans la file du télésiège."
+msgstr "排队等缆椅时，他也在练习动作。"
+
+#: data/concurrents.json
+msgid "Rien ne la presse, sauf le chrono."
+msgstr "除了计时器，什么都催不动她。"
+
+#: data/concurrents.json
+msgid "Il prend les portes si près qu'elles s'en souviennent."
+msgstr "他贴旗门贴得那么近，连旗门都记住了他。"
+
+#: data/concurrents.json
+msgid "Venue du ski de fond, elle pousse plus fort que tout le monde."
+msgstr "越野滑雪出身，她撑杖推进比谁都有力。"
+
+#: data/concurrents.json
+msgid "Joueuse d'échecs, elle voit trois portes d'avance."
+msgstr "她会下棋，总能多看三个旗门。"
+
+#: data/concurrents.json
+msgid "Son coude a mauvaise réputation, son sourire non."
+msgstr "他的手肘名声不好，笑容倒是不错。"
+
+#: data/concurrents.json
+msgid "Elle prend son élan plus haut que tout le monde."
+msgstr "她的助滑起点比谁都高。"
+
+#: data/concurrents.json
+msgid "Silencieuse au départ, imbattable quand la neige gèle."
+msgstr "出发时沉默寡言，雪一结冰便无人能敌。"
+
+#: data/concurrents.json
+msgid "Il a construit son premier tremplin derrière le sauna familial."
+msgstr "他的第一个跳台搭在自家桑拿房后面。"
+
+#: data/concurrents.json
+msgid "Elle s'entraîne face à la Méditerranée et court sans gants au printemps."
+msgstr "她面朝地中海训练，春天比赛从不戴手套。"
+
+#: data/concurrents.json
+msgid "Il refait la piste dix fois les yeux fermés avant de partir."
+msgstr "出发前，他会闭着眼把雪道过上十遍。"
+
+#: data/concurrents.json
+msgid "Elle connaît chaque sapin des Carpates, pour les avoir frôlés."
+msgstr "喀尔巴阡山的每棵冷杉她都认识，因为都擦身而过。"
+
+#: data/concurrents.json
+msgid "Sauveteur en montagne, il ne s'affole jamais."
+msgstr "身为山地救援员，他从不慌张。"
+
+#: data/concurrents.json
+msgid "Le vent de face, elle appelle cela une journée normale."
+msgstr "逆风？对她来说只是寻常的一天。"
+
+#: data/concurrents.json
+msgid "Il lit le brouillard mieux que les panneaux."
+msgstr "他看雾比看路牌还准。"
+
+#: data/concurrents.json
+msgid "Elle a commencé sur une piste synthétique, sous la pluie."
+msgstr "她是在人造雪坡上、雨中起步的。"
+
+#: data/concurrents.json
+msgid "Il prend toujours le meilleur départ, puis le temps de discuter."
+msgstr "他总是起步最快，然后就有空聊天了。"
+
+#: data/concurrents.json
+msgid "Elle descend du Caucase plus vite que la télécabine."
+msgstr "她滑下高加索的速度比缆车还快。"
+
+#: data/concurrents.json
+msgid "Son grand-père jure qu'il allait encore plus vite, sans remontée."
+msgstr "他爷爷发誓说自己当年更快，而且没有缆车。"
+
+#: data/concurrents.json
+msgid "Ancien berger des hauts plateaux, il a découvert la neige à cheval."
+msgstr "曾是高原牧人，他在马背上第一次见到雪。"
+
+#: data/concurrents.json
+msgid "Elle s'entraîne sur l'unique piste d'Afriski et la connaît par cœur."
+msgstr "她在 Afriski 唯一的雪道上训练，早已烂熟于心。"
+
+#: data/concurrents.json
+msgid "Elle suit l'hiver d'un hémisphère à l'autre."
+msgstr "她追着冬天，从一个半球到另一个半球。"
+
+#: data/concurrents.json
+msgid "Les Andes lui ont appris à ne pas regarder en bas."
+msgstr "安第斯山教会他不往下看。"
+
+#: data/concurrents.json
+msgid "Vigneronne en été, patiente en toute saison."
+msgstr "夏天酿葡萄酒，一年四季都有耐心。"
+
+#: data/concurrents.json
+msgid "Il salue la foule avant le saut, parfois pendant."
+msgstr "起跳前向观众挥手，有时跳到一半还在挥。"
+
+#: data/concurrents.json
+msgid "Elle note chaque manche dans un petit carnet vert."
+msgstr "她把每一轮都记在绿色小本子里。"
+
+#: data/concurrents.json
+msgid "Il range son matériel trois fois avant chaque départ."
+msgstr "每次出发前，他都要把装备整理三遍。"
+
+#: data/concurrents.json
+msgid "Elle vient d'Almaty et finit toujours plus fort qu'elle ne commence."
+msgstr "她来自阿拉木图，总是越滑越强。"
+
+#: data/concurrents.json
+msgid "Cavalier dès l'enfance, il skie comme on monte sans selle."
+msgstr "从小骑马，他滑雪就像骑无鞍马。"
+
+#: data/concurrents.json
+msgid "Elle étudie les glaciers, puis elle les descend."
+msgstr "她研究冰川，然后滑下它们。"
+
+#: data/concurrents.json
+msgid "Surfeur l'été, il pense encore que la neige est une vague."
+msgstr "夏天冲浪，他到现在还觉得雪就是浪。"
+
+#: data/concurrents.json
+msgid "Elle a vu son premier flocon à douze ans et ne s'en est pas remise."
+msgstr "她十二岁才第一次看见雪花，至今还没回过神来。"
+
+#: data/concurrents.json
+msgid "Il quitte la plage en juillet et arrive toujours en retard au vestiaire."
+msgstr "他七月离开海滩，总是最后一个到更衣室。"
+
+#: data/concurrents.json
+msgid "Elle enfourche une porte sur dix et gagne une manche sur cinq."
+msgstr "她每十个旗门骑一次杆，每五轮赢一轮。"
+
+#: data/concurrents.json
+msgid "Alpiniste avant tout, il cherche la voie la plus courte."
+msgstr "他首先是登山者，总找最短的路线。"
+
+#: data/concurrents.json
+msgid "Elle garde sa plus belle figure pour la fin."
+msgstr "她把最漂亮的动作留到最后。"
+
+#: data/concurrents.json
+msgid "Il gagne aux entraînements et tremble le dimanche."
+msgstr "训练时常赢，一到周日正赛就发抖。"
+
+#: data/concurrents.json
+msgid "Elle vient des Tatras et adore les longues pistes."
+msgstr "她来自塔特拉山，最爱长雪道。"
+
+#: data/concurrents.json
+msgid "Il n'a jamais refusé un duel, ni gagné le premier."
+msgstr "他从不拒绝对决，也从没赢过第一场。"
+
+#: data/materiel.json
+msgid "%s cm"
+msgstr "%s 厘米"
+
+#: data/materiel.json
+msgid "%s mm au patin"
+msgstr "腰宽 %s 毫米"
+
+#: data/materiel.json
+msgid "Géant"
+msgstr "大回转"
+
+#: data/materiel.json
+msgid "double spatule"
+msgstr "双翘"
+
+#: data/materiel.json
+msgid "Toute montagne"
+msgstr "全山地"
+
+#: data/materiel.json
+msgid "Fixations"
+msgstr "固定器"
+
+#: data/materiel.json
+msgid "Talonnière à levier"
+msgstr "扳杆式后跟"
+
+#: data/materiel.json
+msgid "Talonnière tournante"
+msgstr "转盘式后跟"
+
+#: data/materiel.json
+msgid "À inserts"
+msgstr "插针式"
+
+#: data/materiel.json
+msgid "%s g"
+msgstr "%s 克"
+
+#: data/materiel.json
+msgid "Talonnière haute"
+msgstr "高位后跟"
+
+#: data/materiel.json
+msgid "Pointes escamotables pour la montée"
+msgstr "攀登用可收插针"
+
+#: data/materiel.json
+msgid "Bâtons"
+msgstr "雪杖"
+
+#: data/materiel.json
+msgid "Course"
+msgstr "竞技"
+
+#: data/materiel.json
+msgid "rondelle de %s mm"
+msgstr "%s 毫米雪托"
+
+#: data/materiel.json
+msgid "Aluminium %s mm"
+msgstr "铝合金 %s 毫米"
+
+#: data/materiel.json
+msgid "Réglable de %s à %s cm"
+msgstr "可调 %s 至 %s 厘米"
+
+#: data/materiel.json
+msgid "aluminium %s mm"
+msgstr "铝合金 %s 毫米"
+
+#: data/materiel.json
+msgid "Carbone"
+msgstr "碳纤维"
+
+#: data/materiel.json
+msgid "deux brins"
+msgstr "两节式"
+
+#: data/materiel.json
+msgid "Snowboards"
+msgstr "单板"
+
+#: data/materiel.json
+msgid "Polyvalent"
+msgstr "全能型"
+
+#: data/materiel.json
+msgid "cambre inversé"
+msgstr "反弓"
+
+#: data/materiel.json
+msgid "Casques"
+msgstr "头盔"
+
+#: data/materiel.json
+msgid "%s aérations"
+msgstr "%s 个通风口"
+
+#: data/materiel.json
+msgid "Blanc"
+msgstr "白色"
+
+#: data/materiel.json
+msgid "Noir"
+msgstr "黑色"
+
+#: data/materiel.json
+msgid "Coque lisse à longues fentes"
+msgstr "光滑外壳，长条通风槽"
+
+#: data/materiel.json
+msgid "Céladon"
+msgstr "青瓷色"
+
+#: data/materiel.json
+msgid "oreilles dures"
+msgstr "硬质护耳"
+
+#: data/materiel.json
+msgid "Coque ronde"
+msgstr "圆形外壳"
+
+#: data/materiel.json
+msgid "aérations réglables"
+msgstr "可调通风"
+
+#: data/materiel.json
+msgid "Deux coques emboîtées"
+msgstr "双层嵌套外壳"
+
+#: data/materiel.json
+msgid "Masques"
+msgstr "雪镜"
+
+#: data/materiel.json
+msgid "Grand écran cylindrique"
+msgstr "大柱面镜片"
+
+#: data/materiel.json
+msgid "Noir, Prizm Torch"
+msgstr "黑色，Prizm Torch"
+
+#: data/materiel.json
+msgid "Blanc, Prizm Sapphire"
+msgstr "白色，Prizm Sapphire"
+
+#: data/materiel.json
+msgid "Noir, Prizm Sage Gold"
+msgstr "黑色，Prizm Sage Gold"
+
+#: data/materiel.json
+msgid "Monture épaisse"
+msgstr "厚镜框"
+
+#: data/materiel.json
+msgid "écran aimanté"
+msgstr "磁吸镜片"
+
+#: data/materiel.json
+msgid "Écran torique"
+msgstr "环曲面镜片"
+
+#: data/materiel.json
+msgid "monture fine"
+msgstr "窄镜框"
+
+#: data/materiel.json
+msgid "Écran sphérique sans monture"
+msgstr "无框球面镜片"
+
+#: data/materiel.json
+msgid "Noir et gris, Reactiv"
+msgstr "黑灰色，Reactiv"
+
+#: data/materiel.json
+msgid "Blanc, Reactiv"
+msgstr "白色，Reactiv"
+
+#: data/materiel.json
+msgid "Très grand écran"
+msgstr "超大镜片"
+
+#: data/materiel.json
+msgid "changement par curseur"
+msgstr "滑扣换片"
+
+#: data/materiel.json
+msgid "Vestes"
+msgstr "外套"
+
+#: data/materiel.json
+msgid "Isolée"
+msgstr "保暖款"
+
+#: data/materiel.json
+msgid "Pantalons"
+msgstr "裤子"
+
+#: data/materiel.json
+msgid "Zip intégral"
+msgstr "全长拉链"
+
+#: data/materiel.json
+msgid "bandes au mollet"
+msgstr "小腿条纹"
+
+#: data/materiel.json
+msgid "Serrage à molette"
+msgstr "旋钮系带"
+
+#: data/materiel.json
+msgid "Quatre boucles"
+msgstr "四扣"
+
+#: data/materiel.json
+msgid "Trois boucles"
+msgstr "三扣"
+
+#: data/materiel.json
+msgid "double pivot"
+msgstr "双轴"
+
+#: data/materiel.json
+msgid "Trois pièces"
+msgstr "三片式"
+
+#: data/materiel.json
+msgid "Cuir de chèvre"
+msgstr "山羊皮"
+
+#: data/materiel.json
+msgid "protège-jointures"
+msgstr "指节护具"
+
+#: data/materiel.json
+msgid "Manchette longue"
+msgstr "长袖口"
+
+#: data/materiel.json
+msgid "paume en cuir clair"
+msgstr "浅色皮革掌面"
+
+#: data/materiel.json
+msgid "coques sur les jointures"
+msgstr "指节硬壳"
+
+#: data/materiel.json
+msgid "gant fin"
+msgstr "薄手套"
+
+#: data/materiel.json
+msgid "Moufle"
+msgstr "连指手套"
+
+#: data/materiel.json
+msgid "Sacs"
+msgstr "背包"
+
+#: data/materiel.json
+msgid "Sans sac"
+msgstr "不背包"
+
+#: data/materiel.json
+msgid "%s litres"
+msgstr "%s 升"
+
+#: data/materiel.json
+msgid "dos zippé"
+msgstr "背面拉链"
+
+#: data/materiel.json
+msgid "Engins des pistes"
+msgstr "雪道机械"
+
+#: data/materiel.json
+msgid "Dameuse"
+msgstr "压雪车"
+
+#: data/materiel.json
+msgid "chenilles de %s m"
+msgstr "履带 %s 米"
+
+#: data/materiel.json
+msgid "lame de %s m"
+msgstr "铲刀 %s 米"
+
+#: data/materiel.json
+msgid "Canon à neige sur tour"
+msgstr "塔架式造雪机"
+
+#: data/materiel.json
+msgid "%s nucléateurs et %s buses"
+msgstr "%s 个成核器和 %s 个喷嘴"
+
+#: data/materiel.json
+msgid "Perche à neige de %s m"
+msgstr "%s 米造雪枪"
+
+#: data/materiel.json
+msgid "Motoneige de service"
+msgstr "工作用雪地摩托"
+
+#: data/materiel.json
+msgid "Motoneige de montagne"
+msgstr "山地雪地摩托"
+
+#: data/materiel.json
+msgid "%s ch"
+msgstr "%s 马力"
+
+#: data/materiel.json
+msgid "chenille de %s m à crampons de %s mm"
+msgstr "履带 %s 米，履刺 %s 毫米"
+
+#: data/materiel.json
+msgid "Voile légère de %s kg"
+msgstr "%s 千克轻量伞翼"
+
+#: data/materiel.json
+msgid "%s caissons"
+msgstr "%s 个气室"
+
+#: data/materiel.json
+msgid "%s m² à plat"
+msgstr "平铺面积 %s 平方米"
+
+#: data/materiel.json
+msgid "allongement %s"
+msgstr "展弦比 %s"
+
+#: data/materiel.json
+msgid "Remontées mécaniques"
+msgstr "缆车设施"
+
+#: data/materiel.json
+msgid "Télécabine à trois câbles"
+msgstr "三线缆车"
+
+#: data/materiel.json
+msgid "cabines Pininfarina : Matterhorn Glacier Ride"
+msgstr "Pininfarina 车厢：Matterhorn Glacier Ride"
+
+#: data/materiel.json
+msgid "Télécabine à trois câbles : Olympique"
+msgstr "三线缆车：Olympique"
+
+#: data/materiel.json
+msgid "six places"
+msgstr "六人座"
+
+#: data/materiel.json
+msgid "Pim et Pam"
+msgstr "Pim et Pam"
+
+#: data/materiel.json
+msgid "Voitures"
+msgstr "汽车"
+
+#: data/materiel.json
+msgid "Citadine courante en France"
+msgstr "法国常见的小型车"
+
+#: data/materiel.json
+msgid "Petit tout-terrain familial"
+msgstr "小型家用越野车"
+
+#: data/materiel.json
+msgid "Berline courante en Roumanie"
+msgstr "罗马尼亚常见的轿车"
+
+#: data/materiel.json
+msgid "Voiture kei courante au Japon"
+msgstr "日本常见的轻自动车"
+
+#: data/materiel.json
+msgid "Petit 4x4 kei"
+msgstr "轻型四驱越野车"
+
+#: data/materiel.json
+msgid "Fourgon"
+msgstr "厢式货车"
+
+#: data/materiel.json
+msgid "Break surélevé à quatre roues motrices"
+msgstr "高底盘四驱旅行车"
+
+#: data/materiel.json
+msgid "Pick-up courant dans le Wyoming"
+msgstr "怀俄明常见的皮卡"
+
+#: data/materiel.json
+msgid "Tout-terrain"
+msgstr "越野车"
+
+#: data/materiel.json
+msgid "Zermatt est un village sans voitures à essence"
+msgstr "Zermatt 是没有燃油车的村镇"
+
+#: data/materiel.json
+msgid "Navette électrique de Zermatt"
+msgstr "Zermatt 电动接驳车"
+
+#: data/materiel.json
+msgid "ligne rouge"
+msgstr "红线"
+
+#: data/materiel.json
+msgid "Mélèze"
+msgstr "落叶松"
+
+#: data/materiel.json
+msgid "Gentiane"
+msgstr "龙胆蓝"
+
+#: data/materiel.json
+msgid "Nuit polaire"
+msgstr "极夜"
+
+#: data/monde/stations.json
+msgid "Monts Maluti"
+msgstr "马洛蒂山脉"
+
+#: data/monde/stations.json
+msgid "Une seule vraie piste, à plus de 3 000 m, dans les monts Maluti."
+msgstr "只有一条真正的雪道，位于海拔 3000 米以上的马洛蒂山脉。"
+
+#: data/monde/stations.json
+msgid "Isère"
+msgstr "伊泽尔"
+
+#: data/monde/stations.json
+msgid "La Sarenne : une noire interminable depuis le Pic Blanc."
+msgstr "La Sarenne：从 Pic Blanc 出发的一条漫长黑道。"
+
+#: data/monde/stations.json
+msgid "Jämtland"
+msgstr "耶姆特兰"
+
+#: data/monde/stations.json
+msgid "Le grand domaine du Nord, au-dessus d'un lac gelé."
+msgstr "北方的大型雪场，坐落在冰冻湖泊之上。"
+
+#: data/monde/stations.json
+msgid "Colorado"
+msgstr "科罗拉多"
+
+#: data/monde/stations.json
+msgid "Les trembles du Colorado, la ville minière et l'arête de Highland Bowl."
+msgstr "科罗拉多的山杨、矿业小城，以及 Highland Bowl 的山脊。"
+
+#: data/monde/stations.json
+msgid "Otago"
+msgstr "奥塔哥"
+
+#: data/monde/stations.json
+msgid "De larges cuvettes entre Wanaka et Queenstown."
+msgstr "瓦纳卡与皇后镇之间的宽阔雪碗。"
+
+#: data/monde/stations.json
+msgid "Patagonie, Bariloche"
+msgstr "巴塔哥尼亚，巴里洛切"
+
+#: data/monde/stations.json
+msgid "Les forêts de lengas et le lac Nahuel Huapi en contrebas."
+msgstr "伦加山毛榉林，以及脚下的纳韦尔瓦皮湖。"
+
+#: data/monde/stations.json
+msgid "Haute-Savoie"
+msgstr "上萨瓦"
+
+#: data/monde/stations.json
+msgid "Un balcon plein sud, face au mont Blanc."
+msgstr "朝南的观景台，正对勃朗峰。"
+
+#: data/monde/stations.json
+msgid "Highlands, Écosse"
+msgstr "高地，苏格兰"
+
+#: data/monde/stations.json
+msgid "Petit domaine sauvage au bord de la lande de Rannoch."
+msgstr "兰诺克荒原边缘的小型野趣雪场。"
+
+#: data/monde/stations.json
+msgid "Hautes-Pyrénées"
+msgstr "上比利牛斯"
+
+#: data/monde/stations.json
+msgid "Barèges et La Mongie, de part et d'autre du col, sous le Pic du Midi."
+msgstr "Barèges 与 La Mongie 分列山口两侧，位于 Pic du Midi 脚下。"
+
+#: data/monde/stations.json
+msgid "Grand Caucase"
+msgstr "大高加索"
+
+#: data/monde/stations.json
+msgid "Grands versants sans arbres du Caucase, le long de la route militaire."
+msgstr "军用公路沿线，高加索的无树大坡。"
+
+#: data/monde/stations.json
+msgid "Nagano"
+msgstr "长野"
+
+#: data/monde/stations.json
+msgid "Les pistes olympiques de 1998 dans les Alpes japonaises."
+msgstr "日本阿尔卑斯山中的 1998 年冬奥会雪道。"
+
+#: data/monde/stations.json
+msgid "Buskerud"
+msgstr "布斯克吕"
+
+#: data/monde/stations.json
+msgid "Les Alpes scandinaves et leurs bouleaux tordus."
+msgstr "“斯堪的纳维亚的阿尔卑斯”和它弯曲的桦树。"
+
+#: data/monde/stations.json
+msgid "Wyoming"
+msgstr "怀俄明"
+
+#: data/monde/stations.json
+msgid "Un tram rouge, des couloirs raides et les Tetons au-dessus."
+msgstr "红色大缆车、陡峭雪沟，以及上方的提顿群峰。"
+
+#: data/monde/stations.json
+msgid "Tyrol"
+msgstr "蒂罗尔"
+
+#: data/monde/stations.json
+msgid "La Streif, la descente la plus redoutée de la Coupe du monde."
+msgstr "Streif：世界杯最令人生畏的滑降赛道。"
+
+#: data/monde/stations.json data/monde/carte.json
+msgid "Vosges"
+msgstr "佛日山脈"
+
+#: data/monde/stations.json
+msgid "Le plus grand domaine des Vosges, sous les chaumes du Hohneck."
+msgstr "孚日山区最大的雪场，位于 Hohneck 高山草甸之下。"
+
+#: data/monde/stations.json
+msgid "La station pilote : petite, douce, et pleine de recoins."
+msgstr "首个制作的雪场：小巧、平缓，处处有惊喜。"
+
+#: data/monde/stations.json
+msgid "Hokkaidō"
+msgstr "北海道"
+
+#: data/monde/stations.json
+msgid "Bouleaux, poudreuse profonde et le volcan Yōtei à l'horizon."
+msgstr "桦树林、深粉雪，以及天边的羊蹄山。"
+
+#: data/monde/stations.json
+msgid "Transylvanie"
+msgstr "特兰西瓦尼亚"
+
+#: data/monde/stations.json
+msgid "De longues pistes forestières sur les flancs du Postăvarul."
+msgstr "Postăvarul 山坡上的长长林间雪道。"
+
+#: data/monde/stations.json
+msgid "Almaty, Tian Shan"
+msgstr "阿拉木图，天山"
+
+#: data/monde/stations.json
+msgid "De la patinoire de Medeo au col de Talgar, aux portes d'Almaty."
+msgstr "从麦迪奥冰场到塔尔加尔山口，就在阿拉木图门前。"
+
+#: data/monde/stations.json
+msgid "Andalousie"
+msgstr "安达卢西亚"
+
+#: data/monde/stations.json
+msgid "Skier au-dessus de Grenade, tout au sud de l'Europe."
+msgstr "在欧洲最南端，格拉纳达之上滑雪。"
+
+#: data/monde/stations.json
+msgid "Snowy Mountains"
+msgstr "大雪山"
+
+#: data/monde/stations.json
+msgid "Les gommiers des neiges et les longues descentes de Crackenback."
+msgstr "雪桉树和 Crackenback 的长下坡。"
+
+#: data/monde/stations.json
+msgid "Savoie"
+msgstr "萨瓦"
+
+#: data/monde/stations.json
+msgid "Deux glaciers, un lac gelé et la Face de Bellevarde."
+msgstr "两座冰川、一片冰湖和 Face de Bellevarde。"
+
+#: data/monde/stations.json
+msgid "Québec"
+msgstr "魁北克"
+
+#: data/monde/stations.json
+msgid "Les érables des Laurentides et un village coloré au pied des pistes."
+msgstr "洛朗山脉的枫树，以及雪道脚下的彩色小镇。"
+
+#: data/monde/stations.json
+msgid "Haut-Adige"
+msgstr "南蒂罗尔"
+
+#: data/monde/stations.json
+msgid "La Saslong sous les murailles pâles des Dolomites."
+msgstr "多洛米蒂苍白岩壁下的 Saslong。"
+
+#: data/monde/stations.json
+msgid "La plus haute station d'Europe, entourée de glaciers."
+msgstr "欧洲海拔最高的雪场，冰川环绕。"
+
+#: data/monde/stations.json
+msgid "Andes de Santiago"
+msgstr "圣地亚哥安第斯"
+
+#: data/monde/stations.json
+msgid "Trois stations voisines, très haut au-dessus de Santiago."
+msgstr "圣地亚哥上方高处的三个相邻雪场。"
+
+#: data/monde/stations.json
+msgid "Oberland bernois"
+msgstr "伯尔尼高地"
+
+#: data/monde/stations.json
+msgid "Le Lauberhorn, au pied de l'Eiger, du Mönch et de la Jungfrau."
+msgstr "艾格峰、僧侣峰和少女峰脚下的 Lauberhorn。"
+
+#: data/monde/stations.json
+msgid "Colombie-Britannique"
+msgstr "不列颠哥伦比亚"
+
+#: data/monde/stations.json
+msgid "Deux montagnes reliées par une télécabine au-dessus du vide."
+msgstr "两座山由横跨深谷的缆车相连。"
+
+#: data/monde/stations.json
+msgid "Gangwon"
+msgstr "江原道"
+
+#: data/monde/stations.json
+msgid "Le slalom olympique de 2018, sur les flancs du Balwangsan."
+msgstr "2018 年冬奥会回转赛场，位于发旺山坡上。"
+
+#: data/monde/stations.json
+msgid "Suisse / Italie"
+msgstr "瑞士 / 意大利"
+
+#: data/monde/stations.json
+msgid "Valais et Vallée d'Aoste"
+msgstr "瓦莱与瓦莱达奥斯塔"
+
+#: data/monde/stations.json
+msgid "Le Cervin en face, et des descentes qui n'en finissent pas."
+msgstr "正对马特洪峰，还有滑不到头的长坡。"
+
+#: data/monde/carte.json
+msgid "Indonésie"
+msgstr "印度尼西亚"
+
+#: data/monde/carte.json
+msgid "Malaisie"
+msgstr "马来西亚"
+
+#: data/monde/carte.json
+msgid "Bolivie"
+msgstr "玻利维亚"
+
+#: data/monde/carte.json
+msgid "Pérou"
+msgstr "秘鲁"
+
+#: data/monde/carte.json
+msgid "Dhekelia"
+msgstr "泽凯利亚军营"
+
+#: data/monde/carte.json
+msgid "Chypre"
+msgstr "塞浦路斯"
+
+#: data/monde/carte.json
+msgid "Inde"
+msgstr "印度"
+
+#: data/monde/carte.json
+msgid "République populaire de Chine"
+msgstr "中华人民共和国"
+
+#: data/monde/carte.json
+msgid "Israël"
+msgstr "以色列"
+
+#: data/monde/carte.json
+msgid "Palestine"
+msgstr "巴勒斯坦"
+
+#: data/monde/carte.json
+msgid "Liban"
+msgstr "黎巴嫩"
+
+#: data/monde/carte.json
+msgid "Éthiopie"
+msgstr "埃塞俄比亚"
+
+#: data/monde/carte.json
+msgid "Soudan du Sud"
+msgstr "南苏丹"
+
+#: data/monde/carte.json
+msgid "Somalie"
+msgstr "索马里"
+
+#: data/monde/carte.json
+msgid "Kenya"
+msgstr "肯尼亚"
+
+#: data/monde/carte.json
+msgid "Malawi"
+msgstr "马拉维"
+
+#: data/monde/carte.json
+msgid "Tanzanie"
+msgstr "坦桑尼亚"
+
+#: data/monde/carte.json
+msgid "Syrie"
+msgstr "叙利亚"
+
+#: data/monde/carte.json
+msgid "Somaliland"
+msgstr "索马里兰"
+
+#: data/monde/carte.json
+msgid "Suriname"
+msgstr "苏里南"
+
+#: data/monde/carte.json
+msgid "Guyana"
+msgstr "圭亚那"
+
+#: data/monde/carte.json
+msgid "Corée du Nord"
+msgstr "朝鲜民主主义人民共和国"
+
+#: data/monde/carte.json
+msgid "Maroc"
+msgstr "摩洛哥"
+
+#: data/monde/carte.json
+msgid "Sahara occidental"
+msgstr "西撒哈拉"
+
+#: data/monde/carte.json
+msgid "Costa Rica"
+msgstr "哥斯达黎加"
+
+#: data/monde/carte.json
+msgid "Nicaragua"
+msgstr "尼加拉瓜"
+
+#: data/monde/carte.json
+msgid "République du Congo"
+msgstr "刚果共和国"
+
+#: data/monde/carte.json
+msgid "République démocratique du Congo"
+msgstr "刚果民主共和国"
+
+#: data/monde/carte.json
+msgid "Bhoutan"
+msgstr "不丹"
+
+#: data/monde/carte.json
+msgid "Ukraine"
+msgstr "乌克兰"
+
+#: data/monde/carte.json
+msgid "Biélorussie"
+msgstr "白俄罗斯"
+
+#: data/monde/carte.json
+msgid "Namibie"
+msgstr "纳米比亚"
+
+#: data/monde/carte.json
+msgid "Afrique du Sud"
+msgstr "南非"
+
+#: data/monde/carte.json
+msgid "Saint-Martin"
+msgstr "法属圣马丁"
+
+#: data/monde/carte.json
+msgid "Oman"
+msgstr "阿曼"
+
+#: data/monde/carte.json
+msgid "Ouzbékistan"
+msgstr "乌兹别克斯坦"
+
+#: data/monde/carte.json
+msgid "Tadjikistan"
+msgstr "塔吉克斯坦"
+
+#: data/monde/carte.json
+msgid "Lituanie"
+msgstr "立陶宛"
+
+#: data/monde/carte.json
+msgid "Brésil"
+msgstr "巴西"
+
+#: data/monde/carte.json
+msgid "Uruguay"
+msgstr "乌拉圭"
+
+#: data/monde/carte.json
+msgid "Mongolie"
+msgstr "蒙古国"
+
+#: data/monde/carte.json
+msgid "Russie"
+msgstr "俄罗斯"
+
+#: data/monde/carte.json
+msgid "Estonie"
+msgstr "爱沙尼亚"
+
+#: data/monde/carte.json
+msgid "Lettonie"
+msgstr "拉脱维亚"
+
+#: data/monde/carte.json
+msgid "Viêt Nam"
+msgstr "越南"
+
+#: data/monde/carte.json
+msgid "Cambodge"
+msgstr "柬埔寨"
+
+#: data/monde/carte.json
+msgid "Luxembourg"
+msgstr "卢森堡"
+
+#: data/monde/carte.json
+msgid "Émirats arabes unis"
+msgstr "阿拉伯联合酋长国"
+
+#: data/monde/carte.json
+msgid "Macédoine du Nord"
+msgstr "北马其顿"
+
+#: data/monde/carte.json
+msgid "Albanie"
+msgstr "阿尔巴尼亚"
+
+#: data/monde/carte.json
+msgid "Azerbaïdjan"
+msgstr "阿塞拜疆"
+
+#: data/monde/carte.json
+msgid "Kosovo"
+msgstr "科索沃"
+
+#: data/monde/carte.json
+msgid "Turquie"
+msgstr "土耳其"
+
+#: data/monde/carte.json
+msgid "Laos"
+msgstr "老挝"
+
+#: data/monde/carte.json
+msgid "Kirghizistan"
+msgstr "吉尔吉斯斯坦"
+
+#: data/monde/carte.json
+msgid "Arménie"
+msgstr "亚美尼亚"
+
+#: data/monde/carte.json
+msgid "Libye"
+msgstr "利比亚"
+
+#: data/monde/carte.json
+msgid "Tunisie"
+msgstr "突尼斯"
+
+#: data/monde/carte.json
+msgid "Hongrie"
+msgstr "匈牙利"
+
+#: data/monde/carte.json
+msgid "Irlande"
+msgstr "爱尔兰"
+
+#: data/monde/carte.json
+msgid "Grèce"
+msgstr "希腊"
+
+#: data/monde/carte.json
+msgid "Zambie"
+msgstr "赞比亚"
+
+#: data/monde/carte.json
+msgid "Sierra Leone"
+msgstr "塞拉利昂"
+
+#: data/monde/carte.json
+msgid "Guinée"
+msgstr "几内亚"
+
+#: data/monde/carte.json
+msgid "Liberia"
+msgstr "利比里亚"
+
+#: data/monde/carte.json
+msgid "République centrafricaine"
+msgstr "中非共和国"
+
+#: data/monde/carte.json
+msgid "Soudan"
+msgstr "苏丹"
+
+#: data/monde/carte.json
+msgid "Djibouti"
+msgstr "吉布提"
+
+#: data/monde/carte.json
+msgid "Érythrée"
+msgstr "厄立特里亚"
+
+#: data/monde/carte.json
+msgid "Irak"
+msgstr "伊拉克"
+
+#: data/monde/carte.json
+msgid "Iran"
+msgstr "伊朗"
+
+#: data/monde/carte.json
+msgid "Côte d'Ivoire"
+msgstr "科特迪瓦"
+
+#: data/monde/carte.json
+msgid "Serbie"
+msgstr "塞尔维亚"
+
+#: data/monde/carte.json
+msgid "Mali"
+msgstr "马里"
+
+#: data/monde/carte.json
+msgid "Sénégal"
+msgstr "塞内加尔"
+
+#: data/monde/carte.json
+msgid "Nigeria"
+msgstr "尼日利亚"
+
+#: data/monde/carte.json
+msgid "Bénin"
+msgstr "贝宁"
+
+#: data/monde/carte.json
+msgid "Angola"
+msgstr "安哥拉"
+
+#: data/monde/carte.json
+msgid "Qatar"
+msgstr "卡塔尔"
+
+#: data/monde/carte.json
+msgid "Arabie saoudite"
+msgstr "沙特阿拉伯"
+
+#: data/monde/carte.json
+msgid "Botswana"
+msgstr "博茨瓦纳"
+
+#: data/monde/carte.json
+msgid "Zimbabwe"
+msgstr "津巴布韦"
+
+#: data/monde/carte.json
+msgid "Pakistan"
+msgstr "巴基斯坦"
+
+#: data/monde/carte.json
+msgid "Thaïlande"
+msgstr "泰国"
+
+#: data/monde/carte.json
+msgid "Saint-Marin"
+msgstr "圣马力诺"
+
+#: data/monde/carte.json
+msgid "Haïti"
+msgstr "海地"
+
+#: data/monde/carte.json
+msgid "République dominicaine"
+msgstr "多米尼加"
+
+#: data/monde/carte.json
+msgid "Tchad"
+msgstr "乍得"
+
+#: data/monde/carte.json
+msgid "Koweït"
+msgstr "科威特"
+
+#: data/monde/carte.json
+msgid "Salvador"
+msgstr "萨尔瓦多"
+
+#: data/monde/carte.json
+msgid "Guatemala"
+msgstr "危地马拉"
+
+#: data/monde/carte.json
+msgid "Timor oriental"
+msgstr "东帝汶"
+
+#: data/monde/carte.json
+msgid "Brunei"
+msgstr "文莱"
+
+#: data/monde/carte.json
+msgid "Monaco"
+msgstr "摩纳哥"
+
+#: data/monde/carte.json
+msgid "Algérie"
+msgstr "阿尔及利亚"
+
+#: data/monde/carte.json
+msgid "Mozambique"
+msgstr "莫桑比克"
+
+#: data/monde/carte.json
+msgid "Eswatini"
+msgstr "斯威士兰"
+
+#: data/monde/carte.json
+msgid "Burundi"
+msgstr "布隆迪"
+
+#: data/monde/carte.json
+msgid "Rwanda"
+msgstr "卢旺达"
+
+#: data/monde/carte.json
+msgid "Birmanie"
+msgstr "缅甸"
+
+#: data/monde/carte.json
+msgid "Bangladesh"
+msgstr "孟加拉国"
+
+#: data/monde/carte.json
+msgid "Afghanistan"
+msgstr "阿富汗"
+
+#: data/monde/carte.json
+msgid "Monténégro"
+msgstr "黑山"
+
+#: data/monde/carte.json
+msgid "Bosnie-Herzégovine"
+msgstr "波斯尼亚和黑塞哥维那"
+
+#: data/monde/carte.json
+msgid "Ouganda"
+msgstr "乌干达"
+
+#: data/monde/carte.json
+msgid "base navale de la baie de Guantánamo"
+msgstr "关塔那摩湾海军基地"
+
+#: data/monde/carte.json
+msgid "Cuba"
+msgstr "古巴"
+
+#: data/monde/carte.json
+msgid "Honduras"
+msgstr "洪都拉斯"
+
+#: data/monde/carte.json
+msgid "Équateur"
+msgstr "厄瓜多尔"
+
+#: data/monde/carte.json
+msgid "Colombie"
+msgstr "哥伦比亚"
+
+#: data/monde/carte.json
+msgid "Paraguay"
+msgstr "巴拉圭"
+
+#: data/monde/carte.json
+msgid "Ilha Brasileira"
+msgstr "巴西岛"
+
+#: data/monde/carte.json
+msgid "Portugal"
+msgstr "葡萄牙"
+
+#: data/monde/carte.json
+msgid "Moldavie"
+msgstr "摩尔多瓦"
+
+#: data/monde/carte.json
+msgid "Turkménistan"
+msgstr "土库曼斯坦"
+
+#: data/monde/carte.json
+msgid "Jordanie"
+msgstr "约旦"
+
+#: data/monde/carte.json
+msgid "Népal"
+msgstr "尼泊尔"
+
+#: data/monde/carte.json
+msgid "Cameroun"
+msgstr "喀麦隆"
+
+#: data/monde/carte.json
+msgid "Gabon"
+msgstr "加蓬"
+
+#: data/monde/carte.json
+msgid "Niger"
+msgstr "尼日尔"
+
+#: data/monde/carte.json
+msgid "Burkina Faso"
+msgstr "布基纳法索"
+
+#: data/monde/carte.json
+msgid "Togo"
+msgstr "多哥"
+
+#: data/monde/carte.json
+msgid "Ghana"
+msgstr "加纳"
+
+#: data/monde/carte.json
+msgid "Guinée-Bissau"
+msgstr "几内亚比绍"
+
+#: data/monde/carte.json
+msgid "Gibraltar"
+msgstr "直布罗陀"
+
+#: data/monde/carte.json
+msgid "Mexique"
+msgstr "墨西哥"
+
+#: data/monde/carte.json
+msgid "Belize"
+msgstr "伯利兹"
+
+#: data/monde/carte.json
+msgid "Panama"
+msgstr "巴拿马"
+
+#: data/monde/carte.json
+msgid "Venezuela"
+msgstr "委内瑞拉"
+
+#: data/monde/carte.json
+msgid "Papouasie-Nouvelle-Guinée"
+msgstr "巴布亚新几内亚"
+
+#: data/monde/carte.json
+msgid "Égypte"
+msgstr "埃及"
+
+#: data/monde/carte.json
+msgid "Yémen"
+msgstr "也门"
+
+#: data/monde/carte.json
+msgid "Mauritanie"
+msgstr "毛里塔尼亚"
+
+#: data/monde/carte.json
+msgid "Guinée équatoriale"
+msgstr "赤道几内亚"
+
+#: data/monde/carte.json
+msgid "Gambie"
+msgstr "冈比亚"
+
+#: data/monde/carte.json
+msgid "Hong Kong"
+msgstr "香港"
+
+#: data/monde/carte.json
+msgid "Cité du Vatican"
+msgstr "梵蒂冈"
+
+#: data/monde/carte.json
+msgid "Chypre du Nord"
+msgstr "北塞浦路斯土耳其共和国"
+
+#: data/monde/carte.json
+msgid "Zone tampon des Nations unies à Chypre"
+msgstr "塞浦路斯联合国缓冲区"
+
+#: data/monde/carte.json
+msgid "glacier de Siachen"
+msgstr "锡亚琴冰川"
+
+#: data/monde/carte.json
+msgid "Baïkonour"
+msgstr "拜科努尔"
+
+#: data/monde/carte.json
+msgid "Akrotiri"
+msgstr "阿克罗蒂里主权基地区"
+
+#: data/monde/carte.json
+msgid "champ de glace Sud de Patagonie"
+msgstr "南巴塔哥尼亞冰原"
+
+#: data/monde/carte.json
+msgid "Bir Tawil"
+msgstr "比尔泰维勒"
+
+#: data/monde/carte.json
+msgid "Groenland"
+msgstr "格陵兰"
+
+#: data/monde/carte.json
+msgid "Fidji"
+msgstr "斐济"
+
+#: data/monde/carte.json
+msgid "Nouvelle-Calédonie"
+msgstr "新喀里多尼亚"
+
+#: data/monde/carte.json
+msgid "Madagascar"
+msgstr "马达加斯加"
+
+#: data/monde/carte.json
+msgid "Philippines"
+msgstr "菲律宾"
+
+#: data/monde/carte.json
+msgid "Sri Lanka"
+msgstr "斯里兰卡"
+
+#: data/monde/carte.json
+msgid "Curaçao"
+msgstr "库拉索"
+
+#: data/monde/carte.json
+msgid "Aruba"
+msgstr "阿鲁巴"
+
+#: data/monde/carte.json
+msgid "Bahamas"
+msgstr "巴哈马"
+
+#: data/monde/carte.json
+msgid "îles Turques-et-Caïques"
+msgstr "特克斯和凯科斯群岛"
+
+#: data/monde/carte.json
+msgid "Taïwan"
+msgstr "中华民国"
+
+#: data/monde/carte.json
+msgid "Saint-Pierre-et-Miquelon"
+msgstr "圣皮埃尔和密克隆"
+
+#: data/monde/carte.json
+msgid "Islande"
+msgstr "冰岛"
+
+#: data/monde/carte.json
+msgid "Iles Pitcairn"
+msgstr "皮特凯恩群岛"
+
+#: data/monde/carte.json
+msgid "Polynésie française"
+msgstr "法属波利尼西亚"
+
+#: data/monde/carte.json
+msgid "Terres australes et antarctiques françaises"
+msgstr "法属南部和南极领地"
+
+#: data/monde/carte.json
+msgid "Seychelles"
+msgstr "塞舌尔"
+
+#: data/monde/carte.json
+msgid "Kiribati"
+msgstr "基里巴斯"
+
+#: data/monde/carte.json
+msgid "Îles Marshall"
+msgstr "马绍尔群岛"
+
+#: data/monde/carte.json
+msgid "Trinité-et-Tobago"
+msgstr "特立尼达和多巴哥"
+
+#: data/monde/carte.json
+msgid "Grenade"
+msgstr "格林纳达"
+
+#: data/monde/carte.json
+msgid "Saint-Vincent-et-les-Grenadines"
+msgstr "圣文森特和格林纳丁斯"
+
+#: data/monde/carte.json
+msgid "Barbade"
+msgstr "巴巴多斯"
+
+#: data/monde/carte.json
+msgid "Sainte-Lucie"
+msgstr "圣卢西亚"
+
+#: data/monde/carte.json
+msgid "Dominique"
+msgstr "多米尼克"
+
+#: data/monde/carte.json
+msgid "Îles mineures éloignées des États-Unis"
+msgstr "美国本土外小岛屿"
+
+#: data/monde/carte.json
+msgid "Montserrat"
+msgstr "蒙特塞拉特"
+
+#: data/monde/carte.json
+msgid "Antigua-et-Barbuda"
+msgstr "安提瓜和巴布达"
+
+#: data/monde/carte.json
+msgid "Saint-Christophe-et-Niévès"
+msgstr "圣基茨和尼维斯"
+
+#: data/monde/carte.json
+msgid "îles Vierges des États-Unis"
+msgstr "美属维尔京群岛"
+
+#: data/monde/carte.json
+msgid "Saint-Barthélemy"
+msgstr "圣巴泰勒米"
+
+#: data/monde/carte.json
+msgid "Porto Rico"
+msgstr "波多黎各"
+
+#: data/monde/carte.json
+msgid "Anguilla"
+msgstr "安圭拉"
+
+#: data/monde/carte.json
+msgid "îles Vierges britanniques"
+msgstr "英属维尔京群岛"
+
+#: data/monde/carte.json
+msgid "Jamaïque"
+msgstr "牙买加"
+
+#: data/monde/carte.json
+msgid "îles Caïmans"
+msgstr "开曼群岛"
+
+#: data/monde/carte.json
+msgid "Bermudes"
+msgstr "百慕大"
+
+#: data/monde/carte.json
+msgid "îles Heard-et-MacDonald"
+msgstr "赫德岛和麦克唐纳群岛"
+
+#: data/monde/carte.json
+msgid "Sainte-Hélène"
+msgstr "圣赫勒拿"
+
+#: data/monde/carte.json
+msgid "Maurice"
+msgstr "毛里求斯"
+
+#: data/monde/carte.json
+msgid "Comores"
+msgstr "科摩罗"
+
+#: data/monde/carte.json
+msgid "Sao Tomé-et-Principe"
+msgstr "圣多美和普林西比"
+
+#: data/monde/carte.json
+msgid "Cap-Vert"
+msgstr "佛得角"
+
+#: data/monde/carte.json
+msgid "Malte"
+msgstr "马耳他"
+
+#: data/monde/carte.json
+msgid "Jersey"
+msgstr "泽西"
+
+#: data/monde/carte.json
+msgid "Guernesey"
+msgstr "根西"
+
+#: data/monde/carte.json
+msgid "île de Man"
+msgstr "马恩岛"
+
+#: data/monde/carte.json
+msgid "Åland"
+msgstr "奥兰"
+
+#: data/monde/carte.json
+msgid "îles Féroé"
+msgstr "法罗群岛"
+
+#: data/monde/carte.json
+msgid "Territoires extérieurs australiens de l'Océan Indien"
+msgstr "澳屬印度洋領地"
+
+#: data/monde/carte.json
+msgid "Territoire britannique de l’océan Indien"
+msgstr "英属印度洋领地"
+
+#: data/monde/carte.json
+msgid "Singapour"
+msgstr "新加坡"
+
+#: data/monde/carte.json
+msgid "Île Norfolk"
+msgstr "诺福克岛"
+
+#: data/monde/carte.json
+msgid "Îles Cook"
+msgstr "库克群岛"
+
+#: data/monde/carte.json
+msgid "Tonga"
+msgstr "汤加"
+
+#: data/monde/carte.json
+msgid "Wallis-et-Futuna"
+msgstr "瓦利斯和富图纳"
+
+#: data/monde/carte.json
+msgid "Samoa"
+msgstr "萨摩亚"
+
+#: data/monde/carte.json
+msgid "Îles Salomon"
+msgstr "所罗门群岛"
+
+#: data/monde/carte.json
+msgid "Tuvalu"
+msgstr "图瓦卢"
+
+#: data/monde/carte.json
+msgid "Maldives"
+msgstr "马尔代夫"
+
+#: data/monde/carte.json
+msgid "Nauru"
+msgstr "瑙鲁"
+
+#: data/monde/carte.json
+msgid "États fédérés de Micronésie"
+msgstr "密克罗尼西亚联邦"
+
+#: data/monde/carte.json
+msgid "Géorgie du Sud-et-les Îles Sandwich du Sud"
+msgstr "南乔治亚和南桑威奇群岛"
+
+#: data/monde/carte.json
+msgid "îles Malouines"
+msgstr "福克兰群岛"
+
+#: data/monde/carte.json
+msgid "Vanuatu"
+msgstr "瓦努阿图"
+
+#: data/monde/carte.json
+msgid "Niue"
+msgstr "纽埃"
+
+#: data/monde/carte.json
+msgid "Samoa américaines"
+msgstr "美属萨摩亚"
+
+#: data/monde/carte.json
+msgid "Palaos"
+msgstr "帕劳"
+
+#: data/monde/carte.json
+msgid "Guam"
+msgstr "关岛"
+
+#: data/monde/carte.json
+msgid "îles Mariannes du Nord"
+msgstr "北马里亚纳群岛"
+
+#: data/monde/carte.json
+msgid "Bahreïn"
+msgstr "巴林"
+
+#: data/monde/carte.json
+msgid "Îles de la mer de Corail"
+msgstr "珊瑚海群岛"
+
+#: data/monde/carte.json
+msgid "Wake"
+msgstr "威克岛"
+
+#: data/monde/carte.json
+msgid "île Clipperton"
+msgstr "克利珀顿岛"
+
+#: data/monde/carte.json
+msgid "Macao"
+msgstr "澳门"
+
+#: data/monde/carte.json
+msgid "Îles Ashmore-et-Cartier"
+msgstr "阿什莫尔和卡捷群岛"
+
+#: data/monde/carte.json
+msgid "Banc de Bajo Nuevo"
+msgstr "巴霍努埃沃浅滩"
+
+#: data/monde/carte.json
+msgid "Banc de Serranilla"
+msgstr "塞拉尼拉浅滩"
+
+#: data/monde/carte.json
+msgid "Récif de Scarborough"
+msgstr "黄岩岛"
+
+#: data/monde/carte.json
+msgid "Monts Maya"
+msgstr "馬雅山脈"
+
+#: data/monde/carte.json
+msgid "Front Range"
+msgstr "弗兰特岭"
+
+#: data/monde/carte.json
+msgid "Bitterroot Range"
+msgstr "比特鲁特岭"
+
+#: data/monde/carte.json
+msgid "Hardangervidda"
+msgstr "哈丹格高原"
+
+#: data/monde/carte.json
+msgid "Chaîne des Mongos"
+msgstr "蒙戈斯山脉"
+
+#: data/monde/carte.json
+msgid "Monts Ogo"
+msgstr "奥戈山脉"
+
+#: data/monde/carte.json
+msgid "Groot Karasberge"
+msgstr "大卡拉斯山脉"
+
+#: data/monde/carte.json
+msgid "Hauts plateaux de Guinée"
+msgstr "畿內亞高地"
+
+#: data/monde/carte.json
+msgid "Djebel Marra"
+msgstr "馬拉山脈"
+
+#: data/monde/carte.json
+msgid "Montagnes Ahmar"
+msgstr "阿马尔山脉"
+
+#: data/monde/carte.json
+msgid "Al Jabal al Akhdar"
+msgstr "贾巴阿赫达尔山脉"
+
+#: data/monde/carte.json
+msgid "Rif"
+msgstr "里夫山脈"
+
+#: data/monde/carte.json
+msgid "Atlas tellien"
+msgstr "泰勒阿特拉斯山脈"
+
+#: data/monde/carte.json
+msgid "Nyangani"
+msgstr "伊尼揚加尼山"
+
+#: data/monde/carte.json
+msgid "Alpes australiennes"
+msgstr "澳大利亞阿爾卑斯山脈"
+
+#: data/monde/carte.json
+msgid "chaîne de Flinders"
+msgstr "弗林德斯山脈"
+
+#: data/monde/carte.json
+msgid "montagnes Bleues"
+msgstr "藍山"
+
+#: data/monde/carte.json
+msgid "Gregory Range"
+msgstr "格雷戈里山脉"
+
+#: data/monde/carte.json
+msgid "Chaîne de Selwyn"
+msgstr "塞尔温山脉"
+
+#: data/monde/carte.json
+msgid "Monts MacDonnell"
+msgstr "麦克唐奈尔山脉"
+
+#: data/monde/carte.json
+msgid "Darling Scarp"
+msgstr "达令山脉"
+
+#: data/monde/carte.json
+msgid "Monts Hamersley"
+msgstr "哈麦斯利山脉"
+
+#: data/monde/carte.json
+msgid "Chaîne Owen Stanley"
+msgstr "欧文斯坦利山脉"
+
+#: data/monde/carte.json
+msgid "Monts Maoke"
+msgstr "毛克山脉"
+
+#: data/monde/carte.json
+msgid "Bukit Barisan"
+msgstr "巴里桑山脈"
+
+#: data/monde/carte.json
+msgid "Monts Khentii"
+msgstr "肯特山"
+
+#: data/monde/carte.json
+msgid "Bureinsky Ridge"
+msgstr "布雷因斯山脉"
+
+#: data/monde/carte.json
+msgid "Monts Yam Alin’"
+msgstr "扬阿林山脉"
+
+#: data/monde/carte.json
+msgid "Chukchi Plateau"
+msgstr "楚科奇山脉"
+
+#: data/monde/carte.json
+msgid "Chaîne de montagnes de Suntar-Khayata"
+msgstr "孫塔爾哈亞塔山脈"
+
+#: data/monde/carte.json
+msgid "Dzhugdzhur"
+msgstr "朱格朱尔山脉"
+
+#: data/monde/carte.json
+msgid "Monts de la Moma"
+msgstr "莫馬山脈"
+
+#: data/monde/carte.json
+msgid "Central Bruhui Range"
+msgstr "中布拉灰山脉"
+
+#: data/monde/carte.json
+msgid "Montagnes Karatau"
+msgstr "卡拉套山"
+
+#: data/monde/carte.json
+msgid "Aravalli"
+msgstr "阿瓦利拉山脉"
+
+#: data/monde/carte.json
+msgid "Montagne de Sulaiman-Too"
+msgstr "蘇萊曼山脈"
+
+#: data/monde/carte.json
+msgid "Central Makran Range"
+msgstr "中莫克兰山脉"
+
+#: data/monde/carte.json
+msgid "Kirthar Mountains"
+msgstr "基爾塔爾山脈"
+
+#: data/monde/carte.json
+msgid "Mont-Liban"
+msgstr "黎巴嫩山脉"
+
+#: data/monde/carte.json
+msgid "Kopet-Dag"
+msgstr "克佩特山脈"
+
+#: data/monde/carte.json
+msgid "Chaîne du Paropamisus"
+msgstr "帕罗帕米修斯山脉"
+
+#: data/monde/carte.json
+msgid "Monts Hajar"
+msgstr "哈贾尔山脉"
+
+#: data/monde/carte.json
+msgid "Monts Tuwaiq"
+msgstr "图韦克山脉"
+
+#: data/monde/carte.json
+msgid "monts Taurus"
+msgstr "托魯斯山脈"
+
+#: data/monde/carte.json
+msgid "Böhmerwald"
+msgstr "波西米亚林山"
+
+#: data/monde/carte.json
+msgid "Alpes de Transylvanie"
+msgstr "南喀尔巴阡山脉"
+
+#: data/monde/carte.json
+msgid "Montagnes des Tatras"
+msgstr "塔特拉山脉"
+
+#: data/monde/carte.json
+msgid "Pinde"
+msgstr "品都斯山脉"
+
+#: data/monde/carte.json
+msgid "Calabre"
+msgstr "卡拉布利亚山脉"
+
+#: data/monde/carte.json
+msgid "Harz"
+msgstr "哈爾茨山脈"
+
+#: data/monde/carte.json
+msgid "Sudètes"
+msgstr "蘇台德山脈"
+
+#: data/monde/carte.json
+msgid "Monts Métallifères"
+msgstr "厄尔士山脉"
+
+#: data/monde/carte.json
+msgid "Ardenne"
+msgstr "阿登"
+
+#: data/monde/carte.json
+msgid "Jura"
+msgstr "侏罗山"
+
+#: data/monde/carte.json
+msgid "Monts Grampians"
+msgstr "格兰皮安山脉"
+
+#: data/monde/carte.json
+msgid "Monts Cambriens"
+msgstr "坎布里安山脈"
+
+#: data/monde/carte.json
+msgid "Vatnajökull"
+msgstr "瓦特納冰原"
+
+#: data/monde/carte.json
+msgid "Birch"
+msgstr "伯奇山脉"
+
+#: data/monde/carte.json
+msgid "monts Caribou"
+msgstr "卡里布山脉"
+
+#: data/monde/carte.json
+msgid "Chaîne des Cassiars"
+msgstr "卡西尔山脉"
+
+#: data/monde/carte.json
+msgid "Monts Ogilvie"
+msgstr "奥吉尔维山脉"
+
+#: data/monde/carte.json
+msgid "montagnes Wrangell"
+msgstr "蘭格爾山脈"
+
+#: data/monde/carte.json
+msgid "Adirondacks"
+msgstr "阿第伦达克山脉"
+
+#: data/monde/carte.json
+msgid "montagnes Blue Ridge"
+msgstr "藍嶺山脈"
+
+#: data/monde/carte.json
+msgid "monts Klamath"
+msgstr "克拉馬斯山"
+
+#: data/monde/carte.json
+msgid "montagnes Ouachita"
+msgstr "沃希托山岭"
+
+#: data/monde/carte.json
+msgid "montagnes Salmon River"
+msgstr "萨蒙河山脉"
+
+#: data/monde/carte.json
+msgid "Black Hills"
+msgstr "黑山"
+
+#: data/monde/carte.json
+msgid "Mogollon Rim"
+msgstr "莫戈隆边缘"
+
+#: data/monde/carte.json
+msgid "Cordillère de Mérida"
+msgstr "梅里達山脈"
+
+#: data/monde/carte.json
+msgid "Cuchilla Grande"
+msgstr "库奇亚格兰德山脉"
+
+#: data/monde/carte.json
+msgid "Monts Tumuc-Humac"
+msgstr "图木克胡马克山脉"
+
+#: data/monde/carte.json
+msgid "Monts Wilhelmina"
+msgstr "威廉敏娜山脉"
+
+#: data/monde/carte.json
+msgid "Serra do Piaui"
+msgstr "皮奥伊山脉"
+
+#: data/monde/carte.json
+msgid "Serra da Ibiapaba"
+msgstr "伊比亚帕巴山脉"
+
+#: data/monde/carte.json
+msgid "Serra Acaraí"
+msgstr "阿卡里山"
+
+#: data/monde/carte.json
+msgid "Serra de Curupira"
+msgstr "库鲁皮拉山脉"
+
+#: data/monde/carte.json
+msgid "Serra do Cachimbo"
+msgstr "卡欣布山"
+
+#: data/monde/carte.json
+msgid "Serra Dourada"
+msgstr "多拉达山脉"
+
+#: data/monde/carte.json
+msgid "Serra dos Gradaús"
+msgstr "格拉达乌斯山脉"
+
+#: data/monde/carte.json
+msgid "Serra do Espinhaço"
+msgstr "埃斯皮尼亚索山脉"
+
+#: data/monde/carte.json
+msgid "Serra de Pakaraima"
+msgstr "帕克瑞马山脉"
+
+#: data/monde/carte.json
+msgid "Anti-Atlas"
+msgstr "小阿特拉斯山脈"
+
+#: data/monde/carte.json
+msgid "Escarpement Muchinga"
+msgstr "穆钦加山脉"
+
+#: data/monde/carte.json
+msgid "Serra do Mar"
+msgstr "马尔山脉"
+
+#: data/monde/carte.json
+msgid "Serra Geral"
+msgstr "热拉尔山脉"
+
+#: data/monde/carte.json
+msgid "Serra da Mantiqueira"
+msgstr "曼蒂凯拉山脉"
+
+#: data/monde/carte.json
+msgid "plateau des Guyanes"
+msgstr "圭亚那地盾"
+
+#: data/monde/carte.json
+msgid "Sierra Madre de Chiapas"
+msgstr "恰帕斯州馬德雷山脈"
+
+#: data/monde/carte.json
+msgid "Montagnes de Selwyn"
+msgstr "塞尔温山脉"
+
+#: data/monde/carte.json
+msgid "Chaîne Columbia"
+msgstr "哥伦比亚山脉"
+
+#: data/monde/carte.json
+msgid "Monts Torngat"
+msgstr "托恩加特山脉"
+
+#: data/monde/carte.json
+msgid "chaîne Centrale"
+msgstr "巴布亞新幾內亞高地"
+
+#: data/monde/carte.json
+msgid "Monts Khangaï"
+msgstr "杭爱山"
+
+#: data/monde/carte.json
+msgid "Monts Hamgyong"
+msgstr "咸镜山脉"
+
+#: data/monde/carte.json
+msgid "Monts Koryak"
+msgstr "科爾亞克山脈"
+
+#: data/monde/carte.json
+msgid "Monts de la Kolyma"
+msgstr "科雷馬山脈"
+
+#: data/monde/carte.json
+msgid "Monts Tcherski"
+msgstr "切爾斯基山脈"
+
+#: data/monde/carte.json
+msgid "Chin Hills"
+msgstr "钦山脉"
+
+#: data/monde/carte.json
+msgid "Monts Yin"
+msgstr "阴山"
+
+#: data/monde/carte.json
+msgid "Monts Saïan"
+msgstr "西萨彦岭"
+
+#: data/monde/carte.json
+msgid "Abakan Range"
+msgstr "阿巴坎斯基拉山脉"
+
+#: data/monde/carte.json
+msgid "Mugur-Sargol"
+msgstr "唐努烏拉山脈"
+
+#: data/monde/carte.json
+msgid "Monts Taihang"
+msgstr "太行山"
+
+#: data/monde/carte.json
+msgid "Lüliang"
+msgstr "吕梁山"
+
+#: data/monde/carte.json
+msgid "Monts Qinling"
+msgstr "秦岭"
+
+#: data/monde/carte.json
+msgid "Monts Dalou"
+msgstr "大娄山"
+
+#: data/monde/carte.json
+msgid "Monts Dângrêk"
+msgstr "扁擔山脈"
+
+#: data/monde/carte.json
+msgid "Naga Hills"
+msgstr "納加丘陵"
+
+#: data/monde/carte.json
+msgid "chaîne de l'Arakan"
+msgstr "若开山脉"
+
+#: data/monde/carte.json
+msgid "Ghats occidentaux du Sud"
+msgstr "南高止山脉"
+
+#: data/monde/carte.json
+msgid "Satpura"
+msgstr "薩特布拉山脈"
+
+#: data/monde/carte.json
+msgid "Salt Range"
+msgstr "盐岭"
+
+#: data/monde/carte.json
+msgid "Montagnes Borohoro"
+msgstr "Borohoro Mountains"
+
+#: data/monde/carte.json
+msgid "Col d'Alataw"
+msgstr "阿拉塔山脉"
+
+#: data/monde/carte.json
+msgid "Khasi"
+msgstr "卡西丘陵"
+
+#: data/monde/carte.json
+msgid "Petit Caucase"
+msgstr "小高加索山脈"
+
+#: data/monde/carte.json
+msgid "chaîne pontique"
+msgstr "本廷山脈"
+
+#: data/monde/carte.json
+msgid "Kūh-e Do Rūd"
+msgstr "库鲁德山脉"
+
+#: data/monde/carte.json
+msgid "Grand Balkan"
+msgstr "巴尔干山脉"
+
+#: data/monde/carte.json
+msgid "Alpes dinariques"
+msgstr "狄那里克阿尔卑斯山脉"
+
+#: data/monde/carte.json
+msgid "Cordillère Cantabrique"
+msgstr "坎塔布连山脉"
+
+#: data/monde/carte.json
+msgid "Sierra Nevada"
+msgstr "內華達山脈"
+
+#: data/monde/carte.json
+msgid "Sierra Morena"
+msgstr "莫雷納山脈"
+
+#: data/monde/carte.json
+msgid "Hadramaout"
+msgstr "哈德拉毛"
+
+#: data/monde/carte.json
+msgid "Atlas saharien"
+msgstr "撒哈拉阿特拉斯山脈"
+
+#: data/monde/carte.json
+msgid "Haut Atlas"
+msgstr "高阿特拉斯山脈"
+
+#: data/monde/carte.json
+msgid "Drakensberg"
+msgstr "德拉肯斯堡山脉"
+
+#: data/monde/carte.json
+msgid "Monts de Cristal"
+msgstr "水晶山脉"
+
+#: data/monde/carte.json
+msgid "massif du Tibesti"
+msgstr "提贝斯提高原"
+
+#: data/monde/carte.json
+msgid "Ahaggar"
+msgstr "阿哈革山脉"
+
+#: data/monde/carte.json
+msgid "Massif de l'Aïr"
+msgstr "艾爾高原"
+
+#: data/monde/carte.json
+msgid "Monts Mitumba"
+msgstr "米通巴山脉"
+
+#: data/monde/carte.json
+msgid "Petit Khingan"
+msgstr "小兴安岭"
+
+#: data/monde/carte.json
+msgid "Sikhote-Aline"
+msgstr "锡霍特山脉"
+
+#: data/monde/carte.json
+msgid "Monts de Verkhoïansk"
+msgstr "上揚斯克山脈"
+
+#: data/monde/carte.json
+msgid "Montagnes centrales"
+msgstr "中央高地"
+
+#: data/monde/carte.json
+msgid "monts Qilian"
+msgstr "祁连山"
+
+#: data/monde/carte.json
+msgid "Monts Iablonovy"
+msgstr "雅布洛诺夫山脉"
+
+#: data/monde/carte.json
+msgid "Monts Dabie"
+msgstr "大别山"
+
+#: data/monde/carte.json
+msgid "monts Nanling"
+msgstr "南岭"
+
+#: data/monde/carte.json
+msgid "Ghâts occidentaux"
+msgstr "西高止山脉"
+
+#: data/monde/carte.json
+msgid "Ghâts orientaux"
+msgstr "東高止山脈"
+
+#: data/monde/carte.json
+msgid "Vindhya"
+msgstr "温迪亚山脉"
+
+#: data/monde/carte.json
+msgid "Monts Wuyi"
+msgstr "武夷山脉"
+
+#: data/monde/carte.json
+msgid "Tarbagataï"
+msgstr "塔尔巴哈台山"
+
+#: data/monde/carte.json
+msgid "Altyn-Tagh"
+msgstr "阿尔金山脉"
+
+#: data/monde/carte.json
+msgid "Asir Mountains"
+msgstr "希贾兹山脉"
+
+#: data/monde/carte.json
+msgid "Chaîne montagneuse Asir"
+msgstr "阿西尔山脉"
+
+#: data/monde/carte.json
+msgid "Alborz Mountains"
+msgstr "厄尔布尔士山脉"
+
+#: data/monde/carte.json
+msgid "Alpes scandinaves"
+msgstr "斯堪的纳维亚山脉"
+
+#: data/monde/carte.json
+msgid "Carpates"
+msgstr "喀爾巴阡山脈"
+
+#: data/monde/carte.json
+msgid "Apennin ligure"
+msgstr "利古雷亞平寧山脈"
+
+#: data/monde/carte.json
+msgid "Pyrénées"
+msgstr "比利牛斯山"
+
+#: data/monde/carte.json
+msgid "Sierra Madre del Sur"
+msgstr "南马德雷山脉"
+
+#: data/monde/carte.json
+msgid "chaînes côtières du Pacifique"
+msgstr "太平洋海岸山脈"
+
+#: data/monde/carte.json
+msgid "Sierra Madre orientale"
+msgstr "東馬德雷山脈"
+
+#: data/monde/carte.json
+msgid "sierra Nevada"
+msgstr "內華達山脈"
+
+#: data/monde/carte.json
+msgid "Sierra Madre occidentale"
+msgstr "西馬德雷山脈"
+
+#: data/monde/carte.json
+msgid "Montagnes Chugach"
+msgstr "楚加奇山"
+
+#: data/monde/carte.json
+msgid "monts Mackenzie"
+msgstr "马更些山脉"
+
+#: data/monde/carte.json
+msgid "cordillère Occidentale"
+msgstr "秘魯西部山脈"
+
+#: data/monde/carte.json
+msgid "Cordillère Royale"
+msgstr "玻利維亞瑞阿爾山脈"
+
+#: data/monde/carte.json
+msgid "cordillère Orientale"
+msgstr "哥倫比亞東部山脈"
+
+#: data/monde/carte.json
+msgid "Cordillère Blanche"
+msgstr "布蘭卡山脈"
+
+#: data/monde/carte.json
+msgid "Cordillera Oriental"
+msgstr "秘魯東部山脈"
+
+#: data/monde/carte.json
+msgid "Plateaux d'Éthiopie"
+msgstr "衣索比亞高原"
+
+#: data/monde/carte.json
+msgid "Zagros"
+msgstr "札格羅斯山脈"
+
+#: data/monde/carte.json
+msgid "Altaï"
+msgstr "阿尔泰山脉"
+
+#: data/monde/carte.json
+msgid "Grand Khingan"
+msgstr "大兴安岭"
+
+#: data/monde/carte.json
+msgid "Monts Stanovoï"
+msgstr "外兴安岭"
+
+#: data/monde/carte.json
+msgid "Chaîne Annamitique"
+msgstr "安南山脉"
+
+#: data/monde/carte.json
+msgid "Chaîne des Siwaliks"
+msgstr "西瓦利克山脉"
+
+#: data/monde/carte.json
+msgid "Pamir"
+msgstr "帕米爾高原"
+
+#: data/monde/carte.json
+msgid "Hindou Kouch"
+msgstr "興都庫什山脈"
+
+#: data/monde/carte.json
+msgid "Karakoram"
+msgstr "喀喇昆仑山脉"
+
+#: data/monde/carte.json
+msgid "Cordillère du Kunlun"
+msgstr "昆仑山脉"
+
+#: data/monde/carte.json
+msgid "Atlas"
+msgstr "阿特拉斯山脈"
+
+#: data/monde/carte.json
+msgid "Appalaches"
+msgstr "阿巴拉契亚山脉"
+
+#: data/monde/carte.json
+msgid "chaîne Brooks"
+msgstr "布鲁克斯山脉"
+
+#: data/monde/carte.json
+msgid "chaîne Côtière"
+msgstr "海岸山脈"
+
+#: data/monde/carte.json
+msgid "chaîne des Cascades"
+msgstr "喀斯喀特山脉"
+
+#: data/monde/carte.json
+msgid "chaîne d'Alaska"
+msgstr "阿拉斯加山脈"
+
+#: data/monde/carte.json
+msgid "Cordillère australienne"
+msgstr "大分水岭"
+
+#: data/monde/carte.json
+msgid "Tian Shan"
+msgstr "天山山脈"
+
+#: data/monde/carte.json
+msgid "Oural"
+msgstr "乌拉尔山脉"
+
+#: data/monde/carte.json
+msgid "Caucase"
+msgstr "高加索山脉"
+
+#: data/monde/carte.json
+msgid "Himalaya"
+msgstr "喜马拉雅山脉"
+
+#: data/monde/carte.json
+msgid "cordillère des Andes"
+msgstr "安地斯山脈"
+
+#: data/monde/carte.json
+msgid "montagnes Rocheuses"
+msgstr "洛磯山脈"
+
+#: data/monde/carte.json
+msgid "chaîne de l'Amirauté"
+msgstr "阿德默勒爾蒂山脈"
+
+#: data/monde/carte.json
+msgid "Monts du Prince-Albert"
+msgstr "阿爾伯特親王山脈"
+
+#: data/monde/carte.json
+msgid "Monts de la Reine-Alexandra"
+msgstr "亞歷山德拉皇后山脈"
+
+#: data/monde/carte.json
+msgid "chaîne Transantarctique"
+msgstr "横贯南极山脉"
+
+#: data/monde/carte.json
+msgid "Monts Pensacola"
+msgstr "彭薩科拉山脈"
+
+#: data/monde/carte.json
+msgid "monts Ellsworth"
+msgstr "埃爾斯沃思山脈"
+
+#: data/monde/carte.json
+msgid "Jones Mountain"
+msgstr "瓊斯山"
+
+#: data/monde/carte.json
+msgid "Flood Range"
+msgstr "弗拉德山脈"
+
+#: data/monde/carte.json
+msgid "Ford Ranges"
+msgstr "福特山脈"
+
+#: data/monde/carte.json
+msgid "chaîne de la Reine-Maud"
+msgstr "毛德王后山脈"
+
+#: data/monde/carte.json
+msgid "Chaîne du Comité Exécutif"
+msgstr "執委山脈"
+
+#: data/monde/carte.json
+msgid "Montagnes du Prince Charles"
+msgstr "查爾斯王子山脈"
+
+#: data/monde/carte.json
+msgid "Massif Scott"
+msgstr "斯科特山脈"
+
+#: data/monde/carte.json
+msgid "Monts Napier"
+msgstr "內皮爾山脈"
+
+#: data/monde/carte.json
+msgid "chaîne Shackleton"
+msgstr "沙克爾頓山脈"
+
+#: data/monde/carte.json
+msgid "Alpes du Sud"
+msgstr "南阿爾卑斯山脈"
+
+#: langues/ajouts.txt
+msgid "alpine"
+msgstr "高山"
+
+#: langues/ajouts.txt
+msgid "carbone"
+msgstr "碳纤维"
+
+#: langues/ajouts.txt
+msgid "entraxe"
+msgstr "站距"
+
+#: langues/ajouts.txt
+msgid "est"
+msgstr "东"
+
+#: langues/ajouts.txt
+msgid "hauteur"
+msgstr "高度"
+
+#: langues/ajouts.txt
+msgid "hybride"
+msgstr "混合型"
+
+#: langues/ajouts.txt
+msgid "largeur"
+msgstr "宽度"
+
+#: langues/ajouts.txt
+msgid "longueur"
+msgstr "长度"
+
+#: langues/ajouts.txt
+msgid "neige"
+msgstr "下雪"
+
+#: langues/ajouts.txt
+msgid "nord"
+msgstr "北"
+
+#: langues/ajouts.txt
+msgid "nord-est"
+msgstr "东北"
+
+#: langues/ajouts.txt
+msgid "nord-ouest"
+msgstr "西北"
+
+#: langues/ajouts.txt
+msgid "ouest"
+msgstr "西"
+
+#: langues/ajouts.txt
+msgid "patin"
+msgstr "腰宽"
+
+#: langues/ajouts.txt
+msgid "poids"
+msgstr "重量"
+
+#: langues/ajouts.txt
+msgid "polyvalent"
+msgstr "全能"
+
+#: langues/ajouts.txt
+msgid "rayon"
+msgstr "半径"
+
+#: langues/ajouts.txt
+msgid "rondelle"
+msgstr "雪托"
+
+#: langues/ajouts.txt
+msgid "spatule"
+msgstr "板头"
+
+#: langues/ajouts.txt
+msgid "sud"
+msgstr "南"
+
+#: langues/ajouts.txt
+msgid "sud-est"
+msgstr "东南"
+
+#: langues/ajouts.txt
+msgid "sud-ouest"
+msgstr "西南"
+
+#: langues/ajouts.txt
+msgid "taille"
+msgstr "尺码"
+
+#: langues/ajouts.txt
+msgid "talon"
+msgstr "板尾"

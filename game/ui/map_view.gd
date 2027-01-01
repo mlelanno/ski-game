@@ -524,6 +524,7 @@ func _card_head(icon: Control, name_: String, sub: String) -> void:
 	v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	h.add_child(v)
 	var t := UiKit.title(name_, 38)
+	t.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
 	t.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	v.add_child(t)
 	v.add_child(UiKit.wrapped(sub))
@@ -538,28 +539,28 @@ func _figures(list: Array) -> void:
 
 func _run_card(r: Dictionary) -> void:
 	var label := UiKit.run_label(r.difficulty)
-	var state := ""
+	var sub := Langue.t(label)
 	if r.tracked:
-		state = ", déjà descendue" if Save.done(station.id, "pistes", r.name) else ", à descendre"
-	_card_head(UiKit.DiffIcon.new(r.difficulty, 40), r.name if r.name != "" else "Piste sans nom", label + state)
+		sub = Langue.t("%s, déjà descendue" if Save.done(station.id, "pistes", r.name) else "%s, à descendre", sub)
+	_card_head(UiKit.DiffIcon.new(r.difficulty, 40), r.name if r.name != "" else Langue.t("Piste sans nom"), sub)
 	_figures([[UiKit.length_text(r.info.length_m), "longueur"], [UiKit.metres(r.info.vertical_m), "dénivelé"],
 		["%d\u00a0%%" % roundi(r.info.max_slope_pct), "pente max."]])
 	var p := RunProfile.new()
 	p.put(data, r.lines[0], r.difficulty)
 	_card_box.add_child(p)
-	_card_box.add_child(UiKit.soft("Pente moyenne\u00a0: %d\u00a0%%" % roundi(r.mean)))
+	_card_box.add_child(UiKit.soft(Langue.t("Pente moyenne\u00a0: %d\u00a0%%", roundi(r.mean))))
 
 
 func _lift_card(l: Dictionary, end: int) -> void:
 	var kind: String = Lift.type_label(l)
-	_card_head(UiKit.Icon.new(l.kind, 40), l.name if l.name != "" else kind, "%s, gare %s" % [kind, "de départ" if end == 0 else "d'arrivée"])
+	_card_head(UiKit.Icon.new(l.kind, 40), l.name if l.name != "" else Langue.t(kind), Langue.t("%s, gare de départ" if end == 0 else "%s, gare d'arrivée", Langue.t(kind)))
 	_figures([[UiKit.length_text(l.info.length_m), "longueur"], [UiKit.metres(l.info.vertical_m), "dénivelé"],
 		[UiKit.metres(l.info.bottom_m if end == 0 else l.info.top_m), "altitude ici"]])
 
 
 func _place_card(p: Dictionary) -> void:
 	var kind: String = {"lac": "Lac", "snowpark": "Snowpark"}.get(p.kind, Props.POI_ICON.get(p.kind, "Lieu"))
-	_card_head(UiKit.Icon.new(p.kind, 40), p.name, "%s, %s d'altitude" % [kind, UiKit.metres(p.alt)])
+	_card_head(UiKit.Icon.new(p.kind, 40), p.name, Langue.t("%s, %s d'altitude", [Langue.t(kind), UiKit.metres(p.alt)]))
 	if p.kind == "snowpark":
 		_card_box.add_child(UiKit.soft("Vraie zone de snowpark, modules du jeu." if p.reel else "Ajouté pour le jeu."))
 
@@ -567,15 +568,15 @@ func _place_card(p: Dictionary) -> void:
 # ---------------------------------------------------------------- épreuves
 
 func _event_card(e: Dictionary) -> void:
-	_card_head(UiKit.DiffIcon.new(e.niveau, 40), e.titre, "%s, %s, %s" % [e.lieu, Courses.heure_texte(e.heure), str(Courses.NIVEAUX.get(e.niveau, "Moyen")).to_lower()])
+	_card_head(UiKit.DiffIcon.new(e.niveau, 40), Langue.t(e.titre), "%s, %s, %s" % [e.lieu, Courses.heure_texte(e.heure), Langue.bas(str(Courses.NIVEAUX.get(e.niveau, "Moyen")))])
 	_card_box.add_child(UiKit.wrapped(Courses.GENRES[e.genre][1]))
 	var non := courses.annulee(e)
 	if non != "":
 		_card_box.add_child(UiKit.wrapped(non, UiKit.T_BODY, UiKit.HERE))
-	_card_box.add_child(UiKit.soft("%s, %d m de dénivelé" % [UiKit.length_text(e.long), int(e.chute)]))
+	_card_box.add_child(UiKit.soft(Langue.t("%s, %d m de dénivelé", [UiKit.length_text(e.long), int(e.chute)])))
 	CoursesUi._medals(_card_box, e)
 	var best := courses.meilleur(e)
-	_card_box.add_child(UiKit.soft("Pas encore courue." if best.is_empty() else "Ton meilleur : " + Courses.valeur_texte(e.genre, best.valeur)))
+	_card_box.add_child(UiKit.soft("Pas encore courue." if best.is_empty() else Langue.t("Ton meilleur : %s", Courses.valeur_texte(e.genre, best.valeur))))
 
 
 ## Un rond par départ. Ceux qui se touchent s'écartent, reliés à leur vrai point par un trait.
@@ -635,7 +636,7 @@ func _draw_events() -> void:
 		c.draw_circle(p, 16.0, UiKit.HERE if hot else (UiKit.SNOW if on else UiKit.INK), true, -1.0, true)
 		CoursesUi.draw_kind(c, e.genre, p, 21.0, UiKit.INK if hot or on else UiKit.SNOW)
 		if hot or on:
-			var t: String = Courses.heure_texte(e.heure) + (", à suivre" if hot else "")
+			var t: String = Langue.t("%s, à suivre", Courses.heure_texte(e.heure)) if hot else Courses.heure_texte(e.heure)
 			var w := f.get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, UiKit.T_SMALL).x
 			var x := p.x + 24.0 if p.x + w + 40.0 < size.x else p.x - 36.0 - w
 			c.draw_rect(Rect2(x, p.y - 15, w + 12, 30), UiKit.INK_DEEP)
@@ -698,7 +699,7 @@ func _toggle_pin() -> void:
 
 func _pin_card() -> void:
 	var p := _plan.pin
-	_card_head(UiKit.Icon.new("repere", 40, UiKit.PLAYER), "Ton repère", "%s d'altitude" % UiKit.metres(data.altitude(p.y - 2.0)))
+	_card_head(UiKit.Icon.new("repere", 40, UiKit.PLAYER), Langue.t("Ton repère"), Langue.t("%s d'altitude", UiKit.metres(data.altitude(p.y - 2.0))))
 
 
 ## Où l'on arrive : marque sur le plan, position et direction.

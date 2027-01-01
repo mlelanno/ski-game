@@ -76,7 +76,7 @@ func _process(delta: float) -> void:
 		_mesurer()
 		var amende: float = Courses.AMENDE.get(_co.epreuve.genre, 0.0)
 		if _co.manquees > _manquees and amende > 0.0:
-			_inter = ["Porte manquée : +%d s" % int((_co.manquees - _manquees) * amende), RETARD, _co.temps]
+			_inter = [Langue.t("Porte manquée : +%d s", int((_co.manquees - _manquees) * amende)), RETARD, _co.temps]
 		_manquees = _co.manquees
 	var l := _textes()
 	if l != _ecrit:                    # on ne redessine que si un chiffre a changé
@@ -96,7 +96,7 @@ func _mesurer() -> void:
 	_k = i
 	var c := comparer(e, float(_co.porte) / n, _co.score())
 	_place = c[1]
-	_inter = [("Intermédiaire %d : %s" % [i, ecart(c[0])]).strip_edges(), AVANCE if c[0] <= 0.0 else RETARD, _co.temps]
+	_inter = [Langue.t("Intermédiaire %d : %s", [i, ecart(c[0])]), AVANCE if c[0] <= 0.0 else RETARD, _co.temps]
 
 
 ## [écart avec le meilleur, place] d'un temps `t` à la fraction `x` du parcours, selon l'allure de chacun.
@@ -112,41 +112,41 @@ static func comparer(e: Dictionary, x: float, t: float) -> Array:
 
 
 static func ecart(d: float) -> String:
-	return ("%s%.2f s" % ["+" if d >= 0.005 else ("−" if d <= -0.005 else ""), absf(d)]).replace(".", ",")
+	return ("+" if d >= 0.005 else ("−" if d <= -0.005 else "")) + Langue.decimal(absf(d), 2) + " s"
 
 
 ## [grand texte, ligne du bas, place, intermédiaire ou rien]
 func _textes() -> Array:
 	if _fin:
-		var bas := "Arrivée"
+		var bas := Langue.t("Arrivée")
 		for l: Dictionary in _fin.tableau:
 			if l.moi:
-				bas = "Vainqueur" if l.place == 1 else "Arrivée, à %s du premier" % _valeur(_fin.epreuve.genre, float(l.ecart))
+				bas = Langue.t("Vainqueur") if l.place == 1 else Langue.t("Arrivée, à %s du premier", _valeur(_fin.epreuve.genre, float(l.ecart)))
 				if Courses.moins_est_mieux(_fin.epreuve.genre):
 					for x: Dictionary in _fin.tableau:
 						if not x.moi and absf(float(x.v) - float(l.v)) < SERRE:
-							bas = "Photo-finish, %s sur %s" % [ecart(float(l.v) - float(x.v)), x.nom]
+							bas = Langue.t("Photo-finish, %s sur %s", [ecart(float(l.v) - float(x.v)), x.nom])
 				return [_valeur(_fin.epreuve.genre, float(l.v)), bas, rang(l.place), []]
 		return [Courses.valeur_texte(_fin.epreuve.genre, float(_fin.valeur)), bas, "", []]
 	var e := _co.epreuve
 	var g: String = e.genre
 	var haut := Courses.chrono(_co.temps)
 	var n := (e.portes as Array).size()
-	var bas := "%s %d sur %d" % ["Balise" if g == "vol" else "Porte", mini(_co.porte + 1, n), n]
+	var bas := Langue.t("Balise %d sur %d" if g == "vol" else "Porte %d sur %d", [mini(_co.porte + 1, n), n])
 	var place := rang(_place) if _place else ""
 	match g:
 		"freeride":
-			bas = "Ligne libre jusqu'à l'arrivée"
+			bas = Langue.t("Ligne libre jusqu'à l'arrivée")
 		"course", "parallele":
 			place = rang(_co.rang())
-			bas += _poursuite()
+			bas = _poursuite(bas)
 	if _co.manquees > 0 and Courses.AMENDE.has(g):
-		bas += ", %d s de pénalité" % int(_co.manquees * float(Courses.AMENDE[g]))
+		bas = Langue.t("%s, %d s de pénalité", [bas, int(_co.manquees * float(Courses.AMENDE[g]))])
 	return [haut, bas, place, _inter if _inter and _co.temps - float(_inter[2]) < TENUE else []]
 
 
 ## Celui qui précède, ou celui qui suit quand on mène.
-func _poursuite() -> String:
+func _poursuite(bas: String) -> String:
 	var ici := _co._fait(_co._k, _co.main.skier.pos)
 	var pres := INF
 	var qui := ""
@@ -159,8 +159,8 @@ func _poursuite() -> String:
 			devant = av
 			qui = r.qui.nom
 	if qui == "":
-		return ""
-	return ", %s à %d m %s" % [qui.get_slice(" ", 0), int(pres / 5.0) * 5, "devant" if devant else "derrière"]
+		return bas
+	return Langue.t("%s, %s à %d m devant" if devant else "%s, %s à %d m derrière", [bas, qui.get_slice(" ", 0), int(pres / 5.0) * 5])
 
 
 static func rang(n: int) -> String:
@@ -191,7 +191,7 @@ func _draw() -> void:
 		draw_rect(Rect2(bout - 74, y + 8, 80, 42), UiKit.HERE)
 		draw_string(f, Vector2(bout - 74, y + 39), l[2], HORIZONTAL_ALIGNMENT_CENTER, 80, UiKit.T_STRONG, UiKit.INK)
 	draw_string(f, Vector2(bout - 330, y + 42), l[0], HORIZONTAL_ALIGNMENT_RIGHT, 240, 38, UiKit.SNOW)
-	draw_string(UiKit.font(600), Vector2(x + 14, y + 83), l[1], HORIZONTAL_ALIGNMENT_LEFT, BANDEAU.x - (290 if l[3] else 28), UiKit.T_SMALL, UiKit.SNOW)
+	UiKit.draw_fit(self, UiKit.font(600), Vector2(x + 14, y + 83), l[1], BANDEAU.x - (290 if l[3] else 28), UiKit.T_SMALL, UiKit.SNOW)
 	if l[3]:
 		draw_string(f, Vector2(bout - 270, y + 83), l[3][0], HORIZONTAL_ALIGNMENT_RIGHT, 270, UiKit.T_SMALL, l[3][1])
 
@@ -200,10 +200,11 @@ func _draw() -> void:
 
 static func _etiquette(c: CanvasItem, at: Vector2) -> void:
 	var f := UiKit.font(700)
-	var w := f.get_string_size(CHAINE, HORIZONTAL_ALIGNMENT_LEFT, -1, 18).x
+	var nom := Langue.t(CHAINE)
+	var w := f.get_string_size(nom, HORIZONTAL_ALIGNMENT_LEFT, -1, 18).x
 	c.draw_rect(Rect2(at, Vector2(w + 36, 24)), ROUGE)
 	c.draw_circle(at + Vector2(14, 12), 5.0, Color.WHITE)
-	c.draw_string(f, at + Vector2(26, 18), CHAINE, HORIZONTAL_ALIGNMENT_LEFT, -1, 18, Color.WHITE)
+	c.draw_string(f, at + Vector2(26, 18), nom, HORIZONTAL_ALIGNMENT_LEFT, -1, 18, Color.WHITE)
 
 
 static func _dossard(c: CanvasItem, at: Vector2, n: int, h: float) -> void:
@@ -266,13 +267,15 @@ class Film extends Control:
 		draw_rect(r, Color(UiKit.INK, 0.90 * k))
 
 	func _dit(s: String, at: Vector2, taille := UiKit.T_BODY, couleur := UiKit.SNOW, large := -1.0, gras := 700, cote := HORIZONTAL_ALIGNMENT_LEFT) -> void:
+		while large > 0.0 and taille > 17 and UiKit.font(gras).get_string_size(s, HORIZONTAL_ALIGNMENT_LEFT, -1, taille).x > large:
+			taille -= 1
 		draw_string(UiKit.font(gras), at, s, cote, large, taille, couleur)
 
 	func _pied() -> void:
 		Direct._etiquette(self, Vector2(48, 40))
-		var w := UiKit.font(600).get_string_size(_passe, HORIZONTAL_ALIGNMENT_LEFT, -1, UiKit.T_SMALL).x
+		var w := UiKit.font(600).get_string_size(Langue.t(_passe), HORIZONTAL_ALIGNMENT_LEFT, -1, UiKit.T_SMALL).x
 		_plaque(Rect2(size.x - w - 76, 34, w + 28, 36), 0.8)
-		_dit(_passe, Vector2(size.x - w - 62, 59), UiKit.T_SMALL, UiKit.SNOW, -1, 600)
+		_dit(Langue.t(_passe), Vector2(size.x - w - 62, 59), UiKit.T_SMALL, UiKit.SNOW, -1, 600)
 
 
 ## Dix secondes au plus : la station, la piste et la liste de départ, puis le joueur et son rival.
@@ -301,7 +304,7 @@ class Generique extends Film:
 		_liste.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return int(a.dossard) < int(b.dossard))
 		_rival = Identites.rival(e)
 		var ciel: SkyCycle = main.world.sky
-		_bas = "%s, %d °C au départ, %s" % [ciel.label(), roundi(ciel.temperature_at(main.skier.pos.y)), ciel.clock()]
+		_bas = Langue.t("%s, %d °C au départ, %s", [Langue.t(ciel.label()), roundi(ciel.temperature_at(main.skier.pos.y)), ciel.clock()])
 		_filmer(0.0)
 
 	func _process(delta: float) -> void:
@@ -372,15 +375,15 @@ class Generique extends Film:
 				var u := x + 30.0
 				for p: String in Drapeaux.station(str(main.world.station.id), str(doc.get("country", ""))):
 					u += Drapeaux.peindre(self, p, Vector2(u, h - 280), 42.0) + 12.0
-				_dit(" / ".join(Drapeaux.station(str(main.world.station.id), str(doc.get("country", ""))).map(Identites.nom_pays)), Vector2(u + 4, h - 250), UiKit.T_STRONG)
+				_dit(" / ".join(Drapeaux.station(str(main.world.station.id), str(doc.get("country", ""))).map(func(p: String) -> String: return Langue.t(Identites.nom_pays(p)))), Vector2(u + 4, h - 250), UiKit.T_STRONG)
 				draw_string(UiKit.display(), Vector2(x + 30, h - 150), nom, HORIZONTAL_ALIGNMENT_LEFT, -1, taille, UiKit.SNOW)
 				_dit(_bas, Vector2(x + 30, h - 104), UiKit.T_BODY, UiKit.SNOW_SOFT, -1, 600)
 			1:
 				var k := _entree(_coupe + 0.1)
 				var titre: String = e.titre
 				_plaque(Rect2(90, h - 232, 900, 146), k)
-				_dit(titre, Vector2(120, h - 176), UiKit.T_TITLE, UiKit.SNOW, 850)
-				_dit("%s, %s, %d m de dénivelé" % [e.lieu, UiKit.length_text(e.long), absi(int(e.chute))] if e.lieu != titre else "%s, %d m de dénivelé" % [UiKit.length_text(e.long), absi(int(e.chute))],
+				_dit(Langue.t(titre), Vector2(120, h - 176), UiKit.T_TITLE, UiKit.SNOW, 850)
+				_dit(Langue.t("%s, %s, %d m de dénivelé", [e.lieu, UiKit.length_text(e.long), absi(int(e.chute))]) if e.lieu != titre else Langue.t("%s, %d m de dénivelé", [UiKit.length_text(e.long), absi(int(e.chute))]),
 					Vector2(120, h - 132), UiKit.T_BODY, UiKit.SNOW_SOFT, 850, 600)
 				_dit(CoursesUi.niveaux(e), Vector2(120, h - 102), UiKit.T_SMALL, UiKit.HERE, 850)
 				_depart()
@@ -398,7 +401,7 @@ class Generique extends Film:
 		var x := size.x - 610.0
 		var y := (size.y - haut) * 0.5
 		_plaque(Rect2(x, y, 520, haut))
-		_dit("Liste de départ", Vector2(x + 24, y + 38), UiKit.T_BODY, UiKit.HERE)
+		_dit(Langue.t("Liste de départ"), Vector2(x + 24, y + 38), UiKit.T_BODY, UiKit.HERE)
 		for i in _liste.size():
 			var a: Dictionary = _liste[i]
 			var k := _entree(_coupe + 0.25 + i * 0.07)
@@ -415,7 +418,7 @@ class Generique extends Film:
 		_plaque(r)
 		draw_rect(Rect2(r.position, Vector2(6, r.size.y)), UiKit.HERE)
 		var x := r.position.x + 32.0
-		_dit(sur, Vector2(x, r.position.y + 36), UiKit.T_SMALL, UiKit.HERE)
+		_dit(Langue.t(sur), Vector2(x, r.position.y + 36), UiKit.T_SMALL, UiKit.HERE)
 		Drapeaux.peindre(self, p, Vector2(x, r.position.y + 54), 48.0)
 		_dit(nom, Vector2(x + 82, r.position.y + 91), 36, UiKit.SNOW, r.size.x - 190)
 		Direct._dossard(self, Vector2(r.end.x - 70, r.position.y + 60), dossard, 36.0)
@@ -425,9 +428,9 @@ class Generique extends Film:
 		var j := Identites.joueur()
 		var y := _carte(r, "Au départ", j.pays, j.nom, j.dossard)
 		var x := r.position.x + 32.0
-		_dit(Identites.nom_pays(j.pays), Vector2(x, y), UiKit.T_BODY, UiKit.SNOW, -1, 600)
+		_dit(Langue.t(Identites.nom_pays(j.pays)), Vector2(x, y), UiKit.T_BODY, UiKit.SNOW, -1, 600)
 		var v := main.courses.meilleur(e)
-		_dit("Première tentative ici" if v.is_empty() else "Ton record : %s" % Courses.valeur_texte(e.genre, float(v.valeur)), Vector2(x, y + 36), UiKit.T_BODY, UiKit.SNOW_SOFT, r.size.x - 60, 600)
+		_dit(Langue.t("Première tentative ici") if v.is_empty() else Langue.t("Ton record : %s", Courses.valeur_texte(e.genre, float(v.valeur))), Vector2(x, y + 36), UiKit.T_BODY, UiKit.SNOW_SOFT, r.size.x - 60, 600)
 		_dit(e.lieu, Vector2(x, y + 72), UiKit.T_SMALL, UiKit.SNOW_SOFT, r.size.x - 60, 600)
 
 	func _carte_rival(r: Rect2) -> void:
@@ -437,9 +440,9 @@ class Generique extends Film:
 			return
 		var y := _carte(r, "À surveiller", g.pays, g.nom, int(a.dossard))
 		var x := r.position.x + 32.0
-		_dit("%s, %d ans, %s" % [Identites.nationalite(g.pays, g.femme), g.age, str(Identites.TERRAINS[g.specialite][0]).to_lower()], Vector2(x, y), UiKit.T_BODY, UiKit.SNOW, r.size.x - 60, 600)
-		_dit("%s. %s" % [Identites.TRAITS[g.trait][0], _rival[1]], Vector2(x, y + 36), UiKit.T_BODY, UiKit.HERE, r.size.x - 60, 600)
-		draw_multiline_string(UiKit.font(500), Vector2(x, y + 74), g.phrase, HORIZONTAL_ALIGNMENT_LEFT, r.size.x - 60, UiKit.T_SMALL, 3, UiKit.SNOW_SOFT)
+		_dit(Langue.t("%s, %d ans, %s", [Identites.nationalite(g.pays, g.femme), g.age, Langue.bas(str(Identites.TERRAINS[g.specialite][0]))]), Vector2(x, y), UiKit.T_BODY, UiKit.SNOW, r.size.x - 60, 600)
+		_dit("%s. %s" % [Langue.t(Identites.TRAITS[g.trait][0]), Langue.t(_rival[1])], Vector2(x, y + 36), UiKit.T_BODY, UiKit.HERE, r.size.x - 60, 600)
+		draw_multiline_string(UiKit.font(500), Vector2(x, y + 74), Langue.t(g.phrase), HORIZONTAL_ALIGNMENT_LEFT, r.size.x - 60, UiKit.T_SMALL, 3, UiKit.SNOW_SOFT)
 
 
 ## Ralenti du passage de la ligne, podium en plein air, puis l'écran de résultat.
@@ -672,7 +675,7 @@ class Arrivee extends Film:
 		if _filme:
 			var j := Identites.joueur()
 			_plaque(Rect2(90, h - 196, 820, 110))
-			_dit("Ralenti", Vector2(120, h - 158), UiKit.T_SMALL, UiKit.HERE)
+			_dit(Langue.t("Ralenti"), Vector2(120, h - 158), UiKit.T_SMALL, UiKit.HERE)
 			Drapeaux.peindre(self, j.pays, Vector2(120, h - 142), 36.0)
 			_dit(j.nom, Vector2(184, h - 112), 36, UiKit.SNOW, 400)
 			_dit(Courses.valeur_texte(e.genre, float(r.valeur)), Vector2(590, h - 112), 36, UiKit.SNOW, 290, 700, HORIZONTAL_ALIGNMENT_RIGHT)

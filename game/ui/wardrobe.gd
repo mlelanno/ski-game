@@ -77,7 +77,7 @@ static func look(outfit := -1) -> Dictionary:
 
 
 static func label_of(a: Dictionary) -> String:
-	return ("%s %s" % [a.get("marque", ""), a.get("modele", "")]).strip_edges()
+	return ("%s %s" % [Langue.t(a.get("marque", "")), Langue.t(a.get("modele", ""))]).strip_edges()
 
 
 static func tints(a: Dictionary) -> Array:
@@ -378,9 +378,9 @@ func _montrer_tenues(garde := "") -> void:
 		_tint_box.add_child(UiKit.wrapped("Garde ici la tenue que tu portes : écris son nom, puis « Enregistrer ». Tu la retrouveras d'un appui.", UiKit.T_BODY))
 	_tint_box.add_child(UiKit.rule())
 	var libre := 1
-	while Save.settings.presets.has("Tenue %d" % libre):
+	while Save.settings.presets.has(Langue.t("Tenue %d", libre)):
 		libre += 1
-	_champ = UiKit.champ(garde if garde != "" else "Tenue %d" % libre, "Nom de la tenue", 20)
+	_champ = UiKit.champ(garde if garde != "" else Langue.t("Tenue %d", libre), "Nom de la tenue", 20)
 	_tint_box.add_child(_champ)
 	var h := HFlowContainer.new()
 	h.add_theme_constant_override("h_separation", UiKit.S2)
@@ -532,7 +532,7 @@ func _describe(a: Dictionary) -> void:
 	var d: Dictionary = a.get("dimensions", {})
 	for k: String in d:
 		var s: Array = SIZES.get(k, [k, ""])
-		_facts.add_child(UiKit.figure(("%s\u00a0%s" % [String.num(float(d[k]), 1).trim_suffix(".0").replace(".", ","), s[1]]).strip_edges(), s[0], 34))
+		_facts.add_child(UiKit.figure(("%s\u00a0%s" % [Langue.decimal(float(d[k]), 1).trim_suffix(Langue.decimal(0.0, 1).substr(1)), s[1]]).strip_edges(), s[0], 34))
 	var tuned := _family in ["ski", "snowboard", "fixation", "baton"]
 	_facts.visible = not d.is_empty() and not tuned and size.y > 700.0
 	_effects.show_piece(_family if tuned else "", a, _worn())
@@ -973,7 +973,7 @@ class Card extends Button:
 
 	func _line(content: String, f: Font, px: int, y: float, ink: Color) -> void:
 		var l := TextLine.new()
-		l.add_string(content, f, px)
+		l.add_string(Langue.t(content), f, px)
 		l.width = size.x - 20.0
 		l.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 		l.draw(get_canvas_item(), Vector2(10, y), ink)

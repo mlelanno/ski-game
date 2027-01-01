@@ -928,13 +928,13 @@ func push_out(p: Vector3, radius := 0.6) -> Vector3:
 func _nom(l: Lift, xf: Transform3D, large: float, haut: float) -> void:
 	var t := Label3D.new()
 	var police := UiKit.font(900)
-	var place := police.get_string_size(l.title(), HORIZONTAL_ALIGNMENT_CENTER, -1, 72)
 	Texte3D.regler(t, {
-		text = l.title(), font = police, font_size = 72, outline_size = 0,
+		font = police, font_size = 72, outline_size = 0,
 		modulate = Palette.PAPER if (_livrees[l.index % 4] as Color).get_luminance() < 0.55 else Palette.INK,
-		pixel_size = minf(haut / place.y, large / place.x), double_sided = false, shaded = true,
+		double_sided = false, shaded = true,
 		texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC,
 	})
+	Texte3D.ajuster(t, l.title, 900, 72, haut * 72.0 / police.get_height(72), large)
 	t.transform = xf.rotated_local(Vector3.UP, PI)
 	t.visibility_range_end = 60.0 + haut * 130.0
 	add_child(t)
